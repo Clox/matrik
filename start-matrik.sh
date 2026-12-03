@@ -75,8 +75,8 @@ StartLimitBurst=5
 
 [Service]
 Type=simple
-WorkingDirectory="$project_dir"
-ExecStart="$node_binary" server/index.js
+WorkingDirectory=$project_dir
+ExecStart=$node_binary server/index.js
 Restart=on-failure
 RestartSec=5
 
@@ -89,8 +89,8 @@ Description=Backup Matrik meal plan
 
 [Service]
 Type=oneshot
-WorkingDirectory="$project_dir"
-ExecStart="$node_binary" scripts/backup-meal-plan.js
+WorkingDirectory=$project_dir
+ExecStart=$node_binary scripts/backup-meal-plan.js
 EOF
   cat > "$service_dir/matrik-backup.timer" <<EOF
 [Unit]
