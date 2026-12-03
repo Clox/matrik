@@ -126,6 +126,9 @@ test("delinköp av delad ingrediens fördelas i datumordning utan dubbelräkning
   assert.equal(f.covered("1"), false);
   assert.equal(f.plan.draft.items[0].amount, 300);
   assert.equal(f.plan.history[0].purchased[0].amount, 400);
+  assert.equal(f.plan.history[0].purchased[0].exact, true);
+  assert.equal(f.plan.history[0].inventory[0].amount, 100);
+  assert.equal(f.plan.history[0].inventory[0].exact, true);
   f.apply({ type: "check", id, key: item.key, field: "bought", value: true });
   f.apply({ type: "finish", id });
   assert.equal(f.covered("1"), true);
@@ -167,6 +170,7 @@ test("färdighandlad måltid behåller status vid flytt och mindre portion, men 
   f.apply({ type: "check", id, key, field: "home", value: true });
   f.apply({ type: "finish", id });
   assert.equal(f.covered("1"), true);
+  assert.equal(f.plan.history[0].inventory[0].confirmedSufficient, true);
   f.apply({
     type: "edit",
     id: "1",

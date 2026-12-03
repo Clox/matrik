@@ -553,8 +553,18 @@ export function applyMealPlanAction(
     );
     const coverage = structuredClone(plan.coverage || {});
     const purchased = [];
+    const inventory = [];
     for (const item of draft.items) {
       const check = draft.checks[item.key] || {};
+      if (check.home)
+        inventory.push({
+          key: item.key,
+          name: item.name,
+          unit: item.unit,
+          amount: check.homeQuantity ?? null,
+          exact: check.homeQuantity != null,
+          confirmedSufficient: check.homeQuantity == null,
+        });
       const home = check.home
         ? check.homeQuantity == null
           ? item.total
@@ -570,7 +580,7 @@ export function applyMealPlanAction(
           ? 1
           : 0
         : home + bought;
-      if (check.bought && bought > 0)
+      if (check.bought && (bought > 0 || item.checkOnly))
         purchased.push({
           key: item.key,
           name: item.name,
@@ -583,6 +593,7 @@ export function applyMealPlanAction(
                 : null
               : null,
           exact: check.boughtQuantity != null,
+          checkOnly: Boolean(item.checkOnly),
         });
       for (const source of [...item.sources].sort(
         (a, b) =>
@@ -606,6 +617,7 @@ export function applyMealPlanAction(
           name: row.name,
           amount: row.amount,
           comment: row.comment,
+          exact: Boolean(row.amount),
         })),
     );
     const next = {
@@ -617,6 +629,7 @@ export function applyMealPlanAction(
           finishedAt: now,
           mealIds: Object.keys(draft.meals),
           purchased,
+          inventory,
           comment: draft.comment,
         },
         ...(plan.history || []),
