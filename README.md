@@ -34,13 +34,13 @@ Senare räcker det att köra `./start-matrik.sh` från projektmappen. Skriptet s
 
 ### Måltidsplan, inventering och inköp
 
-Öppna **Måltidsplan**. Välj ett datum och skriv kortets ID, till exempel `M039` eller `D001`. Med **Skanna QR** kan du lägga in samma ID med kameran eller läsa koden från ett foto. En rätt kan förekomma flera gånger, och varje tillfälle kan ha eget datum, portionsantal, ingrediensval och kommentar.
+Öppna **Måltidsplan**. Välj ett datum och skriv kortets ID, till exempel `M039` eller `D001`. Med **Skanna QR** kan du lägga in samma ID med kameran eller läsa koden från ett foto. Kameran kan vara öppen medan du registrerar flera kort. Slå på **Gå automatiskt vidare till nästa dag** om korten på tavlan ligger i datumordning. Valet sparas i webbläsaren. Det går också att registrera flera rätter på samma dag, ångra senaste tillägget och ändra hushållets standardantal portioner. En rätt kan förekomma flera gånger, och varje tillfälle har eget datum, portionsantal, ingrediensval, kommentar och inköpsstatus. Under ett tillfälle kan du flytta, byta plats, kopiera eller byta recept samt spara en daterad erfarenhet.
 
-I **Inventering och inköp** väljer du första och sista datum. Matrik sparar en öppen lista över behoven för alla planerade tillfällen i perioden som ännu inte är färdighandlade. Bocka av **Finns hemma** om du har tillräckligt, eller ange mängden i samma enhet som visas i listan. Bocka i **Köpt** när det som saknas är köpt. Mängderna du räknar hemma hör till den aktuella listan.
+I **Inventering och inköp** är standardurvalet alla kommande måltider som inte är färdighandlade. Välj ett datumintervall eller enskilda måltider om du vill begränsa urvalet. Matrik har högst en aktiv lista. Fler måltider kan läggas till senare utan att relevanta inventeringssvar försvinner. Bocka av **Finns hemma** för tillräcklig mängd. Då visas ett frivilligt mängdfält på raden: lämna det tomt om du bara vet att det räcker, eller skriv den exakta mängden du har. I fliken **Handla** betyder en avbockning att varan köpts. En exakt delmängd kan anges där också. Markeringar är sparade utkast tills du väljer **Bekräfta genomfört inköp**.
 
-Välj **Markera inköpet som klart** när alla varor är avbockade. Kalendern visar **Klart** när alla tillfällen på datumet är täckta, och visar hur många som är klara om det återstår rätter. Ett ändrat datum, receptbehov eller nytt tillfälle kan öppna inköpsbehovet igen. En ändrad kommentar påverkar inte statusen. Om en öppen lista behöver skapas om börjar avbockningen om. Äldre, lokala planer finns under **Öppna tidigare veckoplan**.
+Du kan bekräfta ett delvis genomfört inköp. Återstående behov ligger kvar på samma lista. Gemensamma ingredienser fördelas i datumordning och en måltid blir färdighandlad när dess behov är täckt. Kalendern visar om dagens måltider är planerade, väntar på inköp eller är färdighandlade. En flytt ändrar inte i sig inköpsstatusen; en kopia får nytt behov. Om portionsantal eller ingrediensval ändras räknas behovet om. Den tidigare lokala veckoplanen finns under **Öppna tidigare veckoplan**.
 
-Servern sparar kalender, kommentarer och listor i `.local/meal-plan.json`. Ta med filen i säkerhetskopian tillsammans med övriga lokala Matrik-filer. Dator och mobil får samma plan när de använder samma Matrik-server.
+Servern sparar kalender, kommentarer, inköpshistorik och listor i `.local/meal-plan.json`. Ändringar använder revisionskontroll och skrivs atomiskt. Dator och mobil får samma plan när de använder samma Matrik-server. **Kopiera lista** ger en rad per vara som kan klistras in i Quire. **Exportera text** sparar en textfil. Direkt Quire-API-export kräver en separat OAuth-anslutning och är inte installerad.
 
 #### Starta automatiskt på Linux Mint
 
@@ -50,7 +50,9 @@ Kör från Matrik-mappen som din vanliga användare, med Node 22 eller senare. S
 ./start-matrik.sh --install-service
 ```
 
-Det bygger webben och startar en systemd-tjänst som går igång vid inloggning. För att den ska starta redan vid uppstart, även före inloggning, aktivera `loginctl enable-linger "$USER"` på datorn. Kör installationskommandot igen efter uppdatering av Matrik för att bygga om och starta om tjänsten.
+Det bygger webben, startar en systemd-tjänst och aktiverar daglig säkerhetskopiering via `matrik-backup.timer`. Tjänsten startas om vid oväntade fel. För start redan vid uppstart, även före inloggning, kör `loginctl enable-linger "$USER"`. Kör installationskommandot igen efter uppdatering för att bygga om och starta om tjänsten.
+
+Säkerhetskopior av måltidsplanen ligger i `.local/backups/meal-plan/`; de 30 senaste behålls. Kontrollera timer med `systemctl --user status matrik-backup.timer` och kör en kopia direkt med `systemctl --user start matrik-backup.service`. För återställning: stoppa först Matrik med `systemctl --user stop matrik.service`, kopiera nuvarande `.local/meal-plan.json` till en separat säker plats, kopiera sedan vald backup till `.local/meal-plan.json` och starta igen med `systemctl --user start matrik.service`. Säkerhetskopian gäller planfilen; bevara även `.env`, `.local/token.json` och övriga privata filer separat.
 
 #### Öppna på mobilen
 

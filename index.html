@@ -5,10 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Matrik</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#36503c" />
   </head>
   <body>
     <div id="root">
-      <main id="startup-fallback" role="status" style="margin: 20vh auto; padding: 2rem; max-width: 34rem; text-align: center; font: 18px/1.5 system-ui, sans-serif; color: #253729">
+      <main
+        id="startup-fallback"
+        role="status"
+        style="
+          margin: 20vh auto;
+          padding: 2rem;
+          max-width: 34rem;
+          text-align: center;
+          font:
+            18px/1.5 system-ui,
+            sans-serif;
+          color: #253729;
+        "
+      >
         Hämtar recept…
       </main>
     </div>
@@ -18,7 +33,7 @@
         if (!fallback) return;
         fallback.setAttribute("role", "alert");
         fallback.innerHTML =
-          '<strong>Matrik kunde inte starta.</strong><br>Starta om den lokala servern och ladda sedan om sidan.';
+          "<strong>Matrik kunde inte starta.</strong><br>Starta om den lokala servern och ladda sedan om sidan.";
       }, 10000);
     </script>
     <script type="module" src="/src/main.jsx"></script>

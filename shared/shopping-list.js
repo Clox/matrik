@@ -12,6 +12,14 @@ const UNIT = {
 };
 const number = (value) => Number(String(value ?? "").replace(",", "."));
 const neat = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+export function quantityInBase(amount, unit) {
+  const metric = measure(
+    String(unit || "")
+      .trim()
+      .toLowerCase(),
+  );
+  return Number(amount) * metric.factor;
+}
 export const formatAmount = (value) =>
   new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 2 }).format(
     neat(value),

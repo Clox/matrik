@@ -83,8 +83,30 @@ RestartSec=5
 [Install]
 WantedBy=default.target
 EOF
+  cat > "$service_dir/matrik-backup.service" <<EOF
+[Unit]
+Description=Backup Matrik meal plan
+
+[Service]
+Type=oneshot
+WorkingDirectory="$project_dir"
+ExecStart="$node_binary" scripts/backup-meal-plan.js
+EOF
+  cat > "$service_dir/matrik-backup.timer" <<EOF
+[Unit]
+Description=Daily Matrik meal plan backup
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target
+EOF
   systemctl --user daemon-reload
   systemctl --user enable matrik.service
+  systemctl --user enable --now matrik-backup.timer
   systemctl --user restart matrik.service
   systemctl --user status matrik.service --no-pager
   exit

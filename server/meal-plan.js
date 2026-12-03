@@ -27,9 +27,7 @@ export function mealPlanStore(file = path.resolve(".local/meal-plan.json")) {
             { status: 409, plan: current },
           );
         }
-        const recipes = ["add", "generate", "finish"].includes(action?.type)
-          ? await loadRecipes(action.type)
-          : [];
+        const recipes = await loadRecipes(action?.type);
         const next = {
           ...applyMealPlanAction(
             current,

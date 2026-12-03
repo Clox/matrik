@@ -24,6 +24,8 @@ export default function CardScanner({ accept, close }) {
     let closed = false,
       stream,
       timer;
+    let heldCode = "",
+      lastSeen = 0;
     const canvas = document.createElement("canvas");
     (async () => {
       try {
@@ -47,8 +49,20 @@ export default function CardScanner({ accept, close }) {
               video.videoWidth,
               video.videoHeight,
             );
-            if (code && acceptRef.current(code)) return;
-            if (code) setMessage("Koden matchar inget aktivt Matrik-kort.");
+            if (code) {
+              lastSeen = Date.now();
+              if (code !== heldCode) {
+                const accepted = acceptRef.current(code);
+                if (accepted !== null) {
+                  heldCode = code;
+                  setMessage(
+                    accepted
+                      ? "Kortet registrerades. Visa nästa kort."
+                      : "Koden matchar inget aktivt Matrik-kort.",
+                  );
+                }
+              }
+            } else if (Date.now() - lastSeen > 900) heldCode = "";
           }
           timer = setTimeout(scan, 180);
         };
