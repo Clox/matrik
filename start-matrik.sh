@@ -36,6 +36,60 @@ ensure_node_runtime() {
   fi
 }
 
+if [[ "${1:-}" == "--install-service" ]]; then
+  ensure_node_runtime
+  if ! systemctl --user show-environment >/dev/null; then
+    echo "Kör installationen som din vanliga användare från en inloggad session." >&2
+    exit 1
+  fi
+  service_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  escape_unit() {
+    local value="$1"
+    value="${value//\\/\\\\}"
+    value="${value//\"/\\\"}"
+    printf '%s' "${value//%/%%}"
+  }
+  project_dir="$(escape_unit "$PWD")"
+  node_binary="$(escape_unit "$(command -v node)")"
+  node --input-type=module -e '
+    import net from "node:net";
+    try { process.loadEnvFile(); } catch (error) { if (error.code !== "ENOENT") throw error; }
+    const port = Number(process.env.PORT || 4173);
+    const socket = net.connect(port, "127.0.0.1");
+    socket.on("connect", () => { socket.destroy(); process.exitCode = 1; });
+    socket.on("error", (error) => { if (error.code !== "ECONNREFUSED") throw error; });
+  ' || {
+    if ! systemctl --user is-active --quiet matrik.service; then
+      echo "Stäng Matrik-processen som redan använder porten och kör installationen igen." >&2
+      exit 1
+    fi
+  }
+  npm ci
+  npm run build
+  mkdir -p "$service_dir"
+  cat > "$service_dir/matrik.service" <<EOF
+[Unit]
+Description=Matrik
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory="$project_dir"
+ExecStart="$node_binary" server/index.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
+  systemctl --user daemon-reload
+  systemctl --user enable matrik.service
+  systemctl --user restart matrik.service
+  systemctl --user status matrik.service --no-pager
+  exit
+fi
+
 # Återanvänd en redan startad lokal Matrik-instans. En Vite-sida utan
 # fungerande API räknas inte som en startad app.
 existing_page=""

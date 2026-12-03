@@ -13,6 +13,7 @@ import {
 } from "../shared/print-profile.js";
 import { previewPng, printLinesUrl } from "./preview-image.js";
 import WeeklyPlan from "./WeeklyPlan.jsx";
+import MealCalendar from "./MealCalendar.jsx";
 import {
   migrateM039Reassignment,
   normalizeWeekPlan,
@@ -1496,7 +1497,10 @@ function App() {
     [imageFeedback, setImageFeedback] = useState(""),
     [imageRefresh, setImageRefresh] = useState({}),
     [showSettings, setShowSettings] = useState(false),
-    [showWeekPlan, setShowWeekPlan] = useState(false),
+    [showWeekPlan, setShowWeekPlan] = useState(() =>
+      new URLSearchParams(location.search).has("plan"),
+    ),
+    [showLegacyPlan, setShowLegacyPlan] = useState(false),
     [weekPlan, setWeekPlan] = useState(() => {
       try {
         const saved = JSON.parse(
@@ -1618,7 +1622,14 @@ function App() {
   useEffect(() => {
     if (!catalog) return;
     const openFromUrl = () => {
-      const id = new URLSearchParams(window.location.search).get("recipe");
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("recipe");
+      if (params.has("plan") && !id) {
+        setShowSettings(false);
+        setShowWeekPlan(true);
+        return;
+      }
+      setShowWeekPlan(false);
       const currentId = id === "M051" ? "M039" : id;
       if (id === "M051") {
         const url = new URL(window.location.href);
@@ -1750,9 +1761,31 @@ function App() {
     setSelected(id);
     const url = new URL(window.location.href);
     url.searchParams.set("recipe", id);
+    url.searchParams.delete("plan");
     window.history.pushState({}, "", url);
     setShowSettings(false);
     setShowWeekPlan(false);
+  };
+  const openPlan = (open) => {
+    const url = new URL(window.location.href);
+    if (open) {
+      url.searchParams.delete("recipe");
+      url.searchParams.set("plan", "1");
+      setShowSettings(false);
+      if (!showWeekPlan) setShowLegacyPlan(false);
+    } else {
+      url.searchParams.delete("plan");
+      if (selected) url.searchParams.set("recipe", selected);
+    }
+    if (url.href !== window.location.href)
+      window.history.pushState({}, "", url);
+    setShowWeekPlan(open);
+  };
+  const refreshPlanRecipes = async () => {
+    const data = await json("/api/catalog");
+    if (!Array.isArray(data.recipes))
+      throw new Error("Receptregistret gav ett ogiltigt svar.");
+    setCatalogRequest((current) => ({ ...current, data }));
   };
   const save = async () => {
     setSaving(true);
@@ -2005,10 +2038,15 @@ function App() {
             Google OAuth saknar lokal konfiguration. Följ stegen i README och
             starta sedan om appen.
           </div>
-        ) : (
+        ) : ["127.0.0.1", "localhost"].includes(location.hostname) ? (
           <a className="primary" href="/auth/login">
             Logga in med Google →
           </a>
+        ) : (
+          <p>
+            Logga först in med Google i Matrik på serverdatorn. Ladda sedan om
+            den här sidan.
+          </p>
         )}
         {message && <div className="notice">{message}</div>}
       </div>
@@ -2029,9 +2067,15 @@ function App() {
         <button className="secondary" onClick={load}>
           Försök igen
         </button>{" "}
-        <a className="primary" href="/auth/login">
-          Logga in igen
-        </a>
+        {["127.0.0.1", "localhost"].includes(location.hostname) ? (
+          <a className="primary" href="/auth/login">
+            Logga in igen
+          </a>
+        ) : (
+          <p>
+            Vid problem med Google-inloggningen, logga in igen på serverdatorn.
+          </p>
+        )}
       </main>
     );
   return (
@@ -2121,10 +2165,7 @@ function App() {
         </div>
         <div className="sidebar-footer">
           {showWeekPlan && (
-            <button
-              className="settings-link"
-              onClick={() => setShowWeekPlan(false)}
-            >
+            <button className="settings-link" onClick={() => openPlan(false)}>
               ← Till recepten
             </button>
           )}
@@ -2132,19 +2173,18 @@ function App() {
             className={`settings-link ${showWeekPlan ? "active" : ""}`}
             aria-current={showWeekPlan ? "page" : undefined}
             onClick={() => {
-              setShowWeekPlan(true);
-              setShowSettings(false);
+              openPlan(true);
+              setShowLegacyPlan(false);
             }}
           >
-            ☷ Veckoplan{" "}
-            <span className="sidebar-count">{weekPlan.length}</span>
+            Måltidsplan
           </button>
           <button
             className={`settings-link ${showSettings && !showWeekPlan ? "active" : ""}`}
             aria-current={showSettings ? "page" : undefined}
             onClick={() => {
+              openPlan(false);
               setShowSettings(true);
-              setShowWeekPlan(false);
             }}
           >
             ⚙ Inställningar
@@ -2167,11 +2207,29 @@ function App() {
       </aside>
       <main className="main">
         {showWeekPlan ? (
-          <WeeklyPlan
-            recipes={catalog.recipes}
-            plan={weekPlan}
-            setPlan={setWeekPlan}
-          />
+          showLegacyPlan ? (
+            <>
+              <button
+                className="secondary meal-back"
+                onClick={() => setShowLegacyPlan(false)}
+              >
+                Till måltidsplanen
+              </button>
+              <WeeklyPlan
+                recipes={catalog.recipes}
+                plan={weekPlan}
+                setPlan={setWeekPlan}
+              />
+            </>
+          ) : (
+            <MealCalendar
+              recipes={catalog.recipes}
+              csrf={status.csrf}
+              json={json}
+              showLegacy={() => setShowLegacyPlan(true)}
+              refreshRecipes={refreshPlanRecipes}
+            />
+          )
         ) : showSettings ? (
           <Settings
             frontStyle={frontStyle}

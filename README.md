@@ -32,9 +32,40 @@ Senare räcker det att köra `./start-matrik.sh` från projektmappen. Skriptet s
 
 ## Sheet-format och beteende
 
-### Veckoplan och inköpslista
+### Måltidsplan, inventering och inköp
 
-Öppna **Veckoplan** i sidomenyn, välj en eller flera av rätterna och ställ in portioner för varje tillfälle. Samma rätt kan läggas till flera gånger med olika portionsantal. Under **Ingredienser och val** kan du välja ett granskat alternativ och slå på valfria ingredienser. Alternativets egen mängd, enhet, skalning och inköpsuppgifter används direkt. Tillagningsanpassningen visas vid valet. Äldre alternativ som bara finns som fritext erbjuds inte som val förrän mängd och tillagning har granskats. För hamburgare växlar rå potatis och standardvalet frysta pommes automatiskt så att bara ett tillbehör hamnar i listan. **Visa inköpslistan** hoppar direkt till den summerade listan på mobil.
+Öppna **Måltidsplan**. Välj ett datum och skriv kortets ID, till exempel `M039` eller `D001`. Med **Skanna QR** kan du lägga in samma ID med kameran eller läsa koden från ett foto. En rätt kan förekomma flera gånger, och varje tillfälle kan ha eget datum, portionsantal, ingrediensval och kommentar.
+
+I **Inventering och inköp** väljer du första och sista datum. Matrik sparar en öppen lista över behoven för alla planerade tillfällen i perioden som ännu inte är färdighandlade. Bocka av **Finns hemma** om du har tillräckligt, eller ange mängden i samma enhet som visas i listan. Bocka i **Köpt** när det som saknas är köpt. Mängderna du räknar hemma hör till den aktuella listan.
+
+Välj **Markera inköpet som klart** när alla varor är avbockade. Kalendern visar **Klart** när alla tillfällen på datumet är täckta, och visar hur många som är klara om det återstår rätter. Ett ändrat datum, receptbehov eller nytt tillfälle kan öppna inköpsbehovet igen. En ändrad kommentar påverkar inte statusen. Om en öppen lista behöver skapas om börjar avbockningen om. Äldre, lokala planer finns under **Öppna tidigare veckoplan**.
+
+Servern sparar kalender, kommentarer och listor i `.local/meal-plan.json`. Ta med filen i säkerhetskopian tillsammans med övriga lokala Matrik-filer. Dator och mobil får samma plan när de använder samma Matrik-server.
+
+#### Starta automatiskt på Linux Mint
+
+Kör från Matrik-mappen som din vanliga användare, med Node 22 eller senare. Stäng först en server som är startad manuellt i en terminal.
+
+```bash
+./start-matrik.sh --install-service
+```
+
+Det bygger webben och startar en systemd-tjänst som går igång vid inloggning. För att den ska starta redan vid uppstart, även före inloggning, aktivera `loginctl enable-linger "$USER"` på datorn. Kör installationskommandot igen efter uppdatering av Matrik för att bygga om och starta om tjänsten.
+
+#### Öppna på mobilen
+
+Ett alternativ är Tailscale på datorn och mobilen. Matrik kan fortsätta lyssna på `127.0.0.1` och Tailscale Serve ger den en privat HTTPS-adress, även via mobilnät. HTTPS behövs för QR-skanning direkt i webbläsaren.
+
+1. Anslut båda enheterna till samma Tailscale-nät. Aktivera HTTPS för Tailscale Serve om du får en uppmaning.
+2. Kör `tailscale serve --bg 4173` på datorn. Om Matrik använder en annan port, ange den i stället.
+3. Sätt `MATRIK_HTTPS_ORIGIN` i Matrik-mappens `.env` till den HTTPS-adress kommandot visar. Starta om med `systemctl --user restart matrik.service`.
+4. Logga in mot Google från datorns lokala Matrik-adress. Öppna därefter HTTPS-adressen på mobilen. Lägg gärna måltidsplanen på hemskärmen från webbläsarens meny.
+
+Använd Tailscale Serve med åtkomst begränsad till dina betrodda enheter. De som har tillgång till adressen får tillgång till Matrik och dess upplåsta Google-anslutning.
+
+### Tidigare veckoplan
+
+Öppna **Öppna tidigare veckoplan** längst ned i Måltidsplan, välj en eller flera av rätterna och ställ in portioner för varje tillfälle. Samma rätt kan läggas till flera gånger med olika portionsantal. Under **Ingredienser och val** kan du välja ett granskat alternativ och slå på valfria ingredienser. Alternativets egen mängd, enhet, skalning och inköpsuppgifter används direkt. Tillagningsanpassningen visas vid valet. Äldre alternativ som bara finns som fritext erbjuds inte som val förrän mängd och tillagning har granskats. För hamburgare växlar rå potatis och standardvalet frysta pommes automatiskt så att bara ett tillbehör hamnar i listan. **Visa inköpslistan** hoppar direkt till den summerade listan på mobil.
 
 Kortets ingredienstabell visar endast standardråvaran. Det påverkar inte vilka granskade alternativ som kan väljas i veckoplanen. `Rätt-ingrediensalternativ` är en valfri Sheet-flik med kolumnerna `Rätt-ID`, `Standard-ingrediens-ID`, `Alternativ-ingrediens-ID`, `Basmängd`, `Enhet`, `Skalningstyp`, `Avrundning`, `Inköpsenhet`, `Förpackningsstorlek`, `Inköpsnotering`, `Tillagningsanpassning` och `Valbar`. En rad får `Valbar = Ja` först när alternativets mängd och metod är kontrollerade. Alternativets ingrediens-ID måste finnas i `Ingredienser`; standard-ID:t måste finnas i receptets relationer. Ändra eller ta inte bort en standardrelation med registrerade alternativ via receptredigeraren utan att först migrera alternativraderna kontrollerat.
 

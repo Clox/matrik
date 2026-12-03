@@ -205,7 +205,7 @@ function display(total, family, sourceUnits, purchaseUnits) {
   return { amount: neat(total), unit: sourceUnits[0] || "" };
 }
 
-function packageCount(group) {
+function packageCount(group, total = group.total) {
   const sizes = [
     ...new Set(
       group.sources.map((source) => source.packageSize).filter(Boolean),
@@ -220,9 +220,13 @@ function packageCount(group) {
   const unit = measure(match[2]);
   if (!pack || unit.family !== group.family) return null;
   return {
-    count: Math.ceil(group.total / (pack * unit.factor)),
+    count: Math.ceil(total / (pack * unit.factor)),
     size: sizes[0],
   };
+}
+
+export function packagesToBuy(item, amount) {
+  return packageCount(item, amount * measure(item.unit).factor);
 }
 
 export function shoppingList(recipes, plan) {

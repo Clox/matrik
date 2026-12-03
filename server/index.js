@@ -38,11 +38,21 @@ import {
 } from "../shared/photo-quality.js";
 import { renderSvgPng } from "./render-card-png.js";
 
+import { mealPlanStore } from "./meal-plan.js";
+
 const app = express();
 const port = Number(process.env.PORT || 4173);
 const states = new Map();
 const csrf = crypto.randomBytes(24).toString("hex");
 const deckJobs = new Map();
+const mealPlan = mealPlanStore();
+const publicOrigin = process.env.MATRIK_HTTPS_ORIGIN
+  ? new URL(process.env.MATRIK_HTTPS_ORIGIN).origin
+  : null;
+if (publicOrigin && !publicOrigin.startsWith("https://")) {
+  throw new Error("MATRIK_HTTPS_ORIGIN måste vara en https-adress.");
+}
+const loopback = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/;
 let imageCatalogCache = null;
 function imageCatalog(auth) {
   if (imageCatalogCache && Date.now() - imageCatalogCache.at < 30_000)
@@ -55,13 +65,19 @@ function imageCatalog(auth) {
   return promise;
 }
 app.disable("x-powered-by");
+app.use((req, res, next) => {
+  const host = req.get("host");
+  if (loopback.test(`http://${host}`) || `https://${host}` === publicOrigin)
+    return next();
+  res.status(403).json({ error: "Otillåten Matrik-adress." });
+});
 app.use(express.json({ limit: "1mb" }));
 function asyncRoute(fn) {
   return (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 }
 function sameOrigin(req, res, next) {
   const origin = req.get("origin");
-  if (origin && !/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
+  if (origin && !loopback.test(origin) && origin !== publicOrigin)
     return res.status(403).json({ error: "Otillåtet ursprung." });
   if (req.method !== "GET" && req.get("x-matrik-csrf") !== csrf)
     return res
@@ -70,7 +86,7 @@ function sameOrigin(req, res, next) {
   next();
 }
 app.get("/api/status", (req, res) =>
-  res.json({
+  res.set("Cache-Control", "no-store").json({
     configured: isConfigured(),
     authenticated: Boolean(readTokens()),
     driveConfigured: Boolean(process.env.GOOGLE_DRIVE_FOLDER_ID),
@@ -127,6 +143,32 @@ app.get(
       preparationOptions: catalog.preparationOptions,
       schema: catalog.schema,
     });
+  }),
+);
+app.get(
+  "/api/meal-plan",
+  sameOrigin,
+  asyncRoute(async (req, res) => {
+    authClient();
+    res.set("Cache-Control", "no-store").json(await mealPlan.read());
+  }),
+);
+app.post(
+  "/api/meal-plan",
+  sameOrigin,
+  asyncRoute(async (req, res) => {
+    const auth = authClient();
+    const { revision, action } = req.body;
+    try {
+      const plan = await mealPlan.update(revision, action, async (type) => {
+        if (type === "add") return (await imageCatalog(auth)).recipes;
+        return (await loadCatalog(auth)).recipes;
+      });
+      res.set("Cache-Control", "no-store").json(plan);
+    } catch (error) {
+      if (!error.plan) throw error;
+      res.status(409).json({ error: error.message, plan: error.plan });
+    }
   }),
 );
 app.put(
