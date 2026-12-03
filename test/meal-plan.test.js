@@ -234,6 +234,20 @@ test("borttagning av en måltid räknar om aktiv lista och behåller relevanta s
   assert.equal(f.plan.draft.checks[key].homeQuantity, 100);
 });
 
+test("platsbyte uppdaterar aktiv lists datum och ordning utan att tappa inventering", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+  f.apply({ type: "add", recipeId: "M002", date: "2027-01-02" });
+  f.apply({ type: "generate", from: "2027-01-01", to: "2027-01-02" });
+  const id = f.plan.draft.id, key = f.plan.draft.items[0].key;
+  f.apply({ type: "check", id, key, field: "home", value: true });
+  f.apply({ type: "check", id, key, field: "homeQuantity", value: 100 });
+  f.apply({ type: "swap", id: "1", otherId: "2" });
+  assert.equal(f.plan.draft.checks[key].homeQuantity, 100);
+  assert.equal(f.plan.draft.items[0].sources[0].day, "2027-01-02");
+  assert.equal(f.plan.draft.items[0].sources[1].day, "2027-01-01");
+});
+
 test("äldre avslutade inköp migreras till mängdkredit vid nästa åtgärd", () => {
   const f = fixture();
   f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });

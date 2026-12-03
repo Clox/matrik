@@ -332,7 +332,7 @@ export function applyMealPlanAction(
         other && other.id !== id,
         "Välj en annan rätt att byta plats med.",
       );
-      return {
+      const next = {
         ...plan,
         entries: plan.entries.map((item) =>
           item.id === id
@@ -342,6 +342,15 @@ export function applyMealPlanAction(
               : item,
         ),
       };
+      if (plan.draft)
+        next.draft = rebuildDraft(
+          next,
+          recipes,
+          Object.keys(plan.draft.meals),
+          createId,
+          plan.draft,
+        );
+      return next;
     }
     if (type === "remove") {
       const bought = { ...plan.bought };
