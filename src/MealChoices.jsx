@@ -22,8 +22,13 @@ function selected(entry, recipe, line, index) {
 export default function MealChoices({ entry, recipe, updateChoice }) {
   return (
     <details className="weekly-choices">
-      <summary>
-        Ingredienser och val <span>{recipe.ingredients.length} rader</span>
+      <summary className="meal-summary">
+        <span className="meal-summary-heading">
+          <span className="meal-summary-title">Ingredienser och val</span>
+          <span className="meal-summary-count">
+            {recipe.ingredients.length} rader
+          </span>
+        </span>
       </summary>
       <div className="weekly-ingredient-list">
         {displayIngredientEntries(recipe.ingredients).map(({ line, index }) => {

@@ -9,6 +9,18 @@ const fail = (message, status = 422) => {
 const requireValue = (condition, message) => {
   if (!condition) fail(message);
 };
+const recipeFreeActions = new Set([
+  "settings",
+  "experience",
+  "check",
+  "bulk",
+  "manual",
+  "comment",
+  "reopenInventory",
+  "cancelInventory",
+  "discard",
+]);
+export const mealActionNeedsRecipes = (type) => !recipeFreeActions.has(type);
 
 export function dateKey(date) {
   return [
@@ -30,6 +42,16 @@ export function cardRecipeId(value) {
     .trim()
     .toUpperCase();
   return /^[MD]\d{3,}$/.test(code) ? code : "";
+}
+export function enteredCardRecipeId(value, category = "Maträtt") {
+  const code = String(value || "")
+    .trim()
+    .toUpperCase();
+  const match = /^([MD])?(\d+)$/.exec(code);
+  if (!match) return "";
+  const prefix = match[1] || (category === "Dessert" ? "D" : "M");
+  const number = match[2].replace(/^0+(?=\d)/, "");
+  return `${prefix}${number.padStart(3, "0")}`;
 }
 const validDate = (value) =>
   typeof value === "string" &&
@@ -133,6 +155,35 @@ export function shoppingScope(plan, needs, from, to) {
       from <= entry.date && entry.date <= to && !isCovered(plan, needs, entry),
   );
 }
+export function inventoryCandidates(plan, needs, today) {
+  const pending = plan.entries
+    .filter(
+      (entry) =>
+        entry.date >= today &&
+        !isCovered(plan, needs, entry) &&
+        !plan.draft?.meals[entry.id],
+    )
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  const windows = [
+    ["today", "Endast idag", 1],
+    ["tomorrow", "Till och med imorgon", 2],
+    ["3", "Kommande 3 dagar", 3],
+    ["7", "Kommande 7 dagar", 7],
+    ["14", "Kommande 14 dagar", 14],
+  ];
+  const signature = (entries) =>
+    entries.map((entry) => entry.id).join("\u0000");
+  const seen = new Set([signature(pending)]);
+  const shortcuts = windows.flatMap(([id, label, days]) => {
+    const to = shiftDate(today, days - 1);
+    const entries = pending.filter((entry) => entry.date <= to);
+    const key = signature(entries);
+    if (!entries.length || seen.has(key)) return [];
+    seen.add(key);
+    return [{ id, label, entries }];
+  });
+  return { pending, shortcuts };
+}
 export function draftMatches(plan, needs) {
   if (!plan.draft) return true;
   return Object.entries(plan.draft.meals).every(
@@ -153,6 +204,50 @@ export function amountToBuy(item, check = {}) {
   );
 }
 export const itemReady = (item, check) => amountToBuy(item, check) === 0;
+
+export function bulkItems(draft, phase) {
+  if (!draft) return [];
+  if (phase === "home") return draft.items;
+  if (phase !== "bought") return [];
+  return [
+    ...draft.items.filter(
+      (item) =>
+        amountToBuy(item, {
+          ...draft.checks[item.key],
+          bought: false,
+          boughtQuantity: null,
+        }) !== 0,
+    ),
+    ...draft.manual,
+  ];
+}
+
+export function bulkSelection(draft, phase) {
+  const items = bulkItems(draft, phase);
+  const quantityField = phase === "home" ? "homeQuantity" : "boughtQuantity";
+  let manualCount = 0;
+  let fullCount = 0;
+  let selectedCount = 0;
+  for (const item of items) {
+    const check = draft.checks[item.key || item.id] || {};
+    const quantity = check[quantityField];
+    if (quantity != null) manualCount++;
+    if (!check[phase]) continue;
+    const full =
+      phase === "home"
+        ? item.checkOnly || quantity == null || quantity >= item.amount
+        : item.id || itemReady(item, check);
+    if (full) fullCount++;
+    if (full || quantity > 0) selectedCount++;
+  }
+  return {
+    items,
+    manualCount,
+    fullCount,
+    checked: items.length > 0 && fullCount === items.length,
+    indeterminate: selectedCount > 0 && fullCount !== items.length,
+  };
+}
 
 function rebuildDraft(plan, recipes, ids, createId, previous = null) {
   const entries = plan.entries.filter(
@@ -225,6 +320,8 @@ function rebuildDraft(plan, recipes, ids, createId, previous = null) {
   }
   return {
     id: previous?.id || createId(),
+    stage: previous?.stage || "inventory",
+    rollback: previous?.rollback || null,
     meals: needs,
     items,
     checks,
@@ -249,7 +346,8 @@ export function applyMealPlanAction(
   now = new Date().toISOString(),
 ) {
   requireValue(action && typeof action.type === "string", "Åtgärd saknas.");
-  plan = migrateLegacyCoverage(plan, recipes);
+  if (mealActionNeedsRecipes(action.type))
+    plan = migrateLegacyCoverage(plan, recipes);
   const { type, id } = action;
   const entry = plan.entries.find((item) => item.id === id);
   if (type === "settings") {
@@ -449,11 +547,59 @@ export function applyMealPlanAction(
       ]),
     ];
     const draft = rebuildDraft(plan, recipes, all, createId, plan.draft);
+    if (plan.draft?.stage === "shopping")
+      draft.rollback = structuredClone(plan.draft);
+    draft.stage = "inventory";
     requireValue(
       draft.items.length || draft.manual.length,
       "Det finns inget kvar att handla för.",
     );
     return { ...plan, draft };
+  }
+  if (type === "finalizeInventory") {
+    requireValue(plan.draft && id === plan.draft.id, "Inventeringen saknas.");
+    requireValue(
+      plan.draft.stage !== "shopping",
+      "Inventeringen är redan slutförd.",
+    );
+    requireValue(
+      draftMatches(plan, mealNeeds(recipes, plan.entries)),
+      "Måltiderna eller recepten har ändrats. Uppdatera listan först.",
+    );
+    return {
+      ...plan,
+      draft: { ...plan.draft, stage: "shopping", rollback: null },
+    };
+  }
+  if (type === "reopenInventory") {
+    requireValue(plan.draft && id === plan.draft.id, "Inköpslistan saknas.");
+    requireValue(plan.draft.stage === "shopping", "Inventeringen pågår redan.");
+    const checks = { ...plan.draft.checks };
+    for (const item of plan.draft.items) {
+      const check = checks[item.key];
+      if (check?.bought && check.boughtQuantity == null && !item.checkOnly)
+        checks[item.key] = {
+          ...check,
+          boughtQuantity: amountToBuy(item, { ...check, bought: false }),
+        };
+    }
+    return {
+      ...plan,
+      draft: {
+        ...plan.draft,
+        stage: "inventory",
+        rollback: structuredClone(plan.draft),
+        checks,
+      },
+    };
+  }
+  if (type === "cancelInventory") {
+    requireValue(plan.draft && id === plan.draft.id, "Inventeringen saknas.");
+    requireValue(
+      plan.draft.stage !== "shopping",
+      "Avbryt inköpsplaneringen i stället.",
+    );
+    return { ...plan, draft: plan.draft.rollback || null };
   }
   requireValue(
     plan.draft && id === plan.draft.id,
@@ -466,19 +612,35 @@ export function applyMealPlanAction(
       ["all", "none", "invert"].includes(action.mode),
       "Ogiltigt val.",
     );
+    requireValue(
+      action.phase == null || ["home", "bought"].includes(action.phase),
+      "Ogiltigt steg.",
+    );
+    requireValue(
+      action.preserveQuantities == null ||
+        typeof action.preserveQuantities === "boolean",
+      "Ogiltigt val för manuella mängder.",
+    );
     const checks = { ...draft.checks };
-    for (const item of [...draft.items, ...draft.manual]) {
+    const targets = action.phase
+      ? bulkItems(draft, action.phase)
+      : [...draft.items, ...draft.manual];
+    const quantityField =
+      action.phase === "home" ? "homeQuantity" : "boughtQuantity";
+    const checkField = action.phase === "home" ? "home" : "bought";
+    for (const item of targets) {
       const key = item.key || item.id;
       const before = checks[key] || {};
+      if (action.preserveQuantities && before[quantityField] != null) continue;
       checks[key] = {
         ...before,
-        bought:
+        [checkField]:
           action.mode === "all"
             ? true
             : action.mode === "none"
               ? false
-              : !before.bought,
-        boughtQuantity: null,
+              : !before[checkField],
+        [quantityField]: null,
       };
     }
     return { ...plan, draft: { ...draft, checks } };
@@ -552,6 +714,7 @@ export function applyMealPlanAction(
       draft: { ...draft, comment: String(action.text || "").slice(0, 2000) },
     };
   if (type === "finish") {
+    requireValue(draft.stage === "shopping", "Slutför inventeringen först.");
     requireValue(
       draftMatches(plan, mealNeeds(recipes, plan.entries)),
       "Måltiderna eller recepten har ändrats. Uppdatera inköpslistan.",
@@ -657,6 +820,8 @@ export function applyMealPlanAction(
       { ...draft, manual, checks: {} },
     );
     next.draft.checks = {};
+    next.draft.stage = "shopping";
+    next.draft.rollback = null;
     if (!next.draft.items.length && !manual.length) next.draft = null;
     return next;
   }

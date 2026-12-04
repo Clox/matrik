@@ -12,12 +12,7 @@ import {
   resolvePrintProfile,
 } from "../shared/print-profile.js";
 import { previewPng, printLinesUrl } from "./preview-image.js";
-import WeeklyPlan from "./WeeklyPlan.jsx";
 import MealCalendar from "./MealCalendar.jsx";
-import {
-  migrateM039Reassignment,
-  normalizeWeekPlan,
-} from "../shared/weekly-plan.js";
 import { filterRecipes, recipeType } from "../shared/recipe-type.js";
 import { currentRecipes, isArchived } from "../shared/recipe-status.js";
 import {
@@ -28,7 +23,10 @@ import {
 } from "../shared/image-crop.js";
 import "./style.css";
 import { cropForProfile, recipeForProfile } from "../shared/image-variants.js";
-import { photoQualityRule } from "../shared/photo-quality.js";
+import {
+  photoQualityCheck,
+  photoQualityRule,
+} from "../shared/photo-quality.js";
 
 async function json(url, options = {}) {
   const response = await fetch(url, options);
@@ -662,51 +660,64 @@ function ImageVariants({
           <span>{variants.length} st</span>
         </div>
         <div className="image-variant-grid">
-          {variants.map((variant) => (
-            <div
-              className={`image-variant${variant.id === displayedSelection ? " selected" : ""}${variant.id === pendingVariantId ? " pending" : ""}`}
-              key={variant.id}
-            >
-              <button
-                type="button"
-                onClick={(event) =>
-                  onSelect(variant, event.currentTarget.querySelector("img"))
-                }
-                disabled={busy}
-                aria-label={`Välj bild ${variant.id}`}
-                aria-pressed={variant.id === displayedSelection}
+          {variants.map((variant) => {
+            const knownSize = variant.width > 0 && variant.height > 0;
+            const ppi = knownSize ? variantPpi(variant) : 0;
+            const selectable =
+              !knownSize ||
+              photoQualityCheck(
+                recipe,
+                profile,
+                variant.width,
+                variant.height,
+                cropForProfile(variant, profile),
+              ).possible;
+            return (
+              <div
+                className={`image-variant${variant.id === displayedSelection ? " selected" : ""}${variant.id === pendingVariantId ? " pending" : ""}`}
+                key={variant.id}
               >
-                <img
-                  src={`/api/recipes/${encodeURIComponent(recipe.id)}/images/${encodeURIComponent(variant.id)}`}
-                  alt={variant.description || `Bild ${variant.id}`}
-                  loading="lazy"
-                />
-                <strong>{variant.description || `Bild ${variant.id}`}</strong>
-                <small>
-                  {variant.width && variant.height
-                    ? `${variant.width} × ${variant.height} px`
-                    : "Originalmått läses in"}
-                </small>
-                {variant.width > 0 && variant.height > 0 && (
+                <button
+                  type="button"
+                  onClick={(event) =>
+                    onSelect(variant, event.currentTarget.querySelector("img"))
+                  }
+                  disabled={busy || !selectable}
+                  aria-label={`Välj bild ${variant.id}`}
+                  aria-pressed={variant.id === displayedSelection}
+                >
+                  <img
+                    src={`/api/recipes/${encodeURIComponent(recipe.id)}/images/${encodeURIComponent(variant.id)}`}
+                    alt={variant.description || `Bild ${variant.id}`}
+                    loading="lazy"
+                  />
+                  <strong>{variant.description || `Bild ${variant.id}`}</strong>
                   <small>
-                    {Math.floor(variantPpi(variant))} foto-ppi
-                    {variantPpi(variant) + 0.01 < profile.minPhotoPpi
-                      ? " · För låg upplösning"
-                      : ""}
-                    {variant.selected ? " · Poker vald" : ""}
-                    {variant.selectedTarot ? " · Tarot vald" : ""}
+                    {variant.width && variant.height
+                      ? `${variant.width} × ${variant.height} px`
+                      : "Originalmått läses in"}
                   </small>
-                )}
-              </button>
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => setLargeImage(variant)}
-              >
-                Visa större
-              </button>
-            </div>
-          ))}
+                  {knownSize && (
+                    <small>
+                      {Math.floor(ppi)} foto-ppi
+                      {!selectable
+                        ? ` · Kan inte väljas för ${tarot ? "tarot" : "poker"} (minst ${profile.minPhotoPpi} krävs)`
+                        : ""}
+                      {variant.selected ? " · Poker vald" : ""}
+                      {variant.selectedTarot ? " · Tarot vald" : ""}
+                    </small>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => setLargeImage(variant)}
+                >
+                  Visa större
+                </button>
+              </div>
+            );
+          })}
         </div>
         {tarot && !recipe.selectedImageVariantIdTarot && (
           <p>Tarot använder pokerbilden tills du väljer en egen tarotbild.</p>
@@ -886,8 +897,75 @@ function Settings({
   recipe,
   onBack,
   backLabel,
+  csrf,
+  settingsSection,
 }) {
   const [loadedImage, setLoadedImage] = useState(null);
+  const [mealPlan, setMealPlan] = useState(null);
+  const [servingsDraft, setServingsDraft] = useState(4);
+  const [servingsBusy, setServingsBusy] = useState(false);
+  const [servingsError, setServingsError] = useState("");
+  const [servingsSaved, setServingsSaved] = useState(false);
+  useEffect(() => {
+    let active = true;
+    json("/api/meal-plan")
+      .then((plan) => {
+        if (!active) return;
+        setMealPlan(plan);
+        setServingsDraft(plan.settings?.servings || 4);
+        setServingsError("");
+      })
+      .catch((error) => {
+        if (active) setServingsError(error.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (settingsSection === "standardportioner") {
+      requestAnimationFrame(() =>
+        document
+          .getElementById("standardportioner")
+          ?.scrollIntoView({ block: "start" }),
+      );
+    }
+  }, [settingsSection]);
+  const saveServings = async (event) => {
+    event.preventDefault();
+    const servings = Number(servingsDraft);
+    if (
+      !mealPlan ||
+      !Number.isInteger(servings) ||
+      servings < 1 ||
+      servings > 100
+    )
+      return;
+    setServingsBusy(true);
+    setServingsError("");
+    setServingsSaved(false);
+    try {
+      const saved = await json("/api/meal-plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-matrik-csrf": csrf },
+        body: JSON.stringify({
+          revision: mealPlan.revision,
+          action: { type: "settings", servings },
+        }),
+      });
+      setMealPlan(saved);
+      setServingsDraft(saved.settings.servings);
+      setServingsSaved(true);
+    } catch (error) {
+      setServingsError(error.message);
+      try {
+        const latest = await json("/api/meal-plan");
+        setMealPlan(latest);
+      } catch {}
+    } finally {
+      setServingsBusy(false);
+    }
+  };
   const activeProfile = resolvePrintProfile(printProfile);
   const [profileDraft, setProfileDraft] = useState(printProfile);
   const [profileError, setProfileError] = useState("");
@@ -979,6 +1057,58 @@ function Settings({
           {backLabel}
         </button>
       </div>
+      <section
+        id="standardportioner"
+        className="paper settings-card"
+        aria-labelledby="standardportioner-heading"
+      >
+        <p className="eyebrow">Hushåll</p>
+        <h2 id="standardportioner-heading">Standardportioner</h2>
+        <p>
+          Standardantalet används för nya måltider. Redan registrerade måltider
+          påverkas inte; deras portionsantal kan ändras för varje tillfälle i
+          måltidsplaneringen.
+        </p>
+        <form className="settings-servings-form" onSubmit={saveServings}>
+          <label htmlFor="standardportioner-input">
+            Standardantal portioner
+          </label>
+          <input
+            id="standardportioner-input"
+            type="number"
+            min="1"
+            max="100"
+            step="1"
+            required
+            value={servingsDraft}
+            disabled={!mealPlan || servingsBusy}
+            onChange={(event) => {
+              setServingsDraft(event.target.value);
+              setServingsSaved(false);
+            }}
+          />
+          <button
+            className="primary"
+            disabled={
+              !mealPlan ||
+              servingsBusy ||
+              Number(servingsDraft) === mealPlan.settings?.servings
+            }
+          >
+            {servingsBusy ? "Sparar…" : "Spara"}
+          </button>
+        </form>
+        {servingsError && (
+          <p className="settings-servings-feedback" role="alert">
+            {servingsError}
+          </p>
+        )}
+        {servingsSaved && (
+          <p className="settings-servings-feedback" role="status">
+            Standardantalet sparades.
+          </p>
+        )}
+      </section>
       <section
         className="paper settings-card"
         aria-labelledby="front-style-heading"
@@ -1496,31 +1626,16 @@ function App() {
     [pendingImageData, setPendingImageData] = useState(null),
     [imageFeedback, setImageFeedback] = useState(""),
     [imageRefresh, setImageRefresh] = useState({}),
-    [showSettings, setShowSettings] = useState(false),
+    [showSettings, setShowSettings] = useState(() =>
+      new URLSearchParams(location.search).has("settings"),
+    ),
+    [settingsSection, setSettingsSection] = useState(() =>
+      new URLSearchParams(location.search).get("settings"),
+    ),
+    [settingsReturnToPlan, setSettingsReturnToPlan] = useState(false),
     [showWeekPlan, setShowWeekPlan] = useState(() =>
       new URLSearchParams(location.search).has("plan"),
-    ),
-    [showLegacyPlan, setShowLegacyPlan] = useState(false),
-    [weekPlan, setWeekPlan] = useState(() => {
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem("matrik.weekPlan") || "[]",
-        );
-        if (localStorage.getItem("matrik.weekPlan.m039Reassigned") !== "1") {
-          localStorage.setItem(
-            "matrik.weekPlan.beforeM039Reassignment",
-            JSON.stringify(saved),
-          );
-          const migrated = migrateM039Reassignment(saved);
-          localStorage.setItem("matrik.weekPlan", JSON.stringify(migrated));
-          localStorage.setItem("matrik.weekPlan.m039Reassigned", "1");
-          return normalizeWeekPlan(migrated);
-        }
-        return normalizeWeekPlan(saved);
-      } catch {
-        return [];
-      }
-    });
+    );
   const imageDataCache = useRef(new Map());
   const selectionContextRef = useRef("");
   const rememberImageData = (recipe, dataUrl) => {
@@ -1570,11 +1685,6 @@ function App() {
       localStorage.setItem("matrik.settings.frontStyle", frontStyle);
     } catch {}
   }, [frontStyle]);
-  useEffect(() => {
-    try {
-      localStorage.setItem("matrik.weekPlan", JSON.stringify(weekPlan));
-    } catch {}
-  }, [weekPlan]);
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -1762,17 +1872,18 @@ function App() {
     const url = new URL(window.location.href);
     url.searchParams.set("recipe", id);
     url.searchParams.delete("plan");
+    url.searchParams.delete("settings");
     window.history.pushState({}, "", url);
     setShowSettings(false);
     setShowWeekPlan(false);
   };
   const openPlan = (open) => {
     const url = new URL(window.location.href);
+    url.searchParams.delete("settings");
     if (open) {
       url.searchParams.delete("recipe");
       url.searchParams.set("plan", "1");
       setShowSettings(false);
-      if (!showWeekPlan) setShowLegacyPlan(false);
     } else {
       url.searchParams.delete("plan");
       if (selected) url.searchParams.set("recipe", selected);
@@ -1780,6 +1891,17 @@ function App() {
     if (url.href !== window.location.href)
       window.history.pushState({}, "", url);
     setShowWeekPlan(open);
+  };
+  const openSettings = (section = "1") => {
+    setSettingsReturnToPlan(showWeekPlan);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("plan");
+    url.searchParams.set("settings", section);
+    if (url.href !== window.location.href)
+      window.history.pushState({}, "", url);
+    setShowWeekPlan(false);
+    setSettingsSection(section);
+    setShowSettings(true);
   };
   const refreshPlanRecipes = async () => {
     const data = await json("/api/catalog");
@@ -2174,7 +2296,6 @@ function App() {
             aria-current={showWeekPlan ? "page" : undefined}
             onClick={() => {
               openPlan(true);
-              setShowLegacyPlan(false);
             }}
           >
             Måltidsplan
@@ -2183,8 +2304,7 @@ function App() {
             className={`settings-link ${showSettings && !showWeekPlan ? "active" : ""}`}
             aria-current={showSettings ? "page" : undefined}
             onClick={() => {
-              openPlan(false);
-              setShowSettings(true);
+              openSettings();
             }}
           >
             ⚙ Inställningar
@@ -2207,29 +2327,13 @@ function App() {
       </aside>
       <main className="main">
         {showWeekPlan ? (
-          showLegacyPlan ? (
-            <>
-              <button
-                className="secondary meal-back"
-                onClick={() => setShowLegacyPlan(false)}
-              >
-                Till måltidsplanen
-              </button>
-              <WeeklyPlan
-                recipes={catalog.recipes}
-                plan={weekPlan}
-                setPlan={setWeekPlan}
-              />
-            </>
-          ) : (
-            <MealCalendar
-              recipes={catalog.recipes}
-              csrf={status.csrf}
-              json={json}
-              showLegacy={() => setShowLegacyPlan(true)}
-              refreshRecipes={refreshPlanRecipes}
-            />
-          )
+          <MealCalendar
+            recipes={catalog.recipes}
+            csrf={status.csrf}
+            json={json}
+            refreshRecipes={refreshPlanRecipes}
+            onOpenPortionSettings={() => openSettings("standardportioner")}
+          />
         ) : showSettings ? (
           <Settings
             frontStyle={frontStyle}
@@ -2242,8 +2346,19 @@ function App() {
               catalog.recipes.find((x) => x.id === "M007") ||
               catalog.recipes[0]
             }
-            onBack={() => setShowSettings(false)}
-            backLabel={draft ? "Tillbaka till rätten" : "Till recepten"}
+            onBack={() => {
+              setShowSettings(false);
+              openPlan(settingsReturnToPlan);
+            }}
+            backLabel={
+              settingsReturnToPlan
+                ? "Tillbaka till måltidsplanen"
+                : draft
+                  ? "Tillbaka till rätten"
+                  : "Till recepten"
+            }
+            csrf={status.csrf}
+            settingsSection={settingsSection}
           />
         ) : !draft ? (
           <div className="empty">
@@ -2320,7 +2435,7 @@ function App() {
             {isArchived(draft) && (
               <div className="notice archived-notice" role="status">
                 <strong>Arkiverat recept.</strong> Receptet visas inte i den
-                vanliga bläddringen eller i nya veckoplaner.
+                vanliga bläddringen eller i nya måltidsplaner.
               </div>
             )}
             <div className="workspace">

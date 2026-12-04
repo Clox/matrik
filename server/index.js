@@ -45,7 +45,7 @@ const port = Number(process.env.PORT || 4173);
 const states = new Map();
 const csrf = crypto.randomBytes(24).toString("hex");
 const deckJobs = new Map();
-const mealPlan = mealPlanStore();
+const mealPlan = mealPlanStore(process.env.MATRIK_MEAL_PLAN_FILE || undefined);
 const publicOrigin = process.env.MATRIK_HTTPS_ORIGIN
   ? new URL(process.env.MATRIK_HTTPS_ORIGIN).origin
   : null;

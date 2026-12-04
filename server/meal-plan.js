@@ -1,7 +1,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { applyMealPlanAction, emptyMealPlan } from "../shared/meal-plan.js";
+import {
+  applyMealPlanAction,
+  emptyMealPlan,
+  mealActionNeedsRecipes,
+} from "../shared/meal-plan.js";
 
 export function mealPlanStore(file = path.resolve(".local/meal-plan.json")) {
   let queue = Promise.resolve();
@@ -27,7 +31,9 @@ export function mealPlanStore(file = path.resolve(".local/meal-plan.json")) {
             { status: 409, plan: current },
           );
         }
-        const recipes = await loadRecipes(action?.type);
+        const recipes = mealActionNeedsRecipes(action?.type)
+          ? await loadRecipes(action?.type)
+          : [];
         const next = {
           ...applyMealPlanAction(
             current,

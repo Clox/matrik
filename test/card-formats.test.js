@@ -154,6 +154,15 @@ test("tarot kräver minst 300 äkta foto-ppi för alla bildvarianter", () => {
   assert.ok(adequate.ppi >= 300);
 });
 
+test("en M007-bild som duger för poker avvisas för tarot före bildval", () => {
+  const recipe = { id: "M007" };
+  const pokerCheck = photoQualityCheck(recipe, poker, 1060, 1484, null);
+  const tarotCheck = photoQualityCheck(recipe, tarot, 1060, 1484, null);
+  assert.equal(pokerCheck.possible, true);
+  assert.equal(tarotCheck.possible, false);
+  assert.ok(tarotCheck.ppi < 300);
+});
+
 test("byte av bild i tarotläge kan inte skriva om pokerbeskärningen", () => {
   const old = {
     crop: { x: 0.1, y: 0.1, width: 0.7, height: 0.7 },
