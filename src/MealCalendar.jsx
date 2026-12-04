@@ -1894,7 +1894,9 @@ export default function MealCalendar({
                         }
                         onChange={() => requestBulk(nextBulkMode)}
                       />
-                      {phase === "home" ? "Alla ingredienser" : "Alla varor"}
+                      {phase === "home"
+                        ? "Markera alla ingredienser"
+                        : "Markera alla varor"}
                     </label>
                     <span className="meal-bulk-count">
                       {bulkState.fullCount} av {bulkState.items.length}

@@ -1383,14 +1383,17 @@ h3 {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 10px 0 2px;
+  margin: 12px 0;
+  padding: 3px 10px;
+  border: 1px solid #d5e3d4;
+  border-radius: 9px;
+  background: #f0f5ed;
 }
 .meal-bulk-toggle {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 42px;
-  margin-right: 4px;
+  min-height: 38px;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
