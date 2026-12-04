@@ -222,6 +222,45 @@ export function bulkItems(draft, phase) {
   ];
 }
 
+export function purchaseSummary(draft) {
+  const items = bulkItems(draft, "bought");
+  let marked = 0;
+  let complete = 0;
+  for (const item of items) {
+    const check = draft.checks[item.key || item.id] || {};
+    const hasPurchase =
+      Boolean(check.bought) &&
+      (item.id || check.boughtQuantity == null || check.boughtQuantity > 0);
+    if (hasPurchase) marked++;
+    if (hasPurchase && (item.id || itemReady(item, check))) complete++;
+  }
+  return {
+    total: items.length,
+    marked,
+    complete,
+    state: marked === 0 ? "none" : complete === items.length ? "all" : "some",
+  };
+}
+
+export function allPurchaseChecks(draft) {
+  return Object.fromEntries(
+    bulkItems(draft, "bought").map((item) => {
+      const key = item.key || item.id;
+      const saved = draft.checks[key] || {};
+      return [
+        key,
+        {
+          bought: true,
+          boughtQuantity:
+            !item.id && saved.bought && itemReady(item, saved)
+              ? (saved.boughtQuantity ?? null)
+              : null,
+        },
+      ];
+    }),
+  );
+}
+
 export function bulkSelection(draft, phase) {
   const items = bulkItems(draft, phase);
   const quantityField = phase === "home" ? "homeQuantity" : "boughtQuantity";
@@ -531,10 +570,22 @@ export function applyMealPlanAction(
       shoppingScope(plan, needs, action.from, action.to).map(
         (entry) => entry.id,
       );
+    const reinventoryIds = action.reinventoryMealIds || [];
     requireValue(
       Array.isArray(ids) &&
         ids.every((id) => plan.entries.some((entry) => entry.id === id)),
       "Välj giltiga måltider.",
+    );
+    requireValue(
+      Array.isArray(reinventoryIds) &&
+        reinventoryIds.every(
+          (id) =>
+            ids.includes(id) &&
+            plan.entries.some(
+              (entry) => entry.id === id && isCovered(plan, needs, entry),
+            ),
+        ),
+      "Välj färdighandlade måltider att inventera på nytt.",
     );
     requireValue(
       ids.length > 0,
@@ -546,15 +597,57 @@ export function applyMealPlanAction(
         ...ids,
       ]),
     ];
-    const draft = rebuildDraft(plan, recipes, all, createId, plan.draft);
-    if (plan.draft?.stage === "shopping")
+    const bought = { ...plan.bought };
+    const coverage = { ...plan.coverage };
+    const reinventoryRestore = {
+      ...(plan.draft?.reinventoryRestore || {}),
+    };
+    for (const [id, credit] of Object.entries(reinventoryRestore)) {
+      if (all.includes(id)) continue;
+      if (credit.bought == null) delete bought[id];
+      else bought[id] = credit.bought;
+      if (credit.coverage == null) delete coverage[id];
+      else coverage[id] = credit.coverage;
+      delete reinventoryRestore[id];
+    }
+    for (const id of reinventoryIds) {
+      reinventoryRestore[id] = {
+        bought: bought[id] ?? null,
+        coverage: coverage[id] ? structuredClone(coverage[id]) : null,
+      };
+      delete bought[id];
+      delete coverage[id];
+    }
+    const next = { ...plan, bought, coverage };
+    const draft = rebuildDraft(next, recipes, all, createId, plan.draft);
+    if (plan.draft?.stage === "shopping") {
       draft.rollback = structuredClone(plan.draft);
+      draft.rollbackCredits = {
+        bought: structuredClone(plan.bought),
+        coverage: structuredClone(plan.coverage),
+      };
+    } else if (reinventoryIds.length && plan.draft && !plan.draft.rollback) {
+      draft.rollback = structuredClone(plan.draft);
+      draft.rollbackCredits = {
+        bought: structuredClone(plan.bought),
+        coverage: structuredClone(plan.coverage),
+      };
+    } else if (plan.draft?.rollbackCredits) {
+      draft.rollbackCredits = plan.draft.rollbackCredits;
+    } else if (reinventoryIds.length) {
+      draft.rollbackCredits = {
+        bought: structuredClone(plan.bought),
+        coverage: structuredClone(plan.coverage),
+      };
+    }
+    if (Object.keys(reinventoryRestore).length)
+      draft.reinventoryRestore = reinventoryRestore;
     draft.stage = "inventory";
     requireValue(
       draft.items.length || draft.manual.length,
       "Det finns inget kvar att handla för.",
     );
-    return { ...plan, draft };
+    return { ...next, draft };
   }
   if (type === "finalizeInventory") {
     requireValue(plan.draft && id === plan.draft.id, "Inventeringen saknas.");
@@ -568,7 +661,12 @@ export function applyMealPlanAction(
     );
     return {
       ...plan,
-      draft: { ...plan.draft, stage: "shopping", rollback: null },
+      draft: {
+        ...plan.draft,
+        stage: "shopping",
+        rollback: null,
+        rollbackCredits: null,
+      },
     };
   }
   if (type === "reopenInventory") {
@@ -599,14 +697,44 @@ export function applyMealPlanAction(
       plan.draft.stage !== "shopping",
       "Avbryt inköpsplaneringen i stället.",
     );
-    return { ...plan, draft: plan.draft.rollback || null };
+    const bought = plan.draft.rollbackCredits?.bought || { ...plan.bought };
+    const coverage = plan.draft.rollbackCredits?.coverage || {
+      ...plan.coverage,
+    };
+    if (!plan.draft.rollbackCredits)
+      for (const [id, credit] of Object.entries(
+        plan.draft.reinventoryRestore || {},
+      )) {
+        if (credit.bought == null) delete bought[id];
+        else bought[id] = credit.bought;
+        if (credit.coverage == null) delete coverage[id];
+        else coverage[id] = credit.coverage;
+      }
+    return {
+      ...plan,
+      bought,
+      coverage,
+      draft: plan.draft.rollback || null,
+    };
   }
   requireValue(
     plan.draft && id === plan.draft.id,
     "Inköpslistan är inte längre öppen.",
   );
-  const draft = plan.draft;
-  if (type === "discard") return { ...plan, draft: null };
+  let draft = plan.draft;
+  if (type === "discard") {
+    const bought = { ...plan.bought };
+    const coverage = { ...plan.coverage };
+    for (const [mealId, credit] of Object.entries(
+      draft.reinventoryRestore || {},
+    )) {
+      if (credit.bought == null) delete bought[mealId];
+      else bought[mealId] = credit.bought;
+      if (credit.coverage == null) delete coverage[mealId];
+      else coverage[mealId] = credit.coverage;
+    }
+    return { ...plan, bought, coverage, draft: null };
+  }
   if (type === "bulk") {
     requireValue(
       ["all", "none", "invert"].includes(action.mode),
@@ -715,6 +843,33 @@ export function applyMealPlanAction(
     };
   if (type === "finish") {
     requireValue(draft.stage === "shopping", "Slutför inventeringen först.");
+    if (action.confirmationChecks) {
+      requireValue(
+        action.confirmationChecks &&
+          typeof action.confirmationChecks === "object" &&
+          !Array.isArray(action.confirmationChecks),
+        "Ogiltiga inköpsmarkeringar.",
+      );
+      const available = new Set([
+        ...draft.items.map((item) => item.key),
+        ...draft.manual.map((item) => item.id),
+      ]);
+      const checks = { ...draft.checks };
+      for (const [key, value] of Object.entries(action.confirmationChecks)) {
+        requireValue(available.has(key), "Varan saknas i listan.");
+        requireValue(
+          typeof value?.bought === "boolean" &&
+            (value.boughtQuantity == null || nonnegative(value.boughtQuantity)),
+          "Ogiltig inköpsmängd.",
+        );
+        checks[key] = {
+          ...checks[key],
+          bought: value.bought,
+          boughtQuantity: value.bought ? (value.boughtQuantity ?? null) : null,
+        };
+      }
+      draft = { ...draft, checks };
+    }
     requireValue(
       draftMatches(plan, mealNeeds(recipes, plan.entries)),
       "Måltiderna eller recepten har ändrats. Uppdatera inköpslistan.",
@@ -822,6 +977,8 @@ export function applyMealPlanAction(
     next.draft.checks = {};
     next.draft.stage = "shopping";
     next.draft.rollback = null;
+    if (draft.reinventoryRestore)
+      next.draft.reinventoryRestore = draft.reinventoryRestore;
     if (!next.draft.items.length && !manual.length) next.draft = null;
     return next;
   }

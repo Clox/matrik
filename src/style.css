@@ -84,6 +84,59 @@ h3 {
     serif;
   letter-spacing: 0.01em;
 }
+.global-sync {
+  position: absolute;
+  top: 45px;
+  right: 17px;
+  z-index: 30;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+}
+.global-sync-spinner {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #ffffff66;
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: global-sync-spin 0.8s linear infinite;
+}
+@keyframes global-sync-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.global-sync-error {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: #d65b35;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.global-sync-details {
+  position: absolute;
+  top: 30px;
+  right: 0;
+  width: min(310px, calc(100vw - 28px));
+  padding: 14px;
+  border: 1px solid #d6ddd1;
+  border-radius: 10px;
+  background: #fff;
+  color: #21372a;
+  box-shadow: 0 8px 26px #15251a33;
+  font-size: 13px;
+}
+.global-sync-details p {
+  margin: 0 0 10px;
+}
+.global-sync-details button {
+  cursor: pointer;
+}
 .list-header {
   padding: 0 13px;
 }
@@ -1448,6 +1501,58 @@ h3 {
   padding: 8px 12px;
   font-weight: 700;
 }
+.meal-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 16px;
+}
+.meal-steps button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px 7px;
+  border: 1px solid #d5dfd1;
+  border-radius: 8px;
+  background: #f7f9f4;
+  color: #3a5540;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.meal-steps button:not(:disabled) {
+  cursor: pointer;
+}
+.meal-steps button:disabled {
+  opacity: 0.55;
+}
+.meal-steps button.is-current {
+  border-color: #9ab59a;
+  background: #e8f1e5;
+  color: #213e2b;
+}
+.meal-steps button span {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #dce8da;
+  font-size: 11px;
+}
+.meal-steps button.is-current span {
+  background: #365b3d;
+  color: white;
+}
+.meal-reopen-inventory {
+  margin: 0 0 12px;
+}
+.meal-finish-dialog {
+  width: min(620px, calc(100vw - 24px));
+}
 .meal-tabs {
   margin-bottom: 16px;
 }
@@ -1792,20 +1897,6 @@ h3 {
   color: #9a642b;
   margin-left: 29px;
 }
-.meal-save-status {
-  position: fixed;
-  right: max(16px, env(safe-area-inset-right));
-  bottom: max(16px, env(safe-area-inset-bottom));
-  z-index: 20;
-  margin: 0;
-  padding: 8px 12px;
-  border: 1px solid #d8dfd3;
-  border-radius: 999px;
-  background: #f7f8f3;
-  box-shadow: 0 2px 10px #1d30221a;
-  color: #647563;
-  font-size: 12px;
-}
 .meal-draft-overview {
   margin: 8px 0 12px;
 }
@@ -1823,6 +1914,86 @@ h3 {
 .meal-draft-editor-list {
   margin: 12px 0;
   border-top: 1px solid #e2e7dc;
+}
+.meal-draft-quick-options {
+  margin: 12px 0;
+}
+.meal-draft-quick-options p {
+  margin: 0 0 8px;
+  color: #647563;
+  font-size: 13px;
+}
+.meal-draft-quick-options > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.meal-draft-quick-options button {
+  display: grid;
+  gap: 2px;
+  padding: 7px 10px;
+  text-align: left;
+  font-size: 12px;
+}
+.meal-draft-quick-options button small {
+  color: #647563;
+  font-weight: 400;
+}
+.meal-extra-pending {
+  margin: 0 0 10px;
+  color: #647563;
+  font-size: 12px;
+}
+.meal-extra-pending button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #42634d;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.meal-reinventory {
+  margin: 14px 0;
+}
+.meal-reinventory > p {
+  margin: 10px 12px;
+  color: #647563;
+  font-size: 13px;
+}
+.meal-reinventory-list {
+  max-height: 340px;
+  overflow: auto;
+  margin: 0 12px 12px;
+}
+.meal-reinventory-list label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e2e7dc;
+  cursor: pointer;
+}
+.meal-reinventory-list label span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.meal-reinventory-list small {
+  color: #647563;
+  white-space: nowrap;
+}
+.meal-reinventory-list strong {
+  font-size: 13px;
+}
+.meal-reinventory > button {
+  margin: 0 12px 12px;
+}
+.meal-reinventory-link {
+  margin: 0 0 12px;
 }
 .meal-draft-editor-row {
   display: flex;
@@ -2036,11 +2207,17 @@ h3 {
   background: #3c5945;
   color: white;
 }
-.primary-nav button > span:first-child {
-  font-size: 22px;
-  line-height: 1;
+.primary-nav .nav-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
   width: 25px;
-  text-align: center;
+  height: 25px;
+}
+.primary-nav .nav-icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
 }
 .nav-mobile-label,
 .mobile-settings {
@@ -2340,6 +2517,10 @@ h3 {
     color: white;
     font-size: 26px;
   }
+  .global-sync {
+    top: 17px;
+    right: 65px;
+  }
   .sidebar-footer {
     display: none;
   }
@@ -2374,9 +2555,9 @@ h3 {
     font-size: 11px;
     text-align: center;
   }
-  .primary-nav button > span:first-child {
-    width: auto;
-    font-size: 21px;
+  .primary-nav .nav-icon {
+    width: 25px;
+    height: 25px;
   }
   .nav-desktop-label {
     display: none;

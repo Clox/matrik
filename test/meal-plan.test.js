@@ -7,6 +7,7 @@ import { mealPlanStore } from "../server/meal-plan.js";
 import { shoppingListText } from "../shared/shopping-export.js";
 import {
   applyMealPlanAction,
+  allPurchaseChecks,
   amountToBuy,
   bulkSelection,
   cardRecipeId,
@@ -15,6 +16,7 @@ import {
   isCovered,
   inventoryCandidates,
   mealNeeds,
+  purchaseSummary,
   shiftDate,
 } from "../shared/meal-plan.js";
 
@@ -96,6 +98,45 @@ test("massmarkering i inventering bevarar eller återställer alla uttryckliga m
   assert.ok(items.every((item) => plan.draft.checks[item.key].home === false));
   assert.equal(bulkSelection(plan.draft, "home").manualCount, 0);
   assert.equal(bulkSelection(plan.draft, "home").indeterminate, false);
+});
+
+test("inköpsbekräftelsen skiljer mellan inga, delvis och helt inköpta varor", () => {
+  const draft = {
+    items: [
+      { key: "a", amount: 2, unit: "kg" },
+      { key: "b", amount: 3, unit: "kg" },
+    ],
+    manual: [{ id: "manual", name: "Servetter", amount: "1 paket" }],
+    checks: {},
+  };
+  assert.deepEqual(purchaseSummary(draft), {
+    total: 3,
+    marked: 0,
+    complete: 0,
+    state: "none",
+  });
+  draft.checks.a = { bought: true, boughtQuantity: 1 };
+  draft.checks.manual = { bought: true };
+  assert.deepEqual(purchaseSummary(draft), {
+    total: 3,
+    marked: 2,
+    complete: 1,
+    state: "some",
+  });
+  assert.deepEqual(allPurchaseChecks(draft), {
+    a: { bought: true, boughtQuantity: null },
+    b: { bought: true, boughtQuantity: null },
+    manual: { bought: true, boughtQuantity: null },
+  });
+  draft.checks.a.boughtQuantity = 2;
+  draft.checks.b = { bought: true, boughtQuantity: null };
+  assert.deepEqual(purchaseSummary(draft), {
+    total: 3,
+    marked: 3,
+    complete: 3,
+    state: "all",
+  });
+  assert.equal(allPurchaseChecks(draft).a.boughtQuantity, 2);
 });
 
 test("massmarkering i inköpslistan skyddar delköp och inkluderar andra varor", () => {
@@ -388,6 +429,153 @@ test("ändrat måltidsurval och portioner behåller relevanta inventeringsmängd
   assert.equal(f.plan.entries.length, 2);
 });
 
+test("urval kan ta bort och åter lägga till rätter utan att tappa exakta inventerings- och inköpsmängder", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+  f.apply({ type: "add", recipeId: "M002", date: "2027-01-02" });
+  f.apply({ type: "generate", mealIds: ["1", "2"] });
+  const { id, items } = f.plan.draft;
+  const key = items[0].key;
+  f.apply({ type: "check", id, key, field: "home", value: true });
+  f.apply({ type: "check", id, key, field: "homeQuantity", value: 100 });
+  f.apply({ type: "finalizeInventory", id });
+  f.apply({ type: "check", id, key, field: "bought", value: true });
+  f.apply({ type: "check", id, key, field: "boughtQuantity", value: 100 });
+  f.apply({ type: "generate", mealIds: ["1"], replace: true });
+  assert.deepEqual(Object.keys(f.plan.draft.meals), ["1"]);
+  assert.equal(f.plan.draft.checks[key].homeQuantity, 100);
+  assert.equal(f.plan.draft.checks[key].boughtQuantity, 100);
+  assert.equal(
+    amountToBuy(f.plan.draft.items[0], f.plan.draft.checks[key]),
+    200,
+  );
+  f.apply({ type: "generate", mealIds: ["1", "2"], replace: true });
+  assert.deepEqual(Object.keys(f.plan.draft.meals), ["1", "2"]);
+  assert.equal(f.plan.draft.checks[key].homeQuantity, 100);
+  assert.equal(f.plan.draft.checks[key].boughtQuantity, 100);
+  assert.equal(
+    amountToBuy(f.plan.draft.items[0], f.plan.draft.checks[key]),
+    600,
+  );
+});
+
+test("ominventering börjar utan gamla svar och avbrott återställer status och historik", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+  f.apply({ type: "generate", mealIds: ["1"] });
+  const { id, items } = f.plan.draft;
+  f.apply({ type: "finalizeInventory", id });
+  f.apply({
+    type: "finish",
+    id,
+    confirmationChecks: Object.fromEntries(
+      items.map((item) => [item.key, { bought: true, boughtQuantity: null }]),
+    ),
+  });
+  assert.equal(f.covered("1"), true);
+  const historyId = f.plan.history[0].id;
+  f.apply({ type: "generate", mealIds: ["1"], reinventoryMealIds: ["1"] });
+  assert.equal(f.covered("1"), false);
+  assert.equal(f.plan.draft.stage, "inventory");
+  assert.deepEqual(f.plan.draft.checks, {});
+  assert.equal(f.plan.history[0].id, historyId);
+  f.apply({ type: "cancelInventory", id: f.plan.draft.id });
+  assert.equal(f.covered("1"), true);
+  assert.equal(f.plan.draft, null);
+  assert.equal(f.plan.history[0].id, historyId);
+});
+
+test("ominventering utökar en aktiv lista och avbrott återställer den", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+  f.apply({ type: "generate", mealIds: ["1"] });
+  const first = f.plan.draft;
+  f.apply({ type: "finalizeInventory", id: first.id });
+  f.apply({
+    type: "finish",
+    id: first.id,
+    confirmationChecks: Object.fromEntries(
+      first.items.map((item) => [
+        item.key,
+        { bought: true, boughtQuantity: null },
+      ]),
+    ),
+  });
+  f.apply({ type: "add", recipeId: "M002", date: "2027-01-02" });
+  const secondId = f.plan.entries.at(-1).id;
+  f.apply({ type: "generate", mealIds: [secondId] });
+  const activeId = f.plan.draft.id;
+  f.apply({
+    type: "check",
+    id: activeId,
+    key: f.plan.draft.items[0].key,
+    field: "home",
+    value: true,
+  });
+  f.apply({
+    type: "generate",
+    mealIds: ["1", secondId],
+    reinventoryMealIds: ["1"],
+    replace: true,
+  });
+  assert.deepEqual(Object.keys(f.plan.draft.meals), ["1", secondId]);
+  assert.equal(f.covered("1"), false);
+  f.apply({ type: "cancelInventory", id: activeId });
+  assert.equal(f.covered("1"), true);
+  assert.deepEqual(Object.keys(f.plan.draft.meals), [secondId]);
+  assert.equal(f.plan.draft.checks[f.plan.draft.items[0].key].home, true);
+});
+
+test("avbruten inköpslista efter ominventering återställer tidigare inköpsstatus", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+  f.apply({ type: "generate", mealIds: ["1"] });
+  const { id, items } = f.plan.draft;
+  f.apply({ type: "finalizeInventory", id });
+  f.apply({
+    type: "finish",
+    id,
+    confirmationChecks: Object.fromEntries(
+      items.map((item) => [item.key, { bought: true, boughtQuantity: null }]),
+    ),
+  });
+  const historyId = f.plan.history[0].id;
+  f.apply({ type: "generate", mealIds: ["1"], reinventoryMealIds: ["1"] });
+  f.apply({ type: "finalizeInventory", id: f.plan.draft.id });
+  assert.equal(f.covered("1"), false);
+  f.apply({ type: "discard", id: f.plan.draft.id });
+  assert.equal(f.covered("1"), true);
+  assert.equal(f.plan.history[0].id, historyId);
+});
+
+test("delinköp under ominventering bevarar historik och kan därefter avbrytas", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+  f.apply({ type: "generate", mealIds: ["1"] });
+  const { id, items } = f.plan.draft;
+  f.apply({ type: "finalizeInventory", id });
+  f.apply({
+    type: "finish",
+    id,
+    confirmationChecks: Object.fromEntries(
+      items.map((item) => [item.key, { bought: true, boughtQuantity: null }]),
+    ),
+  });
+  f.apply({ type: "generate", mealIds: ["1"], reinventoryMealIds: ["1"] });
+  f.apply({ type: "finalizeInventory", id: f.plan.draft.id });
+  const key = f.plan.draft.items[0].key;
+  f.apply({
+    type: "finish",
+    id: f.plan.draft.id,
+    confirmationChecks: { [key]: { bought: true, boughtQuantity: 100 } },
+  });
+  assert.equal(f.plan.history.length, 2);
+  assert.equal(f.plan.draft.stage, "shopping");
+  f.apply({ type: "discard", id: f.plan.draft.id });
+  assert.equal(f.covered("1"), true);
+  assert.equal(f.plan.history.length, 2);
+});
+
 test("inventering kan slutföras, korrigeras, utökas och avbrytas utan att förlora tidigare lista", () => {
   const f = fixture();
   f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
@@ -446,6 +634,79 @@ test("korrigerad inventering behåller redan avbockad inköpsmängd", () => {
   });
   f.apply({ type: "finalizeInventory", id });
   assert.equal(amountToBuy(item, f.plan.draft.checks[item.key]), 50);
+});
+
+test("bekräftelse av helt inköp köper allt utan att listan först bockas av", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+  f.apply({ type: "generate", mealIds: ["1"] });
+  const { id, items } = f.plan.draft;
+  f.apply({ type: "finalizeInventory", id });
+  assert.equal(f.plan.draft.checks[items[0].key]?.bought, undefined);
+  f.apply({
+    type: "finish",
+    id,
+    confirmationChecks: Object.fromEntries(
+      items.map((item) => [item.key, { bought: true, boughtQuantity: null }]),
+    ),
+  });
+  assert.equal(f.plan.draft, null);
+  assert.equal(f.plan.history[0].purchased.length, items.length);
+});
+
+test("bekräftelse av delinköp behåller tidigare mängd för övriga varor", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+  f.apply({ type: "generate", mealIds: ["1"] });
+  const { id, items } = f.plan.draft;
+  const key = items[0].key;
+  f.apply({ type: "finalizeInventory", id });
+  f.apply({
+    type: "finish",
+    id,
+    confirmationChecks: { [key]: { bought: true, boughtQuantity: 100 } },
+  });
+  assert.equal(f.plan.history[0].purchased[0].amount, 100);
+  assert.equal(f.plan.draft.stage, "shopping");
+  assert.equal(f.plan.draft.items[0].amount, 300);
+});
+
+test("markerade delmängder och manuella varor bekräftas direkt från inköpslistan", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+  f.apply({ type: "generate", mealIds: ["1"] });
+  const { id, items } = f.plan.draft;
+  f.apply({ type: "finalizeInventory", id });
+  f.apply({ type: "manual", id, name: "Servetter", amount: "2 paket" });
+  const manualId = f.plan.draft.manual[0].id;
+  f.apply({
+    type: "check",
+    id,
+    key: items[0].key,
+    field: "bought",
+    value: true,
+  });
+  f.apply({
+    type: "check",
+    id,
+    key: items[0].key,
+    field: "boughtQuantity",
+    value: 100,
+  });
+  f.apply({ type: "check", id, key: manualId, field: "bought", value: true });
+  assert.equal(purchaseSummary(f.plan.draft).state, "some");
+  f.apply({ type: "finish", id });
+  assert.ok(
+    f.plan.history[0].purchased.some(
+      (item) => item.name === "Servetter" && item.amount === "2 paket",
+    ),
+  );
+  assert.ok(
+    f.plan.history[0].purchased.some(
+      (item) => item.key === items[0].key && item.amount === 100,
+    ),
+  );
+  assert.equal(f.plan.draft.items[0].amount, 300);
 });
 
 test("kopiering och export innehåller bara kvarvarande inköp", () => {

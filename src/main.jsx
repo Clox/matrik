@@ -28,17 +28,67 @@ import {
   normalizeCrop,
 } from "../shared/image-crop.js";
 import "./style.css";
+import {
+  beginSync,
+  clearSyncError,
+  retrySync,
+  subscribeSync,
+} from "./sync-state.js";
 import { cropForProfile, recipeForProfile } from "../shared/image-variants.js";
 import {
   photoQualityCheck,
   photoQualityRule,
 } from "../shared/photo-quality.js";
 
+function NavIcon({ name }) {
+  return (
+    <span className="nav-icon" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {name === "calendar" ? (
+          <>
+            <path d="M8 2v4M16 2v4M3 10h18" />
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" />
+          </>
+        ) : name === "cart" ? (
+          <>
+            <circle cx="8" cy="21" r="1" />
+            <circle cx="19" cy="21" r="1" />
+            <path d="M2 2h2l2.4 11.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6L21.5 6H5" />
+          </>
+        ) : (
+          <>
+            <path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v19M20 22V3a4 4 0 0 0-4 4v7h4" />
+          </>
+        )}
+      </svg>
+    </span>
+  );
+}
+
 async function json(url, options = {}) {
-  const response = await fetch(url, options);
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `Fel ${response.status}`);
-  return data;
+  const finish = ["POST", "PUT", "PATCH", "DELETE"].includes(
+    String(options.method || "GET").toUpperCase(),
+  )
+    ? beginSync()
+    : null;
+  try {
+    const response = await fetch(url, options);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Fel ${response.status}`);
+    finish?.();
+    return data;
+  } catch (failure) {
+    finish?.(failure);
+    throw failure;
+  }
 }
 function fileName(response) {
   return (
@@ -1796,6 +1846,22 @@ function App() {
         : "home",
     ),
     [recipeReturnTo, setRecipeReturnTo] = useState("recipes");
+  const [syncState, setSyncState] = useState({
+    pending: 0,
+    error: "",
+    retryable: false,
+  });
+  const [showSyncSpinner, setShowSyncSpinner] = useState(false);
+  const [showSyncDetails, setShowSyncDetails] = useState(false);
+  useEffect(() => subscribeSync(setSyncState), []);
+  useEffect(() => {
+    if (!syncState.pending) {
+      setShowSyncSpinner(false);
+      return;
+    }
+    const timer = setTimeout(() => setShowSyncSpinner(true), 1000);
+    return () => clearTimeout(timer);
+  }, [syncState.pending]);
   const showWeekPlan = section === "plan" || section === "shopping";
   const showSettings = section === "settings";
   useEffect(() => {
@@ -2434,6 +2500,41 @@ function App() {
         >
           ⚙
         </button>
+        <div className="global-sync" aria-live="polite">
+          {syncState.error ? (
+            <button
+              type="button"
+              className="global-sync-error"
+              aria-label="Sparfel, visa detaljer"
+              onClick={() => setShowSyncDetails((open) => !open)}
+            >
+              !
+            </button>
+          ) : showSyncSpinner ? (
+            <span
+              className="global-sync-spinner"
+              aria-label="Sparar ändringar"
+            />
+          ) : null}
+          {showSyncDetails && syncState.error && (
+            <div className="global-sync-details" role="alert">
+              <p>{syncState.error}</p>
+              {!syncState.retryable && (
+                <p>Utför åtgärden igen i den aktuella vyn.</p>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSyncDetails(false);
+                  if (syncState.retryable) retrySync();
+                  else clearSyncError();
+                }}
+              >
+                {syncState.retryable ? "Försök igen" : "Stäng"}
+              </button>
+            </div>
+          )}
+        </div>
         <nav className="primary-nav" aria-label="Huvudnavigation">
           <button
             className={section === "plan" ? "active" : ""}
@@ -2444,7 +2545,7 @@ function App() {
               openSection("plan");
             }}
           >
-            <span aria-hidden="true">▦</span>
+            <NavIcon name="calendar" />
             <span className="nav-desktop-label">Måltidsplan</span>
             <span className="nav-mobile-label">Planering</span>
           </button>
@@ -2453,7 +2554,7 @@ function App() {
             aria-current={section === "shopping" ? "page" : undefined}
             onClick={() => openSection("shopping")}
           >
-            <span aria-hidden="true">✓</span>
+            <NavIcon name="cart" />
             <span className="nav-desktop-label">Inventering och inköp</span>
             <span className="nav-mobile-label">Inköp</span>
           </button>
@@ -2464,7 +2565,7 @@ function App() {
             }
             onClick={() => openSection("recipes")}
           >
-            <span aria-hidden="true">▤</span>
+            <NavIcon name="utensils" />
             <span>Alla rätter</span>
           </button>
         </nav>

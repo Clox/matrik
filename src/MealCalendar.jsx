@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import {
   applyMealPlanAction,
+  allPurchaseChecks,
   amountToBuy,
   asDate,
   bulkSelection,
@@ -19,6 +20,7 @@ import {
   inventoryCandidates,
   itemReady,
   mealNeeds,
+  purchaseSummary,
   shiftDate,
   weekStart,
 } from "../shared/meal-plan.js";
@@ -33,6 +35,7 @@ import { currentRecipes } from "../shared/recipe-status.js";
 import MealChoices from "./MealChoices.jsx";
 import RecipeImageLightbox from "./RecipeImageLightbox.jsx";
 import { displayImageStyle, recipeImageUrl } from "./recipe-display-image.js";
+import { beginSync, clearSyncError } from "./sync-state.js";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
 const shortDate = new Intl.DateTimeFormat("sv-SE", {
@@ -141,6 +144,7 @@ function MealEntry({
   recipes,
   experiences,
   recipeNote,
+  onReinventory,
 }) {
   const [comment, setComment] = useState(entry.comment);
   const [date, setDate] = useState(entry.date);
@@ -171,6 +175,15 @@ function MealEntry({
           </span>
         </div>
       </div>
+      {covered && onReinventory && (
+        <button
+          type="button"
+          className="secondary meal-reinventory-link"
+          onClick={() => onReinventory(entry.id)}
+        >
+          Inventera på nytt
+        </button>
+      )}
       <form
         className="meal-comment"
         onSubmit={(event) => {
@@ -377,12 +390,62 @@ function MealEntry({
   );
 }
 
-function DraftMealEditor({ draft, entries, pending, recipes, send, close }) {
+function ReinventoryChoices({ entries, recipes, selected, onToggle, action }) {
+  if (!entries.length) return null;
+  return (
+    <details className="weekly-choices meal-reinventory">
+      <summary>
+        Inventera på nytt
+        {selected.length ? ` · ${mealCount(selected.length)} valda` : ""}
+      </summary>
+      <p>
+        Välj färdighandlade måltider vars aktuella behov ska kontrolleras igen.
+      </p>
+      <div className="meal-reinventory-list">
+        {entries.map((entry) => (
+          <label key={entry.id}>
+            <input
+              type="checkbox"
+              checked={selected.includes(entry.id)}
+              onChange={() => onToggle(entry.id)}
+            />
+            <span>
+              <small>{experienceDate.format(asDate(entry.date))}</small>
+              <strong>
+                {recipes.find((recipe) => recipe.id === entry.recipeId)?.name ||
+                  entry.recipeId}
+              </strong>
+              <small>{entry.servings} port.</small>
+            </span>
+          </label>
+        ))}
+      </div>
+      {action}
+    </details>
+  );
+}
+
+function DraftMealEditor({
+  draft,
+  entries,
+  pending,
+  shortcuts,
+  coveredEntries,
+  preselectedReinventory,
+  recipes,
+  send,
+  close,
+}) {
   const pendingIds = new Set(pending.map((entry) => entry.id));
   const candidates = entries
     .filter((entry) => draft.meals[entry.id] || pendingIds.has(entry.id))
     .sort((a, b) => a.date.localeCompare(b.date));
   const [selected, setSelected] = useState(() => Object.keys(draft.meals));
+  const [reinventorySelected, setReinventorySelected] = useState(() =>
+    preselectedReinventory.filter((id) =>
+      coveredEntries.some((entry) => entry.id === id),
+    ),
+  );
   const [servings, setServings] = useState(() =>
     Object.fromEntries(candidates.map((entry) => [entry.id, entry.servings])),
   );
@@ -391,7 +454,7 @@ function DraftMealEditor({ draft, entries, pending, recipes, send, close }) {
 
   async function save(event) {
     event.preventDefault();
-    if (!selected.length) {
+    if (!selected.length && !reinventorySelected.length) {
       setError("Välj minst en måltid, eller avbryt inventeringen.");
       return;
     }
@@ -416,7 +479,14 @@ function DraftMealEditor({ draft, entries, pending, recipes, send, close }) {
         )
           return;
       }
-      if (await send({ type: "generate", mealIds: selected, replace: true }))
+      if (
+        await send({
+          type: "generate",
+          mealIds: [...selected, ...reinventorySelected],
+          reinventoryMealIds: reinventorySelected,
+          replace: true,
+        })
+      )
         close();
     } finally {
       setSubmitting(false);
@@ -426,6 +496,50 @@ function DraftMealEditor({ draft, entries, pending, recipes, send, close }) {
   return (
     <section className="meal-draft-editor">
       <p>Välj måltiderna som ska ingå och ändra portionsantal vid behov.</p>
+      {pending.length > 0 && (
+        <div
+          className="meal-draft-quick-options"
+          aria-label="Lägg till planerade rätter"
+        >
+          <p>{mealCount(pending.length)} till kan läggas till.</p>
+          <div>
+            {[
+              { id: "all", label: "Alla planerade rätter", entries: pending },
+              ...shortcuts,
+            ].map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                className="secondary"
+                disabled={submitting}
+                onClick={() =>
+                  setSelected((current) => [
+                    ...new Set([
+                      ...current,
+                      ...option.entries.map((entry) => entry.id),
+                    ]),
+                  ])
+                }
+              >
+                {option.label} · {mealCount(option.entries.length)}
+                <small>{selectionPeriod(option.entries)}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <ReinventoryChoices
+        entries={coveredEntries}
+        recipes={recipes}
+        selected={reinventorySelected}
+        onToggle={(id) =>
+          setReinventorySelected((current) =>
+            current.includes(id)
+              ? current.filter((value) => value !== id)
+              : [...current, id],
+          )
+        }
+      />
       <form onSubmit={save}>
         <div className="meal-draft-editor-list">
           {candidates.map((entry) => (
@@ -434,6 +548,7 @@ function DraftMealEditor({ draft, entries, pending, recipes, send, close }) {
                 <input
                   type="checkbox"
                   checked={selected.includes(entry.id)}
+                  disabled={submitting}
                   onChange={(event) =>
                     setSelected((current) =>
                       event.target.checked
@@ -457,7 +572,7 @@ function DraftMealEditor({ draft, entries, pending, recipes, send, close }) {
                   max="100"
                   step="1"
                   aria-label={`Portioner för ${recipes.find((recipe) => recipe.id === entry.recipeId)?.name || entry.recipeId}`}
-                  disabled={!selected.includes(entry.id)}
+                  disabled={submitting || !selected.includes(entry.id)}
                   value={servings[entry.id]}
                   onChange={(event) =>
                     setServings((current) => ({
@@ -480,7 +595,9 @@ function DraftMealEditor({ draft, entries, pending, recipes, send, close }) {
           <button
             type="submit"
             className="primary"
-            disabled={submitting || !selected.length}
+            disabled={
+              submitting || (!selected.length && !reinventorySelected.length)
+            }
           >
             Spara och fortsätt inventera
           </button>
@@ -829,6 +946,7 @@ export default function MealCalendar({
       : calendarNavigation.mode,
   );
   const [editingEntryId, setEditingEntryId] = useState(null);
+  const [reinventorySelected, setReinventorySelected] = useState([]);
   const [fullImage, setFullImage] = useState(null);
   const overviewScroll = useRef(calendarNavigation.overviewScroll);
   const previousOverviewSignal = useRef(overviewSignal);
@@ -875,14 +993,15 @@ export default function MealCalendar({
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [checkError, setCheckError] = useState("");
-  const [showSlowSave, setShowSlowSave] = useState(false);
   const [bulkDialog, setBulkDialog] = useState(null);
+  const [finishDialog, setFinishDialog] = useState(null);
   const bulkDialogRef = useRef(null);
+  const finishDialogRef = useRef(null);
   const lastBulkIntent = useRef(null);
-  const saveIndicatorTimer = useRef(null);
   const saving = useRef(false);
   const confirmedPlan = useRef(null);
   const pendingChecks = useRef([]);
+  const pendingTransition = useRef(null);
   const checkFlush = useRef(null);
   const periodInitialized = useRef(false);
   const active = useMemo(() => currentRecipes(recipes), [recipes]);
@@ -906,10 +1025,16 @@ export default function MealCalendar({
   function showOptimistic(base = confirmedPlan.current) {
     if (!base) return;
     try {
-      const current = pendingChecks.current.reduce(
+      let current = pendingChecks.current.reduce(
         (state, action) => applyMealPlanAction(state, action, recipes),
         base,
       );
+      if (pendingTransition.current)
+        current = applyMealPlanAction(
+          current,
+          pendingTransition.current,
+          recipes,
+        );
       setPlan(current);
     } catch (failure) {
       setPlan(base);
@@ -922,12 +1047,8 @@ export default function MealCalendar({
   function flushChecks() {
     if (!pendingChecks.current.length) return Promise.resolve(true);
     if (checkFlush.current) return checkFlush.current;
+    const finishSync = beginSync(() => flushChecks());
     const task = (async () => {
-      clearTimeout(saveIndicatorTimer.current);
-      saveIndicatorTimer.current = setTimeout(
-        () => setShowSlowSave(true),
-        1000,
-      );
       let conflicts = 0;
       while (pendingChecks.current.length) {
         const action = pendingChecks.current[0];
@@ -965,27 +1086,28 @@ export default function MealCalendar({
         showOptimistic();
       }
       setCheckError("");
+      clearSyncError();
+      finishSync();
       return true;
     })()
       .catch((failure) => {
+        finishSync(failure);
         setCheckError(`Ändringarna är inte sparade: ${failure.message}`);
         return false;
       })
       .finally(() => {
         checkFlush.current = null;
-        clearTimeout(saveIndicatorTimer.current);
-        setShowSlowSave(false);
       });
     checkFlush.current = task;
     return task;
   }
 
   function queueCheck(action) {
-    if (saving.current || !confirmedPlan.current?.draft) return;
+    if (!confirmedPlan.current?.draft) return;
     pendingChecks.current.push(action);
     persistChecks();
     showOptimistic();
-    void flushChecks();
+    if (!saving.current && !pendingTransition.current) void flushChecks();
   }
 
   async function loadPlan() {
@@ -1031,6 +1153,11 @@ export default function MealCalendar({
 
   useEffect(() => {
     loadPlan();
+    const onRetry = () => {
+      if (pendingChecks.current.length) void flushChecks();
+      else void loadPlan();
+    };
+    window.addEventListener("matrik:retry-save", onRetry);
     const onVisible = () => {
       if (!document.hidden && !saving.current) loadPlan();
     };
@@ -1038,8 +1165,8 @@ export default function MealCalendar({
     const timer = setInterval(onVisible, 15000);
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("matrik:retry-save", onRetry);
       clearInterval(timer);
-      clearTimeout(saveIndicatorTimer.current);
     };
   }, []);
 
@@ -1049,14 +1176,27 @@ export default function MealCalendar({
     if (!bulkDialog && dialog?.open) dialog.close();
   }, [bulkDialog]);
 
+  useEffect(() => {
+    if (
+      finishDialog &&
+      finishDialogRef.current &&
+      !finishDialogRef.current.open
+    )
+      finishDialogRef.current.showModal();
+    if (!finishDialog && finishDialogRef.current?.open)
+      finishDialogRef.current.close();
+  }, [finishDialog]);
+
   async function send(action, success = "") {
     if (saving.current) return false;
     saving.current = true;
     setBusy(true);
     setError("");
     setMessage("");
+    let finishSync;
     try {
       if (!(await flushChecks())) return false;
+      finishSync = beginSync();
       const response = await fetch("/api/meal-plan", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-matrik-csrf": csrf },
@@ -1078,6 +1218,9 @@ export default function MealCalendar({
         showOptimistic();
       }
       setMessage(success);
+      clearSyncError();
+      finishSync();
+      finishSync = null;
       if (
         action.type === "generate" &&
         !draftMatches(result, mealNeeds(recipes, result.entries))
@@ -1090,11 +1233,83 @@ export default function MealCalendar({
       }
       return result;
     } catch (failure) {
+      finishSync?.(failure);
       setError(failure.message);
       return false;
     } finally {
       saving.current = false;
       setBusy(false);
+    }
+  }
+
+  async function changeStage(action, success = "") {
+    if (saving.current || pendingTransition.current || checkError) return false;
+    try {
+      applyMealPlanAction(plan, action, recipes);
+    } catch (failure) {
+      setError(failure.message);
+      return false;
+    }
+    pendingTransition.current = action;
+    saving.current = true;
+    setBusy(true);
+    showOptimistic();
+    window.scrollTo(0, 0);
+    setError("");
+    if (!(await flushChecks())) {
+      pendingTransition.current = null;
+      saving.current = false;
+      setBusy(false);
+      showOptimistic();
+      return false;
+    }
+    const finishSync = beginSync();
+    try {
+      let result;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const response = await fetch("/api/meal-plan", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-matrik-csrf": csrf,
+          },
+          body: JSON.stringify({
+            revision: confirmedPlan.current.revision,
+            action,
+          }),
+        });
+        result = await response.json();
+        if (response.status === 409 && result.plan) {
+          confirmedPlan.current = result.plan;
+          showOptimistic();
+          continue;
+        }
+        if (!response.ok)
+          throw new Error(result.error || `Fel ${response.status}`);
+        break;
+      }
+      if (
+        !result?.revision ||
+        result.revision <= confirmedPlan.current.revision
+      )
+        throw new Error("Kunde inte synkronisera steget. Försök igen.");
+      confirmedPlan.current = result;
+      pendingTransition.current = null;
+      showOptimistic();
+      setMessage(success);
+      clearSyncError();
+      finishSync();
+      return result;
+    } catch (failure) {
+      finishSync(failure);
+      pendingTransition.current = null;
+      showOptimistic();
+      setError(`Stegbytet sparades inte: ${failure.message}`);
+      return false;
+    } finally {
+      saving.current = false;
+      setBusy(false);
+      if (pendingChecks.current.length) void flushChecks();
     }
   }
 
@@ -1171,7 +1386,75 @@ export default function MealCalendar({
           boughtQuantity: null,
         }) !== 0,
     ) || [];
+  const stepIndex = editingDraft || !draft ? 0 : phase === "home" ? 1 : 2;
+  const goToStep = (index) => {
+    if (index === stepIndex) return;
+    if (index === 0) {
+      setEditingDraft(Boolean(draft));
+      window.scrollTo(0, 0);
+    } else if (index === 1 && phase === "bought") {
+      void changeStage({ type: "reopenInventory", id: draft.id });
+    } else if (index === 2 && phase === "home" && !editingDraft && !stale) {
+      void changeStage(
+        { type: "finalizeInventory", id: draft.id },
+        "Inventeringen är slutförd. Inköpslistan visar det som återstår att köpa.",
+      );
+    }
+  };
+  const purchaseProgress = purchaseSummary(draft);
+  const purchaseState = purchaseProgress.state;
+  const purchaseRemaining = purchaseProgress.total - purchaseProgress.complete;
+  const purchasePartial = purchaseProgress.marked - purchaseProgress.complete;
+  const openFinishDialog = () => {
+    setFinishDialog(true);
+  };
+  const choosePartialPurchase = () => {
+    setFinishDialog(null);
+    requestAnimationFrame(() => {
+      const first = document.querySelector(
+        '.meal-shopping-item input[type="checkbox"], .meal-manual input[type="checkbox"]',
+      );
+      first?.scrollIntoView({ block: "center", behavior: "smooth" });
+      first?.focus({ preventScroll: true });
+    });
+  };
+  const confirmPurchase = async (all) => {
+    const checks = all ? allPurchaseChecks(draft) : null;
+    setFinishDialog(null);
+    const saved = await send(
+      {
+        type: "finish",
+        id: draft.id,
+        ...(checks ? { confirmationChecks: checks } : {}),
+      },
+      "Inköpet registrerades. Kvarstående varor ligger kvar på listan.",
+    );
+    if (!saved) setFinishDialog(true);
+  };
   const { pending, shortcuts } = inventoryCandidates(plan, needs, today);
+  const coveredEntries = plan.entries
+    .filter(
+      (entry) => isCovered(plan, needs, entry) && !plan.draft?.meals[entry.id],
+    )
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  const openReinventory = (entryId) => {
+    setReinventorySelected([entryId]);
+    setEditingDraft(Boolean(plan.draft));
+    onViewChange("shopping");
+    window.scrollTo(0, 0);
+  };
+  const beginReinventory = async () => {
+    const ids = reinventorySelected.filter((id) =>
+      coveredEntries.some((entry) => entry.id === id),
+    );
+    if (!ids.length) return;
+    if (
+      await send({ type: "generate", mealIds: ids, reinventoryMealIds: ids })
+    ) {
+      setReinventorySelected([]);
+      window.scrollTo(0, 0);
+    }
+  };
   const quickSelection = shortcuts.find((option) => option.id === quickId);
   const activeSelectionMode =
     selectionMode === "quick" && !quickSelection ? "all" : selectionMode;
@@ -1199,6 +1482,7 @@ export default function MealCalendar({
       setSelectionMode("all");
       setSelectedDays([]);
       setSelectedMeals([]);
+      window.scrollTo(0, 0);
     }
   };
   const exportText = shoppingListText(draft);
@@ -1257,12 +1541,10 @@ export default function MealCalendar({
           </button>
         </div>
       )}
-      {!checkError && showSlowSave && (
-        <p className="meal-save-status" role="status">
-          Sparar ändringar…
-        </p>
-      )}
-      <fieldset className="meal-fieldset" disabled={busy}>
+      <fieldset
+        className="meal-fieldset"
+        disabled={busy && !pendingTransition.current}
+      >
         {view === "calendar" ? (
           <section className="paper meal-calendar-panel">
             {calendarMode === "overview" ? (
@@ -1392,6 +1674,15 @@ export default function MealCalendar({
                                   >
                                     Redigera måltid
                                   </button>
+                                  {status === "done" && (
+                                    <button
+                                      type="button"
+                                      className="secondary"
+                                      onClick={() => openReinventory(entry.id)}
+                                    >
+                                      Inventera på nytt
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                             </article>
@@ -1442,6 +1733,7 @@ export default function MealCalendar({
                           recipes={recipes}
                           experiences={plan.experiences || []}
                           recipeNote={plan.recipeNotes?.[entry.recipeId]}
+                          onReinventory={openReinventory}
                         />
                       ))}
                   </div>
@@ -1593,6 +1885,7 @@ export default function MealCalendar({
                         recipes={recipes}
                         experiences={plan.experiences || []}
                         recipeNote={plan.recipeNotes?.[entry.recipeId]}
+                        onReinventory={openReinventory}
                       />
                     ))}
                     <button
@@ -1616,9 +1909,26 @@ export default function MealCalendar({
           </section>
         ) : (
           <section className="paper meal-shopping-panel">
+            <nav className="meal-steps" aria-label="Steg i inköpsflödet">
+              {["Urval", "Inventering", "Inköpslista"].map((label, index) => (
+                <button
+                  key={label}
+                  type="button"
+                  className={index === stepIndex ? "is-current" : ""}
+                  aria-current={index === stepIndex ? "step" : undefined}
+                  disabled={index > stepIndex || (index === 1 && !draft)}
+                  onClick={() => goToStep(index)}
+                >
+                  <span aria-hidden="true">
+                    {index < stepIndex ? "✓" : index + 1}
+                  </span>
+                  {label}
+                </button>
+              ))}
+            </nav>
             <h2>
-              {editingDraft
-                ? "Ändra måltider"
+              {!draft || editingDraft
+                ? "Urval"
                 : phase === "home"
                   ? "Inventering"
                   : "Inköpslista"}
@@ -1628,12 +1938,18 @@ export default function MealCalendar({
                 draft={draft}
                 entries={plan.entries}
                 pending={pending}
+                shortcuts={shortcuts}
+                coveredEntries={coveredEntries}
+                preselectedReinventory={reinventorySelected}
                 recipes={recipes}
                 send={send}
-                close={() => setEditingDraft(false)}
+                close={() => {
+                  setEditingDraft(false);
+                  setReinventorySelected([]);
+                }}
               />
             )}
-            {!editingDraft &&
+            {!draft &&
               (pending.length ? (
                 <div className="meal-selection">
                   <p className="meal-selection-intro">
@@ -1642,13 +1958,6 @@ export default function MealCalendar({
                     </strong>
                     <span>{selectionPeriod(pending)}</span>
                   </p>
-                  {draft && (
-                    <p className="meal-selection-notice">
-                      {phase === "home"
-                        ? "En inventering pågår. Nya rätter läggs till i samma lista."
-                        : "En aktiv inköpslista finns. Den nya inventeringen utökar samma lista."}
-                    </p>
-                  )}
                   <div
                     className="meal-selection-options"
                     role="radiogroup"
@@ -1808,22 +2117,49 @@ export default function MealCalendar({
                     disabled={!selectedEntries.length}
                     onClick={beginInventory}
                   >
-                    {draft
-                      ? `Utöka listan med ${mealCount(selectedEntries.length)}`
-                      : `Börja inventera · ${mealCount(selectedEntries.length)}`}
+                    Börja inventera · {mealCount(selectedEntries.length)}
                   </button>
                 </div>
-              ) : !draft || phase === "bought" ? (
+              ) : (
                 <p className="meal-selection-empty" role="status">
-                  Inga ytterligare planerade rätter behöver inventeras.
-                  {draft &&
-                    (phase === "home"
-                      ? " Fortsätt inventeringen nedan."
-                      : " Fortsätt med den aktiva inköpslistan nedan.")}
+                  Inga nya planerade rätter behöver inventeras.
                 </p>
-              ) : null)}
+              ))}
+            {!draft && (
+              <ReinventoryChoices
+                entries={coveredEntries}
+                recipes={recipes}
+                selected={reinventorySelected}
+                onToggle={(id) =>
+                  setReinventorySelected((current) =>
+                    current.includes(id)
+                      ? current.filter((value) => value !== id)
+                      : [...current, id],
+                  )
+                }
+                action={
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={!reinventorySelected.length}
+                    onClick={beginReinventory}
+                  >
+                    Börja inventera på nytt ·{" "}
+                    {mealCount(reinventorySelected.length)}
+                  </button>
+                }
+              />
+            )}
             {draft && !editingDraft && (
               <>
+                {pending.length > 0 && (
+                  <p className="meal-extra-pending">
+                    {mealCount(pending.length)} till kan läggas till.{" "}
+                    <button type="button" onClick={() => goToStep(0)}>
+                      Gå till Urval
+                    </button>
+                  </p>
+                )}
                 <details className="weekly-choices meal-draft-overview">
                   <summary>
                     {draft.from
@@ -1847,11 +2183,20 @@ export default function MealCalendar({
                   <button
                     type="button"
                     className="meal-edit-inventory"
-                    onClick={() => setEditingDraft(true)}
+                    onClick={() => goToStep(0)}
                   >
                     Ändra måltidsurval och portioner
                   </button>
                 </details>
+                {phase === "bought" && (
+                  <button
+                    type="button"
+                    className="secondary meal-reopen-inventory"
+                    onClick={() => goToStep(1)}
+                  >
+                    ← Ändra inventering
+                  </button>
+                )}
                 {stale ? (
                   <div className="notice">
                     <p>
@@ -1929,7 +2274,7 @@ export default function MealCalendar({
                       className="primary"
                       disabled={stale || Boolean(checkError)}
                       onClick={() =>
-                        send(
+                        changeStage(
                           { type: "finalizeInventory", id: draft.id },
                           "Inventeringen är slutförd. Inköpslistan visar det som återstår att köpa.",
                         )
@@ -1957,15 +2302,6 @@ export default function MealCalendar({
                 )}
                 {phase === "bought" && (
                   <>
-                    <button
-                      type="button"
-                      className="meal-edit-inventory"
-                      onClick={() =>
-                        send({ type: "reopenInventory", id: draft.id })
-                      }
-                    >
-                      Ändra inventering
-                    </button>
                     {shoppingItems.length === 0 && (
                       <p className="meal-selection-empty">
                         Alla ingredienser finns hemma. Lägg till andra varor vid
@@ -2137,12 +2473,7 @@ export default function MealCalendar({
                       <button
                         className="primary"
                         disabled={stale || Boolean(checkError)}
-                        onClick={() =>
-                          send(
-                            { type: "finish", id: draft.id },
-                            "Inköpet registrerades. Kvarstående varor ligger kvar på listan.",
-                          )
-                        }
+                        onClick={openFinishDialog}
                       >
                         Bekräfta genomfört inköp
                       </button>
@@ -2160,7 +2491,10 @@ export default function MealCalendar({
                         Avbryt inköpsplaneringen
                       </button>
                       {unchecked > 0 && (
-                        <small>{unchecked} varor är ännu inte täckta.</small>
+                        <small>
+                          {unchecked} {unchecked === 1 ? "vara är" : "varor är"}{" "}
+                          ännu inte täckta.
+                        </small>
                       )}
                     </div>
                   </>
@@ -2193,6 +2527,106 @@ export default function MealCalendar({
         image={fullImage}
         onClose={() => setFullImage(null)}
       />
+      <dialog
+        ref={finishDialogRef}
+        className="meal-bulk-dialog meal-finish-dialog"
+        aria-labelledby="meal-finish-dialog-title"
+        onCancel={() => setFinishDialog(null)}
+      >
+        {finishDialog && (
+          <>
+            <h2 id="meal-finish-dialog-title">Bekräfta genomfört inköp</h2>
+            <div className="meal-bulk-choices">
+              {purchaseState === "none" ? (
+                <>
+                  <p>Inga varor är markerade som inköpta.</p>
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => void confirmPurchase(true)}
+                  >
+                    Ja, allt är inköpt
+                    <small>Alla varor registreras som köpta.</small>
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={choosePartialPurchase}
+                  >
+                    Delvis genomfört inköp
+                    <small>
+                      Gå tillbaka till listan och markera det du köpt.
+                    </small>
+                  </button>
+                </>
+              ) : purchaseState === "all" ? (
+                <>
+                  <p>
+                    Samtliga {purchaseProgress.total} varor är helt inköpta.
+                    Inköpet kommer att avslutas.
+                  </p>
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => void confirmPurchase(false)}
+                  >
+                    Bekräfta inköp
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p>
+                    {purchaseProgress.complete} av {purchaseProgress.total}{" "}
+                    varor helt inköpta. {purchaseRemaining}{" "}
+                    {purchaseRemaining === 1 ? "vara" : "varor"} återstår att
+                    köpa.
+                    {purchasePartial > 0 && (
+                      <>
+                        {" "}
+                        {purchasePartial}{" "}
+                        {purchasePartial === 1
+                          ? "vara är delvis inköpt"
+                          : "varor är delvis inköpta"}
+                        .
+                      </>
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => void confirmPurchase(false)}
+                  >
+                    Bekräfta markerade inköp
+                    <small>
+                      Sparade markeringar och exakta mängder registreras. Resten
+                      ligger kvar på inköpslistan.
+                    </small>
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => void confirmPurchase(true)}
+                  >
+                    Allt är inköpt
+                    <small>
+                      Även kvarstående behov räknas som köpt. Otillräckliga
+                      delmängder ersätts med full mängd; redan tillräckliga
+                      exakta mängder bevaras.
+                    </small>
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                className="meal-bulk-cancel"
+                onClick={() => setFinishDialog(null)}
+              >
+                Avbryt
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
       <dialog
         ref={bulkDialogRef}
         className="meal-bulk-dialog"

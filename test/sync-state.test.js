@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  beginSync,
+  clearSyncError,
+  retrySync,
+  subscribeSync,
+} from "../src/sync-state.js";
+
+test("synkronisering skiljer på pågående arbete, fel och säkert återförsök", () => {
+  const states = [];
+  const unsubscribe = subscribeSync((state) => states.push(state));
+  const first = beginSync();
+  const second = beginSync(() => {
+    const retried = beginSync();
+    retried();
+    clearSyncError();
+  });
+  assert.equal(states.at(-1).pending, 2);
+  first();
+  second(new Error("Nätverksfel"));
+  assert.deepEqual(states.at(-1), {
+    pending: 0,
+    error: "Nätverksfel",
+    retryable: true,
+  });
+  retrySync();
+  assert.deepEqual(states.at(-1), {
+    pending: 0,
+    error: "",
+    retryable: false,
+  });
+  unsubscribe();
+});
