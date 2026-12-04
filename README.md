@@ -30,6 +30,8 @@ Senare räcker det att köra `./start-matrik.sh` från projektmappen. Skriptet s
 5. Exportera framsida, baksida eller A4 proof. Standardprofilen ger PNG i 822 × 1122 px och ett kort med 63 × 88 mm trim samt 3,175 mm utfall per sida. A4 proof placerar korten i faktisk fysisk storlek, på två sidor om en bred egen profil inte får plats sida vid sida; skriv ut i 100 %, utan sidanspassning.
 6. Under kortförhandsvisningen finns **Bildvarianter** och **Beskärning för kortet**. Lägg till en bild som ny Drive-fil eller välj en befintlig variant. Valet sparas direkt i Google Sheet. Beskärningspanelen visar hela originalet och en ram för full exportyta inklusive bleed. Dra ramen, zooma med reglage/scrollhjul eller finjustera med piltangenterna. Den inre streckade ramen visar trimytan. DPI visas utifrån originalpixlarna och zoomning stannar innan upplösningen blir otillräcklig.
 
+Under **Bildfokus i appen** kan du justera ett recepts horisontella och vertikala fokus samt zoom. Kalender, dagvy och receptvy använder samma bild och samma inställning; bildformatet anpassas efter ytan. Inställningen sparas lokalt i `.local/image-display.json` och påverkar inte den separata beskärningen för tryckta kort. Säkerhetskopiera även denna fil om du vill bevara bildfokus vid flytt av installationen.
+
 ## Sheet-format och beteende
 
 ### Måltidsplan, inventering och inköp

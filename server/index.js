@@ -39,6 +39,7 @@ import {
 import { renderSvgPng } from "./render-card-png.js";
 
 import { mealPlanStore } from "./meal-plan.js";
+import { imageDisplayStore } from "./image-display.js";
 
 const app = express();
 const port = Number(process.env.PORT || 4173);
@@ -46,6 +47,9 @@ const states = new Map();
 const csrf = crypto.randomBytes(24).toString("hex");
 const deckJobs = new Map();
 const mealPlan = mealPlanStore(process.env.MATRIK_MEAL_PLAN_FILE || undefined);
+const imageDisplay = imageDisplayStore(
+  process.env.MATRIK_IMAGE_DISPLAY_FILE || undefined,
+);
 const publicOrigin = process.env.MATRIK_HTTPS_ORIGIN
   ? new URL(process.env.MATRIK_HTTPS_ORIGIN).origin
   : null;
@@ -136,13 +140,35 @@ app.get(
   asyncRoute(async (req, res) => {
     const catalog = withRevisions(await loadCatalog(authClient()));
     imageCatalogCache = { at: Date.now(), promise: Promise.resolve(catalog) };
+    const displayFocus = imageDisplay.read();
     res.set("Cache-Control", "no-store");
     res.json({
-      recipes: catalog.recipes,
+      recipes: catalog.recipes.map((recipe) => ({
+        ...recipe,
+        webImageFocus: displayFocus[recipe.id] || null,
+      })),
       ingredientOptions: catalog.ingredientOptions,
       preparationOptions: catalog.preparationOptions,
       schema: catalog.schema,
     });
+  }),
+);
+app.put(
+  "/api/recipes/:id/display",
+  sameOrigin,
+  asyncRoute(async (req, res) => {
+    const auth = authClient();
+    const recipe = (await imageCatalog(auth)).recipes.find(
+      (item) => item.id === req.params.id,
+    );
+    if (!recipe) return res.sendStatus(404);
+    try {
+      const focus = imageDisplay.update(recipe.id, req.body.focus);
+      res.set("Cache-Control", "no-store").json({ focus });
+    } catch (error) {
+      error.status = 422;
+      throw error;
+    }
   }),
 );
 app.get(

@@ -31,6 +31,8 @@ import { grammaticalUnit } from "../shared/ingredient-label.js";
 import { shoppingListText } from "../shared/shopping-export.js";
 import { currentRecipes } from "../shared/recipe-status.js";
 import MealChoices from "./MealChoices.jsx";
+import RecipeImageLightbox from "./RecipeImageLightbox.jsx";
+import { displayImageStyle, recipeImageUrl } from "./recipe-display-image.js";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
 const shortDate = new Intl.DateTimeFormat("sv-SE", {
@@ -49,6 +51,43 @@ const experienceDate = new Intl.DateTimeFormat("sv-SE", {
   year: "numeric",
 });
 const weekday = new Intl.DateTimeFormat("sv-SE", { weekday: "short" });
+const monthTitle = new Intl.DateTimeFormat("sv-SE", {
+  month: "long",
+  year: "numeric",
+});
+const monthStart = (value) => `${value.slice(0, 7)}-01`;
+const shiftMonth = (value, amount) => {
+  const date = asDate(monthStart(value));
+  date.setMonth(date.getMonth() + amount);
+  return dateKey(date);
+};
+const monthDays = (value) => {
+  const first = monthStart(value);
+  const end = shiftDate(shiftMonth(first, 1), -1);
+  return Array.from({ length: asDate(end).getDate() }, (_, index) =>
+    shiftDate(first, index),
+  );
+};
+const calendarNavigation = {
+  date: null,
+  anchor: null,
+  months: 1,
+  mode: "overview",
+  overviewScroll: 0,
+  overviewSignal: null,
+};
+const mealStatus = (plan, needs, draft, entry) =>
+  isCovered(plan, needs, entry)
+    ? "done"
+    : draft?.meals[entry.id]
+      ? "pending"
+      : "planned";
+const statusText = {
+  done: "Färdighandlad",
+  pending: "Inköp väntar",
+  planned: "Planerad, ännu inte inventerad",
+};
+const statusIcon = { done: "✓", pending: "🛒", planned: "" };
 const rangeLabel = (from, to) =>
   experienceDate.formatRange(asDate(from), asDate(to));
 const mealCount = (count) => `${count} ${count === 1 ? "rätt" : "rätter"}`;
@@ -118,7 +157,7 @@ function MealEntry({
   );
   const latestExperience = recipeExperiences[0];
   return (
-    <article className="weekly-meal meal-entry">
+    <article className="weekly-meal meal-entry" id={`meal-entry-${entry.id}`}>
       <div className="weekly-meal-head">
         <div>
           <strong>{recipe?.name || "Recept saknas"}</strong>
@@ -620,15 +659,161 @@ function ShoppingItem({ item, check, setCheck, phase }) {
   );
 }
 
+function CalendarOverview({
+  days,
+  today,
+  plan,
+  recipes,
+  needs,
+  draft,
+  openDay,
+  onPlan,
+  onMore,
+  onEarlier,
+  onToday,
+  onShopping,
+  month,
+}) {
+  return (
+    <>
+      <div className="meal-calendar-toolbar">
+        <div>
+          <p className="eyebrow">Måltidskalender</p>
+          <h2>
+            {`${monthTitle.format(asDate(month))}${days.at(-1)?.slice(0, 7) !== month.slice(0, 7) ? ` – ${monthTitle.format(asDate(days.at(-1)))}` : ""}`.replace(
+              /^./,
+              (letter) => letter.toLocaleUpperCase("sv-SE"),
+            )}
+          </h2>
+        </div>
+        <div className="meal-actions">
+          <button type="button" className="secondary" onClick={onEarlier}>
+            ← Tidigare
+          </button>
+          <button type="button" className="secondary" onClick={onToday}>
+            Idag
+          </button>
+          <button type="button" className="primary" onClick={onPlan}>
+            Planera
+          </button>
+        </div>
+      </div>
+      <div className="meal-calendar-grid">
+        {days.map((day) => {
+          const meals = plan.entries.filter((entry) => entry.date === day);
+          return (
+            <button
+              type="button"
+              className={`meal-calendar-day ${meals.length ? "" : "is-empty"} ${day === today ? "is-today" : ""}`}
+              aria-current={day === today ? "date" : undefined}
+              data-month-start={
+                asDate(day).getDate() === 1 ? "true" : undefined
+              }
+              style={
+                asDate(day).getDate() === 1
+                  ? { gridColumnStart: ((asDate(day).getDay() + 6) % 7) + 1 }
+                  : undefined
+              }
+              key={day}
+              onClick={() => openDay(day)}
+              aria-label={`${fullDate.format(asDate(day))}: ${meals.length ? meals.map((entry) => recipes.find((item) => item.id === entry.recipeId)?.name || entry.recipeId).join(", ") : "Inga planerade rätter"}`}
+            >
+              {meals.length > 0 && (
+                <span className="meal-calendar-images" aria-hidden="true">
+                  {meals.map((entry) => (
+                    <span className="meal-calendar-image" key={entry.id}>
+                      <img
+                        src={recipeImageUrl(entry.recipeId)}
+                        alt=""
+                        loading="lazy"
+                        style={displayImageStyle(
+                          recipes.find((item) => item.id === entry.recipeId)
+                            ?.webImageFocus,
+                        )}
+                      />
+                    </span>
+                  ))}
+                </span>
+              )}
+              <span className="meal-calendar-shade" aria-hidden="true" />
+              <span className="meal-calendar-date">
+                <span className="meal-calendar-date-number">
+                  {asDate(day).getDate()}
+                </span>
+                <span className="meal-calendar-date-meta">
+                  {weekday.format(asDate(day))}
+                  {asDate(day).getDate() === 1 && (
+                    <b> · {monthTitle.format(asDate(day)).split(" ")[0]}</b>
+                  )}
+                </span>
+                {day === today && (
+                  <span className="meal-calendar-today-label">Idag</span>
+                )}
+              </span>
+              <span className="meal-calendar-day-meals">
+                {meals.map((entry) => {
+                  const recipe = recipes.find(
+                    (item) => item.id === entry.recipeId,
+                  );
+                  const status = mealStatus(plan, needs, draft, entry);
+                  return (
+                    <span
+                      key={entry.id}
+                      className={`meal-calendar-meal is-${status}`}
+                      title={`${recipe?.name || entry.recipeId} · ${statusText[status]}`}
+                    >
+                      <span className="meal-calendar-meal-name">
+                        {recipe?.name || entry.recipeId}
+                      </span>
+                      {status !== "planned" && (
+                        <span
+                          className="meal-calendar-meal-status"
+                          aria-label={statusText[status]}
+                        >
+                          {statusIcon[status]}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="meal-actions meal-calendar-bottom">
+        <button type="button" className="secondary" onClick={onMore}>
+          Visa nästa månad ↓
+        </button>
+        <button type="button" className="secondary" onClick={onShopping}>
+          Till inventering och inköp →
+        </button>
+      </div>
+    </>
+  );
+}
+
 export default function MealCalendar({
   recipes,
   csrf,
   json,
   refreshRecipes,
   onOpenPortionSettings,
+  view,
+  onViewChange,
+  recipeRequest,
+  onRecipeRequestConsumed,
+  overviewSignal,
+  onOpenRecipe,
 }) {
   const today = dateKey(new Date());
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(calendarNavigation.date || today);
+  const [calendarAnchor, setCalendarAnchor] = useState(
+    calendarNavigation.anchor || monthStart(today),
+  );
+  const [calendarMonths, setCalendarMonths] = useState(
+    calendarNavigation.months,
+  );
   const [period, setPeriod] = useState({
     from: today,
     to: shiftDate(weekStart(today), 6),
@@ -637,11 +822,43 @@ export default function MealCalendar({
   const [quickId, setQuickId] = useState(null);
   const [selectedDays, setSelectedDays] = useState([]);
   const [plan, setPlan] = useState(null);
-  const [view, setView] = useState("calendar");
+  const [calendarMode, setCalendarMode] = useState(
+    calendarNavigation.overviewSignal !== null &&
+      calendarNavigation.overviewSignal !== overviewSignal
+      ? "overview"
+      : calendarNavigation.mode,
+  );
+  const [editingEntryId, setEditingEntryId] = useState(null);
+  const [fullImage, setFullImage] = useState(null);
+  const overviewScroll = useRef(calendarNavigation.overviewScroll);
+  const previousOverviewSignal = useRef(overviewSignal);
+  useEffect(() => {
+    if (previousOverviewSignal.current !== overviewSignal)
+      setCalendarMode("overview");
+    previousOverviewSignal.current = overviewSignal;
+  }, [overviewSignal]);
+  useEffect(() => {
+    Object.assign(calendarNavigation, {
+      date,
+      anchor: calendarAnchor,
+      months: calendarMonths,
+      mode: calendarMode,
+      overviewScroll: overviewScroll.current,
+      overviewSignal,
+    });
+  }, [date, calendarAnchor, calendarMonths, calendarMode]);
   const [editingDraft, setEditingDraft] = useState(false);
   const [code, setCode] = useState("");
   const [category, setCategory] = useState("Maträtt");
   const codeInput = useRef(null);
+  useEffect(() => {
+    if (!recipeRequest) return;
+    setDate(recipeRequest.date || dateKey(new Date()));
+    setCode(recipeRequest.id);
+    setCategory(recipeRequest.type || "Maträtt");
+    setCalendarMode("quick");
+    onRecipeRequestConsumed();
+  }, [recipeRequest]);
   const [scan, setScan] = useState(false);
   const [advance, setAdvance] = useState(
     () => localStorage.getItem("matrik.autoAdvance") === "true",
@@ -934,8 +1151,9 @@ export default function MealCalendar({
       </section>
     );
 
-  const start = weekStart(date);
-  const days = Array.from({ length: 7 }, (_, index) => shiftDate(start, index));
+  const days = Array.from({ length: calendarMonths }, (_, index) =>
+    monthDays(shiftMonth(calendarAnchor, index)),
+  ).flat();
   const entries = plan.entries.filter((entry) => entry.date === date);
   const draft = plan.draft;
   const phase = draft?.stage === "shopping" ? "bought" : "home";
@@ -1011,28 +1229,11 @@ export default function MealCalendar({
       : "all";
 
   return (
-    <div className="meal-calendar">
+    <div
+      className={`meal-calendar ${view === "calendar" && calendarMode === "overview" ? "is-overview" : ""}`}
+    >
       <header className="meal-header">
-        <h1>Måltidsplan</h1>
-        <nav className="meal-actions meal-tabs" aria-label="Måltidsplan">
-          <button
-            className={view === "calendar" ? "primary" : "secondary"}
-            aria-pressed={view === "calendar"}
-            onClick={() => setView("calendar")}
-          >
-            Kalender
-          </button>
-          <button
-            className={view === "shopping" ? "primary" : "secondary"}
-            aria-pressed={view === "shopping"}
-            onClick={() => {
-              setScan(false);
-              setView("shopping");
-            }}
-          >
-            Inventering och inköp
-          </button>
-        </nav>
+        <h1>{view === "calendar" ? "Måltidsplan" : "Inventering och inköp"}</h1>
       </header>
       {(error || loadError) && (
         <p className="notice" role="alert">
@@ -1064,217 +1265,354 @@ export default function MealCalendar({
       <fieldset className="meal-fieldset" disabled={busy}>
         {view === "calendar" ? (
           <section className="paper meal-calendar-panel">
-            <div className="meal-actions meal-week-nav">
-              <button
-                type="button"
-                className="secondary"
-                aria-label="Förra veckan"
-                onClick={() => setDate(shiftDate(date, -7))}
-              >
-                ←
-              </button>
-              <strong>
-                {shortDate.format(asDate(start))} –{" "}
-                {shortDate.format(asDate(days[6]))}{" "}
-                {asDate(days[6]).getFullYear()}
-              </strong>
-              <button
-                type="button"
-                className="secondary"
-                aria-label="Nästa vecka"
-                onClick={() => setDate(shiftDate(date, 7))}
-              >
-                →
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setDate(today)}
-              >
-                Idag
-              </button>
-            </div>
-            <div className="meal-week">
-              {days.map((day) => {
-                const meals = plan.entries.filter(
-                  (entry) => entry.date === day,
-                );
-                const covered = meals.filter((entry) =>
-                  isCovered(plan, needs, entry),
-                ).length;
-                return (
-                  <button
-                    type="button"
-                    key={day}
-                    aria-pressed={date === day}
-                    className={`meal-day ${covered && covered === meals.length ? "meal-day-covered" : ""}`}
-                    onClick={() => setDate(day)}
-                  >
-                    <span>{weekday.format(asDate(day))}</span>
-                    <strong>{asDate(day).getDate()}</strong>
-                    <small>
-                      {!meals.length
-                        ? "–"
-                        : covered === meals.length
-                          ? "Klart"
-                          : covered
-                            ? `${covered}/${meals.length} klara`
-                            : meals.some((entry) => draft?.meals[entry.id])
-                              ? "Inköp väntar"
-                              : `${meals.length} ${meals.length === 1 ? "rätt" : "rätter"}`}
-                    </small>
-                  </button>
-                );
-              })}
-            </div>
-            <h2 className="meal-date-heading">
-              {fullDate.format(asDate(date))}
-            </h2>
-            <form
-              className="meal-actions meal-add"
-              onSubmit={(event) => {
-                event.preventDefault();
-                add(code);
-              }}
-            >
-              <label className="field">
-                <span>Datum</span>
-                <SwedishDateInput value={date} required onChange={setDate} />
-              </label>
-              <fieldset className="meal-category" aria-label="Korttyp">
-                <legend>Korttyp</legend>
-                <label>
-                  <input
-                    type="radio"
-                    name="meal-card-category"
-                    value="Maträtt"
-                    checked={category === "Maträtt"}
-                    onChange={() => setCategory("Maträtt")}
-                  />
-                  Maträtt
-                </label>
-                <label>
-                  <input
-                    type="radio"
-                    name="meal-card-category"
-                    value="Dessert"
-                    checked={category === "Dessert"}
-                    onChange={() => setCategory("Dessert")}
-                  />
-                  Dessert
-                </label>
-              </fieldset>
-              <label className="field meal-code-field">
-                <span>Kortnummer</span>
-                <input
-                  ref={codeInput}
-                  value={code}
-                  placeholder="T.ex. 39"
-                  inputMode="numeric"
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  spellCheck={false}
-                  onChange={(event) => setCode(event.target.value)}
-                />
-              </label>
-              <button className="primary" disabled={!code.trim()}>
-                Lägg till rätt
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setScan(!scan)}
-              >
-                {scan ? "Stäng kamera" : "Skanna QR"}
-              </button>
-            </form>
-            <div className="meal-actions meal-quick-options">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={advance}
-                  onChange={(event) => {
-                    setAdvance(event.target.checked);
-                    localStorage.setItem(
-                      "matrik.autoAdvance",
-                      String(event.target.checked),
-                    );
-                  }}
-                />{" "}
-                Gå automatiskt vidare till nästa dag
-              </label>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setDate(shiftDate(date, 1))}
-              >
-                Nästa dag →
-              </button>
-              {undoId && (
+            {calendarMode === "overview" ? (
+              <CalendarOverview
+                days={days}
+                today={today}
+                plan={plan}
+                recipes={recipes}
+                needs={needs}
+                draft={draft}
+                month={calendarAnchor}
+                openDay={(day) => {
+                  overviewScroll.current = window.scrollY;
+                  setDate(day);
+                  setEditingEntryId(null);
+                  setCalendarMode("day");
+                  requestAnimationFrame(() => window.scrollTo(0, 0));
+                }}
+                onPlan={() => {
+                  setDate(today);
+                  setCalendarMode("quick");
+                }}
+                onMore={() => setCalendarMonths((count) => count + 1)}
+                onEarlier={() =>
+                  setCalendarAnchor(shiftMonth(calendarAnchor, -1))
+                }
+                onToday={() => {
+                  setCalendarAnchor(monthStart(today));
+                  setCalendarMonths(1);
+                }}
+                onShopping={() => onViewChange("shopping")}
+              />
+            ) : (
+              <>
                 <button
                   type="button"
-                  className="secondary"
-                  onClick={async () => {
-                    if (
-                      await send(
-                        { type: "remove", id: undoId },
-                        "Senaste registreringen ångrades.",
-                      )
-                    )
-                      setUndoId(null);
+                  className="meal-back-overview"
+                  onClick={() => {
+                    setScan(false);
+                    setCalendarMode("overview");
+                    requestAnimationFrame(() =>
+                      window.scrollTo(0, overviewScroll.current),
+                    );
                   }}
                 >
-                  Ångra senaste
+                  ← Kalenderöversikt
                 </button>
-              )}
-            </div>
-            <p className="meal-default-servings">
-              <span>
-                Standardantal: {plan.settings?.servings || 4} portioner
-              </span>
-              <a
-                href="?settings=standardportioner"
-                onClick={(event) => {
-                  event.preventDefault();
-                  onOpenPortionSettings();
-                }}
-              >
-                Ändra i inställningar
-              </a>
-            </p>
-            {scan && (
-              <Suspense fallback={<p role="status">Startar QR-läsaren…</p>}>
-                <CardScanner accept={acceptScan} close={() => setScan(false)} />
-              </Suspense>
+                <h2 className="meal-date-heading">
+                  {fullDate.format(asDate(date))}
+                </h2>
+                {calendarMode === "day" && (
+                  <div className="meal-day-view">
+                    {!entries.length ? (
+                      <p className="weekly-empty">
+                        Inga rätter planerade för dagen.
+                      </p>
+                    ) : (
+                      <>
+                        <p className="meal-day-summary">
+                          {entries.length}{" "}
+                          {entries.length === 1 ? "rätt" : "rätter"} ·{" "}
+                          {entries.every((entry) =>
+                            isCovered(plan, needs, entry),
+                          )
+                            ? "Allt färdighandlat"
+                            : entries.some((entry) => draft?.meals[entry.id])
+                              ? "Inköp pågår"
+                              : "Ännu inte inventerat"}
+                        </p>
+                        {entries.map((entry) => {
+                          const recipe = recipes.find(
+                            (item) => item.id === entry.recipeId,
+                          );
+                          const status = mealStatus(plan, needs, draft, entry);
+                          return (
+                            <article className="meal-day-card" key={entry.id}>
+                              <button
+                                type="button"
+                                className="meal-day-image"
+                                aria-label={`Visa bild för ${recipe?.name || entry.recipeId} i helskärm`}
+                                onClick={() =>
+                                  setFullImage({
+                                    src: recipeImageUrl(entry.recipeId),
+                                    name: recipe?.name || entry.recipeId,
+                                  })
+                                }
+                              >
+                                <img
+                                  src={recipeImageUrl(entry.recipeId)}
+                                  alt=""
+                                  style={displayImageStyle(
+                                    recipe?.webImageFocus,
+                                  )}
+                                  onError={(event) => {
+                                    event.currentTarget.style.display = "none";
+                                  }}
+                                />
+                              </button>
+                              <div>
+                                <h3>{recipe?.name || entry.recipeId}</h3>
+                                <p>
+                                  {entry.recipeId} · {entry.servings} portioner
+                                </p>
+                                <p className={`meal-day-status is-${status}`}>
+                                  {statusIcon[status]} {statusText[status]}
+                                </p>
+                                {entry.comment && (
+                                  <p className="meal-day-comment">
+                                    {entry.comment}
+                                  </p>
+                                )}
+                                <div className="meal-actions">
+                                  <button
+                                    type="button"
+                                    className="secondary"
+                                    onClick={() => onOpenRecipe(entry.recipeId)}
+                                  >
+                                    Visa recept
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="secondary"
+                                    onClick={() => {
+                                      setEditingEntryId(entry.id);
+                                      setCalendarMode("edit");
+                                    }}
+                                  >
+                                    Redigera måltid
+                                  </button>
+                                </div>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </>
+                    )}
+                    <div className="meal-actions">
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={() => setCalendarMode("quick")}
+                      >
+                        + Lägg till rätt
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => onViewChange("shopping")}
+                      >
+                        Till inventering och inköp →
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {calendarMode === "edit" && (
+                  <div className="meal-edit-view">
+                    <button
+                      type="button"
+                      className="meal-back-overview"
+                      onClick={() => setCalendarMode("day")}
+                    >
+                      ← Till dagvyn
+                    </button>
+                    {entries
+                      .filter((entry) => entry.id === editingEntryId)
+                      .map((entry) => (
+                        <MealEntry
+                          key={entry.id}
+                          entry={entry}
+                          recipe={recipes.find(
+                            (item) => item.id === entry.recipeId,
+                          )}
+                          covered={isCovered(plan, needs, entry)}
+                          pending={Boolean(draft?.meals[entry.id])}
+                          send={send}
+                          allEntries={plan.entries}
+                          recipes={recipes}
+                          experiences={plan.experiences || []}
+                          recipeNote={plan.recipeNotes?.[entry.recipeId]}
+                        />
+                      ))}
+                  </div>
+                )}
+                {calendarMode === "quick" && (
+                  <>
+                    <form
+                      className="meal-actions meal-add"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        add(code);
+                      }}
+                    >
+                      <label className="field">
+                        <span>Datum</span>
+                        <SwedishDateInput
+                          value={date}
+                          required
+                          onChange={setDate}
+                        />
+                      </label>
+                      <fieldset className="meal-category" aria-label="Korttyp">
+                        <legend>Korttyp</legend>
+                        <label>
+                          <input
+                            type="radio"
+                            name="meal-card-category"
+                            value="Maträtt"
+                            checked={category === "Maträtt"}
+                            onChange={() => setCategory("Maträtt")}
+                          />
+                          Maträtt
+                        </label>
+                        <label>
+                          <input
+                            type="radio"
+                            name="meal-card-category"
+                            value="Dessert"
+                            checked={category === "Dessert"}
+                            onChange={() => setCategory("Dessert")}
+                          />
+                          Dessert
+                        </label>
+                      </fieldset>
+                      <label className="field meal-code-field">
+                        <span>Kortnummer</span>
+                        <input
+                          ref={codeInput}
+                          value={code}
+                          placeholder="T.ex. 39"
+                          inputMode="numeric"
+                          autoCapitalize="characters"
+                          autoComplete="off"
+                          spellCheck={false}
+                          onChange={(event) => setCode(event.target.value)}
+                        />
+                      </label>
+                      <button className="primary" disabled={!code.trim()}>
+                        Lägg till rätt
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => setScan(!scan)}
+                      >
+                        {scan ? "Stäng kamera" : "Skanna QR"}
+                      </button>
+                    </form>
+                    <div className="meal-actions meal-quick-options">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={advance}
+                          onChange={(event) => {
+                            setAdvance(event.target.checked);
+                            localStorage.setItem(
+                              "matrik.autoAdvance",
+                              String(event.target.checked),
+                            );
+                          }}
+                        />{" "}
+                        Gå automatiskt vidare till nästa dag
+                      </label>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => setDate(shiftDate(date, 1))}
+                      >
+                        Nästa dag →
+                      </button>
+                      {undoId && (
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={async () => {
+                            if (
+                              await send(
+                                { type: "remove", id: undoId },
+                                "Senaste registreringen ångrades.",
+                              )
+                            )
+                              setUndoId(null);
+                          }}
+                        >
+                          Ångra senaste
+                        </button>
+                      )}
+                    </div>
+                    <p className="meal-default-servings">
+                      <span>
+                        Standardantal: {plan.settings?.servings || 4} portioner
+                      </span>
+                      <a
+                        href="?settings=standardportioner"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          onOpenPortionSettings();
+                        }}
+                      >
+                        Ändra i inställningar
+                      </a>
+                    </p>
+                    {scan && (
+                      <Suspense
+                        fallback={<p role="status">Startar QR-läsaren…</p>}
+                      >
+                        <CardScanner
+                          accept={acceptScan}
+                          close={() => setScan(false)}
+                        />
+                      </Suspense>
+                    )}
+                    {!entries.length && (
+                      <p className="weekly-empty">
+                        Inga rätter planerade för dagen.
+                      </p>
+                    )}
+                    {entries.map((entry) => (
+                      <MealEntry
+                        key={entry.id}
+                        entry={entry}
+                        recipe={recipes.find(
+                          (item) => item.id === entry.recipeId,
+                        )}
+                        covered={isCovered(plan, needs, entry)}
+                        pending={Boolean(draft?.meals[entry.id])}
+                        send={send}
+                        allEntries={plan.entries}
+                        recipes={recipes}
+                        experiences={plan.experiences || []}
+                        recipeNote={plan.recipeNotes?.[entry.recipeId]}
+                      />
+                    ))}
+                    <button
+                      type="button"
+                      className="secondary meal-shopping-link"
+                      onClick={() => {
+                        setScan(false);
+                        setPeriod({
+                          from: date,
+                          to: shiftDate(weekStart(date), 6),
+                        });
+                        onViewChange("shopping");
+                      }}
+                    >
+                      Gå till inköp från valt datum
+                    </button>
+                  </>
+                )}
+              </>
             )}
-            {!entries.length && (
-              <p className="weekly-empty">Inga rätter planerade för dagen.</p>
-            )}
-            {entries.map((entry) => (
-              <MealEntry
-                key={entry.id}
-                entry={entry}
-                recipe={recipes.find((item) => item.id === entry.recipeId)}
-                covered={isCovered(plan, needs, entry)}
-                pending={Boolean(draft?.meals[entry.id])}
-                send={send}
-                allEntries={plan.entries}
-                recipes={recipes}
-                experiences={plan.experiences || []}
-                recipeNote={plan.recipeNotes?.[entry.recipeId]}
-              />
-            ))}
-            <button
-              type="button"
-              className="secondary meal-shopping-link"
-              onClick={() => {
-                setScan(false);
-                setPeriod({ from: date, to: shiftDate(weekStart(date), 6) });
-                setView("shopping");
-              }}
-            >
-              Gå till inköp från valt datum
-            </button>
           </section>
         ) : (
           <section className="paper meal-shopping-panel">
@@ -1849,6 +2187,10 @@ export default function MealCalendar({
           </section>
         )}
       </fieldset>
+      <RecipeImageLightbox
+        image={fullImage}
+        onClose={() => setFullImage(null)}
+      />
       <dialog
         ref={bulkDialogRef}
         className="meal-bulk-dialog"

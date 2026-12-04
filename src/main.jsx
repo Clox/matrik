@@ -13,6 +13,12 @@ import {
 } from "../shared/print-profile.js";
 import { previewPng, printLinesUrl } from "./preview-image.js";
 import MealCalendar from "./MealCalendar.jsx";
+import CookingRecipe from "./CookingRecipe.jsx";
+import {
+  defaultImageFocus,
+  displayImageStyle,
+  recipeImageUrl,
+} from "./recipe-display-image.js";
 import { filterRecipes, recipeType } from "../shared/recipe-type.js";
 import { currentRecipes, isArchived } from "../shared/recipe-status.js";
 import {
@@ -889,6 +895,118 @@ function ImageVariants({
     </>
   );
 }
+function WebImageFocus({ recipe, onSave }) {
+  const [focus, setFocus] = useState(recipe.webImageFocus || defaultImageFocus);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  useEffect(() => {
+    setFocus(recipe.webImageFocus || defaultImageFocus);
+  }, [recipe.id, recipe.webImageFocus]);
+  const change = (key, value) => {
+    setFocus((current) => ({ ...current, [key]: Number(value) }));
+    setFeedback("");
+  };
+  const save = async () => {
+    setBusy(true);
+    setFeedback("");
+    try {
+      await onSave(focus);
+      setFeedback("Bildfokus sparat för kalender, dagvy och recept.");
+    } catch (error) {
+      setFeedback(`Kunde inte spara bildfokus: ${error.message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="paper web-image-focus">
+      <p className="eyebrow">Bilder i Matrik</p>
+      <h3>Gemensamt bildfokus</h3>
+      <p>
+        Samma fokus och zoom används i kalendern, dagvyn och receptets banner.
+        Tryckkortens beskärning styrs separat ovan.
+      </p>
+      <div className="web-focus-previews">
+        {[
+          ["Kalender", "calendar"],
+          ["Dagvy", "day"],
+          ["Recept", "banner"],
+        ].map(([label, kind]) => (
+          <div key={kind}>
+            <span>{label}</span>
+            <div className={`web-focus-preview is-${kind}`}>
+              <img
+                src={recipeImageUrl(recipe.id)}
+                alt=""
+                style={displayImageStyle(focus)}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="web-focus-controls">
+        <label>
+          Fokus vågrätt · {focus.x}%
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={focus.x}
+            onChange={(event) => change("x", event.target.value)}
+          />
+        </label>
+        <label>
+          Fokus lodrätt · {focus.y}%
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={focus.y}
+            onChange={(event) => change("y", event.target.value)}
+          />
+        </label>
+        <label>
+          Zoom · {Math.round(focus.zoom * 100)}%
+          <input
+            type="range"
+            min="1"
+            max="2.5"
+            step="0.05"
+            value={focus.zoom}
+            onChange={(event) => change("zoom", event.target.value)}
+          />
+        </label>
+      </div>
+      <div className="meal-actions">
+        <button
+          type="button"
+          className="primary"
+          disabled={
+            busy ||
+            JSON.stringify(focus) ===
+              JSON.stringify(recipe.webImageFocus || defaultImageFocus)
+          }
+          onClick={save}
+        >
+          {busy ? "Sparar…" : "Spara bildfokus"}
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy}
+          onClick={() => setFocus(defaultImageFocus)}
+        >
+          Återställ fokus
+        </button>
+      </div>
+      {feedback && (
+        <p role={feedback.startsWith("Kunde") ? "alert" : "status"}>
+          {feedback}
+        </p>
+      )}
+    </section>
+  );
+}
 function Settings({
   frontStyle,
   onFrontStyleChange,
@@ -899,6 +1017,9 @@ function Settings({
   backLabel,
   csrf,
   settingsSection,
+  mode = "household",
+  onAdmin,
+  onLogout,
 }) {
   const [loadedImage, setLoadedImage] = useState(null);
   const [mealPlan, setMealPlan] = useState(null);
@@ -1051,187 +1172,210 @@ function Settings({
       <div className="settings-heading">
         <div>
           <p className="eyebrow">Matrik</p>
-          <h1>Inställningar</h1>
+          <h1>{mode === "admin" ? "Kortdesign och tryck" : "Inställningar"}</h1>
         </div>
         <button type="button" className="secondary" onClick={onBack}>
           {backLabel}
         </button>
       </div>
-      <section
-        id="standardportioner"
-        className="paper settings-card"
-        aria-labelledby="standardportioner-heading"
-      >
-        <p className="eyebrow">Hushåll</p>
-        <h2 id="standardportioner-heading">Standardportioner</h2>
-        <p>
-          Standardantalet används för nya måltider. Redan registrerade måltider
-          påverkas inte; deras portionsantal kan ändras för varje tillfälle i
-          måltidsplaneringen.
-        </p>
-        <form className="settings-servings-form" onSubmit={saveServings}>
-          <label htmlFor="standardportioner-input">
-            Standardantal portioner
-          </label>
-          <input
-            id="standardportioner-input"
-            type="number"
-            min="1"
-            max="100"
-            step="1"
-            required
-            value={servingsDraft}
-            disabled={!mealPlan || servingsBusy}
-            onChange={(event) => {
-              setServingsDraft(event.target.value);
-              setServingsSaved(false);
-            }}
-          />
-          <button
-            className="primary"
-            disabled={
-              !mealPlan ||
-              servingsBusy ||
-              Number(servingsDraft) === mealPlan.settings?.servings
-            }
-          >
-            {servingsBusy ? "Sparar…" : "Spara"}
-          </button>
-        </form>
-        {servingsError && (
-          <p className="settings-servings-feedback" role="alert">
-            {servingsError}
-          </p>
-        )}
-        {servingsSaved && (
-          <p className="settings-servings-feedback" role="status">
-            Standardantalet sparades.
-          </p>
-        )}
-      </section>
-      <section
-        className="paper settings-card"
-        aria-labelledby="front-style-heading"
-      >
-        <p className="eyebrow">Kortdesign</p>
-        <h2 id="front-style-heading">Framsidans utseende</h2>
-        <p>
-          Gäller alla rätter och används både i förhandsvisningen och i PNG- och
-          PDF-exporten. Valet sparas i den här webbläsaren.
-        </p>
-        <div
-          className="front-compare-options"
-          role="group"
-          aria-label="Välj framsidesvariant"
+      {mode === "household" && (
+        <section
+          id="standardportioner"
+          className="paper settings-card"
+          aria-labelledby="standardportioner-heading"
         >
-          {FRONT_STYLES.map((style) => (
-            <button
-              type="button"
-              className={`front-compare-option ${frontStyle === style.id ? "selected" : ""}`}
-              key={style.id}
-              aria-pressed={frontStyle === style.id}
-              onClick={() => onFrontStyleChange(style.id)}
-            >
-              {fronts[style.id] && (
-                <span
-                  className="front-compare-thumb"
-                  style={{
-                    aspectRatio: `${activeProfile.widthPx} / ${activeProfile.heightPx}`,
-                  }}
-                  dangerouslySetInnerHTML={{ __html: fronts[style.id] }}
-                />
-              )}
-              <strong>{style.label}</strong>
-              <small>{style.description}</small>
-            </button>
-          ))}
-        </div>
-      </section>
-      <section
-        className="paper settings-card"
-        aria-labelledby="print-profile-heading"
-      >
-        <p className="eyebrow">Tryck</p>
-        <h2 id="print-profile-heading">Tryckprofil</h2>
-        <p>
-          Profilen gäller alla kort och används i förhandsvisning, sparade
-          bilder, PNG och PDF. Ändrade standardmått sparas som Egen profil i den
-          här webbläsaren.
-        </p>
-        <div className="profile-fields">
-          <label>
-            Profil
-            <select
-              value={
-                PRINT_PROFILES.some((item) => item.id === profileDraft.id)
-                  ? profileDraft.id
-                  : "custom"
-              }
-              onChange={(event) => {
-                setProfileError("");
-                setProfileDraft(
-                  PRINT_PROFILES.some((item) => item.id === event.target.value)
-                    ? {
-                        ...PRINT_PROFILES.find(
-                          (item) => item.id === event.target.value,
-                        ),
-                      }
-                    : { ...profileDraft, id: "custom", name: "Egen profil" },
-                );
-              }}
-            >
-              {PRINT_PROFILES.map((preset) => (
-                <option key={preset.id} value={preset.id}>
-                  {preset.name}
-                </option>
-              ))}
-              <option value="custom">Egen profil</option>
-            </select>
-          </label>
-          <label>
-            Profilnamn
+          <p className="eyebrow">Hushåll</p>
+          <h2 id="standardportioner-heading">Standardportioner</h2>
+          <p>
+            Standardantalet används för nya måltider. Redan registrerade
+            måltider påverkas inte; deras portionsantal kan ändras för varje
+            tillfälle i måltidsplaneringen.
+          </p>
+          <form className="settings-servings-form" onSubmit={saveServings}>
+            <label htmlFor="standardportioner-input">
+              Standardantal portioner
+            </label>
             <input
-              value={profileDraft.name}
-              onChange={(event) => setProfileField("name", event.target.value)}
+              id="standardportioner-input"
+              type="number"
+              min="1"
+              max="100"
+              step="1"
+              required
+              value={servingsDraft}
+              disabled={!mealPlan || servingsBusy}
+              onChange={(event) => {
+                setServingsDraft(event.target.value);
+                setServingsSaved(false);
+              }}
             />
-          </label>
-          {[
-            ["trimWidthMm", "Trim width (mm)", "0.001"],
-            ["trimHeightMm", "Trim height (mm)", "0.001"],
-            ["bleedMm", "Bleed per sida (mm)", "0.001"],
-            ["safeMm", "Safe area innanför trim (mm)", "0.001"],
-            ["dpi", "Exportupplösning (ppi)", "1"],
-            ["minPhotoPpi", "Minsta effektiva fotoupplösning (ppi)", "1"],
-            ["exportWidthPx", "Export width (px)", "1"],
-            ["exportHeightPx", "Export height (px)", "1"],
-          ].map(([key, label, step]) => (
-            <label key={key}>
-              {label}
+            <button
+              className="primary"
+              disabled={
+                !mealPlan ||
+                servingsBusy ||
+                Number(servingsDraft) === mealPlan.settings?.servings
+              }
+            >
+              {servingsBusy ? "Sparar…" : "Spara"}
+            </button>
+          </form>
+          {servingsError && (
+            <p className="settings-servings-feedback" role="alert">
+              {servingsError}
+            </p>
+          )}
+          {servingsSaved && (
+            <p className="settings-servings-feedback" role="status">
+              Standardantalet sparades.
+            </p>
+          )}
+        </section>
+      )}
+      {mode === "household" && (
+        <section className="paper settings-card settings-access">
+          <h2>Fler funktioner</h2>
+          <button type="button" className="secondary" onClick={onAdmin}>
+            Administration →
+          </button>
+          <button type="button" className="secondary" onClick={onLogout}>
+            Logga ut
+          </button>
+        </section>
+      )}
+      {mode === "admin" && (
+        <section
+          className="paper settings-card"
+          aria-labelledby="front-style-heading"
+        >
+          <p className="eyebrow">Kortdesign</p>
+          <h2 id="front-style-heading">Framsidans utseende</h2>
+          <p>
+            Gäller alla rätter och används både i förhandsvisningen och i PNG-
+            och PDF-exporten. Valet sparas i den här webbläsaren.
+          </p>
+          <div
+            className="front-compare-options"
+            role="group"
+            aria-label="Välj framsidesvariant"
+          >
+            {FRONT_STYLES.map((style) => (
+              <button
+                type="button"
+                className={`front-compare-option ${frontStyle === style.id ? "selected" : ""}`}
+                key={style.id}
+                aria-pressed={frontStyle === style.id}
+                onClick={() => onFrontStyleChange(style.id)}
+              >
+                {fronts[style.id] && (
+                  <span
+                    className="front-compare-thumb"
+                    style={{
+                      aspectRatio: `${activeProfile.widthPx} / ${activeProfile.heightPx}`,
+                    }}
+                    dangerouslySetInnerHTML={{ __html: fronts[style.id] }}
+                  />
+                )}
+                <strong>{style.label}</strong>
+                <small>{style.description}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {mode === "admin" && (
+        <section
+          className="paper settings-card"
+          aria-labelledby="print-profile-heading"
+        >
+          <p className="eyebrow">Tryck</p>
+          <h2 id="print-profile-heading">Tryckprofil</h2>
+          <p>
+            Profilen gäller alla kort och används i förhandsvisning, sparade
+            bilder, PNG och PDF. Ändrade standardmått sparas som Egen profil i
+            den här webbläsaren.
+          </p>
+          <div className="profile-fields">
+            <label>
+              Profil
+              <select
+                value={
+                  PRINT_PROFILES.some((item) => item.id === profileDraft.id)
+                    ? profileDraft.id
+                    : "custom"
+                }
+                onChange={(event) => {
+                  setProfileError("");
+                  setProfileDraft(
+                    PRINT_PROFILES.some(
+                      (item) => item.id === event.target.value,
+                    )
+                      ? {
+                          ...PRINT_PROFILES.find(
+                            (item) => item.id === event.target.value,
+                          ),
+                        }
+                      : { ...profileDraft, id: "custom", name: "Egen profil" },
+                  );
+                }}
+              >
+                {PRINT_PROFILES.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.name}
+                  </option>
+                ))}
+                <option value="custom">Egen profil</option>
+              </select>
+            </label>
+            <label>
+              Profilnamn
               <input
-                type="number"
-                step={step}
-                value={profileDraft[key] ?? (key === "minPhotoPpi" ? 300 : "")}
-                onChange={(event) => setProfileField(key, event.target.value)}
+                value={profileDraft.name}
+                onChange={(event) =>
+                  setProfileField("name", event.target.value)
+                }
               />
             </label>
-          ))}
-        </div>
-        <p className="profile-note">
-          Poker exporteras i 2192 × 2992 px och tarot i 2400 × 4000 px, båda vid
-          800 ppi. MPC:s dokumenterade uppladdningsminimum är 822 × 1122
-          respektive 897 × 1497 px. Källfotots effektiva upplösning kontrolleras
-          separat mot 300 ppi eller ett uttryckligt dokumenterat undantag för en
-          vald tarotbild.
-        </p>
-        {profileError && (
-          <p className="profile-error" role="alert">
-            {profileError}
+            {[
+              ["trimWidthMm", "Trim width (mm)", "0.001"],
+              ["trimHeightMm", "Trim height (mm)", "0.001"],
+              ["bleedMm", "Bleed per sida (mm)", "0.001"],
+              ["safeMm", "Safe area innanför trim (mm)", "0.001"],
+              ["dpi", "Exportupplösning (ppi)", "1"],
+              ["minPhotoPpi", "Minsta effektiva fotoupplösning (ppi)", "1"],
+              ["exportWidthPx", "Export width (px)", "1"],
+              ["exportHeightPx", "Export height (px)", "1"],
+            ].map(([key, label, step]) => (
+              <label key={key}>
+                {label}
+                <input
+                  type="number"
+                  step={step}
+                  value={
+                    profileDraft[key] ?? (key === "minPhotoPpi" ? 300 : "")
+                  }
+                  onChange={(event) => setProfileField(key, event.target.value)}
+                />
+              </label>
+            ))}
+          </div>
+          <p className="profile-note">
+            Poker exporteras i 2192 × 2992 px och tarot i 2400 × 4000 px, båda
+            vid 800 ppi. MPC:s dokumenterade uppladdningsminimum är 822 × 1122
+            respektive 897 × 1497 px. Källfotots effektiva upplösning
+            kontrolleras separat mot 300 ppi eller ett uttryckligt dokumenterat
+            undantag för en vald tarotbild.
           </p>
-        )}
-        <button type="button" className="primary" onClick={applyProfile}>
-          Använd tryckprofil
-        </button>
-      </section>
+          {profileError && (
+            <p className="profile-error" role="alert">
+              {profileError}
+            </p>
+          )}
+          <button type="button" className="primary" onClick={applyProfile}>
+            Använd tryckprofil
+          </button>
+        </section>
+      )}
     </div>
   );
 }
@@ -1602,7 +1746,20 @@ function PreparationEditor({ preparations, options, hasPreparations, update }) {
   );
 }
 function App() {
+  const initialParams = new URLSearchParams(location.search);
+  const initialSection = initialParams.has("settings")
+    ? "settings"
+    : initialParams.has("admin")
+      ? "admin"
+      : initialParams.has("recipe")
+        ? "recipe"
+        : initialParams.has("recipes")
+          ? "recipes"
+          : initialParams.has("shopping")
+            ? "shopping"
+            : "plan";
   const cropSaveTimer = useRef(null);
+  const listScrollRef = useRef(0);
   const editorScrollRef = useRef(null);
   const rightScrollRef = useRef(null);
   const [status, setStatus] = useState(null),
@@ -1617,7 +1774,7 @@ function App() {
     [draft, setDraft] = useState(null),
     [preview, setPreview] = useState(null),
     [search, setSearch] = useState(""),
-    [recipeTypeFilter, setRecipeTypeFilter] = useState("Maträtt"),
+    [recipeTypeFilter, setRecipeTypeFilter] = useState("Alla"),
     [tagFilter, setTagFilter] = useState(""),
     [message, setMessage] = useState(""),
     [saving, setSaving] = useState(false),
@@ -1626,16 +1783,25 @@ function App() {
     [pendingImageData, setPendingImageData] = useState(null),
     [imageFeedback, setImageFeedback] = useState(""),
     [imageRefresh, setImageRefresh] = useState({}),
-    [showSettings, setShowSettings] = useState(() =>
-      new URLSearchParams(location.search).has("settings"),
-    ),
+    [section, setSection] = useState(initialSection),
     [settingsSection, setSettingsSection] = useState(() =>
       new URLSearchParams(location.search).get("settings"),
     ),
-    [settingsReturnToPlan, setSettingsReturnToPlan] = useState(false),
-    [showWeekPlan, setShowWeekPlan] = useState(() =>
-      new URLSearchParams(location.search).has("plan"),
-    );
+    [settingsReturnTo, setSettingsReturnTo] = useState("plan"),
+    [planRecipeRequest, setPlanRecipeRequest] = useState(null),
+    [planOverviewSignal, setPlanOverviewSignal] = useState(0),
+    [adminView, setAdminView] = useState(
+      initialParams.get("admin") && initialParams.get("admin") !== "1"
+        ? "editor"
+        : "home",
+    ),
+    [recipeReturnTo, setRecipeReturnTo] = useState("recipes");
+  const showWeekPlan = section === "plan" || section === "shopping";
+  const showSettings = section === "settings";
+  useEffect(() => {
+    if (section !== "recipes") return;
+    requestAnimationFrame(() => window.scrollTo(0, listScrollRef.current));
+  }, [section]);
   const imageDataCache = useRef(new Map());
   const selectionContextRef = useRef("");
   const rememberImageData = (recipe, dataUrl) => {
@@ -1733,17 +1899,25 @@ function App() {
     if (!catalog) return;
     const openFromUrl = () => {
       const params = new URLSearchParams(window.location.search);
-      const id = params.get("recipe");
-      if (params.has("plan") && !id) {
-        setShowSettings(false);
-        setShowWeekPlan(true);
-        return;
-      }
-      setShowWeekPlan(false);
+      const id = params.get("admin") || params.get("recipe");
+      setSettingsSection(params.get("settings"));
+      setSection(
+        params.has("settings")
+          ? "settings"
+          : params.has("admin")
+            ? "admin"
+            : params.has("recipe")
+              ? "recipe"
+              : params.has("recipes")
+                ? "recipes"
+                : params.has("shopping")
+                  ? "shopping"
+                  : "plan",
+      );
       const currentId = id === "M051" ? "M039" : id;
       if (id === "M051") {
         const url = new URL(window.location.href);
-        url.searchParams.set("recipe", "M039");
+        url.searchParams.set(params.has("admin") ? "admin" : "recipe", "M039");
         window.history.replaceState({}, "", url);
       }
       if (
@@ -1751,12 +1925,12 @@ function App() {
         catalog.recipes.some((recipe) => recipe.id === currentId)
       ) {
         setSelected(currentId);
-        setShowSettings(false);
-        setShowWeekPlan(false);
+        if (params.has("admin")) setAdminView("editor");
       } else {
         setSelected(null);
         setDraft(null);
         setPreview(null);
+        if (params.has("admin")) setAdminView("home");
       }
     };
     openFromUrl();
@@ -1839,7 +2013,9 @@ function App() {
     return () => clearTimeout(timer);
   }, [draft]);
   const typedRecipes = filterRecipes(
-    currentRecipes(catalog?.recipes || []),
+    section === "admin"
+      ? catalog?.recipes || []
+      : currentRecipes(catalog?.recipes || []),
     recipeTypeFilter,
   );
   const allTags = [...new Set(typedRecipes.flatMap((r) => r.tags))].sort();
@@ -1851,7 +2027,9 @@ function App() {
       (!tagFilter || r.tags.includes(tagFilter)),
   );
   const edit = (key, value) => setDraft((d) => ({ ...d, [key]: value }));
-  const selectRecipe = (id) => {
+  const selectRecipe = (id, destination = "recipe") => {
+    if (section === "recipes" && window.innerWidth <= 800)
+      listScrollRef.current = window.scrollY;
     const recipe = catalog?.recipes.find((r) => r.id === id);
     if (recipe) {
       const formatRecipe = recipeForProfile(recipe, printProfile);
@@ -1869,39 +2047,64 @@ function App() {
     setMessage("");
     setImageFeedback("");
     setSelected(id);
+    if (destination === "admin") setAdminView("editor");
     const url = new URL(window.location.href);
-    url.searchParams.set("recipe", id);
-    url.searchParams.delete("plan");
-    url.searchParams.delete("settings");
+    for (const key of [
+      "plan",
+      "shopping",
+      "recipes",
+      "recipe",
+      "admin",
+      "settings",
+    ])
+      url.searchParams.delete(key);
+    url.searchParams.set(destination, id);
     window.history.pushState({}, "", url);
-    setShowSettings(false);
-    setShowWeekPlan(false);
+    setSection(destination);
+    if (window.innerWidth <= 800)
+      requestAnimationFrame(() => window.scrollTo(0, 0));
   };
-  const openPlan = (open) => {
+  const openSection = (next) => {
     const url = new URL(window.location.href);
-    url.searchParams.delete("settings");
-    if (open) {
-      url.searchParams.delete("recipe");
-      url.searchParams.set("plan", "1");
-      setShowSettings(false);
-    } else {
-      url.searchParams.delete("plan");
-      if (selected) url.searchParams.set("recipe", selected);
-    }
+    for (const key of [
+      "plan",
+      "shopping",
+      "recipes",
+      "recipe",
+      "admin",
+      "settings",
+    ])
+      url.searchParams.delete(key);
+    if (next === "plan" || next === "shopping" || next === "recipes")
+      url.searchParams.set(next, "1");
+    else if (next === "recipe") url.searchParams.set(next, selected);
+    else if (next === "admin") url.searchParams.set("admin", "1");
     if (url.href !== window.location.href)
       window.history.pushState({}, "", url);
-    setShowWeekPlan(open);
+    setSection(next);
+    if (next === "admin") setAdminView("home");
   };
-  const openSettings = (section = "1") => {
-    setSettingsReturnToPlan(showWeekPlan);
+  const logout = async () => {
+    await json("/auth/logout", {
+      method: "POST",
+      headers: { "x-matrik-csrf": status.csrf },
+    });
+    location.reload();
+  };
+  const openAdminView = (view) => {
+    openSection("admin");
+    setAdminView(view);
+  };
+  const openSettings = (target = "1") => {
+    setSettingsReturnTo(section);
     const url = new URL(window.location.href);
-    url.searchParams.delete("plan");
-    url.searchParams.set("settings", section);
+    for (const key of ["plan", "shopping", "recipes", "recipe", "admin"])
+      url.searchParams.delete(key);
+    url.searchParams.set("settings", target);
     if (url.href !== window.location.href)
       window.history.pushState({}, "", url);
-    setShowWeekPlan(false);
-    setSettingsSection(section);
-    setShowSettings(true);
+    setSettingsSection(target);
+    setSection("settings");
   };
   const refreshPlanRecipes = async () => {
     const data = await json("/api/catalog");
@@ -1964,7 +2167,9 @@ function App() {
         data: {
           ...current.data,
           recipes: current.data.recipes.map((r) =>
-            r.id === draft.id ? result.recipe : r,
+            r.id === draft.id
+              ? { ...result.recipe, webImageFocus: r.webImageFocus }
+              : r,
           ),
         },
       }));
@@ -2025,7 +2230,9 @@ function App() {
         data: {
           ...current.data,
           recipes: current.data.recipes.map((r) =>
-            r.id === updated.id ? updated : r,
+            r.id === updated.id
+              ? { ...updated, webImageFocus: r.webImageFocus }
+              : r,
           ),
         },
       }));
@@ -2074,7 +2281,9 @@ function App() {
             data: {
               ...current.data,
               recipes: current.data.recipes.map((r) =>
-                r.id === updated.id ? updated : r,
+                r.id === updated.id
+                  ? { ...updated, webImageFocus: r.webImageFocus }
+                  : r,
               ),
             },
           }));
@@ -2202,21 +2411,71 @@ function App() {
     );
   return (
     <div
-      className={`app ${showWeekPlan ? "week-open" : ""} ${draft && !showWeekPlan && !showSettings ? "recipe-open" : ""}`}
+      className={`app ${showWeekPlan ? "week-open" : ""} ${showSettings ? "settings-open" : ""} ${["recipes", "recipe"].includes(section) || (section === "admin" && adminView === "recipes") ? "catalog-visible" : ""} ${section === "recipe" || (section === "admin" && adminView === "editor") ? "catalog-detail" : ""} ${section === "admin" && adminView === "editor" ? "recipe-open" : ""}`}
     >
       <aside className="sidebar">
-        <div className="logo" aria-label="Matrik">
+        <a
+          className="logo"
+          href="?plan=1"
+          aria-label="Matrik - Startsida"
+          onClick={(event) => {
+            event.preventDefault();
+            setPlanOverviewSignal((value) => value + 1);
+            openSection("plan");
+          }}
+        >
           <img src="/brand-mark.svg" alt="" />
           <span aria-hidden="true">atrik</span>
-        </div>
+        </a>
+        <button
+          className="mobile-settings"
+          aria-label="Inställningar"
+          onClick={() => openSettings()}
+        >
+          ⚙
+        </button>
+        <nav className="primary-nav" aria-label="Huvudnavigation">
+          <button
+            className={section === "plan" ? "active" : ""}
+            aria-current={section === "plan" ? "page" : undefined}
+            onClick={() => {
+              setPlanRecipeRequest(null);
+              setPlanOverviewSignal((value) => value + 1);
+              openSection("plan");
+            }}
+          >
+            <span aria-hidden="true">▦</span>
+            <span className="nav-desktop-label">Måltidsplan</span>
+            <span className="nav-mobile-label">Planering</span>
+          </button>
+          <button
+            className={section === "shopping" ? "active" : ""}
+            aria-current={section === "shopping" ? "page" : undefined}
+            onClick={() => openSection("shopping")}
+          >
+            <span aria-hidden="true">✓</span>
+            <span className="nav-desktop-label">Inventering och inköp</span>
+            <span className="nav-mobile-label">Inköp</span>
+          </button>
+          <button
+            className={["recipes", "recipe"].includes(section) ? "active" : ""}
+            aria-current={
+              ["recipes", "recipe"].includes(section) ? "page" : undefined
+            }
+            onClick={() => openSection("recipes")}
+          >
+            <span aria-hidden="true">▤</span>
+            <span>Alla rätter</span>
+          </button>
+        </nav>
         <div className="list-header">
-          <p className="eyebrow">Receptregister</p>
+          <p className="eyebrow">Alla rätter</p>
           <h2>
             {recipeTypeFilter === "Maträtt"
               ? "Maträtter"
               : recipeTypeFilter === "Dessert"
                 ? "Desserter"
-                : "Recept"}{" "}
+                : "Alla rätter"}{" "}
             <em>{recipes.length}</em>
           </h2>
         </div>
@@ -2262,7 +2521,10 @@ function App() {
               key={r.id}
               data-recipe-id={r.id}
               className={`recipe-item ${selected === r.id && !showSettings && !showWeekPlan ? "active" : ""}`}
-              onClick={() => selectRecipe(r.id)}
+              onClick={() => {
+                if (section !== "admin") setRecipeReturnTo("recipes");
+                selectRecipe(r.id, section === "admin" ? "admin" : "recipe");
+              }}
             >
               <div className="thumb">
                 {r.id.slice(-2)}
@@ -2286,42 +2548,21 @@ function App() {
           ))}
         </div>
         <div className="sidebar-footer">
-          {showWeekPlan && (
-            <button className="settings-link" onClick={() => openPlan(false)}>
-              ← Till recepten
-            </button>
-          )}
           <button
-            className={`settings-link ${showWeekPlan ? "active" : ""}`}
-            aria-current={showWeekPlan ? "page" : undefined}
-            onClick={() => {
-              openPlan(true);
-            }}
-          >
-            Måltidsplan
-          </button>
-          <button
-            className={`settings-link ${showSettings && !showWeekPlan ? "active" : ""}`}
+            className={`settings-link ${showSettings ? "active" : ""}`}
             aria-current={showSettings ? "page" : undefined}
-            onClick={() => {
-              openSettings();
-            }}
+            onClick={() => openSettings()}
           >
             ⚙ Inställningar
           </button>
+          <button
+            className={`settings-link ${section === "admin" ? "active" : ""}`}
+            onClick={() => openSection("admin")}
+          >
+            Administration
+          </button>
           <div className="sidebar-footer-actions">
-            <button onClick={load}>↻ Synka från Google</button>
-            <button
-              onClick={async () => {
-                await json("/auth/logout", {
-                  method: "POST",
-                  headers: { "x-matrik-csrf": status.csrf },
-                });
-                location.reload();
-              }}
-            >
-              Logga ut
-            </button>
+            <button onClick={logout}>Logga ut</button>
           </div>
         </div>
       </aside>
@@ -2333,6 +2574,17 @@ function App() {
             json={json}
             refreshRecipes={refreshPlanRecipes}
             onOpenPortionSettings={() => openSettings("standardportioner")}
+            view={section === "shopping" ? "shopping" : "calendar"}
+            onViewChange={(view) =>
+              openSection(view === "shopping" ? "shopping" : "plan")
+            }
+            recipeRequest={planRecipeRequest}
+            onRecipeRequestConsumed={() => setPlanRecipeRequest(null)}
+            overviewSignal={planOverviewSignal}
+            onOpenRecipe={(id) => {
+              setRecipeReturnTo("plan");
+              selectRecipe(id, "recipe");
+            }}
           />
         ) : showSettings ? (
           <Settings
@@ -2347,31 +2599,116 @@ function App() {
               catalog.recipes[0]
             }
             onBack={() => {
-              setShowSettings(false);
-              openPlan(settingsReturnToPlan);
+              openSection(settingsReturnTo);
             }}
             backLabel={
-              settingsReturnToPlan
-                ? "Tillbaka till måltidsplanen"
-                : draft
-                  ? "Tillbaka till rätten"
-                  : "Till recepten"
+              settingsReturnTo === "shopping"
+                ? "Tillbaka till inköp"
+                : settingsReturnTo === "plan"
+                  ? "Tillbaka till måltidsplanen"
+                  : settingsReturnTo === "recipes"
+                    ? "Tillbaka till alla rätter"
+                    : settingsReturnTo === "admin"
+                      ? "Tillbaka till administrationen"
+                      : "Tillbaka till rätten"
             }
             csrf={status.csrf}
             settingsSection={settingsSection}
+            onAdmin={() => openAdminView("home")}
+            onLogout={logout}
           />
-        ) : !draft ? (
+        ) : section === "admin" && adminView !== "editor" ? (
+          adminView === "cards" ? (
+            <Settings
+              mode="admin"
+              frontStyle={frontStyle}
+              onFrontStyleChange={setFrontStyle}
+              printProfile={printProfile}
+              onPrintProfileChange={setPrintProfile}
+              recipe={preview || draft || catalog.recipes[0]}
+              onBack={() => openAdminView("home")}
+              backLabel="← Administration"
+              csrf={status.csrf}
+            />
+          ) : (
+            <div className="admin-home">
+              <div className="settings-heading">
+                <div>
+                  <p className="eyebrow">Matrik</p>
+                  <h1>
+                    {adminView === "recipes"
+                      ? "Receptadministration"
+                      : "Administration"}
+                  </h1>
+                </div>
+                {adminView !== "home" && (
+                  <button
+                    className="secondary"
+                    onClick={() => openAdminView("home")}
+                  >
+                    ← Administration
+                  </button>
+                )}
+              </div>
+              {adminView === "recipes" ? (
+                <p>
+                  Välj ett recept i listan för att öppna den fullständiga
+                  redigeraren. Sök och filtrera direkt i listan.
+                </p>
+              ) : (
+                <div className="admin-home-grid">
+                  <button
+                    className="paper"
+                    onClick={() => openAdminView("recipes")}
+                  >
+                    <strong>Receptadministration</strong>
+                    <span>Sök, filtrera och redigera recept.</span>
+                  </button>
+                  <button
+                    className="paper"
+                    onClick={() => openAdminView("cards")}
+                  >
+                    <strong>Kortdesign och tryck</strong>
+                    <span>Framsidans utseende och tryckprofil.</span>
+                  </button>
+                  <section className="paper">
+                    <h2>Google-synkronisering</h2>
+                    <p>
+                      Hämta aktuella recept och ingredienser från Google Sheets.
+                    </p>
+                    <button className="secondary" onClick={load}>
+                      ↻ Synka från Google
+                    </button>
+                  </section>
+                  <section className="paper">
+                    <h2>Import och export</h2>
+                    <p>
+                      Kortbilder, proof-PDF och kortleksexport finns i
+                      respektive recepts redigerare.
+                    </p>
+                    <button
+                      className="secondary"
+                      onClick={() => openAdminView("recipes")}
+                    >
+                      Välj recept →
+                    </button>
+                  </section>
+                </div>
+              )}
+            </div>
+          )
+        ) : section === "recipes" || !draft ? (
           <div className="empty">
             <p className="eyebrow">Välkommen tillbaka</p>
             <h1>
               {recipeTypeFilter === "Dessert"
                 ? "Inga desserter ännu"
-                : "Välj ett recept"}
+                : "Alla rätter"}
             </h1>
             <p>
               {recipeTypeFilter === "Dessert"
                 ? "När dessertrecept har importerats visas de här med sina rosa kort."
-                : "Öppna ett recept i listan för att redigera det och se kortet live."}
+                : "Välj en rätt i listan för att läsa receptet."}
             </p>
             {recipeTypeFilter !== "Dessert" && (
               <button
@@ -2391,10 +2728,39 @@ function App() {
               </button>
             )}
           </div>
+        ) : section === "recipe" ? (
+          <CookingRecipe
+            recipe={
+              catalog.recipes.find((item) => item.id === selected) || draft
+            }
+            json={json}
+            csrf={status.csrf}
+            onBack={() => openSection(recipeReturnTo)}
+            backLabel={
+              recipeReturnTo === "plan" ? "← Till dagvyn" : "← Alla rätter"
+            }
+            onPlan={() => {
+              setPlanRecipeRequest({
+                id: selected,
+                type: recipeType(draft),
+                date: new Date().toLocaleDateString("sv-SE"),
+                token: Date.now(),
+              });
+              openSection("plan");
+            }}
+            onAdmin={() => selectRecipe(selected, "admin")}
+          />
         ) : (
           <>
             <header className="topbar">
               <div>
+                <button
+                  type="button"
+                  className="admin-recipe-back"
+                  onClick={() => openAdminView("recipes")}
+                >
+                  ← Receptadministration
+                </button>
                 <p className="eyebrow">Recept / {draft.id}</p>
                 <h1>{draft.name || "Namnlös rätt"}</h1>
               </div>
@@ -2585,6 +2951,45 @@ function App() {
                     pendingRecipeId === draft.id ? pendingVariantId : null
                   }
                   feedback={imageFeedback}
+                />
+                <WebImageFocus
+                  key={draft.id}
+                  recipe={draft}
+                  onSave={async (focus) => {
+                    const result = await json(
+                      `/api/recipes/${encodeURIComponent(draft.id)}/display`,
+                      {
+                        method: "PUT",
+                        headers: {
+                          "Content-Type": "application/json",
+                          "x-matrik-csrf": status.csrf,
+                        },
+                        body: JSON.stringify({ focus }),
+                      },
+                    );
+                    const webImageFocus = result.focus;
+                    setDraft((current) =>
+                      current?.id === draft.id
+                        ? { ...current, webImageFocus }
+                        : current,
+                    );
+                    setPreview((current) =>
+                      current?.id === draft.id
+                        ? { ...current, webImageFocus }
+                        : current,
+                    );
+                    setCatalogRequest((current) => ({
+                      ...current,
+                      data: {
+                        ...current.data,
+                        recipes: current.data.recipes.map((recipe) =>
+                          recipe.id === draft.id
+                            ? { ...recipe, webImageFocus }
+                            : recipe,
+                        ),
+                      },
+                    }));
+                  }}
                 />
                 <div className="export-panel">
                   <p className="eyebrow">Exportera vid behov</p>
