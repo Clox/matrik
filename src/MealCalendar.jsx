@@ -40,6 +40,7 @@ import { currentRecipes } from "../shared/recipe-status.js";
 import MealChoices from "./MealChoices.jsx";
 import RecipeImageLightbox from "./RecipeImageLightbox.jsx";
 import UiIcon from "./UiIcon.jsx";
+import QrScanButton from "./QrScanButton.jsx";
 import { displayImageStyle, recipeImageUrl } from "./recipe-display-image.js";
 import {
   beginSync,
@@ -2322,19 +2323,31 @@ export default function MealCalendar({
                           Dessert
                         </label>
                       </fieldset>
-                      <label className="field meal-code-field">
-                        <span>Kortnummer</span>
-                        <input
-                          ref={codeInput}
-                          value={code}
-                          placeholder="T.ex. 39"
-                          inputMode="numeric"
-                          autoCapitalize="characters"
-                          autoComplete="off"
-                          spellCheck={false}
-                          onChange={(event) => setCode(event.target.value)}
-                        />
-                      </label>
+                      <div className="field meal-code-field">
+                        <label htmlFor="meal-card-number">Kortnummer</label>
+                        <div className="meal-code-input-row">
+                          <input
+                            id="meal-card-number"
+                            ref={codeInput}
+                            value={code}
+                            placeholder="T.ex. 39"
+                            inputMode="numeric"
+                            autoCapitalize="characters"
+                            autoComplete="off"
+                            spellCheck={false}
+                            onChange={(event) => setCode(event.target.value)}
+                          />
+                          <QrScanButton
+                            label="Skanna kortnummer med QR-kamera"
+                            onClick={() => {
+                              lastRegisteredScan.current = null;
+                              navigateCalendar("quick", date, null, {
+                                scan: true,
+                              });
+                            }}
+                          />
+                        </div>
+                      </div>
                       <button
                         className="primary"
                         disabled={!code.trim() || busy}
@@ -2396,24 +2409,6 @@ export default function MealCalendar({
                         Ändra i inställningar
                       </a>
                     </p>
-                    <div className="meal-scanner-control">
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() => {
-                          if (scan && window.history.state?.matrikCalendar)
-                            window.history.back();
-                          else {
-                            if (!scan) lastRegisteredScan.current = null;
-                            navigateCalendar("quick", date, null, {
-                              scan: !scan,
-                            });
-                          }
-                        }}
-                      >
-                        {scan ? "Stäng kamera" : "Skanna QR"}
-                      </button>
-                    </div>
                     {scan && (
                       <div
                         className="meal-scan-view"

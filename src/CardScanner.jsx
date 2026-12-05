@@ -17,6 +17,7 @@ export default function CardScanner({
   accept,
   onCodeGone,
   registrationCount = 0,
+  successMessage = "Kortnumret är avläst. Tryck på Lägg till rätt för att registrera.",
 }) {
   const videoRef = useRef(null);
   const acceptRef = useRef(accept);
@@ -74,7 +75,7 @@ export default function CardScanner({
                 if (accepted !== null) {
                   setMessage(
                     accepted
-                      ? "Kortnumret är avläst. Tryck på Lägg till rätt för att registrera."
+                      ? successMessage
                       : "Koden matchar inget aktivt Matrik-kort.",
                   );
                 }
@@ -119,10 +120,7 @@ export default function CardScanner({
         );
         if (!code || !acceptRef.current(code, { fromPhoto: true }))
           setMessage("Ingen giltig Matrik-kod hittades i bilden.");
-        else
-          setMessage(
-            "Kortnumret är avläst. Tryck på Lägg till rätt för att registrera.",
-          );
+        else setMessage(successMessage);
       } finally {
         image.close();
       }
@@ -143,16 +141,31 @@ export default function CardScanner({
         />
       )}
       {message && <p role="status">{message}</p>}
-        <div className="meal-actions">
-          <label className="secondary meal-photo">
-            Läs QR från foto
-            <input type="file" accept="image/*" onChange={readPhoto} />
-          </label>
-          {supportsTorch && <button type="button" className="secondary" onClick={async () => {
-            const next = !torch;
-            try { await trackRef.current.applyConstraints({ advanced: [{ torch: next }] }); setTorch(next); } catch { setMessage("Ficklampan kunde inte användas."); }
-          }}>{torch ? "Släck lampa" : "Ficklampa"}</button>}
-        </div>
+      <div className="meal-actions">
+        <label className="secondary meal-photo">
+          Läs QR från foto
+          <input type="file" accept="image/*" onChange={readPhoto} />
+        </label>
+        {supportsTorch && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={async () => {
+              const next = !torch;
+              try {
+                await trackRef.current.applyConstraints({
+                  advanced: [{ torch: next }],
+                });
+                setTorch(next);
+              } catch {
+                setMessage("Ficklampan kunde inte användas.");
+              }
+            }}
+          >
+            {torch ? "Släck lampa" : "Ficklampa"}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

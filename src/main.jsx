@@ -1,4 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { FRONT_STYLES, renderCard, validateCard } from "../shared/cards.js";
@@ -15,6 +22,8 @@ import { previewPng, printLinesUrl } from "./preview-image.js";
 import MealCalendar from "./MealCalendar.jsx";
 import CookingRecipe from "./CookingRecipe.jsx";
 import UiIcon from "./UiIcon.jsx";
+import QrScanButton from "./QrScanButton.jsx";
+import { cardRecipeId } from "../shared/meal-plan.js";
 import {
   defaultImageFocus,
   displayImageStyle,
@@ -46,6 +55,8 @@ import {
 } from "./sync-state.js";
 import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { cropForProfile, recipeForProfile } from "../shared/image-variants.js";
+
+const CardScanner = lazy(() => import("./CardScanner.jsx"));
 import {
   photoQualityCheck,
   photoQualityRule,
@@ -1993,6 +2004,7 @@ function App() {
     [draft, setDraft] = useState(null),
     [preview, setPreview] = useState(null),
     [search, setSearch] = useState(""),
+    [showCatalogScanner, setShowCatalogScanner] = useState(false),
     [recipeTypeFilter, setRecipeTypeFilter] = useState("Alla"),
     [tagFilter, setTagFilter] = useState(""),
     [message, setMessage] = useState(""),
@@ -2334,6 +2346,9 @@ function App() {
     if (!catalog) return;
     const openFromUrl = () => {
       const params = new URLSearchParams(window.location.search);
+      setShowCatalogScanner(
+        params.has("recipes") && window.location.hash === "#scan-card",
+      );
       const id = params.get("admin") || params.get("recipe");
       setSettingsSection(params.get("settings"));
       setSection(
@@ -2516,6 +2531,40 @@ function App() {
     setSection(destination);
     if (window.innerWidth <= 800)
       requestAnimationFrame(() => window.scrollTo(0, 0));
+  };
+  const openCatalogScanner = () => {
+    const url = new URL(window.location.href);
+    url.hash = "scan-card";
+    window.history.pushState(
+      { ...window.history.state, matrikCatalogScan: true },
+      "",
+      url,
+    );
+    setShowCatalogScanner(true);
+  };
+  const closeCatalogScanner = () => {
+    if (window.history.state?.matrikCatalogScan) {
+      window.history.back();
+    } else {
+      const url = new URL(window.location.href);
+      url.hash = "";
+      window.history.replaceState({}, "", url);
+      setShowCatalogScanner(false);
+    }
+  };
+  const openScannedRecipe = (rawCode) => {
+    const id = cardRecipeId(rawCode);
+    if (
+      !id ||
+      !currentRecipes(catalog?.recipes || []).some((recipe) => recipe.id === id)
+    )
+      return false;
+    const url = new URL(window.location.href);
+    url.hash = "";
+    window.history.replaceState({}, "", url);
+    setShowCatalogScanner(false);
+    selectRecipe(id);
+    return true;
   };
   const openSection = (next) => {
     const url = new URL(window.location.href);
@@ -2926,29 +2975,31 @@ function App() {
       className={`app ${showWeekPlan ? "week-open" : ""} ${showSettings ? "settings-open" : ""} ${["recipes", "recipe"].includes(section) || (section === "admin" && adminView === "recipes") ? "catalog-visible" : ""} ${section === "recipe" || (section === "admin" && adminView === "editor") ? "catalog-detail" : ""} ${section === "admin" && adminView === "editor" ? "recipe-open" : ""}`}
     >
       <aside className="sidebar">
-        <a
-          className="logo"
-          href="?plan=1"
-          aria-label="Matrik - Startsida"
-          onClick={(event) => {
-            event.preventDefault();
-            setPlanOverviewSignal((value) => value + 1);
-            openSection("plan");
-          }}
-        >
-          <img src="/brand-mark.svg" alt="" />
-          <span aria-hidden="true">atrik</span>
-        </a>
-        <button
-          className="mobile-settings"
-          aria-label="Inställningar"
-          onClick={() => openSettings()}
-        >
-          <NavIcon name="settings" />
-        </button>
-        <button type="button" className="topbar-logout" onClick={logout}>
-          Logga ut
-        </button>
+        <div className="sidebar-header">
+          <a
+            className="logo"
+            href="?plan=1"
+            aria-label="Matrik - Startsida"
+            onClick={(event) => {
+              event.preventDefault();
+              setPlanOverviewSignal((value) => value + 1);
+              openSection("plan");
+            }}
+          >
+            <img src="/brand-mark.svg" alt="" />
+            <span aria-hidden="true">atrik</span>
+          </a>
+          <button
+            className="mobile-settings"
+            aria-label="Inställningar"
+            onClick={() => openSettings()}
+          >
+            <NavIcon name="settings" />
+          </button>
+          <button type="button" className="topbar-logout" onClick={logout}>
+            Logga ut
+          </button>
+        </div>
         <div className="global-sync" aria-live="polite">
           {syncState.error ? (
             <button
@@ -3113,12 +3164,28 @@ function App() {
             <em>{recipes.length}</em>
           </h2>
         </div>
-        <input
-          className="search"
-          placeholder="Sök namn eller M-kod…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <div className="recipe-search-row">
+          <input
+            className="search"
+            aria-label="Sök recept"
+            placeholder="Sök namn eller kortnummer…"
+            value={search}
+            onChange={(event) => {
+              const value = event.target.value;
+              setSearch(value);
+              if (/^[MD]\d+$/i.test(value.trim())) {
+                setRecipeTypeFilter("Alla");
+                setTagFilter("");
+              }
+            }}
+          />
+          {section === "recipes" && (
+            <QrScanButton
+              label="Skanna receptkort med QR-kamera"
+              onClick={openCatalogScanner}
+            />
+          )}
+        </div>
         <select
           className="type-filter"
           aria-label="Filtrera recepttyp"
@@ -3183,6 +3250,32 @@ function App() {
             </button>
           ))}
         </div>
+        {showCatalogScanner && section === "recipes" && (
+          <div
+            className="meal-scan-view catalog-scan-view"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Skanna receptkort"
+          >
+            <header>
+              <button
+                type="button"
+                className="secondary"
+                onClick={closeCatalogScanner}
+              >
+                ← Alla rätter
+              </button>
+              <strong>Skanna receptkort</strong>
+            </header>
+            <p>Visa kortets QR-kod för kameran. Receptet öppnas direkt.</p>
+            <Suspense fallback={<p role="status">Startar QR-läsaren…</p>}>
+              <CardScanner
+                accept={openScannedRecipe}
+                successMessage="Öppnar receptet…"
+              />
+            </Suspense>
+          </div>
+        )}
         <div className="sidebar-footer">
           <button
             className={`settings-link ${showSettings ? "active" : ""}`}

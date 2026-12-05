@@ -292,12 +292,6 @@ h3 {
   width: 20px;
   height: 20px;
 }
-.meal-scanner-control {
-  margin-top: 8px;
-}
-.meal-scanner-control + .meal-scanner {
-  margin-top: 6px;
-}
 .sidebar-footer .settings-link:hover,
 .sidebar-footer .settings-link.active {
   background: #3c5945;
@@ -3174,5 +3168,158 @@ h3 {
 @media (max-width: 800px) {
   .admin-home-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+  min-width: 0;
+}
+.sidebar-header .logo {
+  min-width: 0;
+  margin-right: auto;
+  padding: 0;
+}
+.sidebar-header .topbar-logout {
+  position: static;
+  flex: none;
+  min-height: 44px;
+  padding: 8px 4px;
+}
+.mobile-settings {
+  display: none;
+}
+.recipe-search-row,
+.meal-code-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.recipe-search-row .search,
+.meal-code-input-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.qr-scan-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 9px;
+  border: 1px solid #6b886f;
+  border-radius: 9px;
+  background: #e7eee2;
+  color: #25432e;
+}
+.qr-scan-button:hover,
+.qr-scan-button:focus-visible {
+  background: #d3e2cf;
+  outline-offset: 2px;
+}
+.qr-scan-button svg {
+  display: block;
+  width: 25px;
+  height: 25px;
+}
+.recipe-search-row {
+  margin-bottom: 9px;
+}
+.recipe-search-row .qr-scan-button {
+  background: #3c5945;
+  color: #fff;
+  border-color: #6b886f;
+}
+.recipe-search-row .qr-scan-button:hover,
+.recipe-search-row .qr-scan-button:focus-visible {
+  background: #52745b;
+}
+.app:not(.catalog-visible) .recipe-search-row {
+  display: none;
+}
+.meal-code-field {
+  min-width: min(100%, 140px);
+}
+.meal-code-field > label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #526553;
+}
+.catalog-scan-view {
+  position: fixed;
+  z-index: 110;
+  inset: 5vh max(16px, calc((100vw - 600px) / 2));
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border-radius: 14px;
+  background: #14251b;
+  color: #fff;
+  box-shadow: 0 12px 45px #10201588;
+}
+.catalog-scan-view header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.catalog-scan-view > p {
+  margin: 10px 0;
+  font-size: 13px;
+}
+.catalog-scan-view .meal-scanner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.catalog-scan-view .meal-scanner video {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  max-height: none;
+  object-fit: cover;
+  border-radius: 12px;
+}
+@media (max-width: 800px) {
+  .sidebar-header {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+  .sidebar-header .logo {
+    flex: 1 1 auto;
+  }
+  .sidebar-header .logo img {
+    width: 40px;
+    height: 40px;
+  }
+  .sidebar-header .logo span {
+    font-size: 27px;
+  }
+  .sidebar-header .mobile-settings {
+    position: static;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .sidebar-header .topbar-logout {
+    min-height: 44px;
+    padding: 8px 3px;
+  }
+  .app.catalog-detail .recipe-search-row,
+  .week-open .recipe-search-row {
+    display: none;
+  }
+  .catalog-scan-view {
+    inset: 0;
+    border-radius: 0;
+    padding: max(12px, env(safe-area-inset-top)) 12px
+      max(12px, env(safe-area-inset-bottom));
   }
 }
