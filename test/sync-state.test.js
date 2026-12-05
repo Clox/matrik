@@ -19,16 +19,12 @@ test("synkronisering skiljer på pågående arbete, fel och säkert återförsö
   assert.equal(states.at(-1).pending, 2);
   first();
   second(new Error("Nätverksfel"));
-  assert.deepEqual(states.at(-1), {
-    pending: 0,
-    error: "Nätverksfel",
-    retryable: true,
-  });
+  assert.equal(states.at(-1).pending, 0);
+  assert.equal(states.at(-1).error, "Nätverksfel");
+  assert.equal(states.at(-1).retryable, true);
   retrySync();
-  assert.deepEqual(states.at(-1), {
-    pending: 0,
-    error: "",
-    retryable: false,
-  });
+  assert.equal(states.at(-1).pending, 0);
+  assert.equal(states.at(-1).error, "");
+  assert.equal(states.at(-1).retryable, false);
   unsubscribe();
 });

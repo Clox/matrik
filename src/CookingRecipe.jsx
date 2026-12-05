@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { displayIngredientEntries } from "../shared/ingredient-order.js";
 import { ingredientListLine } from "../shared/ingredient-label.js";
+import { scaledQuantity } from "../shared/cards.js";
 import RecipeImageLightbox from "./RecipeImageLightbox.jsx";
 import { displayImageStyle, recipeImageUrl } from "./recipe-display-image.js";
 
@@ -18,6 +19,7 @@ export default function CookingRecipe({
   backLabel = "← Alla rätter",
   onPlan,
   onAdmin,
+  plannedMeal,
 }) {
   const [plan, setPlan] = useState(null);
   const [note, setNote] = useState("");
@@ -25,6 +27,40 @@ export default function CookingRecipe({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [fullImage, setFullImage] = useState(null);
+  const [portions, setPortions] = useState(plannedMeal?.servings || recipe.servings || 4);
+  const [version, setVersion] = useState(() => localStorage.getItem("matrik.cookingVersion") || "full");
+  useEffect(() => {
+    setPortions(plannedMeal?.servings || plan?.settings?.servings || recipe.servings || 4);
+  }, [recipe.id, plannedMeal?.id, plan?.settings?.servings]);
+  const instructions = version === "short" && recipe.cardRecipe ? recipe.cardRecipe : recipe.recipe;
+  const steps = String(instructions || "").split(/\n+/).map((step) => step.trim()).filter(Boolean);
+  useEffect(() => {
+    const restoreImage = () => {
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      setFullImage(
+        hash.get("image") === recipe.id
+          ? { src: recipeImageUrl(recipe, "original"), name: recipe.name }
+          : null,
+      );
+    };
+    restoreImage();
+    window.addEventListener("popstate", restoreImage);
+    return () => window.removeEventListener("popstate", restoreImage);
+  }, [recipe.id, recipe.name]);
+  const openImage = () => {
+    const url = new URL(window.location.href);
+    url.hash = new URLSearchParams({ image: recipe.id }).toString();
+    if (url.href !== window.location.href)
+      window.history.pushState({ matrikImage: true }, "", url);
+    setFullImage({
+      src: recipeImageUrl(recipe, "original"),
+      name: recipe.name,
+    });
+  };
+  const closeImage = () => {
+    if (window.history.state?.matrikImage) window.history.back();
+    else setFullImage(null);
+  };
   useEffect(() => {
     let active = true;
     json("/api/meal-plan")
@@ -82,12 +118,10 @@ export default function CookingRecipe({
           type="button"
           className="cooking-hero-photo"
           aria-label={`Visa bild för ${recipe.name} i helskärm`}
-          onClick={() =>
-            setFullImage({ src: recipeImageUrl(recipe.id), name: recipe.name })
-          }
+          onClick={openImage}
         >
           <img
-            src={recipeImageUrl(recipe.id)}
+            src={recipeImageUrl(recipe)}
             alt=""
             style={displayImageStyle(recipe.webImageFocus)}
             onError={(event) => {
@@ -98,20 +132,24 @@ export default function CookingRecipe({
         <div>
           <p className="eyebrow">Recept · {recipe.id}</p>
           <h1>{recipe.name}</h1>
-          <p>
-            {recipe.servings} portioner
-            {recipe.totalTime ? ` · ${recipe.totalTime} min` : ""}
-          </p>
+          <p>{recipe.totalTime ? `${recipe.totalTime} min` : ""}</p>
         </div>
       </header>
       <div className="cooking-recipe-content">
         <section className="paper">
           <h2>Ingredienser</h2>
+          <div className="cooking-portions" aria-label="Antal portioner">
+            <button type="button" className="secondary" disabled={Number(portions) <= 1} onClick={() => setPortions(Math.max(1, Number(portions) - 1))}>−</button>
+            <input aria-label="Portioner" type="number" min="1" max="100" step="1" value={portions} onChange={(event) => setPortions(event.target.value)} />
+            <button type="button" className="secondary" disabled={Number(portions) >= 100} onClick={() => setPortions(Math.min(100, Number(portions) + 1))}>+</button>
+            <span>portioner</span>
+          </div>
+          {(!Number.isInteger(Number(portions)) || Number(portions) < 1 || Number(portions) > 100) && <p role="alert">Ange 1–100 hela portioner.</p>}
           <ul className="cooking-ingredients">
             {displayIngredientEntries(recipe.ingredients || []).map(
               ({ line, index }) => (
                 <li key={`${line.ingredientId}-${index}`}>
-                  {ingredientListLine(line)}
+                  {ingredientListLine({ ...line, quantity: scaledQuantity(line, Number(portions) || recipe.servings || 4, recipe.servings) })}
                 </li>
               ),
             )}
@@ -119,10 +157,13 @@ export default function CookingRecipe({
         </section>
         <div className="cooking-recipe-instructions">
           <section className="paper">
-            <h2>Tillagning</h2>
-            <div className="cooking-recipe-text">
-              {recipe.recipe || "Inga tillagningsinstruktioner finns ännu."}
+            <div className="cooking-instruction-heading"><h2>Tillagning</h2>
+              {recipe.cardRecipe && recipe.cardRecipe.trim() !== recipe.recipe?.trim() && <div className="cooking-version" role="group" aria-label="Receptversion">
+                {[['full', 'Utförlig'], ['short', 'Kort']].map(([value, label]) => <button key={value} type="button" className={version === value ? "active" : ""} onClick={() => { setVersion(value); localStorage.setItem("matrik.cookingVersion", value); }}>{label}</button>)}
+              </div>}
             </div>
+            {Number(portions) !== Number(recipe.servings || 4) && <p className="cooking-base-note">Mängder i tillagningstexten utgår från {recipe.servings || 4} portioner.</p>}
+            {steps.length ? <ol className="cooking-steps">{steps.map((step, index) => <li key={index}>{step}</li>)}</ol> : <p>Inga tillagningsinstruktioner finns ännu.</p>}
             {recipe.preparations?.length > 0 && (
               <>
                 <h3>Förberedelser</h3>
@@ -233,10 +274,7 @@ export default function CookingRecipe({
           </button>
         </div>
       </div>
-      <RecipeImageLightbox
-        image={fullImage}
-        onClose={() => setFullImage(null)}
-      />
+      <RecipeImageLightbox image={fullImage} onClose={closeImage} />
     </article>
   );
 }

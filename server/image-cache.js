@@ -73,7 +73,9 @@ export async function cachedImage(file, download, { dir = defaultDir } = {}) {
 }
 
 export async function invalidateImage(fileId, { dir = defaultDir } = {}) {
-  const folder = imageDirectory(fileId, dir);
-  generations.set(folder, (generations.get(folder) || 0) + 1);
-  await fs.rm(folder, { recursive: true, force: true });
+  for (const id of [fileId, `${fileId}:thumb`, `${fileId}:display`]) {
+    const folder = imageDirectory(id, dir);
+    generations.set(folder, (generations.get(folder) || 0) + 1);
+    await fs.rm(folder, { recursive: true, force: true });
+  }
 }

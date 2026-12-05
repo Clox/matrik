@@ -81,3 +81,20 @@ test("different Drive IDs never share cache entries", async () => {
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test("bildbyte rensar också optimerade varianter", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "matrik-variants-"));
+  try {
+    const file = { id: "drive-file", version: "1" };
+    let renders = 0;
+    const render = async () => Buffer.from(`render-${++renders}`);
+    await cachedImage({ ...file, id: `${file.id}:thumb` }, render, { dir });
+    await cachedImage({ ...file, id: `${file.id}:display` }, render, { dir });
+    await invalidateImage(file.id, { dir });
+    await cachedImage({ ...file, id: `${file.id}:thumb` }, render, { dir });
+    await cachedImage({ ...file, id: `${file.id}:display` }, render, { dir });
+    assert.equal(renders, 4);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});

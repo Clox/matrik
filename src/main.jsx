@@ -14,6 +14,7 @@ import {
 import { previewPng, printLinesUrl } from "./preview-image.js";
 import MealCalendar from "./MealCalendar.jsx";
 import CookingRecipe from "./CookingRecipe.jsx";
+import UiIcon from "./UiIcon.jsx";
 import {
   defaultImageFocus,
   displayImageStyle,
@@ -28,10 +29,17 @@ import {
   normalizeCrop,
 } from "../shared/image-crop.js";
 import "./style.css";
+import { registerOfflineWorker, warmRecipeImages } from "./offline-cache.js";
+import {
+  clearOfflineData,
+  readOfflineData,
+  saveOfflineData,
+} from "./offline-data.js";
 import {
   beginSync,
   clearSyncError,
   retrySync,
+  setServerOnline,
   subscribeSync,
 } from "./sync-state.js";
 import { cropForProfile, recipeForProfile } from "../shared/image-variants.js";
@@ -63,6 +71,11 @@ function NavIcon({ name }) {
             <circle cx="19" cy="21" r="1" />
             <path d="M2 2h2l2.4 11.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6L21.5 6H5" />
           </>
+        ) : name === "settings" ? (
+          <>
+            <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.86 1.86-.06-.06A1.7 1.7 0 0 0 16 18.4a1.7 1.7 0 0 0-1 .9V21h-6v-1.7a1.7 1.7 0 0 0-1-.9 1.7 1.7 0 0 0-1.88.34l-.06.06-1.86-1.86.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.9-1H2v-4h1.7a1.7 1.7 0 0 0 .9-1 1.7 1.7 0 0 0-.34-1.88L4.2 7.06 6.06 5.2l.06.06A1.7 1.7 0 0 0 8 5.6a1.7 1.7 0 0 0 1-.9V3h6v1.7a1.7 1.7 0 0 0 1 .9 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.86 1.86-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 .9 1H22v4h-1.7a1.7 1.7 0 0 0-.9 1Z" />
+          </>
         ) : (
           <>
             <path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v19M20 22V3a4 4 0 0 0-4 4v7h4" />
@@ -74,19 +87,30 @@ function NavIcon({ name }) {
 }
 
 async function json(url, options = {}) {
+  const cacheKey = !options.method || options.method === "GET" ? url : null;
   const finish = ["POST", "PUT", "PATCH", "DELETE"].includes(
     String(options.method || "GET").toUpperCase(),
   )
     ? beginSync()
     : null;
   try {
-    const response = await fetch(url, options);
+    const response = await fetch(url, {
+      ...options,
+      signal: options.signal || (cacheKey ? AbortSignal.timeout(4500) : undefined),
+    });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || `Fel ${response.status}`);
+    if (cacheKey) await saveOfflineData(cacheKey, data);
+    else if (url === "/api/meal-plan" && options.method === "POST")
+      await saveOfflineData(url, data);
     finish?.();
     return data;
   } catch (failure) {
     finish?.(failure);
+    if (cacheKey) {
+      const cached = await readOfflineData(cacheKey);
+      if (cached) return cached;
+    }
     throw failure;
   }
 }
@@ -491,7 +515,7 @@ function Preview({
                   aria-label="Stäng förstoringen"
                   onClick={() => setExpandedSide(null)}
                 >
-                  ×
+                  <UiIcon name="close" />
                 </button>
               </div>
               <div className="card-dialog-switch" aria-label="Välj kortsida">
@@ -986,7 +1010,7 @@ function WebImageFocus({ recipe, onSave }) {
             <span>{label}</span>
             <div className={`web-focus-preview is-${kind}`}>
               <img
-                src={recipeImageUrl(recipe.id)}
+                src={recipeImageUrl(recipe, "thumb")}
                 alt=""
                 style={displayImageStyle(focus)}
               />
@@ -1546,7 +1570,7 @@ function IngredientEditor({
               title="Ta bort"
               onClick={() => update(lines.filter((_, n) => n !== i))}
             >
-              ×
+              <UiIcon name="close" />
             </button>
           </div>
           {ingredientDisplayName(line) !== line.name && (
@@ -1743,7 +1767,7 @@ function PreparationEditor({ preparations, options, hasPreparations, update }) {
               aria-label="Ta bort förberedelse"
               onClick={() => update(preparations.filter((_, n) => n !== i))}
             >
-              ×
+              <UiIcon name="close" />
             </button>
           </div>
           <div className="preparation-fields">
@@ -1846,14 +1870,74 @@ function App() {
         : "home",
     ),
     [recipeReturnTo, setRecipeReturnTo] = useState("recipes");
+  const [recipeMeal, setRecipeMeal] = useState(null);
   const [syncState, setSyncState] = useState({
     pending: 0,
     error: "",
     retryable: false,
+    online: true,
+    localPending: 0,
+    lastSuccess: "",
   });
   const [showSyncSpinner, setShowSyncSpinner] = useState(false);
   const [showSyncDetails, setShowSyncDetails] = useState(false);
+  const toggleSyncDetails = () => {
+    if (showSyncDetails) {
+      if (window.history.state?.matrikSyncDetails) window.history.back();
+      else setShowSyncDetails(false);
+    } else {
+      window.history.pushState({ ...window.history.state, matrikSyncDetails: true }, "", window.location.href);
+      setShowSyncDetails(true);
+    }
+  };
+  useEffect(() => {
+    if (!showSyncDetails) return;
+    const outside = (event) => {
+      if (!event.target.closest?.(".global-sync")) toggleSyncDetails();
+    };
+    const back = () => setShowSyncDetails(false);
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("popstate", back);
+    return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("popstate", back); };
+  }, [showSyncDetails]);
   useEffect(() => subscribeSync(setSyncState), []);
+  useEffect(() => {
+    let active = true;
+    const probe = async () => {
+      try {
+        const response = await fetch("/api/status?probe=1", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(6000),
+        });
+        if (active) {
+          setServerOnline(response.ok);
+          if (response.ok) {
+            const current = await response.json();
+            setStatus(current);
+            setTimeout(
+              () => window.dispatchEvent(new Event("matrik:retry-save")),
+              0,
+            );
+          }
+        }
+      } catch {
+        if (active) setServerOnline(false);
+      }
+    };
+    void probe();
+    const timer = setInterval(probe, 30000);
+    const onVisible = () => {
+      if (!document.hidden) void probe();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", probe);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", probe);
+    };
+  }, []);
   useEffect(() => {
     if (!syncState.pending) {
       setShowSyncSpinner(false);
@@ -1891,6 +1975,9 @@ function App() {
     return dataUrl;
   };
   const catalog = catalogRequest.data;
+  useEffect(() => {
+    if (catalog?.recipes) warmRecipeImages(catalog.recipes);
+  }, [catalogRequest.generation]);
   const [frontStyle, setFrontStyle] = useState(() => {
     try {
       const saved = localStorage.getItem("matrik.settings.frontStyle");
@@ -1932,12 +2019,24 @@ function App() {
       phase: "loading",
       error: null,
     }));
+    const [savedStatus, savedCatalog] = await Promise.all([
+      readOfflineData("/api/status"),
+      readOfflineData("/api/catalog"),
+    ]);
+    if (savedStatus?.configured && savedStatus?.authenticated && Array.isArray(savedCatalog?.recipes)) {
+      setStatus(savedStatus);
+      setCatalogRequest((current) => ({
+        phase: "success", data: savedCatalog, error: null,
+        generation: current.generation + 1,
+      }));
+    }
     let state;
     try {
       state = await json("/api/status");
       setStatus(state);
     } catch (error) {
-      setStatusError(error.message);
+      if (!savedStatus?.authenticated || !Array.isArray(savedCatalog?.recipes))
+        setStatusError("Matrik saknar sparade recept för offline-start. Anslut till servern och öppna appen igen.");
       return;
     }
     if (!state.configured || !state.authenticated) {
@@ -1955,7 +2054,8 @@ function App() {
         generation: current.generation + 1,
       }));
     } catch (error) {
-      setCatalogRequest({ phase: "error", data: null, error: error.message });
+      if (!Array.isArray(savedCatalog?.recipes))
+        setCatalogRequest({ phase: "error", data: null, error: error.message });
     }
   };
   useEffect(() => {
@@ -2125,13 +2225,20 @@ function App() {
     ])
       url.searchParams.delete(key);
     url.searchParams.set(destination, id);
-    window.history.pushState({}, "", url);
+    url.hash = "";
+    window.history.replaceState(
+      { ...window.history.state, matrikScroll: window.scrollY },
+      "",
+      window.location.href,
+    );
+    window.history.pushState({ matrikRecipe: true }, "", url);
     setSection(destination);
     if (window.innerWidth <= 800)
       requestAnimationFrame(() => window.scrollTo(0, 0));
   };
   const openSection = (next) => {
     const url = new URL(window.location.href);
+    url.hash = "";
     for (const key of [
       "plan",
       "shopping",
@@ -2146,15 +2253,27 @@ function App() {
     else if (next === "recipe") url.searchParams.set(next, selected);
     else if (next === "admin") url.searchParams.set("admin", "1");
     if (url.href !== window.location.href)
-      window.history.pushState({}, "", url);
+      window.history[window.matchMedia("(display-mode: standalone)").matches && ["plan", "shopping", "recipes"].includes(next) ? "replaceState" : "pushState"]({}, "", url);
     setSection(next);
     if (next === "admin") setAdminView("home");
   };
   const logout = async () => {
+    let storedChecks = 0;
+    try {
+      storedChecks =
+        JSON.parse(localStorage.getItem("matrik.pendingMealChecks") || "null")
+          ?.actions?.length || 0;
+    } catch {}
+    if (syncState.localPending || storedChecks) {
+      setShowSyncDetails(true);
+      setMessage("Synkronisera de lokala ändringarna innan du loggar ut.");
+      return;
+    }
     await json("/auth/logout", {
       method: "POST",
       headers: { "x-matrik-csrf": status.csrf },
     });
+    await clearOfflineData();
     location.reload();
   };
   const openAdminView = (view) => {
@@ -2415,7 +2534,7 @@ function App() {
   if (!status)
     return (
       <main className="loading" role="status">
-        Hämtar recept…
+        Startar Matrik…
       </main>
     );
   if (!status.configured || !status.authenticated)
@@ -2451,7 +2570,7 @@ function App() {
   if (catalogRequest.phase === "loading")
     return (
       <main className="loading" role="status">
-        Hämtar recept…
+        Startar Matrik…
       </main>
     );
   if (catalogRequest.phase === "error")
@@ -2498,39 +2617,68 @@ function App() {
           aria-label="Inställningar"
           onClick={() => openSettings()}
         >
-          ⚙
+          <NavIcon name="settings" />
         </button>
         <div className="global-sync" aria-live="polite">
-          {syncState.error ? (
+          {!syncState.online ? (
+            <button
+              type="button"
+              className="global-sync-offline"
+              aria-label="Matrik arbetar offline, visa synkroniseringsstatus"
+              onClick={toggleSyncDetails}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 2l20 20M3 9a15 15 0 0 1 4-2M11 5a15 15 0 0 1 10 4M6 12a10 10 0 0 1 3-2M15 10a10 10 0 0 1 3 2M9 15a5 5 0 0 1 6 0M12 19h.01" />
+              </svg>
+            </button>
+          ) : syncState.error ? (
             <button
               type="button"
               className="global-sync-error"
               aria-label="Sparfel, visa detaljer"
-              onClick={() => setShowSyncDetails((open) => !open)}
+              onClick={toggleSyncDetails}
             >
               !
             </button>
           ) : showSyncSpinner ? (
-            <span
-              className="global-sync-spinner"
-              aria-label="Sparar ändringar"
-            />
-          ) : null}
-          {showSyncDetails && syncState.error && (
-            <div className="global-sync-details" role="alert">
-              <p>{syncState.error}</p>
-              {!syncState.retryable && (
-                <p>Utför åtgärden igen i den aktuella vyn.</p>
-              )}
+            <button type="button" className="global-sync-idle" onClick={toggleSyncDetails} aria-label="Synkroniserar, visa detaljer"><span className="global-sync-spinner" /></button>
+          ) : <button type="button" className="global-sync-idle" onClick={toggleSyncDetails} aria-label="Visa synkroniseringsstatus">✓</button>}
+          {showSyncDetails && (
+            <div className="global-sync-details" role="status">
+              <button type="button" className="global-sync-close" aria-label="Stäng synkroniseringsstatus" onClick={toggleSyncDetails}>×</button>
+              <p>
+                {syncState.online
+                  ? "Servern är tillgänglig."
+                  : "Matrik arbetar offline."}
+              </p>
+              <p>
+                Senast bekräftad synkronisering:{" "}
+                {syncState.lastSuccess
+                  ? new Intl.DateTimeFormat("sv-SE", {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    }).format(new Date(syncState.lastSuccess))
+                  : "Ingen ännu"}
+              </p>
+              <p>Lokala ändringar som väntar: {syncState.localPending}</p>
+              {syncState.error && <p role="alert">{syncState.error}</p>}
               <button
                 type="button"
                 onClick={() => {
                   setShowSyncDetails(false);
                   if (syncState.retryable) retrySync();
-                  else clearSyncError();
+                  else window.dispatchEvent(new Event("matrik:retry-save"));
                 }}
               >
-                {syncState.retryable ? "Försök igen" : "Stäng"}
+                Försök synkronisera
               </button>
             </div>
           )}
@@ -2630,7 +2778,7 @@ function App() {
               <div className="thumb">
                 {r.id.slice(-2)}
                 <img
-                  src={`/api/recipes/${encodeURIComponent(r.id)}/image?v=${imageRefresh[r.id] || 0}`}
+                  src={`${recipeImageUrl(r, "thumb")}${imageRefresh[r.id] ? `&refresh=${imageRefresh[r.id]}` : ""}`}
                   alt=""
                   loading="lazy"
                   onError={(e) => {
@@ -2644,7 +2792,9 @@ function App() {
                   {r.id} · {recipeType(r)} · {r.status || "Ingen status"}
                 </span>
               </div>
-              <b>›</b>
+              <b>
+                <UiIcon name="right" size={20} />
+              </b>
             </button>
           ))}
         </div>
@@ -2654,7 +2804,7 @@ function App() {
             aria-current={showSettings ? "page" : undefined}
             onClick={() => openSettings()}
           >
-            ⚙ Inställningar
+            <NavIcon name="settings" /> Inställningar
           </button>
           <button
             className={`settings-link ${section === "admin" ? "active" : ""}`}
@@ -2682,9 +2832,10 @@ function App() {
             recipeRequest={planRecipeRequest}
             onRecipeRequestConsumed={() => setPlanRecipeRequest(null)}
             overviewSignal={planOverviewSignal}
-            onOpenRecipe={(id) => {
+            onOpenRecipe={(entry) => {
               setRecipeReturnTo("plan");
-              selectRecipe(id, "recipe");
+              setRecipeMeal(entry);
+              selectRecipe(entry.recipeId, "recipe");
             }}
           />
         ) : showSettings ? (
@@ -2831,12 +2982,16 @@ function App() {
           </div>
         ) : section === "recipe" ? (
           <CookingRecipe
+            plannedMeal={recipeReturnTo === "plan" ? recipeMeal : null}
             recipe={
               catalog.recipes.find((item) => item.id === selected) || draft
             }
             json={json}
             csrf={status.csrf}
-            onBack={() => openSection(recipeReturnTo)}
+            onBack={() => {
+              if (window.history.state?.matrikRecipe) window.history.back();
+              else openSection(recipeReturnTo);
+            }}
             backLabel={
               recipeReturnTo === "plan" ? "← Till dagvyn" : "← Alla rätter"
             }
@@ -3183,6 +3338,7 @@ class AppErrorBoundary extends React.Component {
   }
 }
 
+void registerOfflineWorker();
 createRoot(document.getElementById("root")).render(
   <AppErrorBoundary>
     <App />

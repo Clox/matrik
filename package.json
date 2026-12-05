@@ -8,7 +8,7 @@
     "dev:open": "concurrently -k \"npm:dev:server\" \"vite --host 127.0.0.1 --open\"",
     "dev:server": "node --watch server/index.js",
     "dev:client": "vite --host 127.0.0.1",
-    "build": "vite build",
+    "build": "vite build && node scripts/build-sw.js",
     "start": "node server/index.js",
     "test": "node --test",
     "import:dry": "node scripts/import-recipes.js dry-run",

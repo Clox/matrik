@@ -19,3 +19,24 @@ export function shoppingListText(draft) {
       ),
   ].join("\n");
 }
+
+export function shareShoppingListText(draft) {
+  if (!draft) return "";
+  const date = new Intl.DateTimeFormat("sv-SE", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const asDate = (key) => new Date(`${key}T12:00:00`);
+  const period =
+    draft.from && draft.to
+      ? ` · ${draft.from === draft.to ? date.format(asDate(draft.from)) : date.formatRange(asDate(draft.from), asDate(draft.to))}`
+      : "";
+  return [
+    `Inköp${period}`,
+    shoppingListText(draft),
+    draft.comment?.trim() ? `Kommentar: ${draft.comment.trim()}` : null,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}

@@ -4,13 +4,17 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { mealPlanStore } from "../server/meal-plan.js";
-import { shoppingListText } from "../shared/shopping-export.js";
+import {
+  shareShoppingListText,
+  shoppingListText,
+} from "../shared/shopping-export.js";
 import {
   applyMealPlanAction,
   allPurchaseChecks,
   amountToBuy,
   bulkSelection,
   cardRecipeId,
+  checkValueConflict,
   enteredCardRecipeId,
   emptyMealPlan,
   isCovered,
@@ -30,6 +34,37 @@ test("kortnummer använder vald typ, ledande nollor och uttryckligt prefix", () 
   assert.equal(enteredCardRecipeId("abc"), "");
   assert.equal(cardRecipeId("D001"), "D001");
   assert.equal(cardRecipeId("39"), "");
+});
+
+test("en återsänd offlineåtgärd registreras endast en gång", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "matrik-operations-"));
+  try {
+    const store = mealPlanStore(path.join(dir, "plan.json"));
+    const action = { type: "settings", servings: 5 };
+    const operationId = "a4f6c0dd-1a91-4ed1-8c2e-8e95e872b10c";
+    const first = await store.update(0, action, async () => [], operationId);
+    const retry = await store.update(0, action, async () => [], operationId);
+    assert.equal(first.revision, 1);
+    assert.deepEqual(retry, first);
+    await assert.rejects(
+      store.update(
+        0,
+        { type: "settings", servings: 8 },
+        async () => [],
+        operationId,
+      ),
+      /annan åtgärd/,
+    );
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("en hämtad serverändring i samma mängdfält kräver ett aktivt konfliktval", () => {
+  const action = { field: "boughtQuantity", value: 1.8, baseValue: 1 };
+  assert.equal(checkValueConflict(0.3, action), true);
+  assert.equal(checkValueConflict(1, action), false);
+  assert.equal(checkValueConflict(1.8, action), false);
 });
 
 test("massmarkering i inventering bevarar eller återställer alla uttryckliga mängder", () => {
@@ -731,6 +766,13 @@ test("kopiering och export innehåller bara kvarvarande inköp", () => {
   );
   f.apply({ type: "check", id, key: item.key, field: "bought", value: true });
   assert.equal(shoppingListText(f.plan.draft), "Diskmedel: 1 flaska");
+  assert.match(
+    shareShoppingListText({
+      ...f.plan.draft,
+      comment: "Kolla affärens öppettider",
+    }),
+    /Inköp · 1 jan\. 2027\n\nDiskmedel: 1 flaska\n\nKommentar: Kolla affärens öppettider/,
+  );
 });
 
 test("färdighandlad måltid behåller status vid flytt och mindre portion, men kopia och ökning kräver nya inköp", () => {

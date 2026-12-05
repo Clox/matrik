@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import UiIcon from "./UiIcon.jsx";
 
 export default function RecipeImageLightbox({ image, onClose }) {
   useEffect(() => {
@@ -29,7 +30,7 @@ export default function RecipeImageLightbox({ image, onClose }) {
         onClick={onClose}
         aria-label="Stäng bild"
       >
-        ×
+        <UiIcon name="close" size={22} />
       </button>
       <img
         src={image.src}

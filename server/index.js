@@ -184,12 +184,18 @@ app.post(
   sameOrigin,
   asyncRoute(async (req, res) => {
     const auth = authClient();
-    const { revision, action } = req.body;
+    const { revision, action, operationId, generatedIds } = req.body;
     try {
-      const plan = await mealPlan.update(revision, action, async (type) => {
-        if (type === "add") return (await imageCatalog(auth)).recipes;
-        return (await loadCatalog(auth)).recipes;
-      });
+      const plan = await mealPlan.update(
+        revision,
+        action,
+        async (type) => {
+          if (type === "add") return (await imageCatalog(auth)).recipes;
+          return (await loadCatalog(auth)).recipes;
+        },
+        operationId,
+        generatedIds,
+      );
       res.set("Cache-Control", "no-store").json(plan);
     } catch (error) {
       if (!error.plan) throw error;
@@ -221,10 +227,17 @@ app.get(
     if (!recipe) return res.sendStatus(404);
     const file = await findImageFile(auth, recipe);
     if (!file) return res.sendStatus(404);
+    const size = ["thumb", "display"].includes(req.query.size)
+      ? req.query.size
+      : "original";
+    const sourceEtag = imageEtag(file);
     res.set({
-      "Content-Type": file.mimeType,
+      "Content-Type": size === "original" ? file.mimeType : "image/webp",
       "Cache-Control": "private, no-cache",
-      ETag: imageEtag(file),
+      ETag:
+        size === "original"
+          ? sourceEtag
+          : `${sourceEtag.slice(0, -1)}-${size}"`,
     });
     if (req.fresh) return res.status(304).end();
     const bytes = await cachedImage(file, async () => {
@@ -232,7 +245,19 @@ app.get(
       await sharp(data).metadata();
       return data;
     });
-    res.send(bytes);
+    if (size === "original") return res.send(bytes);
+    const optimized = await cachedImage(
+      { ...file, id: `${file.id}:${size}` },
+      () =>
+        sharp(bytes)
+          .resize({
+            width: size === "thumb" ? 400 : 1200,
+            withoutEnlargement: true,
+          })
+          .webp({ quality: size === "thumb" ? 76 : 84 })
+          .toBuffer(),
+    );
+    res.send(optimized);
   }),
 );
 app.get(

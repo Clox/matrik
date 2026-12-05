@@ -13,13 +13,27 @@ function readCard(canvas, source, width, height) {
   })?.data;
 }
 
-export default function CardScanner({ accept, close }) {
+export default function CardScanner({
+  accept,
+  onCodeGone,
+  registrationCount = 0,
+}) {
   const videoRef = useRef(null);
   const acceptRef = useRef(accept);
+  const goneRef = useRef(onCodeGone);
   const [message, setMessage] = useState("");
+  const [cameraFailed, setCameraFailed] = useState(false);
+  const [torch, setTorch] = useState(false);
+  const trackRef = useRef(null);
+  const initialRegistrationCount = useRef(registrationCount);
+  useEffect(() => {
+    if (registrationCount !== initialRegistrationCount.current)
+      setMessage("Rätten lades till. Visa nästa kort.");
+  }, [registrationCount]);
   useEffect(() => {
     acceptRef.current = accept;
-  }, [accept]);
+    goneRef.current = onCodeGone;
+  }, [accept, onCodeGone]);
   useEffect(() => {
     let closed = false,
       stream,
@@ -37,6 +51,7 @@ export default function CardScanner({ accept, close }) {
           stream.getTracks().forEach((track) => track.stop());
           return;
         }
+        trackRef.current = stream.getVideoTracks()[0];
         const video = videoRef.current;
         video.srcObject = stream;
         await video.play();
@@ -52,32 +67,38 @@ export default function CardScanner({ accept, close }) {
             if (code) {
               lastSeen = Date.now();
               if (code !== heldCode) {
+                heldCode = code;
                 const accepted = acceptRef.current(code);
                 if (accepted !== null) {
-                  heldCode = code;
                   setMessage(
                     accepted
-                      ? "Kortet registrerades. Visa nästa kort."
+                      ? "Kortnumret är avläst. Tryck på Lägg till rätt för att registrera."
                       : "Koden matchar inget aktivt Matrik-kort.",
                   );
                 }
               }
-            } else if (Date.now() - lastSeen > 900) heldCode = "";
+            } else if (heldCode && Date.now() - lastSeen > 1500) {
+              heldCode = "";
+              goneRef.current?.();
+            }
           }
           timer = setTimeout(scan, 180);
         };
         scan();
       } catch {
-        if (!closed)
+        if (!closed) {
+          setCameraFailed(true);
           setMessage(
             "Kameran kunde inte öppnas. Ta ett foto eller välj en bild.",
           );
+        }
       }
     })();
     return () => {
       closed = true;
       clearTimeout(timer);
       stream?.getTracks().forEach((track) => track.stop());
+      trackRef.current = null;
     };
   }, []);
 
@@ -94,8 +115,12 @@ export default function CardScanner({ accept, close }) {
           image.width,
           image.height,
         );
-        if (!code || !acceptRef.current(code))
+        if (!code || !acceptRef.current(code, { fromPhoto: true }))
           setMessage("Ingen giltig Matrik-kod hittades i bilden.");
+        else
+          setMessage(
+            "Kortnumret är avläst. Tryck på Lägg till rätt för att registrera.",
+          );
       } finally {
         image.close();
       }
@@ -106,23 +131,26 @@ export default function CardScanner({ accept, close }) {
 
   return (
     <div className="meal-scanner">
-      <video
-        ref={videoRef}
-        autoPlay
-        muted
-        playsInline
-        aria-label="Kamerabild för QR-skanning"
-      />
+      {!cameraFailed && (
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          playsInline
+          aria-label="Kamerabild för QR-skanning"
+        />
+      )}
       {message && <p role="status">{message}</p>}
-      <div className="meal-actions">
-        <label className="secondary meal-photo">
-          Läs QR från foto
-          <input type="file" accept="image/*" onChange={readPhoto} />
-        </label>
-        <button type="button" className="secondary" onClick={close}>
-          Stäng kameran
-        </button>
-      </div>
+        <div className="meal-actions">
+          <label className="secondary meal-photo">
+            Läs QR från foto
+            <input type="file" accept="image/*" onChange={readPhoto} />
+          </label>
+          {trackRef.current?.getCapabilities?.().torch && <button type="button" className="secondary" onClick={async () => {
+            const next = !torch;
+            try { await trackRef.current.applyConstraints({ advanced: [{ torch: next }] }); setTorch(next); } catch { setMessage("Ficklampan kunde inte användas."); }
+          }}>{torch ? "Släck lampa" : "Ficklampa"}</button>}
+        </div>
     </div>
   );
 }

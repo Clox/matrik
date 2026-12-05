@@ -1,0 +1,130 @@
+/* The asset list and build id are replaced by scripts/build-sw.js. */
+const BUILD = "__MATRIK_BUILD__";
+const ASSETS = __MATRIK_ASSETS__;
+const SHELL = `matrik-shell-${BUILD}`;
+const DATA = "matrik-data-v1";
+const IMAGES = "matrik-images-v1";
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(SHELL)
+      .then((cache) => cache.addAll(ASSETS))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys())
+        if (key.startsWith("matrik-shell-") && key !== SHELL)
+          await caches.delete(key);
+      await self.clients.claim();
+    })(),
+  );
+});
+
+const isImage = (url) => /^\/api\/recipes\/[^/]+\/image$/.test(url.pathname);
+const isData = (url) =>
+  ["/api/status", "/api/catalog", "/api/meal-plan"].includes(url.pathname);
+
+async function networkFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  try {
+    const response = await fetch(request);
+    if (response.ok) await cache.put(request, response.clone());
+    return response;
+  } catch (error) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    throw error;
+  }
+}
+
+async function imageResponse(request, event) {
+  const cache = await caches.open(IMAGES);
+  const cached = await cache.match(request);
+  const update = fetch(request).then(async (response) => {
+    if (response.ok) {
+      try {
+        await cache.put(request, response.clone());
+        const keys = await cache.keys();
+        for (const old of keys.slice(0, Math.max(0, keys.length - 180)))
+          await cache.delete(old);
+      } catch {
+        // Cache storage is best effort when the device is short of space.
+      }
+    }
+    return response;
+  });
+  if (cached) {
+    event.waitUntil(update.catch(() => {}));
+    return cached;
+  }
+  return update;
+}
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (
+    request.method === "POST" &&
+    url.origin === self.location.origin &&
+    url.pathname === "/api/meal-plan"
+  ) {
+    event.respondWith(
+      (async () => {
+        const response = await fetch(request);
+        if (response.ok)
+          event.waitUntil(
+            caches
+              .open(DATA)
+              .then((cache) =>
+                cache.put(
+                  new Request(new URL("/api/meal-plan", self.location.origin)),
+                  response.clone(),
+                ),
+              )
+              .catch(() => {}),
+          );
+        return response;
+      })(),
+    );
+    return;
+  }
+  if (request.method !== "GET") return;
+  if (url.origin !== self.location.origin) return;
+  if (isImage(url)) {
+    event.respondWith(imageResponse(request, event));
+  } else if (isData(url) && !url.searchParams.has("probe")) {
+    event.respondWith(networkFirst(request, DATA));
+  } else if (request.mode === "navigate") {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(SHELL);
+        const shellRequest = new Request(new URL("/", self.location.origin));
+        const cached = await cache.match(shellRequest);
+        if (cached) {
+          event.waitUntil(fetch(shellRequest).then((response) => {
+            if (response.ok) return cache.put(shellRequest, response);
+          }).catch(() => {}));
+          return cached;
+        }
+        return fetch(request);
+      })(),
+    );
+  } else if (
+    url.pathname.startsWith("/assets/") ||
+    ["/brand-mark.svg", "/favicon.svg", "/manifest.webmanifest"].includes(
+      url.pathname,
+    )
+  ) {
+    event.respondWith(
+      caches
+        .open(SHELL)
+        .then((cache) => cache.match(request))
+        .then((cached) => cached || fetch(request)),
+    );
+  }
+});

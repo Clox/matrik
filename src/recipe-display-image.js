@@ -1,5 +1,10 @@
-export const recipeImageUrl = (id) =>
-  `/api/recipes/${encodeURIComponent(id)}/image`;
+export const recipeImageUrl = (recipe, size = "display") => {
+  const id = typeof recipe === "string" ? recipe : recipe.id;
+  const params = new URLSearchParams({ size });
+  if (typeof recipe !== "string" && recipe.imageId)
+    params.set("v", recipe.imageId);
+  return `/api/recipes/${encodeURIComponent(id)}/image?${params}`;
+};
 
 export const defaultImageFocus = { x: 50, y: 20, zoom: 1 };
 

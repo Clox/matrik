@@ -118,6 +118,31 @@ h3 {
   font-weight: 700;
   cursor: pointer;
 }
+.global-sync-offline {
+  width: 25px;
+  height: 25px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: #ffd18b;
+  cursor: pointer;
+}
+.global-sync-offline svg {
+  width: 21px;
+  height: 21px;
+}
+.meal-calendar-meal-status svg,
+.meal-day-status svg {
+  display: inline-block;
+  vertical-align: -2px;
+}
+.meal-source-toggle svg,
+.recipe-item b svg,
+.card-dialog-close svg,
+.recipe-image-lightbox-close svg,
+.icon svg {
+  display: block;
+}
 .global-sync-details {
   position: absolute;
   top: 30px;
@@ -137,6 +162,8 @@ h3 {
 .global-sync-details button {
   cursor: pointer;
 }
+.global-sync-idle { border: 0; background: transparent; color: #d7e9d2; font-weight: 800; cursor: pointer; }
+.global-sync-details .global-sync-close { float: right; border: 0; background: transparent; font-size: 22px; line-height: 1; padding: 0 0 5px 8px; color: #35553c; }
 .list-header {
   padding: 0 13px;
 }
@@ -252,6 +279,23 @@ h3 {
   text-align: left;
   font-size: 13px;
   font-weight: 700;
+}
+.sidebar-footer .settings-link .nav-icon {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.sidebar-footer .settings-link .nav-icon svg,
+.mobile-settings .nav-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.meal-scanner-control {
+  margin-top: 8px;
+}
+.meal-scanner-control + .meal-scanner {
+  margin-top: 6px;
 }
 .sidebar-footer .settings-link:hover,
 .sidebar-footer .settings-link.active {
@@ -1785,6 +1829,27 @@ h3 {
   border-radius: 10px;
   margin-bottom: 8px;
 }
+.meal-quick-existing { padding: 12px; margin-bottom: 14px; border: 1px solid #d5ddcf; border-radius: 10px; background: #f7faf4; }
+.meal-quick-existing h3 { margin: 0 0 9px; font-size: 15px; }
+.meal-quick-existing p { margin: 0; }
+.meal-quick-existing-row { display: flex; align-items: center; gap: 7px; padding: 5px 0; }
+.meal-quick-existing-row span { flex: 1; min-width: 0; }
+.meal-quick-existing-row button { padding: 5px 8px; }
+.meal-day-menu { position: relative; }
+.meal-day-menu summary { list-style: none; cursor: pointer; min-width: 38px; min-height: 36px; text-align: center; border: 1px solid #bdcbb9; border-radius: 7px; font-size: 24px; line-height: 32px; }
+.meal-day-menu summary::-webkit-details-marker { display: none; }
+.meal-day-menu > div { position: absolute; z-index: 20; right: 0; top: 38px; display: grid; gap: 5px; width: max-content; max-width: 75vw; padding: 8px; border: 1px solid #ccd7c9; border-radius: 9px; background: #fff; box-shadow: 0 6px 20px #14251b30; }
+@media (max-width: 800px) {
+  .meal-scan-view { position: fixed; z-index: 110; inset: 0; display: flex; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); background: #14251b; color: #fff; }
+  .meal-scan-view header { display: flex; align-items: center; gap: 12px; }
+  .meal-scan-view header strong { font-size: 16px; }
+  .meal-scan-view > p { margin: 8px 0; font-size: 13px; }
+  .meal-scan-view .meal-scanner { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .meal-scan-view .meal-scanner video { flex: 1; width: 100%; min-height: 0; max-height: none; object-fit: cover; border-radius: 12px; }
+  .meal-scan-view .meal-scanner p { margin: 6px 0; }
+  .meal-scan-view .meal-scan-footer { display: grid; gap: 8px; padding-top: 8px; }
+  .meal-scan-view .meal-scan-footer .primary { min-height: 48px; }
+}
 .meal-item-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, auto) 32px;
@@ -2263,6 +2328,15 @@ h3 {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
 }
+.meal-calendar-month-heading {
+  grid-column: 1 / -1;
+  margin: 15px 0 2px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #d5ddcf;
+  color: #35553c;
+  font-size: 15px;
+  text-transform: capitalize;
+}
 .meal-calendar-day {
   min-width: 0;
   min-height: 138px;
@@ -2463,6 +2537,18 @@ h3 {
   white-space: pre-line;
   line-height: 1.65;
 }
+.cooking-portions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.cooking-portions input { width: 65px; text-align: center; }
+.cooking-portions button { min-width: 39px; }
+.cooking-instruction-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cooking-instruction-heading h2 { margin: 0; }
+.cooking-version { display: inline-flex; border: 1px solid #b7c8b6; border-radius: 8px; overflow: hidden; }
+.cooking-version button { border: 0; background: #fff; padding: 6px 10px; color: #35553c; cursor: pointer; }
+.cooking-version button.active { background: #35553c; color: #fff; }
+.cooking-base-note { font-size: 13px; color: #667366; }
+.cooking-steps { padding-left: 32px; line-height: 1.7; }
+.cooking-steps li { padding-left: 6px; margin: 0 0 17px; }
+.cooking-steps li::marker { color: #bd6c30; font-weight: 800; }
 .cooking-recipe-content h3 {
   margin: 22px 0 12px;
   font-size: 19px;
@@ -2659,13 +2745,18 @@ h3 {
   border: 3px solid #e77b25;
   border-radius: inherit;
   pointer-events: none;
+  box-shadow: 0 0 10px #e77b2540;
 }
 .meal-calendar-day.is-today .meal-calendar-date-number {
   font-weight: 800;
-  text-decoration: underline;
-  text-decoration-color: #e8893c;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
+  border-bottom: 2px solid #e8893c;
+  padding-bottom: 2px;
+}
+.meal-calendar-day.is-past:not(.is-today) {
+  filter: saturate(.72);
+}
+.meal-calendar-day.is-past:not(.is-today) .meal-calendar-shade {
+  background-color: #edf2e226;
 }
 .meal-calendar-today-label {
   margin-left: auto;
@@ -2722,6 +2813,7 @@ h3 {
 }
 .meal-calendar-day-meals {
   display: flex;
+  flex-direction: column;
   margin-top: auto;
   padding: 5px 8px 8px;
   gap: 5px;
@@ -2730,7 +2822,8 @@ h3 {
   overflow: hidden;
 }
 .meal-calendar-meal {
-  flex: 1 1 0;
+  flex: 0 1 auto;
+  width: 100%;
   min-height: 0 !important;
   padding: 0;
   border: 0;
@@ -2739,6 +2832,7 @@ h3 {
   color: #fff;
   align-items: start;
 }
+.meal-calendar-extra { color: #fff; font-size: 11px; font-weight: 700; text-shadow: 0 1px 3px #102417; }
 .meal-calendar-meal-name {
   font-size: 12px;
   line-height: 1.18;
@@ -2852,6 +2946,9 @@ h3 {
   }
   .sidebar {
     min-height: 72px;
+    position: sticky;
+    top: 0;
+    z-index: 80;
   }
   .app .main {
     padding-bottom: calc(130px + env(safe-area-inset-bottom));

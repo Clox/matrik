@@ -377,6 +377,14 @@ function rebuildDraft(plan, recipes, ids, createId, previous = null) {
   };
 }
 
+export function checkValueConflict(serverValue, action) {
+  if (!Object.hasOwn(action, "baseValue")) return false;
+  return (
+    JSON.stringify(serverValue ?? null) !== JSON.stringify(action.baseValue) &&
+    JSON.stringify(serverValue ?? null) !== JSON.stringify(action.value)
+  );
+}
+
 export function applyMealPlanAction(
   plan,
   action,
