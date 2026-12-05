@@ -26,6 +26,107 @@ import {
   shiftDate,
 } from "../shared/meal-plan.js";
 
+test("personer och omdömen behåller identitet och historik", () => {
+  const recipes = [{ id: "M001", name: "Testrätt", ingredients: [] }];
+  let plan = emptyMealPlan();
+  let id = 0;
+  const apply = (action) => {
+    plan = applyMealPlanAction(
+      plan,
+      action,
+      recipes,
+      () => `id-${++id}`,
+      "2027-01-02T12:00:00Z",
+    );
+  };
+  apply({ type: "person", operation: "add", name: "Celine" });
+  const personId = plan.people[0].id;
+  apply({
+    type: "rating",
+    personId,
+    recipeId: "M001",
+    stars: 4,
+    comment: "Bra",
+  });
+  apply({ type: "person", operation: "rename", id: personId, name: "Cél ine" });
+  assert.equal(plan.ratings[0].personId, personId);
+  apply({
+    type: "rating",
+    personId,
+    recipeId: "M001",
+    stars: 5,
+    comment: "Bättre",
+  });
+  assert.equal(plan.ratingHistory[0].stars, 4);
+  apply({ type: "person", operation: "archive", id: personId });
+  assert.equal(plan.ratings[0].stars, 5);
+  assert.ok(plan.people[0].archivedAt);
+  assert.throws(
+    () =>
+      apply({
+        type: "rating",
+        personId,
+        recipeId: "M001",
+        stars: 3,
+        comment: "",
+      }),
+    /aktiv person/,
+  );
+  apply({ type: "person", operation: "restore", id: personId });
+  apply({
+    type: "rating",
+    personId,
+    recipeId: "M001",
+    stars: null,
+    comment: "",
+  });
+  assert.equal(plan.ratings.length, 0);
+  assert.equal(plan.ratingHistory.length, 2);
+});
+
+test("omdömen kan återsändas utan dubbelregistrering", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "matrik-ratings-"));
+  try {
+    const store = mealPlanStore(path.join(dir, "plan.json"));
+    const recipes = [{ id: "M001", name: "Testrätt", ingredients: [] }];
+    const personId = "b4f6c0dd-1a91-4ed1-8c2e-8e95e872b10c";
+    const personAction = { type: "person", operation: "add", name: "Celine" };
+    const added = await store.update(
+      0,
+      personAction,
+      async () => recipes,
+      "a4f6c0dd-1a91-4ed1-8c2e-8e95e872b10c",
+      [personId],
+    );
+    assert.equal(added.people[0].id, personId);
+    const ratingAction = {
+      type: "rating",
+      personId,
+      recipeId: "M001",
+      stars: 5,
+      comment: "",
+    };
+    const operationId = "c4f6c0dd-1a91-4ed1-8c2e-8e95e872b10c";
+    const first = await store.update(
+      1,
+      ratingAction,
+      async () => recipes,
+      operationId,
+    );
+    const retry = await store.update(
+      1,
+      ratingAction,
+      async () => recipes,
+      operationId,
+    );
+    assert.equal(first.ratings.length, 1);
+    assert.equal(retry.revision, first.revision);
+    assert.deepEqual(retry.ratings, first.ratings);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("kortnummer använder vald typ, ledande nollor och uttryckligt prefix", () => {
   assert.equal(enteredCardRecipeId("39"), "M039");
   assert.equal(enteredCardRecipeId("0039"), "M039");

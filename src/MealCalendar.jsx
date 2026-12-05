@@ -88,6 +88,22 @@ function actionDependency(plan, action) {
     return { servings: plan.settings?.servings ?? null };
   if (action.type === "recipeNote")
     return { note: plan.recipeNotes?.[action.recipeId] || "" };
+  if (action.type === "person")
+    return {
+      person: (plan.people || []).find((item) => item.id === action.id) || null,
+    };
+  if (action.type === "rating")
+    return {
+      person:
+        (plan.people || []).find((item) => item.id === action.personId)
+          ?.archivedAt || null,
+      rating:
+        (plan.ratings || []).find(
+          (item) =>
+            item.recipeId === action.recipeId &&
+            item.personId === action.personId,
+        ) || null,
+    };
   if (
     ["add", "copy", "edit", "replace", "remove", "swap", "experience"].includes(
       action.type,

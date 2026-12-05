@@ -11,6 +11,7 @@ const requireValue = (condition, message) => {
 };
 const recipeFreeActions = new Set([
   "settings",
+  "person",
   "experience",
   "check",
   "bulk",
@@ -68,6 +69,9 @@ export function emptyMealPlan() {
     history: [],
     experiences: [],
     recipeNotes: {},
+    people: [],
+    ratings: [],
+    ratingHistory: [],
     settings: { servings: 4 },
   };
 }
@@ -415,6 +419,118 @@ export function applyMealPlanAction(
     return {
       ...plan,
       settings: { ...plan.settings, servings: action.servings },
+    };
+  }
+  if (type === "person") {
+    const people = plan.people || [];
+    const person = people.find((item) => item.id === action.id);
+    if (action.operation === "add") {
+      const name = String(action.name || "").trim();
+      requireValue(
+        name.length > 0 && name.length <= 80,
+        "Ange ett namn med högst 80 tecken.",
+      );
+      requireValue(
+        !people.some(
+          (item) =>
+            !item.archivedAt &&
+            item.name.toLocaleLowerCase("sv-SE") ===
+              name.toLocaleLowerCase("sv-SE"),
+        ),
+        "Personen finns redan.",
+      );
+      return {
+        ...plan,
+        people: [
+          ...people,
+          { id: createId(), name, createdAt: now, archivedAt: null },
+        ],
+      };
+    }
+    requireValue(person, "Personen saknas.");
+    if (action.operation === "rename") {
+      const name = String(action.name || "").trim();
+      requireValue(
+        name.length > 0 && name.length <= 80,
+        "Ange ett namn med högst 80 tecken.",
+      );
+      requireValue(
+        !people.some(
+          (item) =>
+            item.id !== person.id &&
+            !item.archivedAt &&
+            item.name.toLocaleLowerCase("sv-SE") ===
+              name.toLocaleLowerCase("sv-SE"),
+        ),
+        "Personen finns redan.",
+      );
+      return {
+        ...plan,
+        people: people.map((item) =>
+          item.id === person.id ? { ...item, name } : item,
+        ),
+      };
+    }
+    requireValue(
+      ["archive", "restore"].includes(action.operation),
+      "Okänd personåtgärd.",
+    );
+    return {
+      ...plan,
+      people: people.map((item) =>
+        item.id === person.id
+          ? { ...item, archivedAt: action.operation === "archive" ? now : null }
+          : item,
+      ),
+    };
+  }
+  if (type === "rating") {
+    requireValue(
+      recipes.some((recipe) => recipe.id === action.recipeId),
+      "Receptet saknas.",
+    );
+    requireValue(
+      (plan.people || []).some(
+        (person) => person.id === action.personId && !person.archivedAt,
+      ),
+      "Välj en aktiv person.",
+    );
+    requireValue(
+      action.stars === null ||
+        (Number.isInteger(action.stars) &&
+          action.stars >= 1 &&
+          action.stars <= 5),
+      "Välj ett betyg mellan 1 och 5.",
+    );
+    requireValue(
+      typeof action.comment === "string" && action.comment.length <= 2000,
+      "Kommentaren är för lång.",
+    );
+    const ratings = plan.ratings || [];
+    const previous = ratings.find(
+      (item) =>
+        item.recipeId === action.recipeId && item.personId === action.personId,
+    );
+    const remaining = ratings.filter((item) => item !== previous);
+    const current =
+      action.stars === null
+        ? remaining
+        : [
+            ...remaining,
+            {
+              recipeId: action.recipeId,
+              personId: action.personId,
+              stars: action.stars,
+              comment: action.comment.trim(),
+              updatedAt: now,
+            },
+          ];
+    return {
+      ...plan,
+      ratings: current,
+      ratingHistory: previous
+        ? [...(plan.ratingHistory || []), previous]
+        : plan.ratingHistory || [],
     };
   }
   if (type === "recipeNote") {
