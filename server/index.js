@@ -13,9 +13,9 @@ import {
   resolvePrintProfile,
 } from "../shared/print-profile.js";
 import {
+  accountIdFromTokens,
   authClient,
   authUrl,
-  clearTokens,
   findImage,
   findImageFile,
   imageBytes,
@@ -29,6 +29,7 @@ import {
   uploadImage,
   withRevisions,
 } from "./google.js";
+import { endSession, sessionAccount, startSession } from "./session.js";
 import { cachedImage, imageEtag, invalidateImage } from "./image-cache.js";
 import { normalizeCrop } from "../shared/image-crop.js";
 import { recipeForProfile } from "../shared/image-variants.js";
@@ -89,14 +90,20 @@ function sameOrigin(req, res, next) {
       .json({ error: "Säkerhetsnyckel saknas. Ladda om sidan." });
   next();
 }
-app.get("/api/status", (req, res) =>
+app.get("/api/status", (req, res) => {
+  const tokens = readTokens();
+  const accountId = sessionAccount(req);
+  const authenticated = Boolean(
+    tokens?.matrikAccountId && accountId === tokens.matrikAccountId,
+  );
   res.set("Cache-Control", "no-store").json({
     configured: isConfigured(),
-    authenticated: Boolean(readTokens()),
+    authenticated,
+    accountId: authenticated ? accountId : null,
     driveConfigured: Boolean(process.env.GOOGLE_DRIVE_FOLDER_ID),
     csrf,
-  }),
-);
+  });
+});
 app.get("/auth/login", (req, res, next) => {
   try {
     const state = crypto.randomBytes(24).toString("hex");
@@ -134,7 +141,12 @@ app.get(
       const { tokens } = await oauth(login.redirectUri).getToken(
         String(req.query.code || ""),
       );
-      saveTokens(tokens);
+      const accountId = await accountIdFromTokens(tokens, login.redirectUri);
+      const googleClient = oauth(login.redirectUri);
+      googleClient.setCredentials(tokens);
+      await loadCatalog(googleClient);
+      saveTokens(tokens, accountId);
+      startSession(res, accountId, origin === publicOrigin);
       res.set("Cache-Control", "no-store").redirect(`${origin}/`);
     } catch (error) {
       console.error("Google-inloggning misslyckades:", error);
@@ -145,8 +157,19 @@ app.get(
   }),
 );
 app.post("/auth/logout", sameOrigin, (req, res) => {
-  clearTokens();
+  endSession(req, res, `https://${req.get("host")}` === publicOrigin);
   res.json({ ok: true });
+});
+app.use("/api", (req, res, next) => {
+  const tokens = readTokens();
+  if (
+    !tokens?.matrikAccountId ||
+    sessionAccount(req) !== tokens.matrikAccountId
+  )
+    return res.status(401).set("Cache-Control", "no-store").json({
+      error: "Logga in igen för att fortsätta.",
+    });
+  next();
 });
 app.get(
   "/api/catalog",

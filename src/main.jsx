@@ -103,7 +103,11 @@ async function json(url, options = {}) {
         options.signal || (cacheKey ? AbortSignal.timeout(4500) : undefined),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `Fel ${response.status}`);
+    if (!response.ok) {
+      const error = new Error(data.error || `Fel ${response.status}`);
+      error.status = response.status;
+      throw error;
+    }
     if (cacheKey) await saveOfflineData(cacheKey, data);
     else if (url === "/api/meal-plan" && options.method === "POST")
       await saveOfflineData(url, data);
@@ -111,7 +115,9 @@ async function json(url, options = {}) {
     return data;
   } catch (failure) {
     finish?.(failure);
-    if (cacheKey) {
+    if (failure.status === 401)
+      window.dispatchEvent(new Event("matrik:auth-required"));
+    if (cacheKey && ![401, 403].includes(failure.status)) {
       const cached = await readOfflineData(cacheKey);
       if (cached) return cached;
     }
@@ -2027,6 +2033,19 @@ function App() {
   const [connectionToast, setConnectionToast] = useState("");
   const previousProblem = useRef(false);
   useEffect(() => {
+    const requireLogin = () => {
+      setStatus((current) => ({
+        ...current,
+        configured: true,
+        authenticated: false,
+      }));
+      setMessage("Sessionen har upphört. Logga in igen för att fortsätta.");
+    };
+    window.addEventListener("matrik:auth-required", requireLogin);
+    return () =>
+      window.removeEventListener("matrik:auth-required", requireLogin);
+  }, []);
+  useEffect(() => {
     const showUnfinishedLogin = () => {
       if (
         document.visibilityState === "visible" &&
@@ -2213,12 +2232,12 @@ function App() {
       error: null,
     }));
     const authLocked = localStorage.getItem("matrik.authLocked") === "1";
-    const [savedStatus, savedCatalog] = authLocked
-      ? [null, null]
-      : await Promise.all([
-          readOfflineData("/api/status"),
-          readOfflineData("/api/catalog"),
-        ]);
+    const [storedStatus, storedCatalog] = await Promise.all([
+      readOfflineData("/api/status"),
+      readOfflineData("/api/catalog"),
+    ]);
+    const savedStatus = authLocked ? null : storedStatus;
+    const savedCatalog = authLocked ? null : storedCatalog;
     if (
       savedStatus?.configured &&
       savedStatus?.authenticated &&
@@ -2242,6 +2261,23 @@ function App() {
         if (!response.ok) throw new Error(`Fel ${response.status}`);
         state = await response.json();
         if (state.authenticated) {
+          if (storedStatus?.accountId !== state.accountId) {
+            const pending = await inspectPendingActionsForLogout();
+            let pendingChecks = 0;
+            try {
+              pendingChecks =
+                JSON.parse(
+                  localStorage.getItem("matrik.pendingMealChecks") || "null",
+                )?.actions?.length || 0;
+            } catch {}
+            if (pending?.actions?.length || pendingChecks) {
+              setStatusError(
+                "Lokala ändringar från ett annat konto väntar fortfarande. Logga in med det tidigare kontot och synkronisera dem först.",
+              );
+              return;
+            }
+            await clearOfflineData();
+          }
           localStorage.removeItem("matrik.authLocked");
           sessionStorage.removeItem("matrik.loginAttempt");
           await saveOfflineData("/api/status", state);
@@ -2522,7 +2558,12 @@ function App() {
       storedChecks =
         JSON.parse(localStorage.getItem("matrik.pendingMealChecks") || "null")
           ?.actions?.length || 0;
-    } catch {}
+    } catch {
+      setMessage(
+        "Det gick inte att kontrollera väntande ändringar. Försök igen senare.",
+      );
+      return;
+    }
     if (
       syncState.localPending ||
       storedChecks ||
@@ -2806,6 +2847,15 @@ function App() {
         <button className="secondary" onClick={load}>
           Försök igen
         </button>
+        {statusError.startsWith("Lokala ändringar från ett annat konto") && (
+          <a
+            className="primary welcome-login"
+            href="/auth/login"
+            onClick={startLogin}
+          >
+            Logga in med tidigare konto
+          </a>
+        )}
       </main>
     );
   if (!status)

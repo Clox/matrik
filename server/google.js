@@ -67,13 +67,34 @@ export function readTokens() {
     return null;
   }
 }
-export function saveTokens(tokens) {
+export function saveTokens(tokens, accountId) {
   fs.mkdirSync(localDir, { recursive: true, mode: 0o700 });
   const previous = readTokens() || {};
-  fs.writeFileSync(tokenPath, JSON.stringify({ ...previous, ...tokens }), {
-    mode: 0o600,
-  });
+  const sameAccount = !accountId || previous.matrikAccountId === accountId;
+  fs.writeFileSync(
+    tokenPath,
+    JSON.stringify({
+      ...(sameAccount ? previous : {}),
+      ...tokens,
+      ...(accountId ? { matrikAccountId: accountId } : {}),
+    }),
+    {
+      mode: 0o600,
+    },
+  );
   fs.chmodSync(tokenPath, 0o600);
+}
+export async function accountIdFromTokens(tokens, redirectUri) {
+  if (!tokens.id_token)
+    throw new Error("Google skickade ingen användaridentitet.");
+  const client = oauth(redirectUri);
+  const ticket = await client.verifyIdToken({
+    idToken: tokens.id_token,
+    audience: credentials().id,
+  });
+  const accountId = ticket.getPayload()?.sub;
+  if (!accountId) throw new Error("Google-användaren kunde inte verifieras.");
+  return accountId;
 }
 export function clearTokens() {
   try {
@@ -96,6 +117,8 @@ export function authUrl(state, redirectUri) {
     access_type: "offline",
     prompt: "consent",
     scope: [
+      "openid",
+      "email",
       "https://www.googleapis.com/auth/spreadsheets",
       "https://www.googleapis.com/auth/drive",
     ],
