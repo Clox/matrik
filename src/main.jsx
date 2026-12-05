@@ -1006,8 +1006,7 @@ function WebImageFocus({ recipe, onSave }) {
       <div className="web-focus-previews">
         {[
           ["Kalender", "calendar"],
-          ["Dagvy", "day"],
-          ["Recept", "banner"],
+          ["Dagvy och recept", "day"],
         ].map(([label, kind]) => (
           <div key={kind}>
             <span>{label}</span>
@@ -1096,7 +1095,6 @@ function Settings({
   settingsSection,
   mode = "household",
   onAdmin,
-  onLogout,
 }) {
   const [loadedImage, setLoadedImage] = useState(null);
   const [mealPlan, setMealPlan] = useState(null);
@@ -1104,6 +1102,10 @@ function Settings({
   const [servingsBusy, setServingsBusy] = useState(false);
   const [servingsError, setServingsError] = useState("");
   const [servingsSaved, setServingsSaved] = useState(false);
+  const [personName, setPersonName] = useState("");
+  const [personNames, setPersonNames] = useState({});
+  const [personBusy, setPersonBusy] = useState(false);
+  const [personError, setPersonError] = useState("");
   useEffect(() => {
     let active = true;
     const onPlanChanged = (event) => {
@@ -1162,6 +1164,22 @@ function Settings({
       setServingsError(error.message);
     } finally {
       setServingsBusy(false);
+    }
+  };
+  const savePerson = async (action) => {
+    setPersonBusy(true);
+    setPersonError("");
+    try {
+      const saved = await sendMealAction({ type: "person", ...action });
+      if (!saved) throw new Error("Ändringen kunde inte sparas lokalt.");
+      setMealPlan(saved);
+      if (action.operation === "add") setPersonName("");
+      if (action.operation === "rename")
+        setPersonNames((current) => ({ ...current, [action.id]: undefined }));
+    } catch (error) {
+      setPersonError(error.message);
+    } finally {
+      setPersonBusy(false);
     }
   };
   const activeProfile = resolvePrintProfile(printProfile);
@@ -1310,13 +1328,126 @@ function Settings({
         </section>
       )}
       {mode === "household" && (
+        <section
+          className="paper settings-card"
+          aria-labelledby="people-heading"
+        >
+          <p className="eyebrow">Hushåll</p>
+          <h2 id="people-heading">Personer</h2>
+          <p>
+            Personer kan ge egna omdömen om rätter. Antalet påverkar inte
+            standardportioner.
+          </p>
+          <form
+            className="settings-person-add"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void savePerson({ operation: "add", name: personName });
+            }}
+          >
+            <label htmlFor="person-name">Namn</label>
+            <input
+              id="person-name"
+              value={personName}
+              maxLength="80"
+              required
+              disabled={!mealPlan || personBusy}
+              onChange={(event) => setPersonName(event.target.value)}
+            />
+            <button
+              type="submit"
+              className="primary"
+              disabled={!mealPlan || personBusy || !personName.trim()}
+            >
+              Lägg till
+            </button>
+          </form>
+          <div className="settings-person-list">
+            {(mealPlan?.people || [])
+              .filter((person) => !person.archivedAt)
+              .map((person) => (
+                <div className="settings-person-row" key={person.id}>
+                  <input
+                    aria-label={`Namn för ${person.name}`}
+                    value={personNames[person.id] ?? person.name}
+                    maxLength="80"
+                    disabled={personBusy}
+                    onChange={(event) =>
+                      setPersonNames((current) => ({
+                        ...current,
+                        [person.id]: event.target.value,
+                      }))
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={
+                      personBusy ||
+                      !(personNames[person.id] ?? person.name).trim() ||
+                      (personNames[person.id] ?? person.name) === person.name
+                    }
+                    onClick={() =>
+                      void savePerson({
+                        operation: "rename",
+                        id: person.id,
+                        name: personNames[person.id],
+                      })
+                    }
+                  >
+                    Spara
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={personBusy}
+                    onClick={() =>
+                      void savePerson({ operation: "archive", id: person.id })
+                    }
+                  >
+                    Arkivera
+                  </button>
+                </div>
+              ))}
+            {mealPlan &&
+              !(mealPlan.people || []).some((person) => !person.archivedAt) && (
+                <p>Inga personer registrerade ännu.</p>
+              )}
+          </div>
+          {(mealPlan?.people || []).some((person) => person.archivedAt) && (
+            <details className="settings-person-archived">
+              <summary>Arkiverade personer</summary>
+              {(mealPlan.people || [])
+                .filter((person) => person.archivedAt)
+                .map((person) => (
+                  <div className="settings-person-row" key={person.id}>
+                    <span>{person.name}</span>
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={personBusy}
+                      onClick={() =>
+                        void savePerson({ operation: "restore", id: person.id })
+                      }
+                    >
+                      Återställ
+                    </button>
+                  </div>
+                ))}
+            </details>
+          )}
+          {personError && (
+            <p className="notice" role="alert">
+              {personError}
+            </p>
+          )}
+        </section>
+      )}
+      {mode === "household" && (
         <section className="paper settings-card settings-access">
           <h2>Fler funktioner</h2>
           <button type="button" className="secondary" onClick={onAdmin}>
             Administration →
-          </button>
-          <button type="button" className="secondary" onClick={onLogout}>
-            Logga ut
           </button>
         </section>
       )}
@@ -1889,21 +2020,27 @@ function App() {
   const [showSyncSpinner, setShowSyncSpinner] = useState(false);
   const [showSyncDetails, setShowSyncDetails] = useState(false);
   const [connectionToast, setConnectionToast] = useState("");
-  const previousOnline = useRef(null);
+  const previousProblem = useRef(false);
   useEffect(() => {
-    if (
-      previousOnline.current !== null &&
-      previousOnline.current !== syncState.online
-    ) {
-      setConnectionToast(
-        syncState.online
-          ? "Serverkontakten är tillbaka."
-          : "Serverkontakten försvann. Matrik arbetar offline.",
-      );
-      if (syncState.online && showSyncDetails) toggleSyncDetails();
+    const problem = !syncState.online || Boolean(syncState.error);
+    if (previousProblem.current && !problem && !syncState.localPending) {
+      setConnectionToast("Matrik är synkroniserad igen.");
     }
-    previousOnline.current = syncState.online;
-  }, [syncState.online]);
+    previousProblem.current =
+      problem || (previousProblem.current && syncState.localPending > 0);
+    if (
+      !problem &&
+      !syncState.pending &&
+      !syncState.localPending &&
+      showSyncDetails
+    )
+      toggleSyncDetails();
+  }, [
+    syncState.online,
+    syncState.error,
+    syncState.pending,
+    syncState.localPending,
+  ]);
   useEffect(() => {
     if (!connectionToast) return;
     const timer = setTimeout(() => setConnectionToast(""), 3500);
@@ -2605,6 +2742,12 @@ function App() {
   if (!status.configured || !status.authenticated)
     return (
       <div className="welcome">
+        {status.configured && (
+          <div className="welcome-topbar">
+            <img src="/brand-mark.svg" alt="Matrik" />
+            <a href="/auth/login">Logga in</a>
+          </div>
+        )}
         <div className="brand">
           <img src="/brand-mark.svg" alt="" />
         </div>
@@ -2684,8 +2827,20 @@ function App() {
         >
           <NavIcon name="settings" />
         </button>
+        <button type="button" className="topbar-logout" onClick={logout}>
+          Logga ut
+        </button>
         <div className="global-sync" aria-live="polite">
-          {!syncState.online ? (
+          {syncState.error ? (
+            <button
+              type="button"
+              className="global-sync-error"
+              aria-label="Synkroniseringsfel, visa detaljer"
+              onClick={toggleSyncDetails}
+            >
+              !
+            </button>
+          ) : !syncState.online ? (
             <button
               type="button"
               className="global-sync-offline"
@@ -2704,15 +2859,6 @@ function App() {
                 <path d="M2 2l20 20M3 9a15 15 0 0 1 4-2M11 5a15 15 0 0 1 10 4M6 12a10 10 0 0 1 3-2M15 10a10 10 0 0 1 3 2M9 15a5 5 0 0 1 6 0M12 19h.01" />
               </svg>
             </button>
-          ) : syncState.error ? (
-            <button
-              type="button"
-              className="global-sync-error"
-              aria-label="Sparfel, visa detaljer"
-              onClick={toggleSyncDetails}
-            >
-              !
-            </button>
           ) : showSyncSpinner ? (
             <button
               type="button"
@@ -2722,16 +2868,16 @@ function App() {
             >
               <span className="global-sync-spinner" />
             </button>
-          ) : (
+          ) : syncState.localPending ? (
             <button
               type="button"
-              className="global-sync-idle"
+              className="global-sync-pending"
               onClick={toggleSyncDetails}
-              aria-label="Visa synkroniseringsstatus"
+              aria-label={`${syncState.localPending} lokala ändringar väntar, visa detaljer`}
             >
-              ✓
+              {syncState.localPending}
             </button>
-          )}
+          ) : null}
           {showSyncDetails && (
             <div className="global-sync-details" role="status">
               <button
@@ -2758,17 +2904,21 @@ function App() {
               </p>
               <p>Lokala ändringar som väntar: {syncState.localPending}</p>
               {syncState.error && <p role="alert">{syncState.error}</p>}
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => {
-                  toggleSyncDetails();
-                  if (syncState.retryable) retrySync();
-                  else window.dispatchEvent(new Event("matrik:retry-save"));
-                }}
-              >
-                Försök synkronisera
-              </button>
+              {(syncState.retryable ||
+                syncState.localPending > 0 ||
+                syncState.error) && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    toggleSyncDetails();
+                    if (syncState.retryable) retrySync();
+                    else window.dispatchEvent(new Event("matrik:retry-save"));
+                  }}
+                >
+                  Försök synkronisera
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -2906,9 +3056,6 @@ function App() {
           >
             Administration
           </button>
-          <div className="sidebar-footer-actions">
-            <button onClick={logout}>Logga ut</button>
-          </div>
         </div>
       </aside>
       <main className="main">
@@ -2966,7 +3113,6 @@ function App() {
             csrf={status.csrf}
             settingsSection={settingsSection}
             onAdmin={() => openAdminView("home")}
-            onLogout={logout}
           />
         ) : section === "admin" && adminView !== "editor" ? (
           adminView === "cards" ? (

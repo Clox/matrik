@@ -31,6 +31,7 @@ export default function CookingRecipe({
   const [plan, setPlan] = useState(null);
   const [note, setNote] = useState("");
   const [experience, setExperience] = useState("");
+  const [ratingComments, setRatingComments] = useState({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [fullImage, setFullImage] = useState(null);
@@ -105,6 +106,20 @@ export default function CookingRecipe({
       .sort((a, b) => b.date.localeCompare(a.date)) || [];
   const experiences =
     plan?.experiences?.filter((item) => item.recipeId === recipe.id) || [];
+  const activePeople = (plan?.people || []).filter(
+    (person) => !person.archivedAt,
+  );
+  const archivedRatings = (plan?.ratings || []).filter(
+    (rating) =>
+      rating.recipeId === recipe.id &&
+      (plan?.people || []).some(
+        (person) => person.id === rating.personId && person.archivedAt,
+      ),
+  );
+  const ratingFor = (personId) =>
+    (plan?.ratings || []).find(
+      (item) => item.recipeId === recipe.id && item.personId === personId,
+    );
   const save = async (action) => {
     if (!plan) return;
     setSaving(true);
@@ -117,6 +132,8 @@ export default function CookingRecipe({
         );
       setPlan(saved);
       if (action.type === "experience") setExperience("");
+      if (action.type === "rating" && action.stars === null)
+        setRatingComments((current) => ({ ...current, [action.personId]: "" }));
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -258,12 +275,14 @@ export default function CookingRecipe({
             {before.map((paragraph, index) => (
               <p key={`before-${index}`}>{paragraph}</p>
             ))}
-            {steps.length ? (
+            {steps.length > 1 ? (
               <ol className="cooking-steps">
                 {steps.map((step, index) => (
                   <li key={index}>{step}</li>
                 ))}
               </ol>
+            ) : steps.length === 1 ? (
+              <p className="cooking-single-step">{steps[0]}</p>
             ) : (
               <p>Inga tillagningsinstruktioner finns ännu.</p>
             )}
@@ -369,6 +388,138 @@ export default function CookingRecipe({
                   Spara erfarenhet
                 </button>
               </form>
+            )}
+          </section>
+          <section
+            className="paper personal-ratings"
+            aria-labelledby="personal-ratings-heading"
+          >
+            <h2 id="personal-ratings-heading">Personliga omdömen</h2>
+            {activePeople.length ? (
+              activePeople.map((person) => {
+                const rating = ratingFor(person.id);
+                const comment =
+                  ratingComments[person.id] ?? rating?.comment ?? "";
+                return (
+                  <div className="personal-rating" key={person.id}>
+                    <div className="personal-rating-main">
+                      <strong>{person.name}</strong>
+                      <div
+                        className="personal-rating-stars"
+                        role="group"
+                        aria-label={`Betyg för ${person.name}`}
+                      >
+                        {[1, 2, 3, 4, 5].map((stars) => (
+                          <button
+                            key={stars}
+                            type="button"
+                            className={rating?.stars >= stars ? "selected" : ""}
+                            disabled={saving}
+                            aria-label={`${stars} av 5 stjärnor för ${person.name}`}
+                            aria-pressed={rating?.stars === stars}
+                            onClick={() =>
+                              void save({
+                                type: "rating",
+                                personId: person.id,
+                                recipeId: recipe.id,
+                                stars,
+                                comment,
+                              })
+                            }
+                          >
+                            {rating?.stars >= stars ? "★" : "☆"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="personal-rating-meta">
+                      {rating ? (
+                        <span>
+                          {swedishDate.format(new Date(rating.updatedAt))}
+                        </span>
+                      ) : (
+                        <span>Ej betygsatt</span>
+                      )}
+                      {rating && (
+                        <button
+                          type="button"
+                          className="text-action"
+                          disabled={saving}
+                          onClick={() =>
+                            void save({
+                              type: "rating",
+                              personId: person.id,
+                              recipeId: recipe.id,
+                              stars: null,
+                              comment: "",
+                            })
+                          }
+                        >
+                          Ta bort omdöme
+                        </button>
+                      )}
+                    </div>
+                    <details className="personal-rating-comment">
+                      <summary>
+                        {rating?.comment
+                          ? "Redigera kommentar"
+                          : "Lägg till kommentar"}
+                      </summary>
+                      <label className="field">
+                        <span>Kommentar från {person.name}</span>
+                        <textarea
+                          rows="2"
+                          maxLength="2000"
+                          value={comment}
+                          onChange={(event) =>
+                            setRatingComments((current) => ({
+                              ...current,
+                              [person.id]: event.target.value,
+                            }))
+                          }
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={
+                          saving || !rating || comment === rating.comment
+                        }
+                        onClick={() =>
+                          void save({
+                            type: "rating",
+                            personId: person.id,
+                            recipeId: recipe.id,
+                            stars: rating.stars,
+                            comment,
+                          })
+                        }
+                      >
+                        Spara kommentar
+                      </button>
+                    </details>
+                  </div>
+                );
+              })
+            ) : (
+              <p>Lägg till personer under Inställningar för att ge omdömen.</p>
+            )}
+            {archivedRatings.length > 0 && (
+              <details className="personal-rating-archived">
+                <summary>Arkiverade personers omdömen</summary>
+                {archivedRatings.map((rating) => (
+                  <p key={rating.personId}>
+                    <strong>
+                      {(plan.people || []).find(
+                        (person) => person.id === rating.personId,
+                      )?.name || "Okänd person"}
+                    </strong>{" "}
+                    · {"★".repeat(rating.stars)}
+                    {"☆".repeat(5 - rating.stars)}
+                    {rating.comment ? ` · ${rating.comment}` : ""}
+                  </p>
+                ))}
+              </details>
             )}
           </section>
           <button

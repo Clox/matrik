@@ -62,9 +62,8 @@ h3 {
   display: flex;
   flex-direction: column;
   padding: 28px 15px;
-  position: sticky;
-  top: 0;
-  height: 100vh;
+  position: relative;
+  min-height: 100vh;
 }
 .logo {
   display: flex;
@@ -85,12 +84,12 @@ h3 {
   letter-spacing: 0.01em;
 }
 .global-sync {
-  position: absolute;
-  top: 45px;
-  right: 17px;
-  z-index: 30;
-  width: 25px;
-  height: 25px;
+  position: fixed;
+  top: max(64px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 100;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
 }
@@ -163,8 +162,16 @@ h3 {
   cursor: pointer;
 }
 .global-sync-idle { border: 0; background: transparent; color: #d7e9d2; font-weight: 800; cursor: pointer; }
+.global-sync-pending { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #476d57; color: white; font-size: 12px; font-weight: 800; box-shadow: 0 2px 9px #10281a55; }
+.global-sync-idle { width: 30px; height: 30px; border-radius: 50%; background: #41634b; display: grid; place-items: center; box-shadow: 0 2px 9px #10281a55; }
+.global-sync-offline { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #714c21; color: #ffe2aa; box-shadow: 0 2px 9px #10281a55; }
+.global-sync-error { width: 32px; height: 32px; box-shadow: 0 2px 9px #10281a55; }
 .global-sync-details .global-sync-close { float: right; border: 0; background: transparent; font-size: 22px; line-height: 1; padding: 0 0 5px 8px; color: #35553c; }
-.connection-toast { position: fixed; z-index: 105; top: 76px; right: 12px; max-width: min(320px, calc(100vw - 24px)); padding: 9px 13px; border-radius: 9px; background: #35553c; color: #fff; box-shadow: 0 4px 16px #13261b40; font-size: 13px; }
+.topbar-logout { position: absolute; top: 40px; right: 14px; padding: 4px 6px; border: 0; background: transparent; color: #e8eee6; font-size: 12px; font-weight: 700; }
+.welcome-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.welcome-topbar img { width: 34px; height: 34px; }
+.welcome-topbar a { font-size: 13px; font-weight: 700; }
+.connection-toast { position: fixed; z-index: 105; top: 108px; right: 12px; max-width: min(320px, calc(100vw - 24px)); padding: 9px 13px; border-radius: 9px; background: #35553c; color: #fff; box-shadow: 0 4px 16px #13261b40; font-size: 13px; }
 .list-header {
   padding: 0 13px;
 }
@@ -262,10 +269,6 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-.sidebar-footer-actions {
-  display: flex;
-  justify-content: space-between;
 }
 .sidebar-footer button {
   border: 0;
@@ -2285,10 +2288,10 @@ h3 {
   width: 22px;
   height: 22px;
 }
-.nav-mobile-label,
-.mobile-settings {
+.nav-mobile-label {
   display: none;
 }
+.mobile-settings { position: absolute; top: 34px; right: 88px; border: 0; background: transparent; color: white; }
 .admin-recipe-back {
   padding: 5px 0;
   border: 0;
@@ -2550,6 +2553,30 @@ h3 {
 .cooking-steps { padding-left: 32px; line-height: 1.7; }
 .cooking-steps li { padding-left: 6px; margin: 0 0 17px; }
 .cooking-steps li::marker { color: #bd6c30; font-weight: 800; }
+.cooking-single-step { white-space: pre-line; line-height: 1.75; }
+.settings-person-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px; align-items: end; margin: 15px 0; }
+.settings-person-add label { grid-column: 1 / -1; font-weight: 700; font-size: 13px; }
+.settings-person-add input, .settings-person-row input { min-width: 0; padding: 9px 10px; border: 1px solid #b9c6b6; border-radius: 7px; }
+.settings-person-list { display: grid; gap: 8px; }
+.settings-person-row { display: flex; align-items: center; gap: 7px; }
+.settings-person-row input, .settings-person-row span { flex: 1; }
+.settings-person-row .secondary { padding: 8px 10px; }
+.settings-person-archived { margin-top: 16px; }
+.settings-person-archived .settings-person-row { margin-top: 8px; }
+.personal-ratings { margin-top: 16px; }
+.personal-rating { border-top: 1px solid #e4e8df; padding: 12px 0; }
+.personal-rating-main, .personal-rating-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.personal-rating-stars { display: flex; gap: 2px; }
+.personal-rating-stars button { border: 0; background: transparent; padding: 0 2px; color: #a4ac9e; font-size: 28px; line-height: 1; }
+.personal-rating-stars button.selected { color: #d18433; }
+.personal-rating-stars button:focus-visible { outline: 2px solid #bd7c40; border-radius: 4px; }
+.personal-rating-meta { color: #647563; font-size: 12px; margin-top: 5px; }
+.text-action { border: 0; background: transparent; padding: 2px; color: #8d552b; text-decoration: underline; font-size: 12px; }
+.personal-rating-comment { margin-top: 7px; font-size: 13px; }
+.personal-rating-comment .field { margin-top: 9px; }
+.personal-rating-comment .secondary { margin-top: 7px; }
+.personal-rating-archived { margin-top: 10px; font-size: 13px; }
+@media (max-width: 410px) { .settings-person-row { flex-wrap: wrap; } .settings-person-row input { flex-basis: 100%; } }
 .cooking-recipe-content h3 {
   margin: 22px 0 12px;
   font-size: 19px;
@@ -2598,17 +2625,18 @@ h3 {
     display: block;
     position: absolute;
     top: 11px;
-    right: 15px;
+    right: 92px;
     border: 0;
     background: transparent;
     color: white;
     font-size: 26px;
   }
   .global-sync {
-    top: 17px;
-    right: 65px;
+    top: max(64px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
   }
-  .global-sync-details { right: -50px; }
+  .global-sync-details { right: 0; }
+  .topbar-logout { top: 20px; right: 15px; }
   .sidebar-footer {
     display: none;
   }
@@ -2951,10 +2979,8 @@ h3 {
     display: none;
   }
   .sidebar {
-    min-height: 72px;
-    position: sticky;
-    top: 0;
-    z-index: 80;
+    min-height: 56px;
+    position: relative;
   }
   .app .main {
     padding-bottom: calc(130px + env(safe-area-inset-bottom));
@@ -3035,7 +3061,7 @@ h3 {
 }
 .web-focus-previews {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin: 14px 0;
 }
