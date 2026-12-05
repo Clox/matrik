@@ -71,6 +71,8 @@ const monthTitle = new Intl.DateTimeFormat("sv-SE", {
   year: "numeric",
 });
 const monthStart = (value) => `${value.slice(0, 7)}-01`;
+const compactRecipeName = (recipe, fallback) =>
+  recipe?.shortName?.trim() || recipe?.name || fallback;
 const shiftMonth = (value, amount) => {
   const date = asDate(monthStart(value));
   date.setMonth(date.getMonth() + amount);
@@ -875,7 +877,7 @@ function CalendarOverview({
                   : undefined
               }
               onClick={() => openDay(day)}
-              aria-label={`${fullDate.format(asDate(day))}: ${meals.length ? meals.map((entry) => recipes.find((item) => item.id === entry.recipeId)?.name || entry.recipeId).join(", ") : "Inga planerade rätter"}`}
+              aria-label={`${fullDate.format(asDate(day))}: ${meals.length ? meals.map((entry) => compactRecipeName(recipes.find((item) => item.id === entry.recipeId), entry.recipeId)).join(", ") : "Inga planerade rätter"}`}
             >
               {meals.length > 0 && (
                 <span className="meal-calendar-images" aria-hidden="true">
@@ -920,10 +922,10 @@ function CalendarOverview({
                     <span
                       key={entry.id}
                       className={`meal-calendar-meal is-${status}`}
-                      title={`${recipe?.name || entry.recipeId} · ${statusText[status]}`}
+                      title={`${compactRecipeName(recipe, entry.recipeId)} · ${statusText[status]}`}
                     >
                       <span className="meal-calendar-meal-name">
-                        {recipe?.name || entry.recipeId}
+                        {compactRecipeName(recipe, entry.recipeId)}
                       </span>
                       {status !== "planned" && (
                         <span
@@ -2097,7 +2099,7 @@ export default function MealCalendar({
                     <section className="meal-quick-existing" aria-label="Redan planerat">
                       <h3>Redan planerat för {shortDate.format(asDate(date))}</h3>
                       {entries.length ? entries.map((entry) => <div key={entry.id} className="meal-quick-existing-row">
-                        <span>{recipes.find((item) => item.id === entry.recipeId)?.name || entry.recipeId} · {entry.servings} port.</span>
+                        <span>{compactRecipeName(recipes.find((item) => item.id === entry.recipeId), entry.recipeId)} · {entry.servings} port.</span>
                         <button type="button" className="secondary" onClick={() => document.getElementById(`meal-entry-${entry.id}`)?.scrollIntoView({ behavior: "smooth" })}>Ändra</button>
                         <button type="button" className="secondary" onClick={() => {
                           if (!draft?.meals[entry.id] || window.confirm("Rätten ingår i en aktiv inventering eller inköpslista. Ta bort från dagen?"))
@@ -2235,7 +2237,7 @@ export default function MealCalendar({
                     {scan && (
                       <div className="meal-scan-view" role="dialog" aria-modal="true" aria-label="Skanna kort">
                         <header><button type="button" className="secondary" onClick={() => closeCalendarLevel()}>← Registrering</button><strong>{fullDate.format(asDate(date))}</strong></header>
-                        <p>{entries.length ? entries.map((entry) => recipes.find((item) => item.id === entry.recipeId)?.name || entry.recipeId).join(" · ") : "Inga rätter planerade ännu"}</p>
+                        <p>{entries.length ? entries.map((entry) => compactRecipeName(recipes.find((item) => item.id === entry.recipeId), entry.recipeId)).join(" · ") : "Inga rätter planerade ännu"}</p>
                       <Suspense
                         fallback={<p role="status">Startar QR-läsaren…</p>}
                       >
@@ -2248,7 +2250,7 @@ export default function MealCalendar({
                         />
                       </Suspense>
                         <div className="meal-scan-footer">
-                          <strong>{code ? `${code} · ${active.find((item) => item.id === cardRecipeId(code))?.name || "Okänd rätt"}` : "Rikta kameran mot ett kort"}</strong>
+                          <strong>{code ? `${code} · ${compactRecipeName(active.find((item) => item.id === cardRecipeId(code)), "Okänd rätt")}` : "Rikta kameran mot ett kort"}</strong>
                           <button type="button" className="primary" disabled={!code.trim() || busy} onClick={() => add(code)}>Lägg till rätt</button>
                           <button type="button" className="secondary" onClick={() => setDate(shiftDate(date, 1))}>Nästa dag →</button>
                         </div>
@@ -2566,8 +2568,7 @@ export default function MealCalendar({
                       .map((entry) => (
                         <li key={entry.id}>
                           {experienceDate.format(asDate(entry.date))} ·{" "}
-                          {recipes.find((item) => item.id === entry.recipeId)
-                            ?.name || entry.recipeId}{" "}
+                          {compactRecipeName(recipes.find((item) => item.id === entry.recipeId), entry.recipeId)}{" "}
                           · {entry.servings} port.
                         </li>
                       ))}
