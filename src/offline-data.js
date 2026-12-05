@@ -1,6 +1,7 @@
 const DATABASE = "matrik-offline-v1";
 const STORE = "responses";
-const CACHEABLE = new Set(["/api/status", "/api/catalog", "/api/meal-plan"]);
+const PENDING_ACTIONS = "/local/pending-meal-actions";
+const CACHEABLE = new Set(["/api/status", "/api/catalog", "/api/meal-plan", PENDING_ACTIONS]);
 
 function database() {
   return new Promise((resolve, reject) => {
@@ -21,9 +22,15 @@ async function operation(url, mode, value) {
         mode === "readonly"
           ? transaction.objectStore(STORE).get(url)
           : transaction.objectStore(STORE).put(value, url);
-      request.onsuccess = () => resolve(request.result ?? null);
+      request.onsuccess = () => {
+        if (mode === "readonly") resolve(request.result ?? null);
+      };
       request.onerror = () => reject(request.error);
+      transaction.oncomplete = () => {
+        if (mode === "readwrite") resolve(value ?? null);
+      };
       transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
     });
   } finally {
     db.close();
@@ -34,6 +41,9 @@ export const readOfflineData = (url) =>
   operation(url, "readonly").catch(() => null);
 export const saveOfflineData = (url, value) =>
   operation(url, "readwrite", value).catch(() => null);
+export const readPendingActions = () => readOfflineData(PENDING_ACTIONS);
+export const savePendingActions = (value) =>
+  saveOfflineData(PENDING_ACTIONS, value);
 export async function clearOfflineData() {
   localStorage.removeItem("matrik.pendingMealChecks");
   localStorage.removeItem("matrik.lastServerSync");

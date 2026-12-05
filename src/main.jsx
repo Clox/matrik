@@ -33,6 +33,7 @@ import { registerOfflineWorker, warmRecipeImages } from "./offline-cache.js";
 import {
   clearOfflineData,
   readOfflineData,
+  readPendingActions,
   saveOfflineData,
 } from "./offline-data.js";
 import {
@@ -1921,7 +1922,7 @@ function App() {
       try {
         const response = await fetch("/api/status?probe=1", {
           cache: "no-store",
-          signal: AbortSignal.timeout(6000),
+          signal: AbortSignal.timeout(4500),
         });
         if (active) {
           setServerOnline(response.ok);
@@ -1939,7 +1940,7 @@ function App() {
       }
     };
     void probe();
-    const timer = setInterval(probe, 30000);
+    const timer = setInterval(probe, 15000);
     const onVisible = () => {
       if (!document.hidden) void probe();
     };
@@ -2276,13 +2277,14 @@ function App() {
     if (next === "admin") setAdminView("home");
   };
   const logout = async () => {
+    const storedActions = await readPendingActions();
     let storedChecks = 0;
     try {
       storedChecks =
         JSON.parse(localStorage.getItem("matrik.pendingMealChecks") || "null")
           ?.actions?.length || 0;
     } catch {}
-    if (syncState.localPending || storedChecks) {
+    if (syncState.localPending || storedChecks || storedActions?.actions?.length) {
       setShowSyncDetails(true);
       setMessage("Synkronisera de lokala ändringarna innan du loggar ut.");
       return;
@@ -2690,6 +2692,7 @@ function App() {
               {syncState.error && <p role="alert">{syncState.error}</p>}
               <button
                 type="button"
+                className="secondary"
                 onClick={() => {
                   toggleSyncDetails();
                   if (syncState.retryable) retrySync();

@@ -47,7 +47,12 @@ import {
   setLocalPending,
   setServerOnline,
 } from "./sync-state.js";
-import { readOfflineData, saveOfflineData } from "./offline-data.js";
+import {
+  readOfflineData,
+  readPendingActions,
+  saveOfflineData,
+  savePendingActions,
+} from "./offline-data.js";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
 const shortDate = new Intl.DateTimeFormat("sv-SE", {
@@ -995,6 +1000,7 @@ export default function MealCalendar({
   const [editingEntryId, setEditingEntryId] = useState(null);
   const [reinventorySelected, setReinventorySelected] = useState([]);
   const [fullImage, setFullImage] = useState(null);
+  const scannerReturnDate = useRef(null);
   const navigateCalendar = (
     mode,
     nextDate = date,
@@ -1035,10 +1041,18 @@ export default function MealCalendar({
   };
   useEffect(() => {
     const restore = () => {
-      if (!new URLSearchParams(window.location.search).has("plan")) return;
+      if (view !== "calendar") return;
       const hash = new URLSearchParams(window.location.hash.slice(1));
       const mode = hash.get("view");
-      const nextDate = hash.get("date");
+      let nextDate = hash.get("date");
+      if (mode === "quick" && hash.get("scan") !== "1" && scannerReturnDate.current) {
+        nextDate = scannerReturnDate.current;
+        scannerReturnDate.current = null;
+        hash.set("date", nextDate);
+        const url = new URL(window.location.href);
+        url.hash = hash.toString();
+        window.history.replaceState(window.history.state, "", url);
+      }
       if (
         !["day", "quick", "edit"].includes(mode) ||
         !/^\d{4}-\d{2}-\d{2}$/.test(nextDate || "")
@@ -1075,7 +1089,7 @@ export default function MealCalendar({
     restore();
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, [recipes]);
+  }, [recipes, view]);
   const closeCalendarLevel = (overview = false) => {
     const depth = window.history.state?.matrikCalendarDepth || 0;
     if (depth) window.history.go(overview ? -depth : -1);
@@ -1113,6 +1127,18 @@ export default function MealCalendar({
   const [category, setCategory] = useState("Maträtt");
   const codeInput = useRef(null);
   const lastRegisteredScan = useRef(null);
+  function advanceQuickDate() {
+    const nextDate = shiftDate(date, 1);
+    if (scan) {
+      scannerReturnDate.current = nextDate;
+      const url = new URL(window.location.href);
+      const hash = new URLSearchParams(url.hash.slice(1));
+      hash.set("date", nextDate);
+      url.hash = hash.toString();
+      window.history.replaceState(window.history.state, "", url);
+    }
+    setDate(nextDate);
+  }
   useEffect(() => {
     if (!recipeRequest) return;
     setDate(recipeRequest.date || dateKey(new Date()));
@@ -1148,6 +1174,7 @@ export default function MealCalendar({
   const saving = useRef(false);
   const confirmedPlan = useRef(null);
   const pendingChecks = useRef([]);
+  const pendingPersistence = useRef(Promise.resolve());
   const csrfRef = useRef(csrf);
   csrfRef.current = csrf;
   const pendingTransition = useRef(null);
@@ -1159,17 +1186,22 @@ export default function MealCalendar({
     [recipes, plan?.entries],
   );
 
-  function persistChecks() {
+  async function persistChecks() {
+    const snapshot = {
+      draftId: confirmedPlan.current?.draft?.id,
+      actions: [...pendingChecks.current],
+    };
     setLocalPending(pendingChecks.current.length);
     if (pendingChecks.current.length)
       localStorage.setItem(
         "matrik.pendingMealChecks",
-        JSON.stringify({
-          draftId: confirmedPlan.current?.draft?.id,
-          actions: pendingChecks.current,
-        }),
+        JSON.stringify(snapshot),
       );
     else localStorage.removeItem("matrik.pendingMealChecks");
+    pendingPersistence.current = pendingPersistence.current.then(() =>
+      savePendingActions(snapshot),
+    );
+    await pendingPersistence.current;
   }
 
   function showOptimistic(base = confirmedPlan.current) {
@@ -1254,7 +1286,7 @@ export default function MealCalendar({
           confirmedPlan.current = result;
         await saveOfflineData("/api/meal-plan", confirmedPlan.current);
         pendingChecks.current.shift();
-        persistChecks();
+        await persistChecks();
         showOptimistic();
       }
       setCheckError("");
@@ -1281,19 +1313,19 @@ export default function MealCalendar({
     return task;
   }
 
-  function queueCheck(action) {
+  async function queueCheck(action) {
     if (!confirmedPlan.current?.draft) return;
     pendingChecks.current.push({
       ...action,
       operationId: crypto.randomUUID(),
       baseValue: plan?.draft?.checks?.[action.key]?.[action.field] ?? null,
     });
-    persistChecks();
+    await persistChecks();
     showOptimistic();
     if (!saving.current && !pendingTransition.current) void flushChecks();
   }
 
-  function resolveCheckConflict(keepLocal) {
+  async function resolveCheckConflict(keepLocal) {
     if (!checkConflictRef.current || !pendingChecks.current.length) return;
     if (keepLocal)
       pendingChecks.current[0].baseValue = checkConflictRef.current.serverValue;
@@ -1301,18 +1333,18 @@ export default function MealCalendar({
     checkConflictRef.current = null;
     setCheckConflict(null);
     setCheckError("");
-    persistChecks();
+    await persistChecks();
     showOptimistic();
     if (pendingChecks.current.length) void flushChecks();
     else clearSyncError();
   }
 
-  async function loadPlan() {
+  async function loadPlan(initialQueue) {
     try {
       const current = await json("/api/meal-plan");
       if (!confirmedPlan.current) {
         try {
-          const saved = JSON.parse(
+          const saved = initialQueue ?? await readPendingActions() ?? JSON.parse(
             localStorage.getItem("matrik.pendingMealChecks") || "null",
           );
           if (
@@ -1351,20 +1383,27 @@ export default function MealCalendar({
   }
 
   useEffect(() => {
-    void readOfflineData("/api/meal-plan").then((saved) => {
-      if (saved && !confirmedPlan.current) {
+    void Promise.all([
+      readOfflineData("/api/meal-plan"),
+      readPendingActions(),
+    ]).then(async ([saved, storedQueue]) => {
+      let pending = storedQueue;
+      if (!pending) {
         try {
-          const pending = JSON.parse(localStorage.getItem("matrik.pendingMealChecks") || "null");
-          if (pending?.draftId === saved.draft?.id && Array.isArray(pending.actions)) {
-            pendingChecks.current = pending.actions;
-            setLocalPending(pending.actions.length);
-          }
+          pending = JSON.parse(localStorage.getItem("matrik.pendingMealChecks") || "null");
         } catch { /* Invalid local queue is ignored. */ }
+        if (pending) await savePendingActions(pending);
+      }
+      if (saved && !confirmedPlan.current) {
+        if (pending?.draftId === saved.draft?.id && Array.isArray(pending.actions)) {
+          pendingChecks.current = pending.actions;
+          setLocalPending(pending.actions.length);
+        }
         confirmedPlan.current = saved;
         showOptimistic();
       }
+      await loadPlan(pending);
     });
-    loadPlan();
     const onRetry = () => {
       if (pendingChecks.current.length) void flushChecks();
       else void loadPlan();
@@ -1430,12 +1469,29 @@ export default function MealCalendar({
   async function send(action, success = "") {
     if (saving.current) return false;
     if (action.type === "add" && confirmedPlan.current) {
+      saving.current = true;
+      setBusy(true);
       const queued = { ...action, operationId: crypto.randomUUID(), generatedIds: [crypto.randomUUID()] };
       try {
         applyMealPlanAction(plan, queued, recipes, () => queued.generatedIds[0]);
-      } catch (failure) { setError(failure.message); return false; }
+      } catch (failure) {
+        saving.current = false;
+        setBusy(false);
+        setError(failure.message);
+        return false;
+      }
       pendingChecks.current.push(queued);
-      persistChecks();
+      try {
+        await persistChecks();
+      } catch (failure) {
+        pendingChecks.current.pop();
+        saving.current = false;
+        setBusy(false);
+        setError(`Ändringen kunde inte sparas lokalt: ${failure.message}`);
+        return false;
+      }
+      saving.current = false;
+      setBusy(false);
       showOptimistic();
       setMessage(success);
       void flushChecks();
@@ -1586,7 +1642,7 @@ export default function MealCalendar({
       if (scan) setScanRegistrationCount((count) => count + 1);
       setCode("");
       setUndoId(saved.entries.at(-1)?.id);
-      if (advance) setDate((current) => shiftDate(current, 1));
+      if (advance) advanceQuickDate();
       requestAnimationFrame(() => codeInput.current?.focus());
     }
   }
@@ -2158,7 +2214,7 @@ export default function MealCalendar({
                           onChange={(event) => setCode(event.target.value)}
                         />
                       </label>
-                      <button className="primary" disabled={!code.trim()}>
+                      <button className="primary" disabled={!code.trim() || busy}>
                         Lägg till rätt
                       </button>
                     </form>
@@ -2180,7 +2236,7 @@ export default function MealCalendar({
                       <button
                         type="button"
                         className="secondary"
-                        onClick={() => setDate(shiftDate(date, 1))}
+                        onClick={advanceQuickDate}
                       >
                         Nästa dag →
                       </button>
@@ -2252,7 +2308,7 @@ export default function MealCalendar({
                         <div className="meal-scan-footer">
                           <strong>{code ? `${code} · ${compactRecipeName(active.find((item) => item.id === cardRecipeId(code)), "Okänd rätt")}` : "Rikta kameran mot ett kort"}</strong>
                           <button type="button" className="primary" disabled={!code.trim() || busy} onClick={() => add(code)}>Lägg till rätt</button>
-                          <button type="button" className="secondary" onClick={() => setDate(shiftDate(date, 1))}>Nästa dag →</button>
+                          <button type="button" className="secondary" onClick={advanceQuickDate}>Nästa dag →</button>
                         </div>
                       </div>
                     )}
@@ -2832,7 +2888,6 @@ export default function MealCalendar({
                           onClick={async () => {
                             try {
                               await navigator.share({
-                                title: "Matrik inköpslista",
                                 text: shareShoppingListText(draft),
                               });
                             } catch (failure) {
