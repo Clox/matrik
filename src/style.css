@@ -3292,6 +3292,9 @@ h3 {
   .sidebar-header .logo {
     flex: 1 1 auto;
   }
+  .week-open .sidebar-header .logo {
+    padding-bottom: 0;
+  }
   .sidebar-header .logo img {
     width: 40px;
     height: 40px;
