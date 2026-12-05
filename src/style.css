@@ -2755,11 +2755,14 @@ h3 {
   border-bottom: 2px solid #e8893c;
   padding-bottom: 2px;
 }
-.meal-calendar-day.is-past:not(.is-today) {
-  filter: saturate(.72);
+.meal-calendar-day.is-past:not(.is-today) .meal-calendar-image img {
+  filter: grayscale(80%) contrast(90%);
 }
-.meal-calendar-day.is-past:not(.is-today) .meal-calendar-shade {
-  background-color: #edf2e226;
+.meal-calendar-day.is-past.is-empty .meal-calendar-date {
+  color: #647064;
+}
+.meal-calendar-day.is-past.is-empty .meal-calendar-date-meta {
+  color: #819082;
 }
 .meal-calendar-today-label {
   margin-left: auto;
