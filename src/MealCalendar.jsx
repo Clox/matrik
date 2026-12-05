@@ -1398,10 +1398,10 @@ export default function MealCalendar({
         conflicts = 0;
         if (result.revision >= confirmedPlan.current.revision)
           confirmedPlan.current = result;
-        await saveOfflineData("/api/meal-plan", confirmedPlan.current);
         pendingChecks.current.shift();
-        await persistChecks();
         showOptimistic();
+        await saveOfflineData("/api/meal-plan", confirmedPlan.current);
+        await persistChecks();
       }
       setCheckError("");
       clearSyncError();

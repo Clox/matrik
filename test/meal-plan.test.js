@@ -1047,3 +1047,58 @@ test("en offlinekö med inventering och delinköp ger samma resultat efter synkr
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+test("köpt mängdvara täcker även kopplad kontrollvara utan extra inköpsrunda", () => {
+  const mixedRecipes = [
+    {
+      id: "M001",
+      name: "Mängd",
+      servings: 4,
+      ingredients: [
+        {
+          ingredientId: "140",
+          name: "Rapsolja",
+          required: true,
+          quantity: 50,
+          unit: "ml",
+          scaling: "Proportionell",
+        },
+      ],
+    },
+    {
+      id: "M002",
+      name: "Kontroll",
+      servings: 4,
+      ingredients: [
+        {
+          ingredientId: "140",
+          name: "Rapsolja",
+          required: true,
+          purchaseMode: "Kontrollera hemma",
+        },
+      ],
+    },
+  ];
+  let plan = emptyMealPlan();
+  let counter = 0;
+  const apply = (action) => {
+    plan = applyMealPlanAction(plan, action, mixedRecipes, () =>
+      String(++counter),
+    );
+  };
+  apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+  apply({ type: "add", recipeId: "M002", date: "2027-01-02" });
+  apply({ type: "generate", mealIds: plan.entries.map((entry) => entry.id) });
+  const id = plan.draft.id;
+  assert.equal(plan.draft.items.length, 1);
+  assert.equal(plan.draft.items[0].key, "140|volume");
+  apply({ type: "finalizeInventory", id });
+  apply({ type: "bulk", id, phase: "bought", mode: "all" });
+  apply({ type: "finish", id });
+  assert.equal(plan.draft, null);
+  assert.ok(
+    plan.entries.every((entry) =>
+      isCovered(plan, mealNeeds(mixedRecipes, plan.entries), entry),
+    ),
+  );
+});

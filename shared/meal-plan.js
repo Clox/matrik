@@ -942,6 +942,13 @@ export function applyMealPlanAction(
         (a, b) =>
           a.day.localeCompare(b.day) || a.entryId.localeCompare(b.entryId),
       )) {
+        if (source.checkOnly && !item.checkOnly) {
+          if (itemReady(item, check)) {
+            const record = (coverage[source.entryId] ||= {});
+            record[`check:${item.identity}`] = { checked: true };
+          }
+          continue;
+        }
         const allocation = Math.min(available, source.outstandingBase);
         available = Math.max(0, round(available - allocation));
         const record = (coverage[source.entryId] ||= {});
