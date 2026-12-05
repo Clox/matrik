@@ -1768,6 +1768,21 @@ export default function MealCalendar({
     restoreStep();
     return () => window.removeEventListener("popstate", restoreStep);
   }, [view, plan?.revision, plan?.draft?.stage]);
+  const editingEntry = plan?.entries.find(
+    (entry) => entry.id === editingEntryId,
+  );
+  useEffect(() => {
+    if (calendarMode !== "edit" || !editingEntry || editingEntry.date === date)
+      return;
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.slice(1));
+    if (hash.get("view") === "edit" && hash.get("entry") === editingEntry.id) {
+      hash.set("date", editingEntry.date);
+      url.hash = hash.toString();
+      window.history.replaceState(window.history.state, "", url);
+    }
+    setDate(editingEntry.date);
+  }, [calendarMode, date, editingEntry?.date, editingEntry?.id]);
   if (!plan)
     return (
       <section className="paper">
@@ -1854,7 +1869,9 @@ export default function MealCalendar({
         id: draft.id,
         ...(checks ? { confirmationChecks: checks } : {}),
       },
-      "Inköpet registrerades. Kvarstående varor ligger kvar på listan.",
+      all || purchaseState === "all"
+        ? "Inköpet registrerades. Alla varor är inköpta."
+        : "Inköpet registrerades. Kvarstående varor ligger kvar på listan.",
     );
     if (!saved) setFinishDialog(true);
   };
@@ -2205,25 +2222,23 @@ export default function MealCalendar({
                     >
                       ← Till dagvyn
                     </button>
-                    {entries
-                      .filter((entry) => entry.id === editingEntryId)
-                      .map((entry) => (
-                        <MealEntry
-                          key={entry.id}
-                          entry={entry}
-                          recipe={recipes.find(
-                            (item) => item.id === entry.recipeId,
-                          )}
-                          covered={isCovered(plan, needs, entry)}
-                          pending={Boolean(draft?.meals[entry.id])}
-                          send={send}
-                          allEntries={plan.entries}
-                          recipes={recipes}
-                          experiences={plan.experiences || []}
-                          recipeNote={plan.recipeNotes?.[entry.recipeId]}
-                          onReinventory={openReinventory}
-                        />
-                      ))}
+                    {editingEntry && (
+                      <MealEntry
+                        key={editingEntry.id}
+                        entry={editingEntry}
+                        recipe={recipes.find(
+                          (item) => item.id === editingEntry.recipeId,
+                        )}
+                        covered={isCovered(plan, needs, editingEntry)}
+                        pending={Boolean(draft?.meals[editingEntry.id])}
+                        send={send}
+                        allEntries={plan.entries}
+                        recipes={recipes}
+                        experiences={plan.experiences || []}
+                        recipeNote={plan.recipeNotes?.[editingEntry.recipeId]}
+                        onReinventory={openReinventory}
+                      />
+                    )}
                   </div>
                 )}
                 {calendarMode === "quick" && (
@@ -2783,7 +2798,10 @@ export default function MealCalendar({
                     {draft.from
                       ? rangeLabel(draft.from, draft.to)
                       : "Manuella varor"}{" "}
-                    · {Object.keys(draft.meals).length} tillfällen
+                    · {Object.keys(draft.meals).length}{" "}
+                    {Object.keys(draft.meals).length === 1
+                      ? "tillfälle"
+                      : "tillfällen"}
                   </summary>
                   <ul>
                     {plan.entries
@@ -3148,8 +3166,10 @@ export default function MealCalendar({
                       </button>
                       {unchecked > 0 && (
                         <small>
-                          {unchecked} {unchecked === 1 ? "vara är" : "varor är"}{" "}
-                          ännu inte täckta.
+                          {unchecked}{" "}
+                          {unchecked === 1
+                            ? "vara är ännu inte täckt."
+                            : "varor är ännu inte täckta."}
                         </small>
                       )}
                     </div>
@@ -3221,7 +3241,9 @@ export default function MealCalendar({
               ) : purchaseState === "all" ? (
                 <>
                   <p>
-                    Samtliga {purchaseProgress.total} varor är helt inköpta.
+                    {purchaseProgress.total === 1
+                      ? "Den enda varan är helt inköpt."
+                      : `Samtliga ${purchaseProgress.total} varor är helt inköpta.`}
                     Inköpet kommer att avslutas.
                   </p>
                   <button

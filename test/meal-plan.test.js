@@ -841,6 +841,31 @@ test("bekräftelse av delinköp behåller tidigare mängd för övriga varor", (
   assert.equal(f.plan.draft.items[0].amount, 300);
 });
 
+test("allt inköpt efter delinköp täcker bara återstående mängd en gång", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+  f.apply({ type: "generate", mealIds: ["1"] });
+  const { id, items } = f.plan.draft;
+  const key = items[0].key;
+  f.apply({ type: "finalizeInventory", id });
+  f.apply({
+    type: "finish",
+    id,
+    confirmationChecks: { [key]: { bought: true, boughtQuantity: 100 } },
+  });
+  assert.equal(f.plan.draft.items[0].amount, 300);
+  f.apply({
+    type: "finish",
+    id: f.plan.draft.id,
+    confirmationChecks: allPurchaseChecks(f.plan.draft),
+  });
+  assert.equal(f.plan.draft, null);
+  assert.equal(f.covered("1"), true);
+  assert.equal(f.plan.history.length, 2);
+  assert.equal(f.plan.history[1].purchased[0].amount, 100);
+  assert.equal(f.plan.history[0].purchased[0].inferredAmount, 300);
+});
+
 test("markerade delmängder och manuella varor bekräftas direkt från inköpslistan", () => {
   const f = fixture();
   f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
