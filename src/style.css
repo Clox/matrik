@@ -2608,6 +2608,7 @@ h3 {
     top: 17px;
     right: 65px;
   }
+  .global-sync-details { right: -50px; }
   .sidebar-footer {
     display: none;
   }

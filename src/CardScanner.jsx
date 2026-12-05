@@ -24,6 +24,7 @@ export default function CardScanner({
   const [message, setMessage] = useState("");
   const [cameraFailed, setCameraFailed] = useState(false);
   const [torch, setTorch] = useState(false);
+  const [supportsTorch, setSupportsTorch] = useState(false);
   const trackRef = useRef(null);
   const initialRegistrationCount = useRef(registrationCount);
   useEffect(() => {
@@ -52,6 +53,7 @@ export default function CardScanner({
           return;
         }
         trackRef.current = stream.getVideoTracks()[0];
+        setSupportsTorch(Boolean(trackRef.current?.getCapabilities?.().torch));
         const video = videoRef.current;
         video.srcObject = stream;
         await video.play();
@@ -146,7 +148,7 @@ export default function CardScanner({
             Läs QR från foto
             <input type="file" accept="image/*" onChange={readPhoto} />
           </label>
-          {trackRef.current?.getCapabilities?.().torch && <button type="button" className="secondary" onClick={async () => {
+          {supportsTorch && <button type="button" className="secondary" onClick={async () => {
             const next = !torch;
             try { await trackRef.current.applyConstraints({ advanced: [{ torch: next }] }); setTorch(next); } catch { setMessage("Ficklampan kunde inte användas."); }
           }}>{torch ? "Släck lampa" : "Ficklampa"}</button>}
