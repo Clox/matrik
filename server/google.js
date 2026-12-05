@@ -50,14 +50,14 @@ export function isConfigured() {
     return false;
   }
 }
-export function oauth() {
+export function oauth(redirectUri) {
   const c = credentials();
   if (!c.id || !c.secret)
     throw new Error("Google OAuth är inte konfigurerat. Se README.");
   return new google.auth.OAuth2(
     c.id,
     c.secret,
-    `http://127.0.0.1:${process.env.PORT || 4173}/auth/callback`,
+    redirectUri || `http://127.0.0.1:${process.env.PORT || 4173}/auth/callback`,
   );
 }
 export function readTokens() {
@@ -91,8 +91,8 @@ export function authClient() {
   client.on("tokens", saveTokens);
   return client;
 }
-export function authUrl(state) {
-  return oauth().generateAuthUrl({
+export function authUrl(state, redirectUri) {
+  return oauth(redirectUri).generateAuthUrl({
     access_type: "offline",
     prompt: "consent",
     scope: [

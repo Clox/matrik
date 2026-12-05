@@ -100,15 +100,15 @@ app.get("/api/status", (req, res) =>
 app.get("/auth/login", (req, res, next) => {
   try {
     const state = crypto.randomBytes(24).toString("hex");
-    const referer = req.get("referer") || "";
-    let returnTo = `http://127.0.0.1:${port}/`;
-    try {
-      const origin = new URL(referer).origin;
-      if (/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) returnTo = `${origin}/`;
-    } catch {}
-    states.set(state, returnTo);
+    const host = req.get("host");
+    const origin =
+      `https://${host}` === publicOrigin
+        ? publicOrigin
+        : `http://127.0.0.1:${port}`;
+    const redirectUri = `${origin}/auth/callback`;
+    states.set(state, { origin, redirectUri });
     setTimeout(() => states.delete(state), 10 * 60_000).unref();
-    res.redirect(authUrl(state));
+    res.set("Cache-Control", "no-store").redirect(authUrl(state, redirectUri));
   } catch (error) {
     next(error);
   }
@@ -116,18 +116,32 @@ app.get("/auth/login", (req, res, next) => {
 app.get(
   "/auth/callback",
   asyncRoute(async (req, res) => {
-    const target = states.get(String(req.query.state || ""));
-    if (!target)
-      throw Object.assign(
-        new Error("OAuth state är ogiltigt eller har löpt ut."),
-        { status: 403 },
-      );
+    const login = states.get(String(req.query.state || ""));
+    const origin =
+      `https://${req.get("host")}` === publicOrigin
+        ? publicOrigin
+        : `http://127.0.0.1:${port}`;
+    if (!login || login.origin !== origin)
+      return res
+        .set("Cache-Control", "no-store")
+        .redirect(`${origin}/?login_error=expired`);
     states.delete(String(req.query.state));
     if (req.query.error)
-      throw new Error(`Google-inloggning avbröts: ${req.query.error}`);
-    const { tokens } = await oauth().getToken(String(req.query.code || ""));
-    saveTokens(tokens);
-    res.redirect(target);
+      return res
+        .set("Cache-Control", "no-store")
+        .redirect(`${origin}/?login_error=cancelled`);
+    try {
+      const { tokens } = await oauth(login.redirectUri).getToken(
+        String(req.query.code || ""),
+      );
+      saveTokens(tokens);
+      res.set("Cache-Control", "no-store").redirect(`${origin}/`);
+    } catch (error) {
+      console.error("Google-inloggning misslyckades:", error);
+      res
+        .set("Cache-Control", "no-store")
+        .redirect(`${origin}/?login_error=exchange`);
+    }
   }),
 );
 app.post("/auth/logout", sameOrigin, (req, res) => {

@@ -92,6 +92,8 @@ self.addEventListener("fetch", (event) => {
   }
   if (request.method !== "GET") return;
   if (url.origin !== self.location.origin) return;
+  // OAuth must reach the server; returning the app shell traps installed PWAs.
+  if (url.pathname.startsWith("/auth/")) return;
   if (isImage(url)) {
     event.respondWith(imageResponse(request, event));
   } else if (isData(url) && !url.searchParams.has("probe")) {
@@ -103,9 +105,13 @@ self.addEventListener("fetch", (event) => {
         const shellRequest = new Request(new URL("/", self.location.origin));
         const cached = await cache.match(shellRequest);
         if (cached) {
-          event.waitUntil(fetch(shellRequest).then((response) => {
-            if (response.ok) return cache.put(shellRequest, response);
-          }).catch(() => {}));
+          event.waitUntil(
+            fetch(shellRequest)
+              .then((response) => {
+                if (response.ok) return cache.put(shellRequest, response);
+              })
+              .catch(() => {}),
+          );
           return cached;
         }
         return fetch(request);

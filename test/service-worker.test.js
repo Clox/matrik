@@ -88,10 +88,29 @@ test("Service Worker visar sparad plan och bild när servern försvinner", async
   const waits = [];
   let navigation;
   events.get("fetch")({
-    request: { url: "https://matrik.test/?plan=1", method: "GET", mode: "navigate" },
-    respondWith: (response) => { navigation = response; },
+    request: {
+      url: "https://matrik.test/?plan=1",
+      method: "GET",
+      mode: "navigate",
+    },
+    respondWith: (response) => {
+      navigation = response;
+    },
     waitUntil: (promise) => waits.push(promise),
   });
   assert.equal(await (await navigation).text(), "sparat appskal");
   await Promise.all(waits);
+  let intercepted = false;
+  events.get("fetch")({
+    request: {
+      url: "https://matrik.test/auth/login",
+      method: "GET",
+      mode: "navigate",
+    },
+    respondWith: () => {
+      intercepted = true;
+    },
+    waitUntil: () => {},
+  });
+  assert.equal(intercepted, false, "OAuth-navigering ska nå servern");
 });
