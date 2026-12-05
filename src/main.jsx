@@ -32,6 +32,7 @@ import "./style.css";
 import { registerOfflineWorker, warmRecipeImages } from "./offline-cache.js";
 import {
   clearOfflineData,
+  inspectPendingActionsForLogout,
   readOfflineData,
   readPendingActions,
   saveOfflineData,
@@ -1954,6 +1955,10 @@ function PreparationEditor({ preparations, options, hasPreparations, update }) {
   );
 }
 function App() {
+  const startLogin = () => {
+    localStorage.setItem("matrik.authLocked", "1");
+    sessionStorage.setItem("matrik.loginAttempt", "1");
+  };
   const initialParams = new URLSearchParams(location.search);
   const initialSection = initialParams.has("settings")
     ? "settings"
@@ -2021,6 +2026,21 @@ function App() {
   const [showSyncDetails, setShowSyncDetails] = useState(false);
   const [connectionToast, setConnectionToast] = useState("");
   const previousProblem = useRef(false);
+  useEffect(() => {
+    const showUnfinishedLogin = () => {
+      if (
+        document.visibilityState === "visible" &&
+        status?.authenticated === false &&
+        sessionStorage.getItem("matrik.loginAttempt") === "1"
+      ) {
+        sessionStorage.removeItem("matrik.loginAttempt");
+        setMessage("Inloggningen slutfördes inte. Försök igen.");
+      }
+    };
+    document.addEventListener("visibilitychange", showUnfinishedLogin);
+    return () =>
+      document.removeEventListener("visibilitychange", showUnfinishedLogin);
+  }, [status?.authenticated]);
   useEffect(() => {
     const problem = !syncState.online || Boolean(syncState.error);
     if (previousProblem.current && !problem && !syncState.localPending) {
@@ -2192,10 +2212,13 @@ function App() {
       phase: "loading",
       error: null,
     }));
-    const [savedStatus, savedCatalog] = await Promise.all([
-      readOfflineData("/api/status"),
-      readOfflineData("/api/catalog"),
-    ]);
+    const authLocked = localStorage.getItem("matrik.authLocked") === "1";
+    const [savedStatus, savedCatalog] = authLocked
+      ? [null, null]
+      : await Promise.all([
+          readOfflineData("/api/status"),
+          readOfflineData("/api/catalog"),
+        ]);
     if (
       savedStatus?.configured &&
       savedStatus?.authenticated &&
@@ -2211,9 +2234,31 @@ function App() {
     }
     let state;
     try {
-      state = await json("/api/status");
+      if (authLocked) {
+        const response = await fetch("/api/status?probe=1", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(4500),
+        });
+        if (!response.ok) throw new Error(`Fel ${response.status}`);
+        state = await response.json();
+        if (state.authenticated) {
+          localStorage.removeItem("matrik.authLocked");
+          sessionStorage.removeItem("matrik.loginAttempt");
+          await saveOfflineData("/api/status", state);
+        }
+      } else {
+        state = await json("/api/status");
+      }
       setStatus(state);
     } catch (error) {
+      if (authLocked) {
+        setStatus({ configured: true, authenticated: false });
+        setCatalogRequest({ phase: "success", data: null, error: null });
+        setMessage(
+          "Inloggning kräver kontakt med servern. Anslut och försök igen.",
+        );
+        return;
+      }
       if (!savedStatus?.authenticated || !Array.isArray(savedCatalog?.recipes))
         setStatusError(
           "Matrik saknar sparade recept för offline-start. Anslut till servern och öppna appen igen.",
@@ -2221,6 +2266,13 @@ function App() {
       return;
     }
     if (!state.configured || !state.authenticated) {
+      if (
+        !initialParams.has("login_error") &&
+        sessionStorage.getItem("matrik.loginAttempt") === "1"
+      ) {
+        sessionStorage.removeItem("matrik.loginAttempt");
+        setMessage("Inloggningen slutfördes inte. Försök igen.");
+      }
       setCatalogRequest({ phase: "success", data: null, error: null });
       return;
     }
@@ -2456,7 +2508,15 @@ function App() {
     if (next === "admin") setAdminView("home");
   };
   const logout = async () => {
-    const storedActions = await readPendingActions();
+    let storedActions;
+    try {
+      storedActions = await inspectPendingActionsForLogout();
+    } catch {
+      setMessage(
+        "Det gick inte att kontrollera väntande ändringar. Försök igen senare.",
+      );
+      return;
+    }
     let storedChecks = 0;
     try {
       storedChecks =
@@ -2472,12 +2532,26 @@ function App() {
       setMessage("Synkronisera de lokala ändringarna innan du loggar ut.");
       return;
     }
-    await json("/auth/logout", {
-      method: "POST",
-      headers: { "x-matrik-csrf": status.csrf },
-    });
-    await clearOfflineData();
-    location.reload();
+    localStorage.setItem("matrik.authLocked", "1");
+    try {
+      await json("/auth/logout", {
+        method: "POST",
+        headers: { "x-matrik-csrf": status.csrf },
+      });
+    } catch (error) {
+      localStorage.removeItem("matrik.authLocked");
+      setMessage(`Kunde inte logga ut: ${error.message}`);
+      return;
+    }
+    try {
+      await clearOfflineData();
+      location.reload();
+    } catch {
+      setMessage(
+        "Du är utloggad, men lokalt innehåll kunde inte rensas. Stäng Matrik och kontakta den som sköter appen.",
+      );
+      setStatus({ configured: true, authenticated: false });
+    }
   };
   const openAdminView = (view) => {
     openSection("admin");
@@ -2743,35 +2817,35 @@ function App() {
   if (!status.configured || !status.authenticated)
     return (
       <div className="welcome">
-        {status.configured && (
-          <div className="welcome-topbar">
-            <img src="/brand-mark.svg" alt="Matrik" />
-            <a href="/auth/login">Logga in</a>
-          </div>
-        )}
         <div className="brand">
           <img src="/brand-mark.svg" alt="" />
         </div>
-        <p className="eyebrow">Familjens receptregister</p>
+        <p className="eyebrow">Familjens måltidsplanering</p>
         <h1>Matrik</h1>
-        <p>
-          Samla recepten från Google Sheets och skapa färdiga matkort direkt i
-          webbläsaren.
-        </p>
+        <h2>Välkommen</h2>
+        <p>Logga in för att fortsätta.</p>
         {!status.configured ? (
-          <div className="notice">
-            Google OAuth saknar lokal konfiguration. Följ stegen i README och
-            starta sedan om appen.
+          <div className="notice" role="alert">
+            Inloggningen är inte tillgänglig just nu. Kontakta den som sköter
+            Matrik.
           </div>
-        ) : ["127.0.0.1", "localhost"].includes(location.hostname) ? (
-          <a className="primary" href="/auth/login">
-            Logga in med Google →
-          </a>
         ) : (
-          <p>
-            Logga först in med Google i Matrik på serverdatorn. Ladda sedan om
-            den här sidan.
-          </p>
+          <a
+            className="primary welcome-login"
+            href="/auth/login"
+            onClick={startLogin}
+          >
+            Logga in med Google
+          </a>
+        )}
+        {initialParams.has("login_error") && (
+          <div className="notice" role="alert">
+            {initialParams.get("login_error") === "cancelled"
+              ? "Inloggningen avbröts. Försök igen när du vill."
+              : initialParams.get("login_error") === "expired"
+                ? "Inloggningen tog för lång tid. Försök igen."
+                : "Inloggningen kunde inte slutföras. Försök igen eller kontakta den som sköter Matrik."}
+          </div>
         )}
         {message && <div className="notice">{message}</div>}
       </div>
@@ -2792,15 +2866,9 @@ function App() {
         <button className="secondary" onClick={load}>
           Försök igen
         </button>{" "}
-        {["127.0.0.1", "localhost"].includes(location.hostname) ? (
-          <a className="primary" href="/auth/login">
-            Logga in igen
-          </a>
-        ) : (
-          <p>
-            Vid problem med Google-inloggningen, logga in igen på serverdatorn.
-          </p>
-        )}
+        <a className="primary" href="/auth/login" onClick={startLogin}>
+          Logga in igen
+        </a>
       </main>
     );
   return (
@@ -2925,20 +2993,22 @@ function App() {
                 >
                   Visa och lös konflikt
                 </button>
-              ) : (syncState.retryable ||
-                syncState.localPending > 0 ||
-                syncState.error) && (
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => {
-                    toggleSyncDetails();
-                    if (syncState.retryable) retrySync();
-                    else window.dispatchEvent(new Event("matrik:retry-save"));
-                  }}
-                >
-                  Försök synkronisera
-                </button>
+              ) : (
+                (syncState.retryable ||
+                  syncState.localPending > 0 ||
+                  syncState.error) && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      toggleSyncDetails();
+                      if (syncState.retryable) retrySync();
+                      else window.dispatchEvent(new Event("matrik:retry-save"));
+                    }}
+                  >
+                    Försök synkronisera
+                  </button>
+                )
               )}
             </div>
           )}

@@ -8,7 +8,7 @@ Kräver Node.js 22 eller senare och ett Google-konto med åtkomst till receptark
 
 1. Skapa ett projekt i [Google Cloud Console](https://console.cloud.google.com/). Aktivera **Google Sheets API** och **Google Drive API**.
 2. Konfigurera OAuth consent screen. Vid testläge: lägg till ditt Google-konto som testanvändare.
-3. Skapa en OAuth-klient av typen **Web application**. Lägg till exakt `http://127.0.0.1:4173/auth/callback` som authorized redirect URI. Google accepterar loopback för lokal utveckling.
+3. Skapa en OAuth-klient av typen **Web application**. Lägg till exakt `http://127.0.0.1:4173/auth/callback` som authorized redirect URI. Om Matrik öppnas från en annan enhet via `MATRIK_HTTPS_ORIGIN`, lägg också till den adressen följd av `/auth/callback`, till exempel `https://din-privata-adress/auth/callback`. Båda adresserna måste registreras i samma OAuth-klient. Google accepterar loopback för lokal utveckling.
 4. Kopiera `.env.example` till `.env`. Fyll i `GOOGLE_SPREADSHEET_ID` och `GOOGLE_DRIVE_FOLDER_ID` från adresserna till ditt ark och din bildmapp. Fyll i `GOOGLE_CLIENT_ID` och `GOOGLE_CLIENT_SECRET`. Alternativt kan du lägga nedladdad OAuth JSON i `credentials/` och ange dess absoluta sökväg med `GOOGLE_CREDENTIALS_FILE`.
 5. Kör första gången:
 
@@ -43,6 +43,8 @@ I **Inventering och inköp** är standardurvalet alla kommande måltider som int
 Du kan bekräfta ett delvis genomfört inköp. Återstående behov ligger kvar på samma lista. Gemensamma ingredienser fördelas i datumordning och en måltid blir färdighandlad när dess behov är täckt. Kalendern visar om dagens måltider är planerade, väntar på inköp eller är färdighandlade. En flytt ändrar inte i sig inköpsstatusen; en kopia får nytt behov. Om portionsantal eller ingrediensval ändras räknas behovet om.
 
 Servern sparar kalender, kommentarer, inköpshistorik och listor i `.local/meal-plan.json`. Ändringar använder revisionskontroll och skrivs atomiskt. Dator och mobil får samma plan när de använder samma Matrik-server. **Kopiera lista** ger en rad per vara som kan klistras in i Quire. **Dela** skickar samma återstående varor, utan rubrik, via enhetens delningsmeny när Web Share API finns. **Exportera text** sparar en textfil. Direkt Quire-API-export kräver en separat OAuth-anslutning och är inte installerad.
+
+Google OAuth-token i `.local/token.json` är fortfarande servergemensam och används för att läsa och skriva receptdata. Den fungerar inte som en separat användarsession för varje telefon eller dator. Utloggning tar bort serverns token och den aktuella webbläsarens offlinecache; alla anslutna enheter behöver då logga in igen. Byt inte Google-konto i en annan enhet medan någon arbetar offline. Separata konton och oberoende användarsessioner kräver en särskild autentiseringslösning.
 
 #### Offline i vardagsflöden
 

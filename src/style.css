@@ -168,9 +168,6 @@ h3 {
 .global-sync-error { width: 32px; height: 32px; box-shadow: 0 2px 9px #10281a55; }
 .global-sync-details .global-sync-close { float: right; border: 0; background: transparent; font-size: 22px; line-height: 1; padding: 0 0 5px 8px; color: #35553c; }
 .topbar-logout { position: absolute; top: 40px; right: 14px; padding: 4px 6px; border: 0; background: transparent; color: #e8eee6; font-size: 12px; font-weight: 700; }
-.welcome-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.welcome-topbar img { width: 34px; height: 34px; }
-.welcome-topbar a { font-size: 13px; font-weight: 700; }
 .connection-toast { position: fixed; z-index: 105; top: 108px; right: 12px; max-width: min(320px, calc(100vw - 24px)); padding: 9px 13px; border-radius: 9px; background: #35553c; color: #fff; box-shadow: 0 4px 16px #13261b40; font-size: 13px; }
 .list-header {
   padding: 0 13px;
@@ -1289,9 +1286,9 @@ h3 {
 }
 .welcome {
   max-width: 510px;
-  margin: 16vh auto;
+  margin: max(8vh, 30px) auto;
   text-align: center;
-  padding: 35px;
+  padding: 35px 24px;
 }
 .welcome .brand {
   margin-bottom: 14px;
@@ -1304,12 +1301,26 @@ h3 {
 }
 .welcome h1 {
   font-size: 46px;
+  margin-bottom: 20px;
+}
+.welcome h2 {
+  font-size: 28px;
+  margin-bottom: 8px;
 }
 .welcome > p:not(.eyebrow) {
   color: #6f7d6e;
   line-height: 1.6;
   margin-bottom: 25px;
 }
+.welcome-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: min(100%, 260px);
+  text-decoration: none;
+}
+.welcome .notice { margin-top: 20px; }
 .loading {
   text-align: center;
   margin: 20vh auto;

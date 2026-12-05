@@ -47,23 +47,44 @@ export const readOfflineData = (url) =>
 export const saveOfflineData = (url, value) =>
   operation(url, "readwrite", value).catch(() => null);
 export const readPendingActions = () => readOfflineData(PENDING_ACTIONS);
+export const inspectPendingActionsForLogout = () =>
+  operation(PENDING_ACTIONS, "readonly");
 export const savePendingActions = async (value) => {
   if (typeof indexedDB === "undefined")
     throw new Error("Beständig lokal lagring saknas.");
   return operation(PENDING_ACTIONS, "readwrite", value);
 };
 export async function clearOfflineData() {
+  let failure = null;
+  if (typeof indexedDB !== "undefined") {
+    try {
+      const db = await database();
+      try {
+        await new Promise((resolve, reject) => {
+          const transaction = db.transaction(STORE, "readwrite");
+          transaction.objectStore(STORE).clear();
+          transaction.oncomplete = resolve;
+          transaction.onerror = () => reject(transaction.error);
+          transaction.onabort = () => reject(transaction.error);
+        });
+      } finally {
+        db.close();
+      }
+    } catch (error) {
+      failure = error;
+    }
+  }
+  try {
+    if ("caches" in window)
+      for (const key of await caches.keys())
+        if (key.startsWith("matrik-data-") || key.startsWith("matrik-images-"))
+          await caches.delete(key);
+  } catch (error) {
+    failure ||= error;
+  }
+  if (failure) throw failure;
   localStorage.removeItem("matrik.pendingMealChecks");
   localStorage.removeItem("matrik.lastServerSync");
-  if (typeof indexedDB !== "undefined")
-    await new Promise((resolve) => {
-      const request = indexedDB.deleteDatabase(DATABASE);
-      request.onsuccess = resolve;
-      request.onerror = resolve;
-      request.onblocked = resolve;
-    });
-  if ("caches" in window)
-    for (const key of await caches.keys())
-      if (key.startsWith("matrik-data-") || key.startsWith("matrik-images-"))
-        await caches.delete(key);
+  for (const key of Object.keys(localStorage))
+    if (key.startsWith("matrik.weekPlan")) localStorage.removeItem(key);
 }
