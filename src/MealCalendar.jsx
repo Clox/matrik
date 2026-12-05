@@ -34,6 +34,7 @@ import { grammaticalUnit } from "../shared/ingredient-label.js";
 import {
   shareShoppingListText,
   shoppingListText,
+  shoppingListCsv,
 } from "../shared/shopping-export.js";
 import { currentRecipes } from "../shared/recipe-status.js";
 import MealChoices from "./MealChoices.jsx";
@@ -1173,7 +1174,10 @@ export default function MealCalendar({
     if (!base) return;
     try {
       let current = pendingChecks.current.reduce(
-        (state, action) => applyMealPlanAction(state, action, recipes),
+        (state, action) => {
+          let nextId = 0;
+          return applyMealPlanAction(state, action, recipes, () => action.generatedIds?.[nextId++] || crypto.randomUUID());
+        },
         base,
       );
       if (pendingTransition.current)
@@ -1203,7 +1207,7 @@ export default function MealCalendar({
         const currentValue =
           confirmedPlan.current?.draft?.checks?.[action.key]?.[action.field] ??
           null;
-        if (checkValueConflict(currentValue, action)) {
+        if (action.type === "check" && checkValueConflict(currentValue, action)) {
           checkConflictRef.current = {
             key: action.key,
             field: action.field,
@@ -1215,9 +1219,9 @@ export default function MealCalendar({
             "Samma vara ändrades på en annan enhet. Den lokala ändringen finns kvar; granska den innan du försöker igen.",
           );
         }
-        if (
+        if (action.type === "check" &&
           !confirmedPlan.current?.draft ||
-          confirmedPlan.current.draft.id !== action.id
+          action.type === "check" && confirmedPlan.current.draft.id !== action.id
         )
           throw new Error(
             "Den aktiva listan har ändrats. Osparade kryssningar finns kvar för återförsök.",
@@ -1232,6 +1236,7 @@ export default function MealCalendar({
             revision: confirmedPlan.current.revision,
             action,
             operationId: action.operationId,
+            generatedIds: action.generatedIds || [],
           }),
         });
         const result = await response.json();
@@ -1346,6 +1351,13 @@ export default function MealCalendar({
   useEffect(() => {
     void readOfflineData("/api/meal-plan").then((saved) => {
       if (saved && !confirmedPlan.current) {
+        try {
+          const pending = JSON.parse(localStorage.getItem("matrik.pendingMealChecks") || "null");
+          if (pending?.draftId === saved.draft?.id && Array.isArray(pending.actions)) {
+            pendingChecks.current = pending.actions;
+            setLocalPending(pending.actions.length);
+          }
+        } catch { /* Invalid local queue is ignored. */ }
         confirmedPlan.current = saved;
         showOptimistic();
       }
@@ -1415,6 +1427,18 @@ export default function MealCalendar({
 
   async function send(action, success = "") {
     if (saving.current) return false;
+    if (action.type === "add" && confirmedPlan.current) {
+      const queued = { ...action, operationId: crypto.randomUUID(), generatedIds: [crypto.randomUUID()] };
+      try {
+        applyMealPlanAction(plan, queued, recipes, () => queued.generatedIds[0]);
+      } catch (failure) { setError(failure.message); return false; }
+      pendingChecks.current.push(queued);
+      persistChecks();
+      showOptimistic();
+      setMessage(success);
+      void flushChecks();
+      return { ...plan, entries: [...plan.entries, { id: queued.generatedIds[0] }] };
+    }
     saving.current = true;
     setBusy(true);
     setError("");
@@ -2819,6 +2843,15 @@ export default function MealCalendar({
                           Dela
                         </button>
                       )}
+                      <button type="button" className="secondary" onClick={() => {
+                        const blob = new Blob(["\ufeff", shoppingListCsv(draft)], { type: "text/csv;charset=utf-8" });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement("a");
+                        link.href = url;
+                        link.download = "matrik-inkopslista.csv";
+                        link.click();
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                      }}>Exportera CSV</button>
                       <button
                         type="button"
                         className="secondary"

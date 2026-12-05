@@ -21,22 +21,21 @@ export function shoppingListText(draft) {
 }
 
 export function shareShoppingListText(draft) {
+  return shoppingListText(draft);
+}
+
+const csvCell = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+export function shoppingListCsv(draft) {
   if (!draft) return "";
-  const date = new Intl.DateTimeFormat("sv-SE", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-  const asDate = (key) => new Date(`${key}T12:00:00`);
-  const period =
-    draft.from && draft.to
-      ? ` · ${draft.from === draft.to ? date.format(asDate(draft.from)) : date.formatRange(asDate(draft.from), asDate(draft.to))}`
-      : "";
-  return [
-    `Inköp${period}`,
-    shoppingListText(draft),
-    draft.comment?.trim() ? `Kommentar: ${draft.comment.trim()}` : null,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  const rows = [["Vara", "Återstår", "Enhet", "Kommentar"]];
+  for (const item of draft.items) {
+    const remaining = amountToBuy(item, draft.checks[item.key]);
+    if (remaining === 0) continue;
+    rows.push([item.name, item.checkOnly ? "efter behov" : formatAmount(remaining), item.checkOnly ? "" : grammaticalUnit(item.unit, remaining), ""]);
+  }
+  for (const row of draft.manual) {
+    if (draft.checks[row.id]?.bought) continue;
+    rows.push([row.name, row.amount || "", "", row.comment || ""]);
+  }
+  return rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
 }

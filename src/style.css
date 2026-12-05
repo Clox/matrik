@@ -164,6 +164,7 @@ h3 {
 }
 .global-sync-idle { border: 0; background: transparent; color: #d7e9d2; font-weight: 800; cursor: pointer; }
 .global-sync-details .global-sync-close { float: right; border: 0; background: transparent; font-size: 22px; line-height: 1; padding: 0 0 5px 8px; color: #35553c; }
+.connection-toast { position: fixed; z-index: 105; top: 76px; right: 12px; max-width: min(320px, calc(100vw - 24px)); padding: 9px 13px; border-radius: 9px; background: #35553c; color: #fff; box-shadow: 0 4px 16px #13261b40; font-size: 13px; }
 .list-header {
   padding: 0 13px;
 }

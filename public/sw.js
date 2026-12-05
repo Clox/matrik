@@ -49,9 +49,6 @@ async function imageResponse(request, event) {
     if (response.ok) {
       try {
         await cache.put(request, response.clone());
-        const keys = await cache.keys();
-        for (const old of keys.slice(0, Math.max(0, keys.length - 180)))
-          await cache.delete(old);
       } catch {
         // Cache storage is best effort when the device is short of space.
       }

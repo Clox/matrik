@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { displayIngredientEntries } from "../shared/ingredient-order.js";
 import { ingredientListLine } from "../shared/ingredient-label.js";
 import { scaledQuantity } from "../shared/cards.js";
+import { canToggleIngredient, lineKey, selectedIngredient } from "../shared/shopping-list.js";
 import RecipeImageLightbox from "./RecipeImageLightbox.jsx";
 import { displayImageStyle, recipeImageUrl } from "./recipe-display-image.js";
 
@@ -147,11 +148,17 @@ export default function CookingRecipe({
           {(!Number.isInteger(Number(portions)) || Number(portions) < 1 || Number(portions) > 100) && <p role="alert">Ange 1–100 hela portioner.</p>}
           <ul className="cooking-ingredients">
             {displayIngredientEntries(recipe.ingredients || []).map(
-              ({ line, index }) => (
+              ({ line, index }) => {
+                const choice = plannedMeal?.choices?.[lineKey(line, index)];
+                const included = !plannedMeal || !canToggleIngredient(recipe, line) || (choice?.included ?? line.required);
+                if (!included) return null;
+                const selected = choice ? selectedIngredient(line, choice) : line;
+                return (
                 <li key={`${line.ingredientId}-${index}`}>
-                  {ingredientListLine({ ...line, quantity: scaledQuantity(line, Number(portions) || recipe.servings || 4, recipe.servings) })}
+                  {ingredientListLine({ ...selected, quantity: scaledQuantity(selected, Number(portions) || recipe.servings || 4, recipe.servings) })}
                 </li>
-              ),
+                );
+              },
             )}
           </ul>
         </section>

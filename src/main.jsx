@@ -1881,6 +1881,20 @@ function App() {
   });
   const [showSyncSpinner, setShowSyncSpinner] = useState(false);
   const [showSyncDetails, setShowSyncDetails] = useState(false);
+  const [connectionToast, setConnectionToast] = useState("");
+  const previousOnline = useRef(null);
+  useEffect(() => {
+    if (previousOnline.current !== null && previousOnline.current !== syncState.online) {
+      setConnectionToast(syncState.online ? "Serverkontakten är tillbaka." : "Serverkontakten försvann. Matrik arbetar offline.");
+      if (syncState.online && showSyncDetails) toggleSyncDetails();
+    }
+    previousOnline.current = syncState.online;
+  }, [syncState.online]);
+  useEffect(() => {
+    if (!connectionToast) return;
+    const timer = setTimeout(() => setConnectionToast(""), 3500);
+    return () => clearTimeout(timer);
+  }, [connectionToast]);
   const toggleSyncDetails = () => {
     if (showSyncDetails) {
       if (window.history.state?.matrikSyncDetails) window.history.back();
@@ -2673,7 +2687,7 @@ function App() {
               <button
                 type="button"
                 onClick={() => {
-                  setShowSyncDetails(false);
+                  toggleSyncDetails();
                   if (syncState.retryable) retrySync();
                   else window.dispatchEvent(new Event("matrik:retry-save"));
                 }}
@@ -2683,6 +2697,7 @@ function App() {
             </div>
           )}
         </div>
+        {connectionToast && <div className="connection-toast" role="status">{connectionToast}</div>}
         <nav className="primary-nav" aria-label="Huvudnavigation">
           <button
             className={section === "plan" ? "active" : ""}

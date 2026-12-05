@@ -7,6 +7,7 @@ import { mealPlanStore } from "../server/meal-plan.js";
 import {
   shareShoppingListText,
   shoppingListText,
+  shoppingListCsv,
 } from "../shared/shopping-export.js";
 import {
   applyMealPlanAction,
@@ -55,6 +56,24 @@ test("en återsänd offlineåtgärd registreras endast en gång", async () => {
       ),
       /annan åtgärd/,
     );
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("ett köat måltidstillägg får samma ID vid återförsök", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "matrik-add-retry-"));
+  try {
+    const store = mealPlanStore(path.join(dir, "plan.json"));
+    const action = { type: "add", recipeId: "M001", date: "2027-01-01" };
+    const operationId = "a4f6c0dd-1a91-4ed1-8c2e-8e95e872b10c";
+    const entryId = "b4f6c0dd-1a91-4ed1-8c2e-8e95e872b10c";
+    const recipes = [{ id: "M001", name: "Testrätt", servings: 4, ingredients: [] }];
+    const first = await store.update(0, action, async () => recipes, operationId, [entryId]);
+    const retry = await store.update(0, action, async () => recipes, operationId, [entryId]);
+    assert.equal(first.entries.length, 1);
+    assert.equal(first.entries[0].id, entryId);
+    assert.deepEqual(retry.entries, first.entries);
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
@@ -771,8 +790,9 @@ test("kopiering och export innehåller bara kvarvarande inköp", () => {
       ...f.plan.draft,
       comment: "Kolla affärens öppettider",
     }),
-    /Inköp · 1 jan\. 2027\n\nDiskmedel: 1 flaska\n\nKommentar: Kolla affärens öppettider/,
+    /^Diskmedel: 1 flaska$/,
   );
+  assert.equal(shoppingListCsv(f.plan.draft), '"Vara","Återstår","Enhet","Kommentar"\r\n"Diskmedel","1 flaska","",""');
 });
 
 test("färdighandlad måltid behåller status vid flytt och mindre portion, men kopia och ökning kräver nya inköp", () => {
