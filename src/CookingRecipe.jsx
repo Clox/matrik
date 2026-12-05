@@ -3,6 +3,7 @@ import { displayIngredientEntries } from "../shared/ingredient-order.js";
 import { ingredientListLine } from "../shared/ingredient-label.js";
 import { scaledQuantity } from "../shared/cards.js";
 import { canToggleIngredient, lineKey, selectedIngredient } from "../shared/shopping-list.js";
+import { instructionParts } from "./cooking-instructions.js";
 import RecipeImageLightbox from "./RecipeImageLightbox.jsx";
 import { displayImageStyle, recipeImageUrl } from "./recipe-display-image.js";
 
@@ -34,7 +35,7 @@ export default function CookingRecipe({
     setPortions(plannedMeal?.servings || plan?.settings?.servings || recipe.servings || 4);
   }, [recipe.id, plannedMeal?.id, plan?.settings?.servings]);
   const instructions = version === "short" && recipe.cardRecipe ? recipe.cardRecipe : recipe.recipe;
-  const steps = String(instructions || "").split(/\n+/).map((step) => step.trim()).filter(Boolean);
+  const { before, steps, after } = instructionParts(instructions);
   useEffect(() => {
     const restoreImage = () => {
       const hash = new URLSearchParams(window.location.hash.slice(1));
@@ -170,7 +171,9 @@ export default function CookingRecipe({
               </div>}
             </div>
             {Number(portions) !== Number(recipe.servings || 4) && <p className="cooking-base-note">Mängder i tillagningstexten utgår från {recipe.servings || 4} portioner.</p>}
+            {before.map((paragraph, index) => <p key={`before-${index}`}>{paragraph}</p>)}
             {steps.length ? <ol className="cooking-steps">{steps.map((step, index) => <li key={index}>{step}</li>)}</ol> : <p>Inga tillagningsinstruktioner finns ännu.</p>}
+            {after.map((paragraph, index) => <p key={`after-${index}`}>{paragraph}</p>)}
             {recipe.preparations?.length > 0 && (
               <>
                 <h3>Förberedelser</h3>

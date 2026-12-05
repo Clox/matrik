@@ -1869,8 +1869,8 @@ function App() {
         ? "editor"
         : "home",
     ),
-    [recipeReturnTo, setRecipeReturnTo] = useState("recipes");
-  const [recipeMeal, setRecipeMeal] = useState(null);
+    [recipeReturnTo, setRecipeReturnTo] = useState(() => window.history.state?.matrikRecipeFrom || "recipes");
+  const [recipeMeal, setRecipeMeal] = useState(() => window.history.state?.matrikRecipeMeal || null);
   const [syncState, setSyncState] = useState({
     pending: 0,
     error: "",
@@ -2207,7 +2207,11 @@ function App() {
       (!tagFilter || r.tags.includes(tagFilter)),
   );
   const edit = (key, value) => setDraft((d) => ({ ...d, [key]: value }));
-  const selectRecipe = (id, destination = "recipe") => {
+  const selectRecipe = (id, destination = "recipe", meal = null) => {
+    if (destination === "recipe") {
+      setRecipeReturnTo(section === "plan" ? "plan" : "recipes");
+      setRecipeMeal(meal);
+    }
     if (section === "recipes" && window.innerWidth <= 800)
       listScrollRef.current = window.scrollY;
     const recipe = catalog?.recipes.find((r) => r.id === id);
@@ -2245,7 +2249,7 @@ function App() {
       "",
       window.location.href,
     );
-    window.history.pushState({ matrikRecipe: true }, "", url);
+    window.history.pushState({ matrikRecipe: true, matrikRecipeFrom: section === "plan" ? "plan" : "recipes", matrikRecipeMeal: meal }, "", url);
     setSection(destination);
     if (window.innerWidth <= 800)
       requestAnimationFrame(() => window.scrollTo(0, 0));
@@ -2848,9 +2852,7 @@ function App() {
             onRecipeRequestConsumed={() => setPlanRecipeRequest(null)}
             overviewSignal={planOverviewSignal}
             onOpenRecipe={(entry) => {
-              setRecipeReturnTo("plan");
-              setRecipeMeal(entry);
-              selectRecipe(entry.recipeId, "recipe");
+              selectRecipe(entry.recipeId, "recipe", entry);
             }}
           />
         ) : showSettings ? (
