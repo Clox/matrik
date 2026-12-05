@@ -31,4 +31,16 @@ Skärmbilder från den faktiska telefonen finns endast lokalt i `.local/android-
 
 `npm test` körde 110 tester utan fel. `npm run build` lyckades. De automatiska testerna täcker bland annat server- och Service Worker-flöden, men ersätter inte Android-proven ovan. Ingen simulerad mobilvy räknas som telefonverifiering i denna rapport.
 
-Följande återstår för praktisk kontroll med separat testdata: full inventering, bekräftat inköp, ändringar och konfliktfall för andra offlineåtgärder än måltidstillägg, QR-läsning från foto, ficklampa på enhet som stöder den samt importbeteende i Quire efter faktisk inklistring. Inga verkliga användarköp behöver ändras för dessa prov.
+Följande återstod efter den första etappen: full inventering, bekräftat inköp och konfliktfall för fler offlineåtgärder. Dessa prov redovisas nedan. QR-läsning från foto, ficklampa på enhet som stöder den samt importbeteende i Quire efter faktisk inklistring är fortfarande inte praktiskt verifierade.
+
+## Utökad offlineetapp på fysisk telefon
+
+Den fullständiga vardagskedjan provades på samma Android-telefon i Chrome, via ADB och Chrome DevTools. För att skydda den installerade PWA:ns befintliga användardata användes en separat testorigin `127.0.0.1:4174` via `adb reverse` och en separat serverfil under Git-ignorerade `.local/offline-flow-test/`. Därför avser dessa prov den fysiska telefonens Chrome, Service Worker och IndexedDB, men inte den installerade WebAPK:ns egen origin. Ingen ursprunglig måltid, inventering eller inköpslista ändrades.
+
+Med testservern avstängd registrerades M001 och M002, varpå måltider flyttades, kopierades, byttes och togs bort. Portioner och ingrediensval ändrades; standardportioner, receptanteckning och erfarenhet sparades. En inventering skapades för två måltider, mängder och hemmasaldo ändrades, en manuell vara och kommentar lades till och inköpslistan skapades. Ett delinköp bekräftades. Chrome tvångsstoppades och öppnades på nytt utan server; kalendern startade och samtliga 20 väntande operationer fanns kvar i IndexedDB. Inköpet slutfördes i flera omgångar och kön växte till 24 operationer. Efter återanslutning nådde servern revision 24, kön blev tom och servern innehöll två måltider, tre inköpshändelser, anteckningen och erfarenheten.
+
+En samtidig ändring av samma receptanteckning från datorn gav en synlig konflikt på telefonen. Kön pausades med valen **Behåll min ändring** och **Använd serverns värde**. Det lokala valet skickades sedan korrekt till servern. Ett separat avbrottsprov släppte den första av två operationer igenom servern men tappade dess svar på telefonen. Efter omladdning återförsöktes samma operations-ID; servern fick exakt en ändring per operation, revisionen ökade från 26 till 28 och kön tömdes. Inventeringsvyn granskades på en ADB-skärmbild från telefonen.
+
+Ändringarna skickades huvudsakligen genom appens gemensamma åtgärdsfunktion via Chrome DevTools på telefonen. Det visar verklig mobilkörning, lokal lagring och synkronisering, men ersätter inte manuell genomgång av varje knapp och varje formulär i WebAPK:n. Wi-Fi och mobildata återställdes efter offlineprovet. Skärmbilden och testdata finns endast i `.local/offline-flow-test/` och versionshanteras inte.
+
+Det automatiska tilläggstestet kör samma kedja genom den gemensamma måltidslogiken och jämför det lokala slutresultatet med serverns, inklusive ett återförsök efter förlorad kvittens.
