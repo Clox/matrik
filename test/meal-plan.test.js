@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { mealPlanStore } from "../server/meal-plan.js";
 import {
   shareShoppingListText,
@@ -68,9 +69,23 @@ test("ett köat måltidstillägg får samma ID vid återförsök", async () => {
     const action = { type: "add", recipeId: "M001", date: "2027-01-01" };
     const operationId = "a4f6c0dd-1a91-4ed1-8c2e-8e95e872b10c";
     const entryId = "b4f6c0dd-1a91-4ed1-8c2e-8e95e872b10c";
-    const recipes = [{ id: "M001", name: "Testrätt", servings: 4, ingredients: [] }];
-    const first = await store.update(0, action, async () => recipes, operationId, [entryId]);
-    const retry = await store.update(0, action, async () => recipes, operationId, [entryId]);
+    const recipes = [
+      { id: "M001", name: "Testrätt", servings: 4, ingredients: [] },
+    ];
+    const first = await store.update(
+      0,
+      action,
+      async () => recipes,
+      operationId,
+      [entryId],
+    );
+    const retry = await store.update(
+      0,
+      action,
+      async () => recipes,
+      operationId,
+      [entryId],
+    );
     assert.equal(first.entries.length, 1);
     assert.equal(first.entries[0].id, entryId);
     assert.deepEqual(retry.entries, first.entries);
@@ -792,7 +807,10 @@ test("kopiering och export innehåller bara kvarvarande inköp", () => {
     }),
     /^Diskmedel: 1 flaska$/,
   );
-  assert.equal(shoppingListCsv(f.plan.draft), '"Vara","Återstår","Enhet","Kommentar"\r\n"Diskmedel","1 flaska","",""');
+  assert.equal(
+    shoppingListCsv(f.plan.draft),
+    '"Vara","Återstår","Enhet","Kommentar"\r\n"Diskmedel","1 flaska","",""',
+  );
 });
 
 test("färdighandlad måltid behåller status vid flytt och mindre portion, men kopia och ökning kräver nya inköp", () => {
@@ -928,6 +946,103 @@ test("samtidiga skrivningar avvisas och lagrade data öppnas på nytt", async ()
       (await mealPlanStore(file).read()).entries,
       first.value.entries,
     );
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("en offlinekö med inventering och delinköp ger samma resultat efter synkronisering", async () => {
+  const directory = await fs.mkdtemp(
+    path.join(os.tmpdir(), "matrik-offline-flow-"),
+  );
+  try {
+    const store = mealPlanStore(path.join(directory, "plan.json"));
+    let local = emptyMealPlan();
+    const queue = [];
+    const enqueue = (action) => {
+      const generatedIds = [];
+      const queued = {
+        ...action,
+        operationId: randomUUID(),
+        occurredAt: "2027-01-02T12:00:00Z",
+      };
+      local = applyMealPlanAction(local, queued, recipes, () => {
+        const id = randomUUID();
+        generatedIds.push(id);
+        return id;
+      });
+      queue.push({ action: queued, generatedIds });
+      return local;
+    };
+    const added = enqueue({
+      type: "add",
+      recipeId: "M001",
+      date: "2027-01-02",
+    });
+    const entryId = added.entries[0].id;
+    enqueue({ type: "edit", id: entryId, change: { servings: 5 } });
+    enqueue({ type: "recipeNote", recipeId: "M001", text: "Test offline" });
+    enqueue({ type: "experience", id: entryId, text: "Fungerade bra" });
+    enqueue({ type: "generate", mealIds: [entryId] });
+    const draftId = local.draft.id;
+    const key = local.draft.items[0].key;
+    enqueue({
+      type: "check",
+      id: draftId,
+      key,
+      field: "homeQuantity",
+      value: 100,
+    });
+    enqueue({ type: "check", id: draftId, key, field: "home", value: true });
+    enqueue({ type: "manual", id: draftId, name: "Provvara", amount: "2 st" });
+    enqueue({ type: "finalizeInventory", id: draftId });
+    enqueue({
+      type: "check",
+      id: draftId,
+      key,
+      field: "boughtQuantity",
+      value: 100,
+    });
+    enqueue({ type: "check", id: draftId, key, field: "bought", value: true });
+    enqueue({ type: "finish", id: draftId });
+    assert.ok(local.draft, "delinköpet ska lämna en aktiv lista");
+    enqueue({ type: "bulk", id: draftId, phase: "bought", mode: "all" });
+    enqueue({ type: "finish", id: draftId });
+
+    let revision = 0;
+    for (const [index, item] of queue.entries()) {
+      const result = await store.update(
+        revision,
+        item.action,
+        async () => recipes,
+        item.action.operationId,
+        item.generatedIds,
+      );
+      revision = result.revision;
+      if (index === 0) {
+        const retry = await store.update(
+          0,
+          item.action,
+          async () => recipes,
+          item.action.operationId,
+          item.generatedIds,
+        );
+        assert.equal(
+          retry.revision,
+          1,
+          "förlorad kvittens får inte skapa en dubbel måltid",
+        );
+      }
+    }
+    const {
+      revision: _,
+      appliedOperations: __,
+      ...synced
+    } = await store.read();
+    const { revision: localRevision, ...offline } = local;
+    assert.deepEqual(synced, offline);
+    assert.equal(local.draft, null);
+    assert.equal(local.history.length, 2);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }

@@ -2,10 +2,15 @@ import React, { useEffect, useState } from "react";
 import { displayIngredientEntries } from "../shared/ingredient-order.js";
 import { ingredientListLine } from "../shared/ingredient-label.js";
 import { scaledQuantity } from "../shared/cards.js";
-import { canToggleIngredient, lineKey, selectedIngredient } from "../shared/shopping-list.js";
+import {
+  canToggleIngredient,
+  lineKey,
+  selectedIngredient,
+} from "../shared/shopping-list.js";
 import { instructionParts } from "./cooking-instructions.js";
 import RecipeImageLightbox from "./RecipeImageLightbox.jsx";
 import { displayImageStyle, recipeImageUrl } from "./recipe-display-image.js";
+import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 
 const swedishDate = new Intl.DateTimeFormat("sv-SE", {
   day: "numeric",
@@ -29,12 +34,21 @@ export default function CookingRecipe({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [fullImage, setFullImage] = useState(null);
-  const [portions, setPortions] = useState(plannedMeal?.servings || recipe.servings || 4);
-  const [version, setVersion] = useState(() => localStorage.getItem("matrik.cookingVersion") || "full");
+  const [portions, setPortions] = useState(
+    plannedMeal?.servings || recipe.servings || 4,
+  );
+  const [version, setVersion] = useState(
+    () => localStorage.getItem("matrik.cookingVersion") || "full",
+  );
   useEffect(() => {
-    setPortions(plannedMeal?.servings || plan?.settings?.servings || recipe.servings || 4);
+    setPortions(
+      plannedMeal?.servings || plan?.settings?.servings || recipe.servings || 4,
+    );
   }, [recipe.id, plannedMeal?.id, plan?.settings?.servings]);
-  const instructions = version === "short" && recipe.cardRecipe ? recipe.cardRecipe : recipe.recipe;
+  const instructions =
+    version === "short" && recipe.cardRecipe
+      ? recipe.cardRecipe
+      : recipe.recipe;
   const { before, steps, after } = instructionParts(instructions);
   useEffect(() => {
     const restoreImage = () => {
@@ -65,17 +79,24 @@ export default function CookingRecipe({
   };
   useEffect(() => {
     let active = true;
+    const onPlanChanged = (event) => {
+      if (!active) return;
+      setPlan(event.detail);
+      setNote(event.detail.recipeNotes?.[recipe.id] || "");
+    };
+    window.addEventListener("matrik:plan-changed", onPlanChanged);
+    if (currentMealPlan()) onPlanChanged({ detail: currentMealPlan() });
     json("/api/meal-plan")
       .then((value) => {
         if (!active) return;
-        setPlan(value);
-        setNote(value.recipeNotes?.[recipe.id] || "");
+        onPlanChanged({ detail: currentMealPlan() || value });
       })
       .catch((failure) => {
         if (active) setError(failure.message);
       });
     return () => {
       active = false;
+      window.removeEventListener("matrik:plan-changed", onPlanChanged);
     };
   }, [recipe.id, json]);
   const entries =
@@ -89,18 +110,15 @@ export default function CookingRecipe({
     setSaving(true);
     setError("");
     try {
-      const saved = await json("/api/meal-plan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-matrik-csrf": csrf },
-        body: JSON.stringify({ revision: plan.revision, action }),
-      });
+      const saved = await sendMealAction(action);
+      if (!saved)
+        throw new Error(
+          "Ändringen kunde inte sparas lokalt. Kontrollera synkroniseringsstatus.",
+        );
       setPlan(saved);
       if (action.type === "experience") setExperience("");
     } catch (failure) {
       setError(failure.message);
-      try {
-        setPlan(await json("/api/meal-plan"));
-      } catch {}
     } finally {
       setSaving(false);
     }
@@ -141,23 +159,61 @@ export default function CookingRecipe({
         <section className="paper">
           <h2>Ingredienser</h2>
           <div className="cooking-portions" aria-label="Antal portioner">
-            <button type="button" className="secondary" disabled={Number(portions) <= 1} onClick={() => setPortions(Math.max(1, Number(portions) - 1))}>−</button>
-            <input aria-label="Portioner" type="number" min="1" max="100" step="1" value={portions} onChange={(event) => setPortions(event.target.value)} />
-            <button type="button" className="secondary" disabled={Number(portions) >= 100} onClick={() => setPortions(Math.min(100, Number(portions) + 1))}>+</button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={Number(portions) <= 1}
+              onClick={() => setPortions(Math.max(1, Number(portions) - 1))}
+            >
+              −
+            </button>
+            <input
+              aria-label="Portioner"
+              type="number"
+              min="1"
+              max="100"
+              step="1"
+              value={portions}
+              onChange={(event) => setPortions(event.target.value)}
+            />
+            <button
+              type="button"
+              className="secondary"
+              disabled={Number(portions) >= 100}
+              onClick={() => setPortions(Math.min(100, Number(portions) + 1))}
+            >
+              +
+            </button>
             <span>portioner</span>
           </div>
-          {(!Number.isInteger(Number(portions)) || Number(portions) < 1 || Number(portions) > 100) && <p role="alert">Ange 1–100 hela portioner.</p>}
+          {(!Number.isInteger(Number(portions)) ||
+            Number(portions) < 1 ||
+            Number(portions) > 100) && (
+            <p role="alert">Ange 1–100 hela portioner.</p>
+          )}
           <ul className="cooking-ingredients">
             {displayIngredientEntries(recipe.ingredients || []).map(
               ({ line, index }) => {
                 const choice = plannedMeal?.choices?.[lineKey(line, index)];
-                const included = !plannedMeal || !canToggleIngredient(recipe, line) || (choice?.included ?? line.required);
+                const included =
+                  !plannedMeal ||
+                  !canToggleIngredient(recipe, line) ||
+                  (choice?.included ?? line.required);
                 if (!included) return null;
-                const selected = choice ? selectedIngredient(line, choice) : line;
+                const selected = choice
+                  ? selectedIngredient(line, choice)
+                  : line;
                 return (
-                <li key={`${line.ingredientId}-${index}`}>
-                  {ingredientListLine({ ...selected, quantity: scaledQuantity(selected, Number(portions) || recipe.servings || 4, recipe.servings) })}
-                </li>
+                  <li key={`${line.ingredientId}-${index}`}>
+                    {ingredientListLine({
+                      ...selected,
+                      quantity: scaledQuantity(
+                        selected,
+                        Number(portions) || recipe.servings || 4,
+                        recipe.servings,
+                      ),
+                    })}
+                  </li>
                 );
               },
             )}
@@ -165,15 +221,55 @@ export default function CookingRecipe({
         </section>
         <div className="cooking-recipe-instructions">
           <section className="paper">
-            <div className="cooking-instruction-heading"><h2>Tillagning</h2>
-              {recipe.cardRecipe && recipe.cardRecipe.trim() !== recipe.recipe?.trim() && <div className="cooking-version" role="group" aria-label="Receptversion">
-                {[['full', 'Utförlig'], ['short', 'Kort']].map(([value, label]) => <button key={value} type="button" className={version === value ? "active" : ""} onClick={() => { setVersion(value); localStorage.setItem("matrik.cookingVersion", value); }}>{label}</button>)}
-              </div>}
+            <div className="cooking-instruction-heading">
+              <h2>Tillagning</h2>
+              {recipe.cardRecipe &&
+                recipe.cardRecipe.trim() !== recipe.recipe?.trim() && (
+                  <div
+                    className="cooking-version"
+                    role="group"
+                    aria-label="Receptversion"
+                  >
+                    {[
+                      ["full", "Utförlig"],
+                      ["short", "Kort"],
+                    ].map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={version === value ? "active" : ""}
+                        onClick={() => {
+                          setVersion(value);
+                          localStorage.setItem("matrik.cookingVersion", value);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
             </div>
-            {Number(portions) !== Number(recipe.servings || 4) && <p className="cooking-base-note">Mängder i tillagningstexten utgår från {recipe.servings || 4} portioner.</p>}
-            {before.map((paragraph, index) => <p key={`before-${index}`}>{paragraph}</p>)}
-            {steps.length ? <ol className="cooking-steps">{steps.map((step, index) => <li key={index}>{step}</li>)}</ol> : <p>Inga tillagningsinstruktioner finns ännu.</p>}
-            {after.map((paragraph, index) => <p key={`after-${index}`}>{paragraph}</p>)}
+            {Number(portions) !== Number(recipe.servings || 4) && (
+              <p className="cooking-base-note">
+                Mängder i tillagningstexten utgår från {recipe.servings || 4}{" "}
+                portioner.
+              </p>
+            )}
+            {before.map((paragraph, index) => (
+              <p key={`before-${index}`}>{paragraph}</p>
+            ))}
+            {steps.length ? (
+              <ol className="cooking-steps">
+                {steps.map((step, index) => (
+                  <li key={index}>{step}</li>
+                ))}
+              </ol>
+            ) : (
+              <p>Inga tillagningsinstruktioner finns ännu.</p>
+            )}
+            {after.map((paragraph, index) => (
+              <p key={`after-${index}`}>{paragraph}</p>
+            ))}
             {recipe.preparations?.length > 0 && (
               <>
                 <h3>Förberedelser</h3>

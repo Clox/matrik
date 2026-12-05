@@ -393,6 +393,14 @@ export function applyMealPlanAction(
   now = new Date().toISOString(),
 ) {
   requireValue(action && typeof action.type === "string", "Åtgärd saknas.");
+  if (action.occurredAt != null) {
+    requireValue(
+      typeof action.occurredAt === "string" &&
+        Number.isFinite(Date.parse(action.occurredAt)),
+      "Ogiltig tidpunkt för ändringen.",
+    );
+    now = action.occurredAt;
+  }
   if (mealActionNeedsRecipes(action.type))
     plan = migrateLegacyCoverage(plan, recipes);
   const { type, id } = action;

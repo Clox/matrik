@@ -1,7 +1,12 @@
 const DATABASE = "matrik-offline-v1";
 const STORE = "responses";
 const PENDING_ACTIONS = "/local/pending-meal-actions";
-const CACHEABLE = new Set(["/api/status", "/api/catalog", "/api/meal-plan", PENDING_ACTIONS]);
+const CACHEABLE = new Set([
+  "/api/status",
+  "/api/catalog",
+  "/api/meal-plan",
+  PENDING_ACTIONS,
+]);
 
 function database() {
   return new Promise((resolve, reject) => {
@@ -42,8 +47,11 @@ export const readOfflineData = (url) =>
 export const saveOfflineData = (url, value) =>
   operation(url, "readwrite", value).catch(() => null);
 export const readPendingActions = () => readOfflineData(PENDING_ACTIONS);
-export const savePendingActions = (value) =>
-  saveOfflineData(PENDING_ACTIONS, value);
+export const savePendingActions = async (value) => {
+  if (typeof indexedDB === "undefined")
+    throw new Error("Beständig lokal lagring saknas.");
+  return operation(PENDING_ACTIONS, "readwrite", value);
+};
 export async function clearOfflineData() {
   localStorage.removeItem("matrik.pendingMealChecks");
   localStorage.removeItem("matrik.lastServerSync");

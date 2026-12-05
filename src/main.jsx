@@ -43,6 +43,7 @@ import {
   setServerOnline,
   subscribeSync,
 } from "./sync-state.js";
+import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { cropForProfile, recipeForProfile } from "../shared/image-variants.js";
 import {
   photoQualityCheck,
@@ -97,7 +98,8 @@ async function json(url, options = {}) {
   try {
     const response = await fetch(url, {
       ...options,
-      signal: options.signal || (cacheKey ? AbortSignal.timeout(4500) : undefined),
+      signal:
+        options.signal || (cacheKey ? AbortSignal.timeout(4500) : undefined),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || `Fel ${response.status}`);
@@ -1104,11 +1106,17 @@ function Settings({
   const [servingsSaved, setServingsSaved] = useState(false);
   useEffect(() => {
     let active = true;
+    const onPlanChanged = (event) => {
+      if (!active) return;
+      setMealPlan(event.detail);
+      setServingsDraft(event.detail.settings?.servings || 4);
+    };
+    window.addEventListener("matrik:plan-changed", onPlanChanged);
+    if (currentMealPlan()) onPlanChanged({ detail: currentMealPlan() });
     json("/api/meal-plan")
       .then((plan) => {
         if (!active) return;
-        setMealPlan(plan);
-        setServingsDraft(plan.settings?.servings || 4);
+        onPlanChanged({ detail: currentMealPlan() || plan });
         setServingsError("");
       })
       .catch((error) => {
@@ -1116,6 +1124,7 @@ function Settings({
       });
     return () => {
       active = false;
+      window.removeEventListener("matrik:plan-changed", onPlanChanged);
     };
   }, []);
   useEffect(() => {
@@ -1141,23 +1150,16 @@ function Settings({
     setServingsError("");
     setServingsSaved(false);
     try {
-      const saved = await json("/api/meal-plan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-matrik-csrf": csrf },
-        body: JSON.stringify({
-          revision: mealPlan.revision,
-          action: { type: "settings", servings },
-        }),
-      });
+      const saved = await sendMealAction({ type: "settings", servings });
+      if (!saved)
+        throw new Error(
+          "Inställningen kunde inte sparas lokalt. Kontrollera synkroniseringsstatus.",
+        );
       setMealPlan(saved);
       setServingsDraft(saved.settings.servings);
       setServingsSaved(true);
     } catch (error) {
       setServingsError(error.message);
-      try {
-        const latest = await json("/api/meal-plan");
-        setMealPlan(latest);
-      } catch {}
     } finally {
       setServingsBusy(false);
     }
@@ -1870,8 +1872,12 @@ function App() {
         ? "editor"
         : "home",
     ),
-    [recipeReturnTo, setRecipeReturnTo] = useState(() => window.history.state?.matrikRecipeFrom || "recipes");
-  const [recipeMeal, setRecipeMeal] = useState(() => window.history.state?.matrikRecipeMeal || null);
+    [recipeReturnTo, setRecipeReturnTo] = useState(
+      () => window.history.state?.matrikRecipeFrom || "recipes",
+    );
+  const [recipeMeal, setRecipeMeal] = useState(
+    () => window.history.state?.matrikRecipeMeal || null,
+  );
   const [syncState, setSyncState] = useState({
     pending: 0,
     error: "",
@@ -1885,8 +1891,15 @@ function App() {
   const [connectionToast, setConnectionToast] = useState("");
   const previousOnline = useRef(null);
   useEffect(() => {
-    if (previousOnline.current !== null && previousOnline.current !== syncState.online) {
-      setConnectionToast(syncState.online ? "Serverkontakten är tillbaka." : "Serverkontakten försvann. Matrik arbetar offline.");
+    if (
+      previousOnline.current !== null &&
+      previousOnline.current !== syncState.online
+    ) {
+      setConnectionToast(
+        syncState.online
+          ? "Serverkontakten är tillbaka."
+          : "Serverkontakten försvann. Matrik arbetar offline.",
+      );
       if (syncState.online && showSyncDetails) toggleSyncDetails();
     }
     previousOnline.current = syncState.online;
@@ -1901,7 +1914,11 @@ function App() {
       if (window.history.state?.matrikSyncDetails) window.history.back();
       else setShowSyncDetails(false);
     } else {
-      window.history.pushState({ ...window.history.state, matrikSyncDetails: true }, "", window.location.href);
+      window.history.pushState(
+        { ...window.history.state, matrikSyncDetails: true },
+        "",
+        window.location.href,
+      );
       setShowSyncDetails(true);
     }
   };
@@ -1913,7 +1930,10 @@ function App() {
     const back = () => setShowSyncDetails(false);
     document.addEventListener("pointerdown", outside);
     window.addEventListener("popstate", back);
-    return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("popstate", back); };
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      window.removeEventListener("popstate", back);
+    };
   }, [showSyncDetails]);
   useEffect(() => subscribeSync(setSyncState), []);
   useEffect(() => {
@@ -2038,10 +2058,16 @@ function App() {
       readOfflineData("/api/status"),
       readOfflineData("/api/catalog"),
     ]);
-    if (savedStatus?.configured && savedStatus?.authenticated && Array.isArray(savedCatalog?.recipes)) {
+    if (
+      savedStatus?.configured &&
+      savedStatus?.authenticated &&
+      Array.isArray(savedCatalog?.recipes)
+    ) {
       setStatus(savedStatus);
       setCatalogRequest((current) => ({
-        phase: "success", data: savedCatalog, error: null,
+        phase: "success",
+        data: savedCatalog,
+        error: null,
         generation: current.generation + 1,
       }));
     }
@@ -2051,7 +2077,9 @@ function App() {
       setStatus(state);
     } catch (error) {
       if (!savedStatus?.authenticated || !Array.isArray(savedCatalog?.recipes))
-        setStatusError("Matrik saknar sparade recept för offline-start. Anslut till servern och öppna appen igen.");
+        setStatusError(
+          "Matrik saknar sparade recept för offline-start. Anslut till servern och öppna appen igen.",
+        );
       return;
     }
     if (!state.configured || !state.authenticated) {
@@ -2250,7 +2278,15 @@ function App() {
       "",
       window.location.href,
     );
-    window.history.pushState({ matrikRecipe: true, matrikRecipeFrom: section === "plan" ? "plan" : "recipes", matrikRecipeMeal: meal }, "", url);
+    window.history.pushState(
+      {
+        matrikRecipe: true,
+        matrikRecipeFrom: section === "plan" ? "plan" : "recipes",
+        matrikRecipeMeal: meal,
+      },
+      "",
+      url,
+    );
     setSection(destination);
     if (window.innerWidth <= 800)
       requestAnimationFrame(() => window.scrollTo(0, 0));
@@ -2272,7 +2308,12 @@ function App() {
     else if (next === "recipe") url.searchParams.set(next, selected);
     else if (next === "admin") url.searchParams.set("admin", "1");
     if (url.href !== window.location.href)
-      window.history[window.matchMedia("(display-mode: standalone)").matches && ["plan", "shopping", "recipes"].includes(next) ? "replaceState" : "pushState"]({}, "", url);
+      window.history[
+        window.matchMedia("(display-mode: standalone)").matches &&
+        ["plan", "shopping", "recipes"].includes(next)
+          ? "replaceState"
+          : "pushState"
+      ]({}, "", url);
     setSection(next);
     if (next === "admin") setAdminView("home");
   };
@@ -2284,7 +2325,11 @@ function App() {
         JSON.parse(localStorage.getItem("matrik.pendingMealChecks") || "null")
           ?.actions?.length || 0;
     } catch {}
-    if (syncState.localPending || storedChecks || storedActions?.actions?.length) {
+    if (
+      syncState.localPending ||
+      storedChecks ||
+      storedActions?.actions?.length
+    ) {
       setShowSyncDetails(true);
       setMessage("Synkronisera de lokala ändringarna innan du loggar ut.");
       return;
@@ -2669,11 +2714,34 @@ function App() {
               !
             </button>
           ) : showSyncSpinner ? (
-            <button type="button" className="global-sync-idle" onClick={toggleSyncDetails} aria-label="Synkroniserar, visa detaljer"><span className="global-sync-spinner" /></button>
-          ) : <button type="button" className="global-sync-idle" onClick={toggleSyncDetails} aria-label="Visa synkroniseringsstatus">✓</button>}
+            <button
+              type="button"
+              className="global-sync-idle"
+              onClick={toggleSyncDetails}
+              aria-label="Synkroniserar, visa detaljer"
+            >
+              <span className="global-sync-spinner" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="global-sync-idle"
+              onClick={toggleSyncDetails}
+              aria-label="Visa synkroniseringsstatus"
+            >
+              ✓
+            </button>
+          )}
           {showSyncDetails && (
             <div className="global-sync-details" role="status">
-              <button type="button" className="global-sync-close" aria-label="Stäng synkroniseringsstatus" onClick={toggleSyncDetails}>×</button>
+              <button
+                type="button"
+                className="global-sync-close"
+                aria-label="Stäng synkroniseringsstatus"
+                onClick={toggleSyncDetails}
+              >
+                ×
+              </button>
               <p>
                 {syncState.online
                   ? "Servern är tillgänglig."
@@ -2704,7 +2772,11 @@ function App() {
             </div>
           )}
         </div>
-        {connectionToast && <div className="connection-toast" role="status">{connectionToast}</div>}
+        {connectionToast && (
+          <div className="connection-toast" role="status">
+            {connectionToast}
+          </div>
+        )}
         <nav className="primary-nav" aria-label="Huvudnavigation">
           <button
             className={section === "plan" ? "active" : ""}
@@ -2840,14 +2912,20 @@ function App() {
         </div>
       </aside>
       <main className="main">
-        {showWeekPlan ? (
+        <div hidden={!showWeekPlan}>
           <MealCalendar
             recipes={catalog.recipes}
             csrf={status.csrf}
             json={json}
             refreshRecipes={refreshPlanRecipes}
             onOpenPortionSettings={() => openSettings("standardportioner")}
-            view={section === "shopping" ? "shopping" : "calendar"}
+            view={
+              showWeekPlan
+                ? section === "shopping"
+                  ? "shopping"
+                  : "calendar"
+                : "inactive"
+            }
             onViewChange={(view) =>
               openSection(view === "shopping" ? "shopping" : "plan")
             }
@@ -2858,7 +2936,8 @@ function App() {
               selectRecipe(entry.recipeId, "recipe", entry);
             }}
           />
-        ) : showSettings ? (
+        </div>
+        {showWeekPlan ? null : showSettings ? (
           <Settings
             frontStyle={frontStyle}
             onFrontStyleChange={setFrontStyle}

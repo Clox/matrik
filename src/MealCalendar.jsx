@@ -53,6 +53,7 @@ import {
   saveOfflineData,
   savePendingActions,
 } from "./offline-data.js";
+import { publishMealPlan } from "./meal-plan-actions.js";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
 const shortDate = new Intl.DateTimeFormat("sv-SE", {
@@ -78,6 +79,51 @@ const monthTitle = new Intl.DateTimeFormat("sv-SE", {
 const monthStart = (value) => `${value.slice(0, 7)}-01`;
 const compactRecipeName = (recipe, fallback) =>
   recipe?.shortName?.trim() || recipe?.name || fallback;
+const sameValue = (left, right) =>
+  JSON.stringify(left) === JSON.stringify(right);
+function actionDependency(plan, action) {
+  const entry = plan.entries.find((item) => item.id === action.id) || null;
+  const draft = plan.draft;
+  if (action.type === "settings")
+    return { servings: plan.settings?.servings ?? null };
+  if (action.type === "recipeNote")
+    return { note: plan.recipeNotes?.[action.recipeId] || "" };
+  if (
+    ["add", "copy", "edit", "replace", "remove", "swap", "experience"].includes(
+      action.type,
+    )
+  )
+    return {
+      entry: action.type === "add" ? null : entry,
+      servings:
+        action.type === "add" ? (plan.settings?.servings ?? null) : null,
+      other:
+        action.type === "swap"
+          ? plan.entries.find((item) => item.id === action.otherId) || null
+          : null,
+    };
+  if (action.type === "generate")
+    return {
+      entries: plan.entries,
+      draft,
+      bought: plan.bought,
+      coverage: plan.coverage,
+    };
+  if (action.type === "check")
+    return {
+      draftId: draft?.id ?? null,
+      value: draft?.checks?.[action.key]?.[action.field] ?? null,
+    };
+  if (action.type === "manual")
+    return {
+      draftId: draft?.id ?? null,
+      stage: draft?.stage ?? null,
+      row: draft?.manual.find((item) => item.id === action.key) || null,
+    };
+  if (action.type === "comment")
+    return { draftId: draft?.id ?? null, comment: draft?.comment || "" };
+  return { draft };
+}
 const shiftMonth = (value, amount) => {
   const date = asDate(monthStart(value));
   date.setMonth(date.getMonth() + amount);
@@ -864,88 +910,105 @@ function CalendarOverview({
           const meals = plan.entries.filter((entry) => entry.date === day);
           return (
             <React.Fragment key={day}>
-            {asDate(day).getDate() === 1 && (
-              <h3 className="meal-calendar-month-heading">
-                {monthTitle.format(asDate(day))}
-              </h3>
-            )}
-            <button
-              type="button"
-              className={`meal-calendar-day ${meals.length ? "" : "is-empty"} ${day === today ? "is-today" : ""} ${day < today ? "is-past" : ""}`}
-              aria-current={day === today ? "date" : undefined}
-              data-month-start={
-                asDate(day).getDate() === 1 ? "true" : undefined
-              }
-              style={
-                asDate(day).getDate() === 1
-                  ? { gridColumnStart: ((asDate(day).getDay() + 6) % 7) + 1 }
-                  : undefined
-              }
-              onClick={() => openDay(day)}
-              aria-label={`${fullDate.format(asDate(day))}: ${meals.length ? meals.map((entry) => compactRecipeName(recipes.find((item) => item.id === entry.recipeId), entry.recipeId)).join(", ") : "Inga planerade rätter"}`}
-            >
-              {meals.length > 0 && (
-                <span className="meal-calendar-images" aria-hidden="true">
-                  {meals.slice(0, 2).map((entry) => (
-                    <span className="meal-calendar-image" key={entry.id}>
-                      <img
-                        src={recipeImageUrl(
-                          recipes.find((item) => item.id === entry.recipeId) ||
-                            entry.recipeId,
-                          "thumb",
-                        )}
-                        alt=""
-                        loading="lazy"
-                        style={displayImageStyle(
-                          recipes.find((item) => item.id === entry.recipeId)
-                            ?.webImageFocus,
-                        )}
-                      />
-                    </span>
-                  ))}
-                </span>
+              {asDate(day).getDate() === 1 && (
+                <h3 className="meal-calendar-month-heading">
+                  {monthTitle.format(asDate(day))}
+                </h3>
               )}
-              <span className="meal-calendar-shade" aria-hidden="true" />
-              <span className="meal-calendar-date">
-                <span className="meal-calendar-date-number">
-                  {asDate(day).getDate()}
-                </span>
-                <span className="meal-calendar-date-meta">
-                  {weekday.format(asDate(day))}
-                </span>
-                {day === today && (
-                  <span className="meal-calendar-today-label">Idag</span>
-                )}
-              </span>
-              <span className="meal-calendar-day-meals">
-                {meals.slice(0, 2).map((entry) => {
-                  const recipe = recipes.find(
-                    (item) => item.id === entry.recipeId,
-                  );
-                  const status = mealStatus(plan, needs, draft, entry);
-                  return (
-                    <span
-                      key={entry.id}
-                      className={`meal-calendar-meal is-${status}`}
-                      title={`${compactRecipeName(recipe, entry.recipeId)} · ${statusText[status]}`}
-                    >
-                      <span className="meal-calendar-meal-name">
-                        {compactRecipeName(recipe, entry.recipeId)}
+              <button
+                type="button"
+                className={`meal-calendar-day ${meals.length ? "" : "is-empty"} ${day === today ? "is-today" : ""} ${day < today ? "is-past" : ""}`}
+                aria-current={day === today ? "date" : undefined}
+                data-month-start={
+                  asDate(day).getDate() === 1 ? "true" : undefined
+                }
+                style={
+                  asDate(day).getDate() === 1
+                    ? { gridColumnStart: ((asDate(day).getDay() + 6) % 7) + 1 }
+                    : undefined
+                }
+                onClick={() => openDay(day)}
+                aria-label={`${fullDate.format(asDate(day))}: ${
+                  meals.length
+                    ? meals
+                        .map((entry) =>
+                          compactRecipeName(
+                            recipes.find((item) => item.id === entry.recipeId),
+                            entry.recipeId,
+                          ),
+                        )
+                        .join(", ")
+                    : "Inga planerade rätter"
+                }`}
+              >
+                {meals.length > 0 && (
+                  <span className="meal-calendar-images" aria-hidden="true">
+                    {meals.slice(0, 2).map((entry) => (
+                      <span className="meal-calendar-image" key={entry.id}>
+                        <img
+                          src={recipeImageUrl(
+                            recipes.find(
+                              (item) => item.id === entry.recipeId,
+                            ) || entry.recipeId,
+                            "thumb",
+                          )}
+                          alt=""
+                          loading="lazy"
+                          style={displayImageStyle(
+                            recipes.find((item) => item.id === entry.recipeId)
+                              ?.webImageFocus,
+                          )}
+                        />
                       </span>
-                      {status !== "planned" && (
-                        <span
-                          className="meal-calendar-meal-status"
-                          aria-label={statusText[status]}
-                        >
-                          <StatusIcon status={status} />
+                    ))}
+                  </span>
+                )}
+                <span className="meal-calendar-shade" aria-hidden="true" />
+                <span className="meal-calendar-date">
+                  <span className="meal-calendar-date-number">
+                    {asDate(day).getDate()}
+                  </span>
+                  <span className="meal-calendar-date-meta">
+                    {weekday.format(asDate(day))}
+                  </span>
+                  {day === today && (
+                    <span className="meal-calendar-today-label">Idag</span>
+                  )}
+                </span>
+                <span className="meal-calendar-day-meals">
+                  {meals.slice(0, 2).map((entry) => {
+                    const recipe = recipes.find(
+                      (item) => item.id === entry.recipeId,
+                    );
+                    const status = mealStatus(plan, needs, draft, entry);
+                    return (
+                      <span
+                        key={entry.id}
+                        className={`meal-calendar-meal is-${status}`}
+                        title={`${compactRecipeName(recipe, entry.recipeId)} · ${statusText[status]}`}
+                      >
+                        <span className="meal-calendar-meal-name">
+                          {compactRecipeName(recipe, entry.recipeId)}
                         </span>
-                      )}
+                        {status !== "planned" && (
+                          <span
+                            className="meal-calendar-meal-status"
+                            aria-label={statusText[status]}
+                          >
+                            <StatusIcon status={status} />
+                          </span>
+                        )}
+                      </span>
+                    );
+                  })}
+                  {meals.length > 2 && (
+                    <span className="meal-calendar-extra">
+                      +{meals.length - 2}{" "}
+                      {meals.length === 3 ? "rätt" : "rätter"}
                     </span>
-                  );
-                })}
-                {meals.length > 2 && <span className="meal-calendar-extra">+{meals.length - 2} {meals.length === 3 ? "rätt" : "rätter"}</span>}
-              </span>
-            </button>
+                  )}
+                </span>
+              </button>
             </React.Fragment>
           );
         })}
@@ -1045,7 +1108,11 @@ export default function MealCalendar({
       const hash = new URLSearchParams(window.location.hash.slice(1));
       const mode = hash.get("view");
       let nextDate = hash.get("date");
-      if (mode === "quick" && hash.get("scan") !== "1" && scannerReturnDate.current) {
+      if (
+        mode === "quick" &&
+        hash.get("scan") !== "1" &&
+        scannerReturnDate.current
+      ) {
         nextDate = scannerReturnDate.current;
         scannerReturnDate.current = null;
         hash.set("date", nextDate);
@@ -1191,29 +1258,44 @@ export default function MealCalendar({
       draftId: confirmedPlan.current?.draft?.id,
       actions: [...pendingChecks.current],
     };
-    setLocalPending(pendingChecks.current.length);
-    if (pendingChecks.current.length)
-      localStorage.setItem(
-        "matrik.pendingMealChecks",
-        JSON.stringify(snapshot),
-      );
-    else localStorage.removeItem("matrik.pendingMealChecks");
-    pendingPersistence.current = pendingPersistence.current.then(() =>
-      savePendingActions(snapshot),
-    );
+    pendingPersistence.current = pendingPersistence.current
+      .catch(() => {})
+      .then(() => savePendingActions(snapshot));
     await pendingPersistence.current;
+    setLocalPending(snapshot.actions.length);
+    try {
+      if (snapshot.actions.length)
+        localStorage.setItem(
+          "matrik.pendingMealChecks",
+          JSON.stringify(snapshot),
+        );
+      else localStorage.removeItem("matrik.pendingMealChecks");
+    } catch {
+      // IndexedDB is the durable source. localStorage is only a fallback.
+    }
+  }
+
+  function optimisticPlan(base = confirmedPlan.current) {
+    return pendingChecks.current.reduce((state, action) => {
+      let nextId = 0;
+      return applyMealPlanAction(
+        state,
+        action,
+        recipes,
+        () => {
+          const id = action.generatedIds?.[nextId++];
+          if (!id) throw new Error("En väntande åtgärd saknar beständigt ID.");
+          return id;
+        },
+        action.occurredAt,
+      );
+    }, base);
   }
 
   function showOptimistic(base = confirmedPlan.current) {
     if (!base) return;
     try {
-      let current = pendingChecks.current.reduce(
-        (state, action) => {
-          let nextId = 0;
-          return applyMealPlanAction(state, action, recipes, () => action.generatedIds?.[nextId++] || crypto.randomUUID());
-        },
-        base,
-      );
+      let current = optimisticPlan(base);
       if (pendingTransition.current)
         current = applyMealPlanAction(
           current,
@@ -1221,6 +1303,7 @@ export default function MealCalendar({
           recipes,
         );
       setPlan(current);
+      publishMealPlan(current);
     } catch (failure) {
       setPlan(base);
       setCheckError(
@@ -1238,10 +1321,31 @@ export default function MealCalendar({
       let conflicts = 0;
       while (pendingChecks.current.length) {
         const action = pendingChecks.current[0];
+        if (
+          action.expected &&
+          !sameValue(
+            action.expected,
+            actionDependency(confirmedPlan.current, action),
+          )
+        ) {
+          checkConflictRef.current = {
+            serverValue:
+              confirmedPlan.current?.draft?.checks?.[action.key]?.[
+                action.field
+              ] ?? null,
+          };
+          setCheckConflict(checkConflictRef.current);
+          throw new Error(
+            "Samma uppgifter ändrades på en annan enhet. Granska den väntande ändringen och välj vilken version som ska gälla.",
+          );
+        }
         const currentValue =
           confirmedPlan.current?.draft?.checks?.[action.key]?.[action.field] ??
           null;
-        if (action.type === "check" && checkValueConflict(currentValue, action)) {
+        if (
+          action.type === "check" &&
+          checkValueConflict(currentValue, action)
+        ) {
           checkConflictRef.current = {
             key: action.key,
             field: action.field,
@@ -1253,9 +1357,10 @@ export default function MealCalendar({
             "Samma vara ändrades på en annan enhet. Den lokala ändringen finns kvar; granska den innan du försöker igen.",
           );
         }
-        if (action.type === "check" &&
-          !confirmedPlan.current?.draft ||
-          action.type === "check" && confirmedPlan.current.draft.id !== action.id
+        if (
+          (action.type === "check" && !confirmedPlan.current?.draft) ||
+          (action.type === "check" &&
+            confirmedPlan.current.draft.id !== action.id)
         )
           throw new Error(
             "Den aktiva listan har ändrats. Osparade kryssningar finns kvar för återförsök.",
@@ -1268,7 +1373,16 @@ export default function MealCalendar({
           },
           body: JSON.stringify({
             revision: confirmedPlan.current.revision,
-            action,
+            action: (() => {
+              const {
+                expected,
+                baseValue,
+                generatedIds,
+                operationId,
+                ...body
+              } = action;
+              return body;
+            })(),
             operationId: action.operationId,
             generatedIds: action.generatedIds || [],
           }),
@@ -1314,22 +1428,18 @@ export default function MealCalendar({
   }
 
   async function queueCheck(action) {
-    if (!confirmedPlan.current?.draft) return;
-    pendingChecks.current.push({
-      ...action,
-      operationId: crypto.randomUUID(),
-      baseValue: plan?.draft?.checks?.[action.key]?.[action.field] ?? null,
-    });
-    await persistChecks();
-    showOptimistic();
-    if (!saving.current && !pendingTransition.current) void flushChecks();
+    return send(action);
   }
 
   async function resolveCheckConflict(keepLocal) {
     if (!checkConflictRef.current || !pendingChecks.current.length) return;
-    if (keepLocal)
+    if (keepLocal) {
       pendingChecks.current[0].baseValue = checkConflictRef.current.serverValue;
-    else pendingChecks.current.shift();
+      pendingChecks.current[0].expected = actionDependency(
+        confirmedPlan.current,
+        pendingChecks.current[0],
+      );
+    } else pendingChecks.current.shift();
     checkConflictRef.current = null;
     setCheckConflict(null);
     setCheckError("");
@@ -1344,13 +1454,13 @@ export default function MealCalendar({
       const current = await json("/api/meal-plan");
       if (!confirmedPlan.current) {
         try {
-          const saved = initialQueue ?? await readPendingActions() ?? JSON.parse(
-            localStorage.getItem("matrik.pendingMealChecks") || "null",
-          );
-          if (
-            saved?.draftId === current.draft?.id &&
-            Array.isArray(saved.actions)
-          ) {
+          const saved =
+            initialQueue ??
+            (await readPendingActions()) ??
+            JSON.parse(
+              localStorage.getItem("matrik.pendingMealChecks") || "null",
+            );
+          if (saved && Array.isArray(saved.actions)) {
             pendingChecks.current = saved.actions;
             setLocalPending(saved.actions.length);
           }
@@ -1390,12 +1500,16 @@ export default function MealCalendar({
       let pending = storedQueue;
       if (!pending) {
         try {
-          pending = JSON.parse(localStorage.getItem("matrik.pendingMealChecks") || "null");
-        } catch { /* Invalid local queue is ignored. */ }
+          pending = JSON.parse(
+            localStorage.getItem("matrik.pendingMealChecks") || "null",
+          );
+        } catch {
+          /* Invalid local queue is ignored. */
+        }
         if (pending) await savePendingActions(pending);
       }
       if (saved && !confirmedPlan.current) {
-        if (pending?.draftId === saved.draft?.id && Array.isArray(pending.actions)) {
+        if (pending && Array.isArray(pending.actions)) {
           pendingChecks.current = pending.actions;
           setLocalPending(pending.actions.length);
         }
@@ -1467,86 +1581,46 @@ export default function MealCalendar({
   }, [finishDialog]);
 
   async function send(action, success = "") {
-    if (saving.current) return false;
-    if (action.type === "add" && confirmedPlan.current) {
-      saving.current = true;
-      setBusy(true);
-      const queued = { ...action, operationId: crypto.randomUUID(), generatedIds: [crypto.randomUUID()] };
-      try {
-        applyMealPlanAction(plan, queued, recipes, () => queued.generatedIds[0]);
-      } catch (failure) {
-        saving.current = false;
-        setBusy(false);
-        setError(failure.message);
-        return false;
-      }
-      pendingChecks.current.push(queued);
-      try {
-        await persistChecks();
-      } catch (failure) {
-        pendingChecks.current.pop();
-        saving.current = false;
-        setBusy(false);
-        setError(`Ändringen kunde inte sparas lokalt: ${failure.message}`);
-        return false;
-      }
-      saving.current = false;
-      setBusy(false);
-      showOptimistic();
-      setMessage(success);
-      void flushChecks();
-      return { ...plan, entries: [...plan.entries, { id: queued.generatedIds[0] }] };
-    }
+    if (saving.current || !confirmedPlan.current || checkConflictRef.current)
+      return false;
     saving.current = true;
     setBusy(true);
     setError("");
     setMessage("");
-    let finishSync;
+    const queued = {
+      ...action,
+      ...(action.type === "manual" && !action.key && !action.remove
+        ? { key: crypto.randomUUID() }
+        : {}),
+      operationId: crypto.randomUUID(),
+      generatedIds: [],
+      occurredAt: new Date().toISOString(),
+    };
     try {
-      if (!(await flushChecks())) return false;
-      finishSync = beginSync();
-      const response = await fetch("/api/meal-plan", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-matrik-csrf": csrfRef.current,
+      const current = optimisticPlan();
+      queued.expected = actionDependency(current, queued);
+      const projected = applyMealPlanAction(
+        current,
+        queued,
+        recipes,
+        () => {
+          const id = crypto.randomUUID();
+          queued.generatedIds.push(id);
+          return id;
         },
-        body: JSON.stringify({
-          revision: confirmedPlan.current.revision,
-          action,
-        }),
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        if (result.plan) {
-          confirmedPlan.current = result.plan;
-          showOptimistic();
-        } else if (response.status === 409) await refreshRecipes();
-        throw new Error(result.error || `Fel ${response.status}`);
-      }
-      if (result.revision >= confirmedPlan.current.revision) {
-        confirmedPlan.current = result;
-        await saveOfflineData("/api/meal-plan", result);
-        showOptimistic();
-      }
+        queued.occurredAt,
+      );
+      if (queued.generatedIds.length > 16)
+        throw new Error("För många nya poster i en åtgärd.");
+      pendingChecks.current.push(queued);
+      await persistChecks();
+      showOptimistic();
       setMessage(success);
-      clearSyncError();
-      finishSync();
-      finishSync = null;
-      if (
-        action.type === "generate" &&
-        !draftMatches(result, mealNeeds(recipes, result.entries))
-      ) {
-        try {
-          await refreshRecipes();
-        } catch {
-          setError("Listan sparades. Receptregistret kunde inte uppdateras.");
-        }
-      }
-      return result;
+      void flushChecks();
+      return projected;
     } catch (failure) {
-      finishSync?.(failure);
-      setError(failure.message);
+      if (pendingChecks.current.at(-1) === queued) pendingChecks.current.pop();
+      setError(`Ändringen kunde inte sparas lokalt: ${failure.message}`);
       return false;
     } finally {
       saving.current = false;
@@ -1554,76 +1628,25 @@ export default function MealCalendar({
     }
   }
 
+  useEffect(() => {
+    const handleAction = (event) => {
+      event.detail.handled = true;
+      void send(event.detail.action, event.detail.success).then(
+        event.detail.resolve,
+      );
+    };
+    window.addEventListener("matrik:meal-action", handleAction);
+    return () => window.removeEventListener("matrik:meal-action", handleAction);
+  });
+
+  useEffect(() => {
+    if (view === "inactive") setScan(false);
+  }, [view]);
+
   async function changeStage(action, success = "") {
-    if (saving.current || pendingTransition.current || checkError) return false;
-    try {
-      applyMealPlanAction(plan, action, recipes);
-    } catch (failure) {
-      setError(failure.message);
-      return false;
-    }
-    pendingTransition.current = action;
-    saving.current = true;
-    setBusy(true);
-    showOptimistic();
-    window.scrollTo(0, 0);
-    setError("");
-    if (!(await flushChecks())) {
-      pendingTransition.current = null;
-      saving.current = false;
-      setBusy(false);
-      showOptimistic();
-      return false;
-    }
-    const finishSync = beginSync();
-    try {
-      let result;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const response = await fetch("/api/meal-plan", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-matrik-csrf": csrfRef.current,
-          },
-          body: JSON.stringify({
-            revision: confirmedPlan.current.revision,
-            action,
-          }),
-        });
-        result = await response.json();
-        if (response.status === 409 && result.plan) {
-          confirmedPlan.current = result.plan;
-          showOptimistic();
-          continue;
-        }
-        if (!response.ok)
-          throw new Error(result.error || `Fel ${response.status}`);
-        break;
-      }
-      if (
-        !result?.revision ||
-        result.revision <= confirmedPlan.current.revision
-      )
-        throw new Error("Kunde inte synkronisera steget. Försök igen.");
-      confirmedPlan.current = result;
-      await saveOfflineData("/api/meal-plan", result);
-      pendingTransition.current = null;
-      showOptimistic();
-      setMessage(success);
-      clearSyncError();
-      finishSync();
-      return result;
-    } catch (failure) {
-      finishSync(failure);
-      pendingTransition.current = null;
-      showOptimistic();
-      setError(`Stegbytet sparades inte: ${failure.message}`);
-      return false;
-    } finally {
-      saving.current = false;
-      setBusy(false);
-      if (pendingChecks.current.length) void flushChecks();
-    }
+    const saved = await send(action, success);
+    if (saved) window.scrollTo(0, 0);
+    return saved;
   }
 
   async function add(rawCode) {
@@ -2086,13 +2109,43 @@ export default function MealCalendar({
                                     </button>
                                   )}
                                   <details className="meal-day-menu">
-                                    <summary aria-label={`Fler åtgärder för ${recipe?.name || entry.recipeId}`}>⋮</summary>
+                                    <summary
+                                      aria-label={`Fler åtgärder för ${recipe?.name || entry.recipeId}`}
+                                    >
+                                      ⋮
+                                    </summary>
                                     <div>
-                                      <button type="button" className="secondary" onClick={() => navigateCalendar("edit", date, entry.id)}>Flytta eller kopiera</button>
-                                      <button type="button" className="secondary" onClick={() => {
-                                        if (!draft?.meals[entry.id] || window.confirm("Rätten ingår i en aktiv inventering eller inköpslista. Ta bort från dagen?"))
-                                          void send({ type: "remove", id: entry.id }, "Rätten togs bort från dagen.");
-                                      }}>Ta bort från dagen</button>
+                                      <button
+                                        type="button"
+                                        className="secondary"
+                                        onClick={() =>
+                                          navigateCalendar(
+                                            "edit",
+                                            date,
+                                            entry.id,
+                                          )
+                                        }
+                                      >
+                                        Flytta eller kopiera
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="secondary"
+                                        onClick={() => {
+                                          if (
+                                            !draft?.meals[entry.id] ||
+                                            window.confirm(
+                                              "Rätten ingår i en aktiv inventering eller inköpslista. Ta bort från dagen?",
+                                            )
+                                          )
+                                            void send(
+                                              { type: "remove", id: entry.id },
+                                              "Rätten togs bort från dagen.",
+                                            );
+                                        }}
+                                      >
+                                        Ta bort från dagen
+                                      </button>
                                     </div>
                                   </details>
                                 </div>
@@ -2152,16 +2205,62 @@ export default function MealCalendar({
                 )}
                 {calendarMode === "quick" && (
                   <>
-                    <section className="meal-quick-existing" aria-label="Redan planerat">
-                      <h3>Redan planerat för {shortDate.format(asDate(date))}</h3>
-                      {entries.length ? entries.map((entry) => <div key={entry.id} className="meal-quick-existing-row">
-                        <span>{compactRecipeName(recipes.find((item) => item.id === entry.recipeId), entry.recipeId)} · {entry.servings} port.</span>
-                        <button type="button" className="secondary" onClick={() => document.getElementById(`meal-entry-${entry.id}`)?.scrollIntoView({ behavior: "smooth" })}>Ändra</button>
-                        <button type="button" className="secondary" onClick={() => {
-                          if (!draft?.meals[entry.id] || window.confirm("Rätten ingår i en aktiv inventering eller inköpslista. Ta bort från dagen?"))
-                            void send({ type: "remove", id: entry.id }, "Rätten togs bort från dagen.");
-                        }}>Ta bort</button>
-                      </div>) : <p>Inga rätter planerade för dagen.</p>}
+                    <section
+                      className="meal-quick-existing"
+                      aria-label="Redan planerat"
+                    >
+                      <h3>
+                        Redan planerat för {shortDate.format(asDate(date))}
+                      </h3>
+                      {entries.length ? (
+                        entries.map((entry) => (
+                          <div
+                            key={entry.id}
+                            className="meal-quick-existing-row"
+                          >
+                            <span>
+                              {compactRecipeName(
+                                recipes.find(
+                                  (item) => item.id === entry.recipeId,
+                                ),
+                                entry.recipeId,
+                              )}{" "}
+                              · {entry.servings} port.
+                            </span>
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={() =>
+                                document
+                                  .getElementById(`meal-entry-${entry.id}`)
+                                  ?.scrollIntoView({ behavior: "smooth" })
+                              }
+                            >
+                              Ändra
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={() => {
+                                if (
+                                  !draft?.meals[entry.id] ||
+                                  window.confirm(
+                                    "Rätten ingår i en aktiv inventering eller inköpslista. Ta bort från dagen?",
+                                  )
+                                )
+                                  void send(
+                                    { type: "remove", id: entry.id },
+                                    "Rätten togs bort från dagen.",
+                                  );
+                              }}
+                            >
+                              Ta bort
+                            </button>
+                          </div>
+                        ))
+                      ) : (
+                        <p>Inga rätter planerade för dagen.</p>
+                      )}
                     </section>
                     <form
                       className="meal-actions meal-add"
@@ -2214,7 +2313,10 @@ export default function MealCalendar({
                           onChange={(event) => setCode(event.target.value)}
                         />
                       </label>
-                      <button className="primary" disabled={!code.trim() || busy}>
+                      <button
+                        className="primary"
+                        disabled={!code.trim() || busy}
+                      >
                         Lägg till rätt
                       </button>
                     </form>
@@ -2291,24 +2393,73 @@ export default function MealCalendar({
                       </button>
                     </div>
                     {scan && (
-                      <div className="meal-scan-view" role="dialog" aria-modal="true" aria-label="Skanna kort">
-                        <header><button type="button" className="secondary" onClick={() => closeCalendarLevel()}>← Registrering</button><strong>{fullDate.format(asDate(date))}</strong></header>
-                        <p>{entries.length ? entries.map((entry) => compactRecipeName(recipes.find((item) => item.id === entry.recipeId), entry.recipeId)).join(" · ") : "Inga rätter planerade ännu"}</p>
-                      <Suspense
-                        fallback={<p role="status">Startar QR-läsaren…</p>}
+                      <div
+                        className="meal-scan-view"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Skanna kort"
                       >
-                        <CardScanner
-                          accept={acceptScan}
-                          registrationCount={scanRegistrationCount}
-                          onCodeGone={() => {
-                            lastRegisteredScan.current = null;
-                          }}
-                        />
-                      </Suspense>
+                        <header>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => closeCalendarLevel()}
+                          >
+                            ← Registrering
+                          </button>
+                          <strong>{fullDate.format(asDate(date))}</strong>
+                        </header>
+                        <p>
+                          {entries.length
+                            ? entries
+                                .map((entry) =>
+                                  compactRecipeName(
+                                    recipes.find(
+                                      (item) => item.id === entry.recipeId,
+                                    ),
+                                    entry.recipeId,
+                                  ),
+                                )
+                                .join(" · ")
+                            : "Inga rätter planerade ännu"}
+                        </p>
+                        <Suspense
+                          fallback={<p role="status">Startar QR-läsaren…</p>}
+                        >
+                          <CardScanner
+                            accept={acceptScan}
+                            registrationCount={scanRegistrationCount}
+                            onCodeGone={() => {
+                              lastRegisteredScan.current = null;
+                            }}
+                          />
+                        </Suspense>
                         <div className="meal-scan-footer">
-                          <strong>{code ? `${code} · ${compactRecipeName(active.find((item) => item.id === cardRecipeId(code)), "Okänd rätt")}` : "Rikta kameran mot ett kort"}</strong>
-                          <button type="button" className="primary" disabled={!code.trim() || busy} onClick={() => add(code)}>Lägg till rätt</button>
-                          <button type="button" className="secondary" onClick={advanceQuickDate}>Nästa dag →</button>
+                          <strong>
+                            {code
+                              ? `${code} · ${compactRecipeName(
+                                  active.find(
+                                    (item) => item.id === cardRecipeId(code),
+                                  ),
+                                  "Okänd rätt",
+                                )}`
+                              : "Rikta kameran mot ett kort"}
+                          </strong>
+                          <button
+                            type="button"
+                            className="primary"
+                            disabled={!code.trim() || busy}
+                            onClick={() => add(code)}
+                          >
+                            Lägg till rätt
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={advanceQuickDate}
+                          >
+                            Nästa dag →
+                          </button>
                         </div>
                       </div>
                     )}
@@ -2624,7 +2775,10 @@ export default function MealCalendar({
                       .map((entry) => (
                         <li key={entry.id}>
                           {experienceDate.format(asDate(entry.date))} ·{" "}
-                          {compactRecipeName(recipes.find((item) => item.id === entry.recipeId), entry.recipeId)}{" "}
+                          {compactRecipeName(
+                            recipes.find((item) => item.id === entry.recipeId),
+                            entry.recipeId,
+                          )}{" "}
                           · {entry.servings} port.
                         </li>
                       ))}
@@ -2899,15 +3053,24 @@ export default function MealCalendar({
                           Dela
                         </button>
                       )}
-                      <button type="button" className="secondary" onClick={() => {
-                        const blob = new Blob(["\ufeff", shoppingListCsv(draft)], { type: "text/csv;charset=utf-8" });
-                        const url = URL.createObjectURL(blob);
-                        const link = document.createElement("a");
-                        link.href = url;
-                        link.download = "matrik-inkopslista.csv";
-                        link.click();
-                        setTimeout(() => URL.revokeObjectURL(url), 1000);
-                      }}>Exportera CSV</button>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => {
+                          const blob = new Blob(
+                            ["\ufeff", shoppingListCsv(draft)],
+                            { type: "text/csv;charset=utf-8" },
+                          );
+                          const url = URL.createObjectURL(blob);
+                          const link = document.createElement("a");
+                          link.href = url;
+                          link.download = "matrik-inkopslista.csv";
+                          link.click();
+                          setTimeout(() => URL.revokeObjectURL(url), 1000);
+                        }}
+                      >
+                        Exportera CSV
+                      </button>
                       <button
                         type="button"
                         className="secondary"
