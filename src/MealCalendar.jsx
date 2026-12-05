@@ -1351,8 +1351,14 @@ export default function MealCalendar({
               ] ?? null,
           };
           setCheckConflict(checkConflictRef.current);
+          const subject =
+            action.type === "person"
+              ? "Personen"
+              : action.type === "rating"
+                ? "Omdömet"
+                : "Samma uppgifter";
           throw new Error(
-            "Samma uppgifter ändrades på en annan enhet. Granska den väntande ändringen och välj vilken version som ska gälla.",
+            `${subject} ändrades på en annan enhet. Granska den väntande ändringen i Planering och välj vilken version som ska gälla.`,
           );
         }
         const currentValue =

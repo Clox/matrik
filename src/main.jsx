@@ -2120,6 +2120,7 @@ function App() {
   }, [syncState.pending]);
   const showWeekPlan = section === "plan" || section === "shopping";
   const showSettings = section === "settings";
+  const syncConflict = /annan enhet|konflikt/i.test(syncState.error);
   useEffect(() => {
     if (section !== "recipes") return;
     requestAnimationFrame(() => window.scrollTo(0, listScrollRef.current));
@@ -2904,7 +2905,27 @@ function App() {
               </p>
               <p>Lokala ändringar som väntar: {syncState.localPending}</p>
               {syncState.error && <p role="alert">{syncState.error}</p>}
-              {(syncState.retryable ||
+              {syncConflict ? (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    if (window.history.state?.matrikSyncDetails) {
+                      window.addEventListener(
+                        "popstate",
+                        () => openSection("plan"),
+                        { once: true },
+                      );
+                      window.history.back();
+                    } else {
+                      setShowSyncDetails(false);
+                      openSection("plan");
+                    }
+                  }}
+                >
+                  Visa och lös konflikt
+                </button>
+              ) : (syncState.retryable ||
                 syncState.localPending > 0 ||
                 syncState.error) && (
                 <button

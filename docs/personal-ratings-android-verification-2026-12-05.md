@@ -29,9 +29,10 @@ Isolerad testmiljö i Android Chrome på `http://127.0.0.1:4175/` via `adb rever
 - Betyg togs bort och personen arkiverades. Inga aktuella betyg återstod, medan tre tidigare versioner fanns kvar i historiken.
 - Statuspanelen visade en väntande lokal ändring och senast bekräftad synkronisering under avbrottet. Ikonen försvann efter lyckad synkronisering.
 - Kort tillagningstext på M001 visades utan lista; utförlig version visade fyra numrerade steg. Bildfokusvyn visade exakt två förhandsvisningar med förväntade bildförhållanden.
+- En samtidighetssituation skapades i den isolerade serverfilen: telefonen köade fyra stjärnor offline medan servern fick två stjärnor för samma person och recept. Återanslutningen stoppade kön, panelen visade konflikten och knappen **Visa och lös konflikt** öppnade Planering. Valet **Använd serverns värde** tog bort endast den väntande teständringen; serverns två stjärnor fanns kvar.
 
 ## Automatiserat och kvarstående
 
 `npm test` passerade med 114 tester. `npm run build` passerade. Nya tester täcker person-ID vid namnbyte, arkivering, betygshistorik, borttagning och idempotent återförsök på servern.
 
-Skrivande tester kördes i en Chrome-flik på den fysiska telefonen med isolerad testserver; de kördes inte mot användarens installerade PWA-data. Inloggningslänken provades inte genom att logga ut användaren. Google-inloggning på fjärradressen är beroende av den befintliga OAuth-konfigurationen. Samtidiga betygsändringar från två fysiska enheter provades inte; de använder måltidsplanens befintliga konfliktkontroll, som stoppar avvikande ändringar och bevarar den lokala kön.
+Skrivande tester kördes i en Chrome-flik på den fysiska telefonen med isolerad testserver; de kördes inte mot användarens installerade PWA-data. Inloggningslänken provades inte genom att logga ut användaren. Google-inloggning på fjärradressen är beroende av den befintliga OAuth-konfigurationen. Samtidiga betygsändringar från två fysiska enheter provades inte; den andra ändringen injicerades direkt i den isolerade serverfilen.
