@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import UiIcon from "./UiIcon.jsx";
+import { X } from "lucide-react";
 
 export default function RecipeImageLightbox({ image, onClose }) {
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function RecipeImageLightbox({ image, onClose }) {
         onClick={onClose}
         aria-label="Stäng bild"
       >
-        <UiIcon name="close" size={22} />
+        <X size={22} aria-hidden="true" />
       </button>
       <img
         src={image.src}

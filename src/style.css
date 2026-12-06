@@ -740,6 +740,9 @@ h3 {
   font-weight: 700;
 }
 .icon {
+  display: grid;
+  place-items: center;
+  padding: 0;
   border: 0;
   background: #f2ede8;
   color: #a25d43;
@@ -2152,6 +2155,8 @@ h3 {
 }
 .meal-source-toggle {
   grid-column: 3;
+  display: grid;
+  place-items: center;
   min-height: 44px;
   width: 32px;
   padding: 0;
@@ -3451,7 +3456,10 @@ h3 {
   width: 46px;
   height: 46px;
   min-height: 46px !important;
+  display: grid;
+  place-items: center;
   padding: 0;
+  margin: 0;
   border: 1px solid #ffffff80;
   border-radius: 50%;
   background: #183024;
