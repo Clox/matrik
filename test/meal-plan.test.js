@@ -1120,6 +1120,8 @@ test("en offlinekö med inventering och delinköp ger samma resultat efter synkr
       value: 100,
     });
     enqueue({ type: "check", id: draftId, key, field: "home", value: true });
+    enqueue({ type: "check", id: draftId, key, field: "home", value: false });
+    enqueue({ type: "check", id: draftId, key, field: "home", value: true });
     enqueue({ type: "manual", id: draftId, name: "Provvara", amount: "2 st" });
     enqueue({ type: "finalizeInventory", id: draftId });
     enqueue({
@@ -1129,6 +1131,8 @@ test("en offlinekö med inventering och delinköp ger samma resultat efter synkr
       field: "boughtQuantity",
       value: 100,
     });
+    enqueue({ type: "check", id: draftId, key, field: "bought", value: true });
+    enqueue({ type: "check", id: draftId, key, field: "bought", value: false });
     enqueue({ type: "check", id: draftId, key, field: "bought", value: true });
     enqueue({ type: "finish", id: draftId });
     assert.ok(local.draft, "delinköpet ska lämna en aktiv lista");

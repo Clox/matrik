@@ -2114,6 +2114,7 @@ function App() {
     lastSuccess: "",
   });
   const [showSyncSpinner, setShowSyncSpinner] = useState(false);
+  const [showPendingStatus, setShowPendingStatus] = useState(false);
   const [showSyncDetails, setShowSyncDetails] = useState(false);
   const [connectionToast, setConnectionToast] = useState("");
   const previousProblem = useRef(false);
@@ -2242,6 +2243,14 @@ function App() {
     const timer = setTimeout(() => setShowSyncSpinner(true), 1000);
     return () => clearTimeout(timer);
   }, [syncState.pending]);
+  useEffect(() => {
+    if (!syncState.localPending || !syncState.online || syncState.error) {
+      setShowPendingStatus(false);
+      return;
+    }
+    const timer = setTimeout(() => setShowPendingStatus(true), 1000);
+    return () => clearTimeout(timer);
+  }, [Boolean(syncState.localPending), syncState.online, syncState.error]);
   const showWeekPlan = section === "plan" || section === "shopping";
   const showSettings = section === "settings";
   const syncConflict = /annan enhet|konflikt/i.test(syncState.error);
@@ -2665,11 +2674,13 @@ function App() {
     else if (next === "admin") url.searchParams.set("admin", "1");
     if (url.href !== window.location.href)
       window.history[
-        window.matchMedia("(display-mode: standalone)").matches &&
-        ["plan", "shopping", "recipes"].includes(next)
+        window.history.state?.matrikShareMenu ||
+        (window.matchMedia("(display-mode: standalone)").matches &&
+          ["plan", "shopping", "recipes"].includes(next))
           ? "replaceState"
           : "pushState"
       ]({}, "", url);
+    else if (window.history.state?.matrikShareMenu) window.history.back();
     setSection(next);
     if (next === "admin") setAdminView("home");
   };
@@ -2735,7 +2746,9 @@ function App() {
       url.searchParams.delete(key);
     url.searchParams.set("settings", target);
     if (url.href !== window.location.href)
-      window.history.pushState({}, "", url);
+      window.history[
+        window.history.state?.matrikShareMenu ? "replaceState" : "pushState"
+      ]({}, "", url);
     setSettingsSection(target);
     setSection("settings");
   };
@@ -3110,16 +3123,7 @@ function App() {
                 <path d="M2 2l20 20M3 9a15 15 0 0 1 4-2M11 5a15 15 0 0 1 10 4M6 12a10 10 0 0 1 3-2M15 10a10 10 0 0 1 3 2M9 15a5 5 0 0 1 6 0M12 19h.01" />
               </svg>
             </button>
-          ) : showSyncSpinner ? (
-            <button
-              type="button"
-              className="global-sync-idle"
-              onClick={toggleSyncDetails}
-              aria-label="Synkroniserar, visa detaljer"
-            >
-              <span className="global-sync-spinner" />
-            </button>
-          ) : syncState.localPending ? (
+          ) : syncState.localPending && showPendingStatus ? (
             <button
               type="button"
               className="global-sync-pending"
@@ -3127,6 +3131,15 @@ function App() {
               aria-label={`${syncState.localPending} lokala ändringar väntar, visa detaljer`}
             >
               {syncState.localPending}
+            </button>
+          ) : showSyncSpinner && !syncState.localPending ? (
+            <button
+              type="button"
+              className="global-sync-idle"
+              onClick={toggleSyncDetails}
+              aria-label="Synkroniserar, visa detaljer"
+            >
+              <span className="global-sync-spinner" />
             </button>
           ) : null}
           {showSyncDetails && (

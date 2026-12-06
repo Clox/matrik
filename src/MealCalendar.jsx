@@ -55,6 +55,7 @@ import {
   saveOfflineData,
   savePendingActions,
 } from "./offline-data.js";
+import { newestPendingQueue } from "./pending-queue.js";
 import { publishMealPlan } from "./meal-plan-actions.js";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
@@ -1264,6 +1265,8 @@ export default function MealCalendar({
   csrfRef.current = csrf;
   const pendingTransition = useRef(null);
   const checkFlush = useRef(null);
+  const pendingSnapshotVersion = useRef(0);
+  const shareMenuRef = useRef(null);
   const periodInitialized = useRef(false);
   const active = useMemo(() => currentRecipes(recipes), [recipes]);
   const needs = useMemo(
@@ -1271,15 +1274,26 @@ export default function MealCalendar({
     [recipes, plan?.entries],
   );
 
+  function readLocalQueue() {
+    try {
+      return JSON.parse(
+        localStorage.getItem("matrik.pendingMealChecks") || "null",
+      );
+    } catch {
+      return null;
+    }
+  }
+
   async function persistChecks() {
+    pendingSnapshotVersion.current = Math.max(
+      Date.now(),
+      pendingSnapshotVersion.current + 1,
+    );
     const snapshot = {
       draftId: confirmedPlan.current?.draft?.id,
       actions: [...pendingChecks.current],
+      updatedAt: pendingSnapshotVersion.current,
     };
-    pendingPersistence.current = pendingPersistence.current
-      .catch(() => {})
-      .then(() => savePendingActions(snapshot));
-    await pendingPersistence.current;
     setLocalPending(snapshot.actions.length);
     try {
       if (snapshot.actions.length)
@@ -1291,6 +1305,10 @@ export default function MealCalendar({
     } catch {
       // IndexedDB is the durable source. localStorage is only a fallback.
     }
+    pendingPersistence.current = pendingPersistence.current
+      .catch(() => {})
+      .then(() => savePendingActions(snapshot));
+    await pendingPersistence.current;
   }
 
   function optimisticPlan(base = confirmedPlan.current) {
@@ -1338,6 +1356,11 @@ export default function MealCalendar({
     const task = (async () => {
       let conflicts = 0;
       while (pendingChecks.current.length) {
+        try {
+          await pendingPersistence.current;
+        } catch {
+          await persistChecks();
+        }
         const action = pendingChecks.current[0];
         if (
           action.expected &&
@@ -1451,8 +1474,8 @@ export default function MealCalendar({
     return task;
   }
 
-  async function queueCheck(action) {
-    return send(action);
+  function queueCheck(action) {
+    return send(action, "", true);
   }
 
   async function resolveCheckConflict(keepLocal) {
@@ -1478,12 +1501,10 @@ export default function MealCalendar({
       const current = await json("/api/meal-plan");
       if (!confirmedPlan.current) {
         try {
+          const storedQueue = await readPendingActions();
+          const localQueue = readLocalQueue();
           const saved =
-            initialQueue ??
-            (await readPendingActions()) ??
-            JSON.parse(
-              localStorage.getItem("matrik.pendingMealChecks") || "null",
-            );
+            initialQueue ?? newestPendingQueue(storedQueue, localQueue);
           if (saved && Array.isArray(saved.actions)) {
             pendingChecks.current = saved.actions;
             setLocalPending(saved.actions.length);
@@ -1521,17 +1542,11 @@ export default function MealCalendar({
       readOfflineData("/api/meal-plan"),
       readPendingActions(),
     ]).then(async ([saved, storedQueue]) => {
-      let pending = storedQueue;
-      if (!pending) {
-        try {
-          pending = JSON.parse(
-            localStorage.getItem("matrik.pendingMealChecks") || "null",
-          );
-        } catch {
-          /* Invalid local queue is ignored. */
-        }
-        if (pending) await savePendingActions(pending);
-      }
+      const localQueue = readLocalQueue();
+      const pending = newestPendingQueue(storedQueue, localQueue);
+      pendingSnapshotVersion.current = pending?.updatedAt || 0;
+      if (pending && pending === localQueue)
+        await savePendingActions(pending).catch(() => {});
       if (saved && !confirmedPlan.current) {
         if (pending && Array.isArray(pending.actions)) {
           pendingChecks.current = pending.actions;
@@ -1604,11 +1619,17 @@ export default function MealCalendar({
       finishDialogRef.current.close();
   }, [finishDialog]);
 
-  async function send(action, success = "") {
-    if (saving.current || !confirmedPlan.current || checkConflictRef.current)
+  async function send(action, success = "", nonBlocking = false) {
+    if (
+      (saving.current && !nonBlocking) ||
+      !confirmedPlan.current ||
+      checkConflictRef.current
+    )
       return false;
-    saving.current = true;
-    setBusy(true);
+    if (!nonBlocking) {
+      saving.current = true;
+      setBusy(true);
+    }
     setError("");
     setMessage("");
     const queued = {
@@ -1620,6 +1641,7 @@ export default function MealCalendar({
       generatedIds: [],
       occurredAt: new Date().toISOString(),
     };
+    let enqueued = false;
     try {
       const current = optimisticPlan();
       queued.expected = actionDependency(current, queued);
@@ -1637,18 +1659,26 @@ export default function MealCalendar({
       if (queued.generatedIds.length > 16)
         throw new Error("För många nya poster i en åtgärd.");
       pendingChecks.current.push(queued);
-      await persistChecks();
+      enqueued = true;
       showOptimistic();
+      await persistChecks();
       setMessage(success);
       void flushChecks();
       return projected;
     } catch (failure) {
-      if (pendingChecks.current.at(-1) === queued) pendingChecks.current.pop();
-      setError(`Ändringen kunde inte sparas lokalt: ${failure.message}`);
+      if (enqueued) {
+        setCheckError(
+          `Ändringen visas lokalt men kön kunde inte sparas: ${failure.message}`,
+        );
+      } else {
+        setError(`Ändringen kunde inte sparas lokalt: ${failure.message}`);
+      }
       return false;
     } finally {
-      saving.current = false;
-      setBusy(false);
+      if (!nonBlocking) {
+        saving.current = false;
+        setBusy(false);
+      }
     }
   }
 
@@ -1666,6 +1696,44 @@ export default function MealCalendar({
   useEffect(() => {
     if (view === "inactive") setScan(false);
   }, [view]);
+
+  const closeShareMenu = (restoreHistory = true) => {
+    if (!shareMenuRef.current?.open) return;
+    shareMenuRef.current.open = false;
+    if (restoreHistory && window.history.state?.matrikShareMenu)
+      window.history.back();
+  };
+  useEffect(() => {
+    if (view !== "shopping") closeShareMenu();
+  }, [view]);
+  useEffect(() => {
+    const outside = (event) => {
+      if (
+        shareMenuRef.current?.open &&
+        !shareMenuRef.current.contains(event.target)
+      )
+        closeShareMenu(
+          !event.target.closest?.(".primary-nav, .sidebar, .mobile-settings"),
+        );
+    };
+    const escape = (event) => {
+      if (event.key === "Escape" && shareMenuRef.current?.open) {
+        event.preventDefault();
+        closeShareMenu();
+      }
+    };
+    const back = () => {
+      if (shareMenuRef.current) shareMenuRef.current.open = false;
+    };
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("keydown", escape);
+    window.addEventListener("popstate", back);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      window.removeEventListener("keydown", escape);
+      window.removeEventListener("popstate", back);
+    };
+  }, []);
 
   async function changeStage(action, success = "") {
     const saved = await send(action, success);
@@ -3072,12 +3140,35 @@ export default function MealCalendar({
                         <Copy size={17} aria-hidden="true" />
                         Kopiera
                       </button>
-                      <details className="shopping-share-menu">
-                        <summary className="secondary shopping-action">
+                      <details
+                        ref={shareMenuRef}
+                        className="shopping-share-menu"
+                      >
+                        <summary
+                          className="secondary shopping-action"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            if (shareMenuRef.current.open) closeShareMenu();
+                            else {
+                              window.history.pushState(
+                                {
+                                  ...window.history.state,
+                                  matrikShareMenu: true,
+                                },
+                                "",
+                                window.location.href,
+                              );
+                              shareMenuRef.current.open = true;
+                            }
+                          }}
+                        >
                           <Share2 size={17} aria-hidden="true" />
                           Dela
                         </summary>
-                        <div className="shopping-share-options">
+                        <div
+                          className="shopping-share-options"
+                          onClickCapture={() => closeShareMenu()}
+                        >
                           {typeof navigator.share === "function" && (
                             <button
                               type="button"
