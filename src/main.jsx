@@ -3242,7 +3242,7 @@ function App() {
                     }}
                   />
                 </div>
-                <div>
+                <div className="recipe-item-copy">
                   <strong>{r.name}</strong>
                   <span>
                     {r.id} · {recipeType(r)}

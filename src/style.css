@@ -215,6 +215,7 @@ h3 {
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   margin: 0 -15px;
   padding: 18px 15px;
   background: var(--catalog-bg);
@@ -226,9 +227,29 @@ h3 {
 .recipe-list {
   overflow: auto;
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
+  scrollbar-gutter: stable;
+}
+.recipe-list::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.recipe-list::-webkit-scrollbar-track {
+  background: #21372a;
+}
+.recipe-list::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: #58725b;
+}
+.recipe-list:hover::-webkit-scrollbar-thumb,
+.recipe-list:focus-within::-webkit-scrollbar-thumb {
+  background: #78937a;
+}
+.recipe-list::-webkit-scrollbar-button {
+  display: none;
 }
 .recipe-list-empty {
   color: var(--catalog-muted);
@@ -247,6 +268,10 @@ h3 {
   gap: 10px;
   text-align: left;
 }
+.recipe-item-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .recipe-item:hover,
 .recipe-item.active {
   border-color: var(--catalog-card-active-border);
@@ -258,6 +283,7 @@ h3 {
 }
 .recipe-item strong {
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 .recipe-item span {
   color: var(--catalog-muted);
@@ -265,7 +291,7 @@ h3 {
   margin-top: 3px;
 }
 .recipe-item b {
-  margin-left: auto;
+  flex: none;
   font-size: 20px;
   font-weight: 400;
 }
@@ -991,6 +1017,20 @@ h3 {
   overflow: auto;
   padding: 16px;
   background: #14241bd9;
+}
+.card-overlay::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.card-overlay::-webkit-scrollbar-track {
+  background: #14241b;
+}
+.card-overlay::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: #58725b;
+}
+.card-overlay::-webkit-scrollbar-button {
+  display: none;
 }
 .card-dialog {
   width: min(100%, 760px);
@@ -2055,6 +2095,59 @@ h3 {
   max-height: 340px;
   overflow: auto;
   margin: 0 12px 12px;
+}
+/* Internal scroll surfaces use a quiet thumb matched to their background. */
+.app.recipe-open .editor::-webkit-scrollbar,
+.app.recipe-open .right::-webkit-scrollbar,
+.card-dialog::-webkit-scrollbar,
+.image-large-dialog::-webkit-scrollbar,
+.meal-reinventory-list::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.app.recipe-open .editor::-webkit-scrollbar-track,
+.app.recipe-open .right::-webkit-scrollbar-track,
+.card-dialog::-webkit-scrollbar-track,
+.image-large-dialog::-webkit-scrollbar-track,
+.meal-reinventory-list::-webkit-scrollbar-track {
+  background: #f4f1e9;
+}
+.app.recipe-open .editor::-webkit-scrollbar-thumb,
+.app.recipe-open .right::-webkit-scrollbar-thumb,
+.card-dialog::-webkit-scrollbar-thumb,
+.image-large-dialog::-webkit-scrollbar-thumb,
+.meal-reinventory-list::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: #a4b4a2;
+}
+.app.recipe-open .editor::-webkit-scrollbar-button,
+.app.recipe-open .right::-webkit-scrollbar-button,
+.card-dialog::-webkit-scrollbar-button,
+.image-large-dialog::-webkit-scrollbar-button,
+.meal-reinventory-list::-webkit-scrollbar-button {
+  display: none;
+}
+@supports (-moz-appearance: none) {
+  .card-overlay {
+    scrollbar-width: thin;
+    scrollbar-color: #58725b #14241b;
+  }
+  .recipe-list {
+    scrollbar-width: thin;
+    scrollbar-color: #58725b #21372a;
+  }
+  .recipe-list:hover,
+  .recipe-list:focus-within {
+    scrollbar-color: #78937a #21372a;
+  }
+  .app.recipe-open .editor,
+  .app.recipe-open .right,
+  .card-dialog,
+  .image-large-dialog,
+  .meal-reinventory-list {
+    scrollbar-width: thin;
+    scrollbar-color: #a4b4a2 #f4f1e9;
+  }
 }
 .meal-reinventory-list label {
   display: flex;
@@ -3366,5 +3459,7 @@ h3 {
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    margin-right: -10px;
+    padding-right: 4px;
   }
 }
