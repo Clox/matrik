@@ -65,6 +65,7 @@ export function emptyMealPlan() {
     entries: [],
     bought: {},
     coverage: {},
+    cookedToday: {},
     draft: null,
     history: [],
     experiences: [],
@@ -159,11 +160,12 @@ export function shoppingScope(plan, needs, from, to) {
       from <= entry.date && entry.date <= to && !isCovered(plan, needs, entry),
   );
 }
-export function inventoryCandidates(plan, needs, today) {
+export function inventoryCandidates(plan, needs, today, cookedIds = []) {
   const pending = plan.entries
     .filter(
       (entry) =>
         entry.date >= today &&
+        (entry.date !== today || !cookedIds.includes(entry.id)) &&
         !isCovered(plan, needs, entry) &&
         !plan.draft?.meals[entry.id],
     )
@@ -292,7 +294,14 @@ export function bulkSelection(draft, phase) {
   };
 }
 
-function rebuildDraft(plan, recipes, ids, createId, previous = null) {
+function rebuildDraft(
+  plan,
+  recipes,
+  ids,
+  createId,
+  previous = null,
+  onlyKeys = null,
+) {
   const entries = plan.entries.filter(
     (entry) =>
       ids.includes(entry.id) &&
@@ -306,7 +315,10 @@ function rebuildDraft(plan, recipes, ids, createId, previous = null) {
   const items = raw
     .map((item) => {
       const sources = item.sources.map((source) => {
-        const covered = plan.coverage?.[source.entryId]?.[item.key];
+        const covered =
+          plan.coverage?.[source.entryId]?.[
+            source.checkOnly ? `check:${item.identity}` : item.key
+          ];
         const base = source.checkOnly
           ? item.checkOnly
             ? 1
@@ -334,10 +346,12 @@ function rebuildDraft(plan, recipes, ids, createId, previous = null) {
         amount: item.checkOnly ? null : round(base * ratio),
       };
     })
-    .filter((item) =>
-      item.checkOnly
-        ? item.sources.some((source) => source.outstandingBase > 0)
-        : item.total > 0.0001,
+    .filter(
+      (item) =>
+        (!onlyKeys || onlyKeys.includes(item.key)) &&
+        (item.checkOnly
+          ? item.sources.some((source) => source.outstandingBase > 0)
+          : item.total > 0.0001),
     );
   const checks = {};
   for (const item of items) {
@@ -675,6 +689,16 @@ export function applyMealPlanAction(
     const next = {
       ...plan,
       entries: plan.entries.map((item) => (item.id === id ? updated : item)),
+      ...(type === "replace"
+        ? {
+            bought: Object.fromEntries(
+              Object.entries(plan.bought || {}).filter(([key]) => key !== id),
+            ),
+            coverage: Object.fromEntries(
+              Object.entries(plan.coverage || {}).filter(([key]) => key !== id),
+            ),
+          }
+        : {}),
     };
     const nowCovered = isCovered(next, mealNeeds(recipes, [updated]), updated);
     if (plan.draft || (wasCovered && !nowCovered)) {
@@ -697,22 +721,24 @@ export function applyMealPlanAction(
   }
   if (type === "generate") {
     const needs = mealNeeds(recipes, plan.entries);
-    const ids =
+    const requestedIds =
       action.mealIds ||
       shoppingScope(plan, needs, action.from, action.to).map(
         (entry) => entry.id,
       );
     const reinventoryIds = action.reinventoryMealIds || [];
     requireValue(
-      Array.isArray(ids) &&
-        ids.every((id) => plan.entries.some((entry) => entry.id === id)),
+      Array.isArray(requestedIds) &&
+        requestedIds.every((id) =>
+          plan.entries.some((entry) => entry.id === id),
+        ),
       "Välj giltiga måltider.",
     );
     requireValue(
       Array.isArray(reinventoryIds) &&
         reinventoryIds.every(
           (id) =>
-            ids.includes(id) &&
+            requestedIds.includes(id) &&
             plan.entries.some(
               (entry) => entry.id === id && isCovered(plan, needs, entry),
             ),
@@ -720,12 +746,75 @@ export function applyMealPlanAction(
       "Välj färdighandlade måltider att inventera på nytt.",
     );
     requireValue(
-      ids.length > 0,
+      requestedIds.length > 0,
       "Det finns inga rätter kvar att handla för i perioden.",
     );
+    const scoped = Boolean(action.reinventoryScope);
+    const today = action.today || dateKey(new Date(now));
+    requireValue(validDate(today), "Ogiltigt datum för inventeringen.");
+    const cooked = action.cookedMealIds ?? plan.cookedToday?.[today] ?? [];
+    requireValue(
+      Array.isArray(cooked) &&
+        cooked.every((id) =>
+          plan.entries.some((entry) => entry.id === id && entry.date === today),
+        ),
+      "Välj giltiga måltider för idag.",
+    );
+    const remaining = scoped
+      ? plan.entries.filter(
+          (entry) =>
+            entry.date > today ||
+            (entry.date === today && !cooked.includes(entry.id)),
+        )
+      : plan.entries;
+    const scope = action.reinventoryScope || "selected";
+    requireValue(
+      ["selected", "all", "ingredient"].includes(scope),
+      "Ogiltig inventering.",
+    );
+    const selected =
+      scope === "all"
+        ? remaining
+        : remaining.filter((entry) => requestedIds.includes(entry.id));
+    if (scoped)
+      requireValue(
+        selected.length > 0,
+        "Inga återstående måltider att inventera.",
+      );
+    const selectedItems = shoppingList(
+      recipes,
+      selected.map((entry) => ({ ...entry, day: entry.date })),
+    );
+    const selectedKeys = new Set(selectedItems.map((item) => item.key));
+    if (scope === "ingredient") {
+      requireValue(
+        typeof action.ingredientKey === "string" &&
+          selectedKeys.has(action.ingredientKey),
+        "Välj en ingrediens i de återstående måltiderna.",
+      );
+      selectedKeys.clear();
+      selectedKeys.add(action.ingredientKey);
+    }
+    const allRemainingItems = shoppingList(
+      recipes,
+      remaining.map((entry) => ({ ...entry, day: entry.date })),
+    );
+    const affectedIds = new Set(selected.map((entry) => entry.id));
+    const creditKeys = new Set(selectedKeys);
+    for (const item of allRemainingItems)
+      if (selectedKeys.has(item.key) && item.checkSources?.length)
+        creditKeys.add(`check:${item.identity}`);
+    for (const item of allRemainingItems)
+      if (selectedKeys.has(item.key))
+        for (const source of item.sources) affectedIds.add(source.entryId);
+    const ids = scoped ? [...affectedIds] : requestedIds;
     const all = [
       ...new Set([
-        ...(plan.draft && !action.replace ? Object.keys(plan.draft.meals) : []),
+        ...(plan.draft && !action.replace && scope !== "all"
+          ? Object.keys(plan.draft.meals).filter(
+              (id) => !scoped || remaining.some((entry) => entry.id === id),
+            )
+          : []),
         ...ids,
       ]),
     ];
@@ -742,23 +831,73 @@ export function applyMealPlanAction(
       else coverage[id] = credit.coverage;
       delete reinventoryRestore[id];
     }
-    for (const id of reinventoryIds) {
-      reinventoryRestore[id] = {
-        bought: bought[id] ?? null,
-        coverage: coverage[id] ? structuredClone(coverage[id]) : null,
-      };
+    for (const id of scoped ? ids : reinventoryIds) {
+      if (!reinventoryRestore[id])
+        reinventoryRestore[id] = {
+          bought: bought[id] ?? null,
+          coverage: coverage[id] ? structuredClone(coverage[id]) : null,
+        };
       delete bought[id];
-      delete coverage[id];
+      const current = { ...(coverage[id] || {}) };
+      const ownKeys =
+        !scoped ||
+        scope === "all" ||
+        (scope === "selected" && requestedIds.includes(id))
+          ? new Set(
+              shoppingList(
+                recipes,
+                plan.entries
+                  .filter((entry) => entry.id === id)
+                  .map((entry) => ({ ...entry, day: entry.date })),
+              ).flatMap((item) => [
+                item.key,
+                ...(item.checkSources?.length
+                  ? [`check:${item.identity}`]
+                  : []),
+              ]),
+            )
+          : creditKeys;
+      for (const key of ownKeys) delete current[key];
+      coverage[id] = current;
     }
     const next = { ...plan, bought, coverage };
-    const draft = rebuildDraft(next, recipes, all, createId, plan.draft);
+    const previous =
+      scoped && plan.draft
+        ? {
+            ...plan.draft,
+            checks: Object.fromEntries(
+              Object.entries(plan.draft.checks).filter(
+                ([key]) => !selectedKeys.has(key),
+              ),
+            ),
+          }
+        : plan.draft;
+    const draft = rebuildDraft(
+      next,
+      recipes,
+      all,
+      createId,
+      previous,
+      scoped && scope === "ingredient"
+        ? [
+            ...new Set([
+              ...selectedKeys,
+              ...(plan.draft?.items.map((item) => item.key) || []),
+            ]),
+          ]
+        : null,
+    );
     if (plan.draft?.stage === "shopping") {
       draft.rollback = structuredClone(plan.draft);
       draft.rollbackCredits = {
         bought: structuredClone(plan.bought),
         coverage: structuredClone(plan.coverage),
       };
-    } else if (reinventoryIds.length && plan.draft && !plan.draft.rollback) {
+    } else if (
+      (reinventoryIds.length || scoped) &&
+      plan.draft &&
+      !plan.draft.rollback
+    ) {
       draft.rollback = structuredClone(plan.draft);
       draft.rollbackCredits = {
         bought: structuredClone(plan.bought),
@@ -766,7 +905,7 @@ export function applyMealPlanAction(
       };
     } else if (plan.draft?.rollbackCredits) {
       draft.rollbackCredits = plan.draft.rollbackCredits;
-    } else if (reinventoryIds.length) {
+    } else if (scoped ? ids.length : reinventoryIds.length) {
       draft.rollbackCredits = {
         bought: structuredClone(plan.bought),
         coverage: structuredClone(plan.coverage),
@@ -774,12 +913,22 @@ export function applyMealPlanAction(
     }
     if (Object.keys(reinventoryRestore).length)
       draft.reinventoryRestore = reinventoryRestore;
+    if (scoped) {
+      draft.inventoryScope = scope;
+      draft.cookedMealIds = cooked;
+    }
     draft.stage = "inventory";
     requireValue(
       draft.items.length || draft.manual.length,
       "Det finns inget kvar att handla för.",
     );
-    return { ...next, draft };
+    return {
+      ...next,
+      ...(scoped
+        ? { cookedToday: { ...(plan.cookedToday || {}), [today]: cooked } }
+        : {}),
+      draft,
+    };
   }
   if (type === "finalizeInventory") {
     requireValue(plan.draft && id === plan.draft.id, "Inventeringen saknas.");
@@ -1116,8 +1265,6 @@ export function applyMealPlanAction(
     next.draft.checks = {};
     next.draft.stage = "shopping";
     next.draft.rollback = null;
-    if (draft.reinventoryRestore)
-      next.draft.reinventoryRestore = draft.reinventoryRestore;
     if (!next.draft.items.length && !manual.length) next.draft = null;
     return next;
   }

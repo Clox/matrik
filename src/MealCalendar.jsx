@@ -30,6 +30,7 @@ import {
   applyIngredientChoice,
   formatAmount,
   packagesToBuy,
+  shoppingList,
 } from "../shared/shopping-list.js";
 import { grammaticalUnit } from "../shared/ingredient-label.js";
 import {
@@ -509,7 +510,8 @@ function ReinventoryChoices({ entries, recipes, selected, onToggle, action }) {
         {selected.length ? ` · ${mealCount(selected.length)} valda` : ""}
       </summary>
       <p>
-        Välj färdighandlade måltider vars aktuella behov ska kontrolleras igen.
+        Välj färdighandlade måltider. Gemensamma varor räknas för alla
+        återstående rätter.
       </p>
       <div className="meal-reinventory-list">
         {entries.map((entry) => (
@@ -1082,6 +1084,8 @@ export default function MealCalendar({
   );
   const [editingEntryId, setEditingEntryId] = useState(null);
   const [reinventorySelected, setReinventorySelected] = useState([]);
+  const [cookedOverride, setCookedOverride] = useState(null);
+  const [ingredientKey, setIngredientKey] = useState("");
   const [fullImage, setFullImage] = useState(null);
   const scannerReturnDate = useRef(null);
   const navigateCalendar = (
@@ -1945,10 +1949,34 @@ export default function MealCalendar({
     );
     if (!saved) setFinishDialog(true);
   };
-  const { pending, shortcuts } = inventoryCandidates(plan, needs, today);
+  const todayEntries = plan.entries.filter((entry) => entry.date === today);
+  const cookedToday = (
+    cookedOverride ??
+    plan.cookedToday?.[today] ??
+    []
+  ).filter((id) => todayEntries.some((entry) => entry.id === id));
+  const { pending, shortcuts } = inventoryCandidates(
+    plan,
+    needs,
+    today,
+    cookedToday,
+  );
+  const remainingEntries = plan.entries.filter(
+    (entry) =>
+      entry.date > today ||
+      (entry.date === today && !cookedToday.includes(entry.id)),
+  );
+  const remainingIngredients = shoppingList(
+    recipes,
+    remainingEntries.map((entry) => ({ ...entry, day: entry.date })),
+  );
   const coveredEntries = plan.entries
     .filter(
-      (entry) => isCovered(plan, needs, entry) && !plan.draft?.meals[entry.id],
+      (entry) =>
+        entry.date >= today &&
+        !cookedToday.includes(entry.id) &&
+        isCovered(plan, needs, entry) &&
+        !plan.draft?.meals[entry.id],
     )
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const openReinventory = (entryId) => {
@@ -1958,16 +1986,62 @@ export default function MealCalendar({
     window.scrollTo(0, 0);
   };
   const beginReinventory = async () => {
-    const ids = reinventorySelected.filter((id) =>
-      coveredEntries.some((entry) => entry.id === id),
+    const ids = reinventorySelected.filter(
+      (id) =>
+        coveredEntries.some((entry) => entry.id === id) &&
+        !cookedToday.includes(id),
     );
     if (!ids.length) return;
     if (
-      await send({ type: "generate", mealIds: ids, reinventoryMealIds: ids })
+      await send({
+        type: "generate",
+        mealIds: ids,
+        reinventoryMealIds: ids,
+        reinventoryScope: "selected",
+        today,
+        cookedMealIds: cookedToday,
+      })
     ) {
       setReinventorySelected([]);
       window.scrollTo(0, 0);
     }
+  };
+  const beginFullReinventory = async () => {
+    const ids = remainingEntries.map((entry) => entry.id);
+    if (!ids.length) return;
+    if (
+      await send({
+        type: "generate",
+        mealIds: ids,
+        reinventoryMealIds: ids.filter((id) =>
+          coveredEntries.some((entry) => entry.id === id),
+        ),
+        reinventoryScope: "all",
+        today,
+        cookedMealIds: cookedToday,
+      })
+    )
+      window.scrollTo(0, 0);
+  };
+  const beginIngredientCheck = async () => {
+    if (!ingredientKey) return;
+    const item = remainingIngredients.find((row) => row.key === ingredientKey);
+    if (!item) return;
+    const ids = [...new Set(item.sources.map((source) => source.entryId))];
+    if (
+      await send({
+        type: "generate",
+        mealIds: ids,
+        reinventoryMealIds: ids.filter((id) =>
+          coveredEntries.some((entry) => entry.id === id),
+        ),
+        reinventoryScope: "ingredient",
+        ingredientKey,
+        today,
+        cookedMealIds: cookedToday,
+      })
+    )
+      window.scrollTo(0, 0);
   };
   const quickSelection = shortcuts.find((option) => option.id === quickId);
   const activeSelectionMode =
@@ -2655,6 +2729,103 @@ export default function MealCalendar({
                   ? "Inventering"
                   : "Inköpslista"}
             </h2>
+            {plan.entries.some((entry) => entry.date >= today) && (
+              <div className="meal-selection meal-reinventory-start">
+                <button
+                  type="button"
+                  className="primary meal-selection-submit"
+                  disabled={!remainingEntries.length}
+                  onClick={beginFullReinventory}
+                >
+                  Inventera alla återstående måltider på nytt
+                </button>
+                <p className="meal-selection-detail">
+                  {mealCount(remainingEntries.length)} ·{" "}
+                  {selectionPeriod(remainingEntries)}. Alla ingredienser räknas
+                  ihop, även från färdighandlade rätter. Tidigare svar ersätts
+                  när du slutför; inköpslistan räknas om. Genomförda inköp
+                  sparas. Avbryt för att återgå till föregående lista.
+                </p>
+                {todayEntries.length > 0 && (
+                  <details className="weekly-choices">
+                    <summary>
+                      Dagens måltider ·{" "}
+                      {todayEntries.length - cookedToday.length} återstår enligt
+                      ditt val
+                    </summary>
+                    <p>
+                      Markera de rätter som redan lagats idag. Övriga räknas
+                      med. Valet sparas när inventeringen startar och kan ändras
+                      här nästa gång.
+                    </p>
+                    {todayEntries.map((entry) => (
+                      <label className="meal-select-entry" key={entry.id}>
+                        <input
+                          type="checkbox"
+                          checked={cookedToday.includes(entry.id)}
+                          onChange={(event) =>
+                            setCookedOverride((current) =>
+                              event.target.checked
+                                ? [
+                                    ...new Set([
+                                      ...(current ?? cookedToday),
+                                      entry.id,
+                                    ]),
+                                  ]
+                                : (current ?? cookedToday).filter(
+                                    (id) => id !== entry.id,
+                                  ),
+                            )
+                          }
+                        />
+                        Redan lagad:{" "}
+                        {recipes.find((recipe) => recipe.id === entry.recipeId)
+                          ?.name || entry.recipeId}
+                      </label>
+                    ))}
+                  </details>
+                )}
+                {remainingIngredients.length > 0 && (
+                  <details className="weekly-choices">
+                    <summary>Kontrollera en ingrediens</summary>
+                    <div className="meal-actions">
+                      <label className="field">
+                        <span>Vara</span>
+                        <select
+                          value={ingredientKey}
+                          onChange={(event) =>
+                            setIngredientKey(event.target.value)
+                          }
+                        >
+                          <option value="">Välj vara</option>
+                          {remainingIngredients.map((item) => (
+                            <option key={item.key} value={item.key}>
+                              {item.name} ·{" "}
+                              {item.checkOnly
+                                ? "efter behov"
+                                : `${formatAmount(item.amount)} ${item.unit}`}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={!ingredientKey}
+                        onClick={beginIngredientCheck}
+                      >
+                        Kontrollera vald vara
+                      </button>
+                      <small>
+                        Samlat behov för alla återstående rätter. Bara den valda
+                        varans tidigare svar ersätts. Listan räknas om;
+                        inköpshistoriken sparas. Avbryt för att återgå.
+                      </small>
+                    </div>
+                  </details>
+                )}
+              </div>
+            )}
             {editingDraft && draft && (
               <DraftMealEditor
                 draft={draft}
@@ -2860,15 +3031,27 @@ export default function MealCalendar({
                   )
                 }
                 action={
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={!reinventorySelected.length}
-                    onClick={beginReinventory}
-                  >
-                    Börja inventera på nytt ·{" "}
-                    {mealCount(reinventorySelected.length)}
-                  </button>
+                  <>
+                    <p className="meal-selection-detail">
+                      Valda rätters ingredienser kontrolleras mot alla
+                      återstående rätter som delar dem. Andra inventeringssvar
+                      behålls. Inköpslistan räknas om; inköpshistoriken sparas.
+                      Avbrott återställer listan.
+                    </p>
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={
+                        !reinventorySelected.some((id) =>
+                          coveredEntries.some((entry) => entry.id === id),
+                        )
+                      }
+                      onClick={beginReinventory}
+                    >
+                      Börja inventera på nytt ·{" "}
+                      {mealCount(reinventorySelected.length)}
+                    </button>
+                  </>
                 }
               />
             )}
@@ -3012,16 +3195,9 @@ export default function MealCalendar({
                     <button
                       type="button"
                       className="secondary"
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            draft.rollback
-                              ? "Avbryt den påbörjade inventeringen? Den tidigare aktiva inköpslistan återställs."
-                              : "Avbryt inventeringen? Den öppna listan och dess avbockningar tas bort. Måltidsplaneringen och tidigare inköp sparas.",
-                          )
-                        )
-                          send({ type: "cancelInventory", id: draft.id });
-                      }}
+                      onClick={() =>
+                        send({ type: "cancelInventory", id: draft.id })
+                      }
                     >
                       Avbryt inventeringen
                     </button>

@@ -742,7 +742,7 @@ test("delinköp under ominventering bevarar historik och kan därefter avbrytas"
   assert.equal(f.plan.history.length, 2);
   assert.equal(f.plan.draft.stage, "shopping");
   f.apply({ type: "discard", id: f.plan.draft.id });
-  assert.equal(f.covered("1"), true);
+  assert.equal(f.covered("1"), false);
   assert.equal(f.plan.history.length, 2);
 });
 
@@ -1031,6 +1031,195 @@ test("platsbyte uppdaterar aktiv lists datum och ordning utan att tappa inventer
   assert.equal(f.plan.draft.items[0].sources[1].day, "2027-01-01");
 });
 
+test("en vald färdighandlad rätt omprövar gemensam mjölk för fem återstående rätter", () => {
+  const milk = (id, amount) => ({
+    id,
+    name: id,
+    servings: 4,
+    ingredients: [
+      {
+        ingredientId: "milk",
+        name: "Mjölk",
+        required: true,
+        quantity: amount,
+        unit: "dl",
+        scaling: "Proportionell",
+      },
+      {
+        ingredientId: `other-${id}`,
+        name: `Annan ${id}`,
+        required: true,
+        quantity: 1,
+        unit: "st",
+        scaling: "Proportionell",
+      },
+    ],
+  });
+  const cards = [milk("M001", 5), milk("M002", 1.25)];
+  let plan = emptyMealPlan();
+  let sequence = 0;
+  const apply = (action) => {
+    plan = applyMealPlanAction(
+      plan,
+      action,
+      cards,
+      () => String(++sequence),
+      "2027-01-02T12:00:00Z",
+    );
+  };
+  for (let index = 0; index < 5; index++)
+    apply({
+      type: "add",
+      recipeId: index ? "M002" : "M001",
+      date: `2027-01-0${index + 2}`,
+    });
+  apply({ type: "generate", mealIds: plan.entries.map((entry) => entry.id) });
+  let { id, items } = plan.draft;
+  apply({ type: "finalizeInventory", id });
+  apply({
+    type: "finish",
+    id,
+    confirmationChecks: Object.fromEntries(
+      items.map((item) => [item.key, { bought: true, boughtQuantity: null }]),
+    ),
+  });
+  assert.equal(plan.history.length, 1);
+  const historyId = plan.history[0].id;
+  const milkKey = items.find((item) => item.name === "Mjölk").key;
+  apply({
+    type: "generate",
+    mealIds: [plan.entries[0].id],
+    reinventoryMealIds: [plan.entries[0].id],
+    reinventoryScope: "selected",
+    today: "2027-01-02",
+    cookedMealIds: [],
+  });
+  assert.equal(
+    plan.draft.items.find((item) => item.key === milkKey).amount,
+    10,
+  );
+  assert.equal(
+    plan.draft.items.find((item) => item.key === milkKey).sources.length,
+    5,
+  );
+  id = plan.draft.id;
+  apply({ type: "cancelInventory", id });
+  assert.equal(plan.draft, null);
+  assert.equal(plan.history[0].id, historyId);
+  assert.equal(
+    plan.entries.every((entry) =>
+      isCovered(plan, mealNeeds(cards, plan.entries), entry),
+    ),
+    true,
+  );
+  apply({
+    type: "generate",
+    mealIds: plan.entries.map((entry) => entry.id),
+    reinventoryMealIds: plan.entries.map((entry) => entry.id),
+    reinventoryScope: "all",
+    today: "2027-01-02",
+    cookedMealIds: [],
+  });
+  assert.equal(
+    plan.draft.items.find((item) => item.key === milkKey).amount,
+    10,
+  );
+  assert.equal(Object.keys(plan.draft.meals).length, 5);
+  apply({ type: "cancelInventory", id: plan.draft.id });
+  apply({
+    type: "generate",
+    mealIds: [plan.entries[0].id],
+    reinventoryMealIds: [plan.entries[0].id],
+    reinventoryScope: "ingredient",
+    ingredientKey: milkKey,
+    today: "2027-01-02",
+    cookedMealIds: [],
+  });
+  assert.deepEqual(
+    plan.draft.items.map((item) => item.key),
+    [milkKey],
+  );
+  assert.equal(plan.draft.items[0].amount, 10);
+  id = plan.draft.id;
+  apply({ type: "check", id, key: milkKey, field: "home", value: true });
+  apply({ type: "check", id, key: milkKey, field: "homeQuantity", value: 6 });
+  assert.equal(amountToBuy(plan.draft.items[0], plan.draft.checks[milkKey]), 4);
+  apply({ type: "finalizeInventory", id });
+  apply({ type: "finish", id });
+  assert.equal(plan.history[0].purchased.length, 0);
+  assert.equal(plan.history[1].id, historyId);
+  assert.equal(plan.draft.items.find((item) => item.key === milkKey).amount, 4);
+});
+
+test("fullständig ominventering använder dagens val och förflutna rätter utesluts", () => {
+  const f = fixture();
+  for (const date of ["2027-01-01", "2027-01-02", "2027-01-03"])
+    f.apply({ type: "add", recipeId: "M001", date });
+  f.apply({
+    type: "generate",
+    mealIds: ["1", "2", "3"],
+    reinventoryScope: "all",
+    today: "2027-01-02",
+    cookedMealIds: ["2"],
+  });
+  assert.deepEqual(Object.keys(f.plan.draft.meals), ["3"]);
+  assert.equal(f.plan.draft.items[0].amount, 400);
+  assert.deepEqual(f.plan.cookedToday["2027-01-02"], ["2"]);
+  f.apply({ type: "cancelInventory", id: f.plan.draft.id });
+  f.apply({
+    type: "generate",
+    mealIds: ["1", "2", "3"],
+    reinventoryScope: "all",
+    today: "2027-01-02",
+    cookedMealIds: [],
+  });
+  assert.equal(f.plan.draft.items[0].amount, 800);
+});
+
+test("fullständig ominventering avbruten från aktiv lista återställer tidigare kryss", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-03" });
+  f.apply({ type: "generate", mealIds: ["1"] });
+  const id = f.plan.draft.id;
+  const key = f.plan.draft.items[0].key;
+  f.apply({ type: "check", id, key, field: "home", value: true });
+  f.apply({ type: "check", id, key, field: "homeQuantity", value: 100 });
+  f.apply({
+    type: "generate",
+    mealIds: ["1"],
+    reinventoryScope: "all",
+    today: "2027-01-02",
+    cookedMealIds: [],
+  });
+  assert.equal(f.plan.draft.checks[key], undefined);
+  f.apply({ type: "cancelInventory", id });
+  assert.equal(f.plan.draft.checks[key].homeQuantity, 100);
+});
+
+test("ersatt rätt ärver inte tidigare rätts täckning", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-03" });
+  f.apply({ type: "generate", mealIds: ["1"] });
+  const id = f.plan.draft.id;
+  f.apply({ type: "finalizeInventory", id });
+  f.apply({
+    type: "finish",
+    id,
+    confirmationChecks: Object.fromEntries(
+      f.plan.draft.items.map((item) => [
+        item.key,
+        { bought: true, boughtQuantity: null },
+      ]),
+    ),
+  });
+  assert.equal(f.covered("1"), true);
+  const historyId = f.plan.history[0].id;
+  f.apply({ type: "replace", id: "1", recipeId: "M002" });
+  assert.equal(f.covered("1"), false);
+  assert.equal(f.plan.draft.items[0].amount, 400);
+  assert.equal(f.plan.history[0].id, historyId);
+});
+
 test("äldre avslutade inköp migreras till mängdkredit vid nästa åtgärd", () => {
   const f = fixture();
   f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
@@ -1074,6 +1263,51 @@ test("samtidiga skrivningar avvisas och lagrade data öppnas på nytt", async ()
     );
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("snabba lokala avbockningar synkroniseras i ordning utan dubblering", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "matrik-rapid-checks-"));
+  try {
+    const store = mealPlanStore(path.join(dir, "plan.json"));
+    let plan = await store.update(
+      0,
+      { type: "add", recipeId: "M001", date: "2027-01-03" },
+      async () => recipes,
+    );
+    plan = await store.update(
+      plan.revision,
+      { type: "generate", mealIds: [plan.entries[0].id] },
+      async () => recipes,
+    );
+    const { id, items } = plan.draft;
+    const key = items[0].key;
+    const actions = Array.from({ length: 24 }, (_, index) => ({
+      type: "check",
+      id,
+      key,
+      field: "homeQuantity",
+      value: index + 1,
+    }));
+    const operations = actions.map(() => randomUUID());
+    for (const [index, action] of actions.entries())
+      plan = await store.update(
+        plan.revision,
+        action,
+        async () => recipes,
+        operations[index],
+      );
+    const replay = await store.update(
+      2,
+      actions[0],
+      async () => recipes,
+      operations[0],
+    );
+    assert.equal(replay.revision, plan.revision);
+    assert.equal(replay.draft.checks[key].homeQuantity, 24);
+    assert.equal((await store.read()).draft.checks[key].homeQuantity, 24);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
   }
 });
 
