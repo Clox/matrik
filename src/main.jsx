@@ -23,7 +23,7 @@ import MealCalendar from "./MealCalendar.jsx";
 import CookingRecipe from "./CookingRecipe.jsx";
 import UiIcon from "./UiIcon.jsx";
 import QrScanButton from "./QrScanButton.jsx";
-import { Settings as SettingsIcon } from "lucide-react";
+import { IceCreamBowl, Settings as SettingsIcon, Utensils } from "lucide-react";
 import { cardRecipeId } from "../shared/meal-plan.js";
 import {
   defaultImageFocus,
@@ -1125,6 +1125,7 @@ function Settings({
   const [servingsSaved, setServingsSaved] = useState(false);
   const [personName, setPersonName] = useState("");
   const [personNames, setPersonNames] = useState({});
+  const [editingPerson, setEditingPerson] = useState(null);
   const [personBusy, setPersonBusy] = useState(false);
   const [personError, setPersonError] = useState("");
   useEffect(() => {
@@ -1197,6 +1198,7 @@ function Settings({
       if (action.operation === "add") setPersonName("");
       if (action.operation === "rename")
         setPersonNames((current) => ({ ...current, [action.id]: undefined }));
+      if (action.operation === "rename") setEditingPerson(null);
     } catch (error) {
       setPersonError(error.message);
     } finally {
@@ -1388,46 +1390,83 @@ function Settings({
               .filter((person) => !person.archivedAt)
               .map((person) => (
                 <div className="settings-person-row" key={person.id}>
-                  <input
-                    aria-label={`Namn för ${person.name}`}
-                    value={personNames[person.id] ?? person.name}
-                    maxLength="80"
-                    disabled={personBusy}
-                    onChange={(event) =>
-                      setPersonNames((current) => ({
-                        ...current,
-                        [person.id]: event.target.value,
-                      }))
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={
-                      personBusy ||
-                      !(personNames[person.id] ?? person.name).trim() ||
-                      (personNames[person.id] ?? person.name) === person.name
-                    }
-                    onClick={() =>
-                      void savePerson({
-                        operation: "rename",
-                        id: person.id,
-                        name: personNames[person.id],
-                      })
-                    }
-                  >
-                    Spara
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={personBusy}
-                    onClick={() =>
-                      void savePerson({ operation: "archive", id: person.id })
-                    }
-                  >
-                    Arkivera
-                  </button>
+                  {editingPerson === person.id ? (
+                    <form
+                      className="settings-person-edit"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void savePerson({
+                          operation: "rename",
+                          id: person.id,
+                          name: personNames[person.id],
+                        });
+                      }}
+                    >
+                      <input
+                        autoFocus
+                        aria-label={`Nytt namn för ${person.name}`}
+                        value={personNames[person.id] ?? person.name}
+                        maxLength="80"
+                        disabled={personBusy}
+                        onChange={(event) =>
+                          setPersonNames((current) => ({
+                            ...current,
+                            [person.id]: event.target.value,
+                          }))
+                        }
+                      />
+                      <button
+                        type="submit"
+                        className="secondary"
+                        disabled={
+                          personBusy ||
+                          !(personNames[person.id] ?? person.name).trim() ||
+                          (personNames[person.id] ?? person.name) ===
+                            person.name
+                        }
+                      >
+                        Spara
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => setEditingPerson(null)}
+                      >
+                        Avbryt
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      <span>{person.name}</span>
+                      <button
+                        type="button"
+                        className="settings-person-icon"
+                        aria-label={`Redigera ${person.name}`}
+                        onClick={() => setEditingPerson(person.id)}
+                      >
+                        ✎
+                      </button>
+                      <details className="settings-person-menu">
+                        <summary
+                          aria-label={`Fler alternativ för ${person.name}`}
+                        >
+                          ⋯
+                        </summary>
+                        <button
+                          type="button"
+                          disabled={personBusy}
+                          onClick={() =>
+                            void savePerson({
+                              operation: "archive",
+                              id: person.id,
+                            })
+                          }
+                        >
+                          Ta bort
+                        </button>
+                      </details>
+                    </>
+                  )}
                 </div>
               ))}
             {mealPlan &&
@@ -1435,9 +1474,13 @@ function Settings({
                 <p>Inga personer registrerade ännu.</p>
               )}
           </div>
+          <p className="settings-person-help">
+            En borttagen person försvinner från den aktiva listan. Tidigare
+            omdömen och historik bevaras.
+          </p>
           {(mealPlan?.people || []).some((person) => person.archivedAt) && (
             <details className="settings-person-archived">
-              <summary>Arkiverade personer</summary>
+              <summary>Borttagna personer</summary>
               {(mealPlan.people || [])
                 .filter((person) => person.archivedAt)
                 .map((person) => (
@@ -3237,6 +3280,7 @@ function App() {
                     src={`${recipeImageUrl(r, "thumb")}${imageRefresh[r.id] ? `&refresh=${imageRefresh[r.id]}` : ""}`}
                     alt=""
                     loading="lazy"
+                    style={displayImageStyle(r.webImageFocus)}
                     onError={(e) => {
                       e.currentTarget.style.display = "none";
                     }}
@@ -3245,6 +3289,11 @@ function App() {
                 <div className="recipe-item-copy">
                   <strong>{r.name}</strong>
                   <span>
+                    {recipeType(r) === "Dessert" ? (
+                      <IceCreamBowl size={13} aria-hidden="true" />
+                    ) : (
+                      <Utensils size={13} aria-hidden="true" />
+                    )}{" "}
                     {r.id} · {recipeType(r)}
                   </span>
                 </div>
@@ -3478,6 +3527,7 @@ function App() {
             backLabel={
               recipeReturnTo === "plan" ? "← Till dagvyn" : "← Till recept"
             }
+            backToCatalog={recipeReturnTo !== "plan"}
             onPlan={() => {
               setPlanRecipeRequest({
                 id: selected,

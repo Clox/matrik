@@ -3070,60 +3070,65 @@ export default function MealCalendar({
                       >
                         Kopiera lista
                       </button>
-                      {typeof navigator.share === "function" && (
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={async () => {
-                            try {
-                              await navigator.share({
-                                text: shareShoppingListText(draft),
-                              });
-                            } catch (failure) {
-                              if (failure.name !== "AbortError")
-                                setError("Kunde inte dela inköpslistan.");
-                            }
-                          }}
-                        >
-                          Dela
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() => {
-                          const blob = new Blob(
-                            ["\ufeff", shoppingListCsv(draft)],
-                            { type: "text/csv;charset=utf-8" },
-                          );
-                          const url = URL.createObjectURL(blob);
-                          const link = document.createElement("a");
-                          link.href = url;
-                          link.download = "matrik-inkopslista.csv";
-                          link.click();
-                          setTimeout(() => URL.revokeObjectURL(url), 1000);
-                        }}
-                      >
-                        Exportera CSV
-                      </button>
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() => {
-                          const link = document.createElement("a");
-                          link.href = URL.createObjectURL(
-                            new Blob([exportText], { type: "text/plain" }),
-                          );
-                          link.download = "matrik-inkopslista.txt";
-                          link.click();
-                          setTimeout(
-                            () => URL.revokeObjectURL(link.href),
-                            1000,
-                          );
-                        }}
-                      >
-                        Exportera text
-                      </button>
+                      <details className="shopping-share-menu">
+                        <summary className="secondary">Dela</summary>
+                        <div className="shopping-share-options">
+                          {typeof navigator.share === "function" && (
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={async () => {
+                                try {
+                                  await navigator.share({
+                                    text: shareShoppingListText(draft),
+                                  });
+                                } catch (failure) {
+                                  if (failure.name !== "AbortError")
+                                    setError("Kunde inte dela inköpslistan.");
+                                }
+                              }}
+                            >
+                              Dela som text
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => {
+                              const blob = new Blob(
+                                ["\ufeff", shoppingListCsv(draft)],
+                                { type: "text/csv;charset=utf-8" },
+                              );
+                              const url = URL.createObjectURL(blob);
+                              const link = document.createElement("a");
+                              link.href = url;
+                              link.download = "matrik-inkopslista.csv";
+                              link.click();
+                              setTimeout(() => URL.revokeObjectURL(url), 1000);
+                            }}
+                          >
+                            Exportera CSV
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => {
+                              const link = document.createElement("a");
+                              link.href = URL.createObjectURL(
+                                new Blob([exportText], { type: "text/plain" }),
+                              );
+                              link.download = "matrik-inkopslista.txt";
+                              link.click();
+                              setTimeout(
+                                () => URL.revokeObjectURL(link.href),
+                                1000,
+                              );
+                            }}
+                          >
+                            Exportera text
+                          </button>
+                        </div>
+                      </details>
                     </div>
                     <details className="weekly-choices meal-shopping-comment">
                       <summary>Kommentar till inköpet</summary>

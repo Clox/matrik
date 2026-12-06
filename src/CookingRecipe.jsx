@@ -24,6 +24,7 @@ export default function CookingRecipe({
   csrf,
   onBack,
   backLabel = "← Till recept",
+  backToCatalog = false,
   onPlan,
   onAdmin,
   plannedMeal,
@@ -35,6 +36,7 @@ export default function CookingRecipe({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [fullImage, setFullImage] = useState(null);
+  const [detailPanel, setDetailPanel] = useState(null);
   const [portions, setPortions] = useState(
     plannedMeal?.servings || recipe.servings || 4,
   );
@@ -120,6 +122,75 @@ export default function CookingRecipe({
     (plan?.ratings || []).find(
       (item) => item.recipeId === recipe.id && item.personId === personId,
     );
+  const activeRatings = activePeople
+    .map((person) => ratingFor(person.id))
+    .filter((rating) => Number.isInteger(rating?.stars));
+  const averageRating = activeRatings.length
+    ? (
+        activeRatings.reduce((sum, rating) => sum + rating.stars, 0) /
+        activeRatings.length
+      )
+        .toFixed(1)
+        .replace(".", ",")
+    : null;
+  const notePreview = [
+    plan?.recipeNotes?.[recipe.id]?.trim(),
+    experiences[0]?.text?.trim(),
+  ].filter(Boolean);
+  const openDetailPanel = (panel) => {
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.slice(1));
+    hash.set("panel", panel);
+    url.hash = hash.toString();
+    window.history.pushState(
+      { ...window.history.state, matrikRecipePanel: true },
+      "",
+      url,
+    );
+    setDetailPanel(panel);
+  };
+  const closeDetailPanel = () => {
+    if (window.history.state?.matrikRecipePanel) window.history.back();
+    else {
+      const url = new URL(window.location.href);
+      const hash = new URLSearchParams(url.hash.slice(1));
+      hash.delete("panel");
+      url.hash = hash.toString();
+      window.history.replaceState(window.history.state, "", url);
+      setDetailPanel(null);
+    }
+  };
+  useEffect(() => {
+    const restorePanel = () => {
+      const panel = new URLSearchParams(window.location.hash.slice(1)).get(
+        "panel",
+      );
+      setDetailPanel(["notes", "ratings"].includes(panel) ? panel : null);
+    };
+    restorePanel();
+    window.addEventListener("popstate", restorePanel);
+    return () => window.removeEventListener("popstate", restorePanel);
+  }, [recipe.id]);
+  useEffect(() => {
+    if (!detailPanel) return;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") closeDetailPanel();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [detailPanel]);
+  useEffect(() => {
+    if (!detailPanel) return;
+    const frame = requestAnimationFrame(() => {
+      document
+        .querySelectorAll(".cooking-detail-panel textarea")
+        .forEach((field) => {
+          field.style.height = "auto";
+          field.style.height = `${field.scrollHeight}px`;
+        });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [detailPanel, note, experience, ratingComments]);
   const save = async (action) => {
     if (!plan) return;
     setSaving(true);
@@ -143,7 +214,11 @@ export default function CookingRecipe({
   return (
     <article className="cooking-recipe">
       <div className="cooking-recipe-actions">
-        <button type="button" className="secondary" onClick={onBack}>
+        <button
+          type="button"
+          className={`secondary ${backToCatalog ? "cooking-recipe-back-to-catalog" : ""}`}
+          onClick={onBack}
+        >
           {backLabel}
         </button>
         <button type="button" className="primary" onClick={onPlan}>
@@ -166,12 +241,48 @@ export default function CookingRecipe({
             }}
           />
         </button>
-        <div>
-          <p className="eyebrow">Recept · {recipe.id}</p>
-          <h1>{recipe.name}</h1>
-          <p>{recipe.totalTime ? `${recipe.totalTime} min` : ""}</p>
-        </div>
       </header>
+      <div className="cooking-recipe-heading">
+        <p className="eyebrow">Recept · {recipe.id}</p>
+        <h1>{recipe.name}</h1>
+        {recipe.totalTime ? <p>{recipe.totalTime} min</p> : null}
+      </div>
+      <div className="cooking-recipe-shortcuts">
+        <button
+          type="button"
+          className="paper"
+          onClick={() => openDetailPanel("notes")}
+        >
+          <strong>Anteckningar</strong>
+          {notePreview.length ? (
+            <>
+              <span className="cooking-shortcut-preview">{notePreview[0]}</span>
+              {notePreview.length > 1 && (
+                <small>Även erfarenheter av rätten</small>
+              )}
+            </>
+          ) : (
+            <span>Lägg till anteckning</span>
+          )}
+        </button>
+        <button
+          type="button"
+          className="paper"
+          onClick={() => openDetailPanel("ratings")}
+        >
+          <strong>Omdömen</strong>
+          {averageRating ? (
+            <span
+              aria-label={`${averageRating} av 5 stjärnor från ${activeRatings.length} personer`}
+            >
+              ★ {averageRating} · {activeRatings.length}{" "}
+              {activeRatings.length === 1 ? "person" : "personer"}
+            </span>
+          ) : (
+            <span>Inga omdömen ännu</span>
+          )}
+        </button>
+      </div>
       <div className="cooking-recipe-content">
         <section className="paper">
           <h2>Ingredienser</h2>
@@ -302,226 +413,270 @@ export default function CookingRecipe({
               </>
             )}
           </section>
-          <section className="paper">
-            <h2>Egna anteckningar</h2>
-            {error && (
-              <p className="notice" role="alert">
-                {error}
-              </p>
-            )}
-            <label className="field">
-              <span>Permanent receptanteckning</span>
-              <textarea
-                rows="3"
-                maxLength="2000"
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-              />
-            </label>
-            <button
-              type="button"
-              className="secondary"
-              disabled={
-                saving ||
-                !plan ||
-                note === (plan.recipeNotes?.[recipe.id] || "")
-              }
-              onClick={() =>
-                save({ type: "recipeNote", recipeId: recipe.id, text: note })
-              }
-            >
-              Spara anteckning
-            </button>
-            {entries.filter((entry) => entry.comment).length > 0 && (
-              <>
-                <h3>Kommentarer till måltider</h3>
-                <ul>
-                  {entries
-                    .filter((entry) => entry.comment)
-                    .map((entry) => (
-                      <li key={entry.id}>
-                        {swedishDate.format(new Date(`${entry.date}T12:00:00`))}
-                        : {entry.comment}
-                      </li>
-                    ))}
-                </ul>
-              </>
-            )}
-            <h3>Erfarenheter av rätten</h3>
-            {experiences.length ? (
-              <ul>
-                {experiences.map((item) => (
-                  <li key={item.id}>
-                    {swedishDate.format(new Date(`${item.date}T12:00:00`))}:{" "}
-                    {item.text}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>Inga erfarenheter registrerade ännu.</p>
-            )}
-            {entries.length > 0 && (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (experience.trim())
-                    save({
-                      type: "experience",
-                      id: entries[0].id,
-                      text: experience.trim(),
-                    });
-                }}
+          {detailPanel === "notes" && (
+            <div className="cooking-detail-backdrop" onClick={closeDetailPanel}>
+              <section
+                className="paper cooking-detail-panel"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Anteckningar"
+                onClick={(event) => event.stopPropagation()}
               >
+                <button
+                  autoFocus
+                  type="button"
+                  className="secondary cooking-detail-close"
+                  onClick={closeDetailPanel}
+                >
+                  Stäng
+                </button>
+                <h2>Egna anteckningar</h2>
+                {error && (
+                  <p className="notice" role="alert">
+                    {error}
+                  </p>
+                )}
                 <label className="field">
-                  <span>Ny erfarenhet</span>
+                  <span>Permanent receptanteckning</span>
                   <textarea
-                    rows="2"
+                    rows="3"
                     maxLength="2000"
-                    value={experience}
-                    onChange={(event) => setExperience(event.target.value)}
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
                   />
                 </label>
                 <button
+                  type="button"
                   className="secondary"
-                  disabled={saving || !experience.trim()}
+                  disabled={
+                    saving ||
+                    !plan ||
+                    note === (plan.recipeNotes?.[recipe.id] || "")
+                  }
+                  onClick={() =>
+                    save({
+                      type: "recipeNote",
+                      recipeId: recipe.id,
+                      text: note,
+                    })
+                  }
                 >
-                  Spara erfarenhet
+                  Spara anteckning
                 </button>
-              </form>
-            )}
-          </section>
-          <section
-            className="paper personal-ratings"
-            aria-labelledby="personal-ratings-heading"
-          >
-            <h2 id="personal-ratings-heading">Personliga omdömen</h2>
-            {activePeople.length ? (
-              activePeople.map((person) => {
-                const rating = ratingFor(person.id);
-                const comment =
-                  ratingComments[person.id] ?? rating?.comment ?? "";
-                return (
-                  <div className="personal-rating" key={person.id}>
-                    <div className="personal-rating-main">
-                      <strong>{person.name}</strong>
-                      <div
-                        className="personal-rating-stars"
-                        role="group"
-                        aria-label={`Betyg för ${person.name}`}
-                      >
-                        {[1, 2, 3, 4, 5].map((stars) => (
+                {entries.filter((entry) => entry.comment).length > 0 && (
+                  <>
+                    <h3>Kommentarer till måltider</h3>
+                    <ul>
+                      {entries
+                        .filter((entry) => entry.comment)
+                        .map((entry) => (
+                          <li key={entry.id}>
+                            {swedishDate.format(
+                              new Date(`${entry.date}T12:00:00`),
+                            )}
+                            : {entry.comment}
+                          </li>
+                        ))}
+                    </ul>
+                  </>
+                )}
+                <h3>Erfarenheter av rätten</h3>
+                {experiences.length ? (
+                  <ul>
+                    {experiences.map((item) => (
+                      <li key={item.id}>
+                        {swedishDate.format(new Date(`${item.date}T12:00:00`))}:{" "}
+                        {item.text}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>Inga erfarenheter registrerade ännu.</p>
+                )}
+                {entries.length > 0 && (
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (experience.trim())
+                        save({
+                          type: "experience",
+                          id: entries[0].id,
+                          text: experience.trim(),
+                        });
+                    }}
+                  >
+                    <label className="field">
+                      <span>Ny erfarenhet</span>
+                      <textarea
+                        rows="2"
+                        maxLength="2000"
+                        value={experience}
+                        onChange={(event) => setExperience(event.target.value)}
+                      />
+                    </label>
+                    <button
+                      className="secondary"
+                      disabled={saving || !experience.trim()}
+                    >
+                      Spara erfarenhet
+                    </button>
+                  </form>
+                )}
+              </section>
+            </div>
+          )}
+          {detailPanel === "ratings" && (
+            <div className="cooking-detail-backdrop" onClick={closeDetailPanel}>
+              <section
+                className="paper personal-ratings cooking-detail-panel"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Omdömen"
+                onClick={(event) => event.stopPropagation()}
+                aria-labelledby="personal-ratings-heading"
+              >
+                <button
+                  autoFocus
+                  type="button"
+                  className="secondary cooking-detail-close"
+                  onClick={closeDetailPanel}
+                >
+                  Stäng
+                </button>
+                <h2 id="personal-ratings-heading">Personliga omdömen</h2>
+                {activePeople.length ? (
+                  activePeople.map((person) => {
+                    const rating = ratingFor(person.id);
+                    const comment =
+                      ratingComments[person.id] ?? rating?.comment ?? "";
+                    return (
+                      <div className="personal-rating" key={person.id}>
+                        <div className="personal-rating-main">
+                          <strong>{person.name}</strong>
+                          <div
+                            className="personal-rating-stars"
+                            role="group"
+                            aria-label={`Betyg för ${person.name}`}
+                          >
+                            {[1, 2, 3, 4, 5].map((stars) => (
+                              <button
+                                key={stars}
+                                type="button"
+                                className={
+                                  rating?.stars >= stars ? "selected" : ""
+                                }
+                                disabled={saving}
+                                aria-label={`${stars} av 5 stjärnor för ${person.name}`}
+                                aria-pressed={rating?.stars === stars}
+                                onClick={() =>
+                                  void save({
+                                    type: "rating",
+                                    personId: person.id,
+                                    recipeId: recipe.id,
+                                    stars,
+                                    comment,
+                                  })
+                                }
+                              >
+                                {rating?.stars >= stars ? "★" : "☆"}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="personal-rating-meta">
+                          {rating ? (
+                            <span>
+                              {swedishDate.format(new Date(rating.updatedAt))}
+                            </span>
+                          ) : (
+                            <span>Ej betygsatt</span>
+                          )}
+                          {rating && (
+                            <button
+                              type="button"
+                              className="text-action"
+                              disabled={saving}
+                              onClick={() =>
+                                void save({
+                                  type: "rating",
+                                  personId: person.id,
+                                  recipeId: recipe.id,
+                                  stars: null,
+                                  comment: "",
+                                })
+                              }
+                            >
+                              Ta bort omdöme
+                            </button>
+                          )}
+                        </div>
+                        <details className="personal-rating-comment">
+                          <summary>
+                            {rating?.comment
+                              ? "Redigera kommentar"
+                              : "Lägg till kommentar"}
+                          </summary>
+                          <label className="field">
+                            <span>Kommentar från {person.name}</span>
+                            <textarea
+                              rows="2"
+                              maxLength="2000"
+                              value={comment}
+                              onChange={(event) =>
+                                setRatingComments((current) => ({
+                                  ...current,
+                                  [person.id]: event.target.value,
+                                }))
+                              }
+                            />
+                          </label>
                           <button
-                            key={stars}
                             type="button"
-                            className={rating?.stars >= stars ? "selected" : ""}
-                            disabled={saving}
-                            aria-label={`${stars} av 5 stjärnor för ${person.name}`}
-                            aria-pressed={rating?.stars === stars}
+                            className="secondary"
+                            disabled={
+                              saving || !rating || comment === rating.comment
+                            }
                             onClick={() =>
                               void save({
                                 type: "rating",
                                 personId: person.id,
                                 recipeId: recipe.id,
-                                stars,
+                                stars: rating.stars,
                                 comment,
                               })
                             }
                           >
-                            {rating?.stars >= stars ? "★" : "☆"}
+                            Spara kommentar
                           </button>
-                        ))}
+                        </details>
                       </div>
-                    </div>
-                    <div className="personal-rating-meta">
-                      {rating ? (
-                        <span>
-                          {swedishDate.format(new Date(rating.updatedAt))}
-                        </span>
-                      ) : (
-                        <span>Ej betygsatt</span>
-                      )}
-                      {rating && (
-                        <button
-                          type="button"
-                          className="text-action"
-                          disabled={saving}
-                          onClick={() =>
-                            void save({
-                              type: "rating",
-                              personId: person.id,
-                              recipeId: recipe.id,
-                              stars: null,
-                              comment: "",
-                            })
-                          }
-                        >
-                          Ta bort omdöme
-                        </button>
-                      )}
-                    </div>
-                    <details className="personal-rating-comment">
-                      <summary>
-                        {rating?.comment
-                          ? "Redigera kommentar"
-                          : "Lägg till kommentar"}
-                      </summary>
-                      <label className="field">
-                        <span>Kommentar från {person.name}</span>
-                        <textarea
-                          rows="2"
-                          maxLength="2000"
-                          value={comment}
-                          onChange={(event) =>
-                            setRatingComments((current) => ({
-                              ...current,
-                              [person.id]: event.target.value,
-                            }))
-                          }
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        className="secondary"
-                        disabled={
-                          saving || !rating || comment === rating.comment
-                        }
-                        onClick={() =>
-                          void save({
-                            type: "rating",
-                            personId: person.id,
-                            recipeId: recipe.id,
-                            stars: rating.stars,
-                            comment,
-                          })
-                        }
-                      >
-                        Spara kommentar
-                      </button>
-                    </details>
-                  </div>
-                );
-              })
-            ) : (
-              <p>Lägg till personer under Inställningar för att ge omdömen.</p>
-            )}
-            {archivedRatings.length > 0 && (
-              <details className="personal-rating-archived">
-                <summary>Arkiverade personers omdömen</summary>
-                {archivedRatings.map((rating) => (
-                  <p key={rating.personId}>
-                    <strong>
-                      {(plan.people || []).find(
-                        (person) => person.id === rating.personId,
-                      )?.name || "Okänd person"}
-                    </strong>{" "}
-                    · {"★".repeat(rating.stars)}
-                    {"☆".repeat(5 - rating.stars)}
-                    {rating.comment ? ` · ${rating.comment}` : ""}
+                    );
+                  })
+                ) : (
+                  <p>
+                    Lägg till personer under Inställningar för att ge omdömen.
                   </p>
-                ))}
-              </details>
-            )}
-          </section>
+                )}
+                {archivedRatings.length > 0 && (
+                  <details className="personal-rating-archived">
+                    <summary>Arkiverade personers omdömen</summary>
+                    {archivedRatings.map((rating) => (
+                      <p key={rating.personId}>
+                        <strong>
+                          {(plan.people || []).find(
+                            (person) => person.id === rating.personId,
+                          )?.name || "Okänd person"}
+                        </strong>{" "}
+                        · {"★".repeat(rating.stars)}
+                        {"☆".repeat(5 - rating.stars)}
+                        {rating.comment ? ` · ${rating.comment}` : ""}
+                      </p>
+                    ))}
+                  </details>
+                )}
+              </section>
+            </div>
+          )}
           <button
             type="button"
             className="cooking-admin-link"
