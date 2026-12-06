@@ -3099,8 +3099,8 @@ h3 {
     width: 25px;
     height: 25px;
   }
-  .main {
-    padding-bottom: 95px;
+  .app.catalog-list-view .main {
+    display: none;
   }
   .app.catalog-detail .catalog-panel {
     display: none;
@@ -3399,7 +3399,7 @@ h3 {
     position: relative;
   }
   .app .main {
-    padding-bottom: calc(130px + env(safe-area-inset-bottom));
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
   .meal-day-card {
     grid-template-columns: minmax(95px, 34%) minmax(0, 1fr);
@@ -3746,9 +3746,9 @@ h3 {
     --catalog-qr-border: #b9c6b6;
     --catalog-qr-hover-bg: #e7eee2;
     flex: none;
-    min-height: calc(100dvh - 70px);
+    min-height: 0;
     margin: 0 -15px;
-    padding: 22px 22px 95px;
+    padding: 22px 22px calc(80px + env(safe-area-inset-bottom));
   }
 }
 

@@ -3053,7 +3053,7 @@ function App() {
     );
   return (
     <div
-      className={`app ${showWeekPlan ? "week-open" : ""} ${showSettings ? "settings-open" : ""} ${["recipes", "recipe"].includes(section) || (section === "admin" && adminView === "recipes") ? "catalog-visible" : ""} ${section === "recipe" || (section === "admin" && adminView === "editor") ? "catalog-detail" : ""} ${section === "admin" && adminView === "editor" ? "recipe-open" : ""}`}
+      className={`app ${showWeekPlan ? "week-open" : ""} ${showSettings ? "settings-open" : ""} ${section === "recipes" ? "catalog-list-view" : ""} ${["recipes", "recipe"].includes(section) || (section === "admin" && adminView === "recipes") ? "catalog-visible" : ""} ${section === "recipe" || (section === "admin" && adminView === "editor") ? "catalog-detail" : ""} ${section === "admin" && adminView === "editor" ? "recipe-open" : ""}`}
     >
       <aside className="sidebar">
         <div className="sidebar-header">
