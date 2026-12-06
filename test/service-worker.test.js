@@ -85,6 +85,30 @@ test("Service Worker visar sparad plan och bild när servern försvinner", async
     new Request("https://matrik.test/"),
     new Response("sparat appskal"),
   );
+  offline = false;
+  let onlineNavigation;
+  events.get("fetch")({
+    request: {
+      url: "https://matrik.test/?plan=1",
+      method: "GET",
+      mode: "navigate",
+    },
+    respondWith: (response) => {
+      onlineNavigation = response;
+    },
+    waitUntil: () => {},
+  });
+  assert.equal((await (await onlineNavigation).json()).authenticated, true);
+  assert.equal(
+    await (
+      await cache("matrik-shell-test").match(
+        new Request("https://matrik.test/"),
+      )
+    ).clone().text(),
+    "sparat appskal",
+    "en ny startsida får inte blandas med äldre cachade appfiler",
+  );
+  offline = true;
   const waits = [];
   let navigation;
   events.get("fetch")({

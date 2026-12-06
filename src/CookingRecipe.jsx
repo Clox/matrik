@@ -23,7 +23,7 @@ export default function CookingRecipe({
   json,
   csrf,
   onBack,
-  backLabel = "← Alla rätter",
+  backLabel = "← Till recept",
   onPlan,
   onAdmin,
   plannedMeal,

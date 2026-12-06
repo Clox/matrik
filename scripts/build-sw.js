@@ -15,6 +15,7 @@ if (fs.existsSync(assetDir))
 const build = crypto
   .createHash("sha256")
   .update(JSON.stringify(assets))
+  .update(fs.readFileSync(path.join(dist, "index.html")))
   .digest("hex")
   .slice(0, 12);
 const source = fs.readFileSync(path.resolve("public/sw.js"), "utf8");

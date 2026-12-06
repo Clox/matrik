@@ -103,17 +103,16 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         const cache = await caches.open(SHELL);
         const shellRequest = new Request(new URL("/", self.location.origin));
-        const cached = await cache.match(shellRequest);
-        if (cached) {
-          event.waitUntil(
-            fetch(shellRequest)
-              .then((response) => {
-                if (response.ok) return cache.put(shellRequest, response);
-              })
-              .catch(() => {}),
-          );
-          return cached;
+        let networkResponse;
+        try {
+          networkResponse = await fetch(request);
+          if (networkResponse.ok) return networkResponse;
+        } catch {
+          // Use the complete shell from the last successful installation.
         }
+        const cached = await cache.match(shellRequest);
+        if (cached) return cached;
+        if (networkResponse) return networkResponse;
         return fetch(request);
       })(),
     );

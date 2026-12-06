@@ -23,6 +23,7 @@ import MealCalendar from "./MealCalendar.jsx";
 import CookingRecipe from "./CookingRecipe.jsx";
 import UiIcon from "./UiIcon.jsx";
 import QrScanButton from "./QrScanButton.jsx";
+import { Settings as SettingsIcon } from "lucide-react";
 import { cardRecipeId } from "../shared/meal-plan.js";
 import {
   defaultImageFocus,
@@ -63,6 +64,13 @@ import {
 } from "../shared/photo-quality.js";
 
 function NavIcon({ name }) {
+  if (name === "settings") {
+    return (
+      <span className="nav-icon" aria-hidden="true">
+        <SettingsIcon strokeWidth={2} />
+      </span>
+    );
+  }
   return (
     <span className="nav-icon" aria-hidden="true">
       <svg
@@ -84,11 +92,6 @@ function NavIcon({ name }) {
             <circle cx="8" cy="21" r="1" />
             <circle cx="19" cy="21" r="1" />
             <path d="M2 2h2l2.4 11.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6L21.5 6H5" />
-          </>
-        ) : name === "settings" ? (
-          <>
-            <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" />
-            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.86 1.86-.06-.06A1.7 1.7 0 0 0 16 18.4a1.7 1.7 0 0 0-1 .9V21h-6v-1.7a1.7 1.7 0 0 0-1-.9 1.7 1.7 0 0 0-1.88.34l-.06.06-1.86-1.86.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.9-1H2v-4h1.7a1.7 1.7 0 0 0 .9-1 1.7 1.7 0 0 0-.34-1.88L4.2 7.06 6.06 5.2l.06.06A1.7 1.7 0 0 0 8 5.6a1.7 1.7 0 0 0 1-.9V3h6v1.7a1.7 1.7 0 0 0 1 .9 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.86 1.86-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 .9 1H22v4h-1.7a1.7 1.7 0 0 0-.9 1Z" />
           </>
         ) : (
           <>
@@ -1477,7 +1480,7 @@ function Settings({
           <p className="eyebrow">Kortdesign</p>
           <h2 id="front-style-heading">Framsidans utseende</h2>
           <p>
-            Gäller alla rätter och används både i förhandsvisningen och i PNG-
+            Gäller alla recept och används både i förhandsvisningen och i PNG-
             och PDF-exporten. Valet sparas i den här webbläsaren.
           </p>
           <div
@@ -1990,6 +1993,8 @@ function App() {
             : "plan";
   const cropSaveTimer = useRef(null);
   const listScrollRef = useRef(0);
+  const recipeListRef = useRef(null);
+  const recipeListScrollRef = useRef(0);
   const editorScrollRef = useRef(null);
   const rightScrollRef = useRef(null);
   const [status, setStatus] = useState(null),
@@ -2006,7 +2011,6 @@ function App() {
     [search, setSearch] = useState(""),
     [showCatalogScanner, setShowCatalogScanner] = useState(false),
     [recipeTypeFilter, setRecipeTypeFilter] = useState("Alla"),
-    [tagFilter, setTagFilter] = useState(""),
     [message, setMessage] = useState(""),
     [saving, setSaving] = useState(false),
     [pendingVariantId, setPendingVariantId] = useState(null),
@@ -2173,9 +2177,20 @@ function App() {
   const showSettings = section === "settings";
   const syncConflict = /annan enhet|konflikt/i.test(syncState.error);
   useEffect(() => {
-    if (section !== "recipes") return;
+    if (section !== "recipes" || window.innerWidth > 800) return;
     requestAnimationFrame(() => window.scrollTo(0, listScrollRef.current));
   }, [section]);
+  useEffect(() => {
+    if (
+      section !== "recipes" &&
+      !(section === "admin" && adminView === "recipes")
+    )
+      return;
+    requestAnimationFrame(() => {
+      if (recipeListRef.current)
+        recipeListRef.current.scrollTop = recipeListScrollRef.current;
+    });
+  }, [section, adminView]);
   const imageDataCache = useRef(new Map());
   const selectionContextRef = useRef("");
   const rememberImageData = (recipe, dataUrl) => {
@@ -2468,13 +2483,10 @@ function App() {
       : currentRecipes(catalog?.recipes || []),
     recipeTypeFilter,
   );
-  const allTags = [...new Set(typedRecipes.flatMap((r) => r.tags))].sort();
-  const recipes = typedRecipes.filter(
-    (r) =>
-      `${r.id} ${r.name} ${r.shortName}`
-        .toLowerCase()
-        .includes(search.toLowerCase()) &&
-      (!tagFilter || r.tags.includes(tagFilter)),
+  const recipes = typedRecipes.filter((r) =>
+    `${r.id} ${r.name} ${r.shortName}`
+      .toLowerCase()
+      .includes(search.toLowerCase()),
   );
   const edit = (key, value) => setDraft((d) => ({ ...d, [key]: value }));
   const selectRecipe = (id, destination = "recipe", meal = null) => {
@@ -3130,8 +3142,7 @@ function App() {
             }}
           >
             <NavIcon name="calendar" />
-            <span className="nav-desktop-label">Måltidsplan</span>
-            <span className="nav-mobile-label">Planering</span>
+            <span>Planering</span>
           </button>
           <button
             className={section === "shopping" ? "active" : ""}
@@ -3139,8 +3150,7 @@ function App() {
             onClick={() => openSection("shopping")}
           >
             <NavIcon name="cart" />
-            <span className="nav-desktop-label">Inventering och inköp</span>
-            <span className="nav-mobile-label">Inköp</span>
+            <span>Inköp</span>
           </button>
           <button
             className={["recipes", "recipe"].includes(section) ? "active" : ""}
@@ -3150,105 +3160,100 @@ function App() {
             onClick={() => openSection("recipes")}
           >
             <NavIcon name="utensils" />
-            <span>Alla rätter</span>
+            <span>Recept</span>
           </button>
         </nav>
-        <div className="list-header">
-          <p className="eyebrow">Alla rätter</p>
-          <h2>
-            {recipeTypeFilter === "Maträtt"
-              ? "Maträtter"
-              : recipeTypeFilter === "Dessert"
-                ? "Desserter"
-                : "Alla rätter"}{" "}
-            <em>{recipes.length}</em>
-          </h2>
-        </div>
-        <div className="recipe-search-row">
-          <input
-            className="search"
-            aria-label="Sök recept"
-            placeholder="Sök namn eller kortnummer…"
-            value={search}
-            onChange={(event) => {
-              const value = event.target.value;
-              setSearch(value);
-              if (/^[MD]\d+$/i.test(value.trim())) {
-                setRecipeTypeFilter("Alla");
-                setTagFilter("");
-              }
-            }}
-          />
-          {section === "recipes" && (
-            <QrScanButton
-              label="Skanna receptkort med QR-kamera"
-              onClick={openCatalogScanner}
-            />
-          )}
-        </div>
-        <select
-          className="type-filter"
-          aria-label="Filtrera recepttyp"
-          value={recipeTypeFilter}
-          onChange={(event) => {
-            setRecipeTypeFilter(event.target.value);
-            setTagFilter("");
-          }}
-        >
-          <option value="Maträtt">Maträtter</option>
-          <option value="Dessert">Desserter</option>
-          <option value="Alla">Alla recept</option>
-        </select>
-        <select
-          className="tag-filter"
-          value={tagFilter}
-          onChange={(e) => setTagFilter(e.target.value)}
-        >
-          <option value="">Alla taggar</option>
-          {allTags.map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-        <div className="recipe-list">
-          {!recipes.length && (
-            <p className="recipe-list-empty">
-              {recipeTypeFilter === "Dessert"
-                ? "Inga desserter importerade ännu."
-                : "Inga recept matchar filtret."}
-            </p>
-          )}
-          {recipes.map((r) => (
-            <button
-              key={r.id}
-              data-recipe-id={r.id}
-              className={`recipe-item ${selected === r.id && !showSettings && !showWeekPlan ? "active" : ""}`}
-              onClick={() => {
-                if (section !== "admin") setRecipeReturnTo("recipes");
-                selectRecipe(r.id, section === "admin" ? "admin" : "recipe");
+        <div className="catalog-panel">
+          <div className="list-header">
+            <h2>
+              {recipeTypeFilter === "Maträtt"
+                ? "Maträtter"
+                : recipeTypeFilter === "Dessert"
+                  ? "Desserter"
+                  : "Recept"}{" "}
+              <em>{recipes.length}</em>
+            </h2>
+          </div>
+          <div className="recipe-search-row">
+            <input
+              className="search"
+              aria-label="Sök recept"
+              placeholder="Sök namn eller kortnummer…"
+              value={search}
+              onChange={(event) => {
+                const value = event.target.value;
+                setSearch(value);
+                if (/^[MD]\d+$/i.test(value.trim())) {
+                  setRecipeTypeFilter("Alla");
+                }
               }}
-            >
-              <div className="thumb">
-                {r.id.slice(-2)}
-                <img
-                  src={`${recipeImageUrl(r, "thumb")}${imageRefresh[r.id] ? `&refresh=${imageRefresh[r.id]}` : ""}`}
-                  alt=""
-                  loading="lazy"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
-              </div>
-              <div>
-                <strong>{r.name}</strong>
-                <span>
-                  {r.id} · {recipeType(r)} · {r.status || "Ingen status"}
-                </span>
-              </div>
-              <b>
-                <UiIcon name="right" size={20} />
-              </b>
-            </button>
-          ))}
+            />
+            {section === "recipes" && (
+              <QrScanButton
+                label="Skanna receptkort med QR-kamera"
+                onClick={openCatalogScanner}
+              />
+            )}
+          </div>
+          <select
+            className="type-filter"
+            aria-label="Filtrera recepttyp"
+            value={recipeTypeFilter}
+            onChange={(event) => {
+              setRecipeTypeFilter(event.target.value);
+            }}
+          >
+            <option value="Maträtt">Maträtter</option>
+            <option value="Dessert">Desserter</option>
+            <option value="Alla">Alla recept</option>
+          </select>
+          <div
+            className="recipe-list"
+            ref={recipeListRef}
+            onScroll={(event) => {
+              recipeListScrollRef.current = event.currentTarget.scrollTop;
+            }}
+          >
+            {!recipes.length && (
+              <p className="recipe-list-empty">
+                {recipeTypeFilter === "Dessert"
+                  ? "Inga desserter importerade ännu."
+                  : "Inga recept matchar filtret."}
+              </p>
+            )}
+            {recipes.map((r) => (
+              <button
+                key={r.id}
+                data-recipe-id={r.id}
+                className={`recipe-item ${selected === r.id && !showSettings && !showWeekPlan ? "active" : ""}`}
+                onClick={() => {
+                  if (section !== "admin") setRecipeReturnTo("recipes");
+                  selectRecipe(r.id, section === "admin" ? "admin" : "recipe");
+                }}
+              >
+                <div className="thumb">
+                  {r.id.slice(-2)}
+                  <img
+                    src={`${recipeImageUrl(r, "thumb")}${imageRefresh[r.id] ? `&refresh=${imageRefresh[r.id]}` : ""}`}
+                    alt=""
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                </div>
+                <div>
+                  <strong>{r.name}</strong>
+                  <span>
+                    {r.id} · {recipeType(r)}
+                  </span>
+                </div>
+                <b>
+                  <UiIcon name="right" size={20} />
+                </b>
+              </button>
+            ))}
+          </div>
         </div>
         {showCatalogScanner && section === "recipes" && (
           <div
@@ -3263,7 +3268,7 @@ function App() {
                 className="secondary"
                 onClick={closeCatalogScanner}
               >
-                ← Alla rätter
+                ← Till recept
               </button>
               <strong>Skanna receptkort</strong>
             </header>
@@ -3337,9 +3342,9 @@ function App() {
               settingsReturnTo === "shopping"
                 ? "Tillbaka till inköp"
                 : settingsReturnTo === "plan"
-                  ? "Tillbaka till måltidsplanen"
+                  ? "Tillbaka till planering"
                   : settingsReturnTo === "recipes"
-                    ? "Tillbaka till alla rätter"
+                    ? "Tillbaka till recept"
                     : settingsReturnTo === "admin"
                       ? "Tillbaka till administrationen"
                       : "Tillbaka till rätten"
@@ -3430,11 +3435,10 @@ function App() {
           )
         ) : section === "recipes" || !draft ? (
           <div className="empty">
-            <p className="eyebrow">Välkommen tillbaka</p>
             <h1>
               {recipeTypeFilter === "Dessert"
                 ? "Inga desserter ännu"
-                : "Alla rätter"}
+                : "Välj en rätt"}
             </h1>
             <p>
               {recipeTypeFilter === "Dessert"
@@ -3472,7 +3476,7 @@ function App() {
               else openSection(recipeReturnTo);
             }}
             backLabel={
-              recipeReturnTo === "plan" ? "← Till dagvyn" : "← Alla rätter"
+              recipeReturnTo === "plan" ? "← Till dagvyn" : "← Till recept"
             }
             onPlan={() => {
               setPlanRecipeRequest({

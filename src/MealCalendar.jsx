@@ -1035,7 +1035,7 @@ function CalendarOverview({
           Visa nästa månad ↓
         </button>
         <button type="button" className="secondary" onClick={onShopping}>
-          Till inventering och inköp →
+          Till inköp →
         </button>
       </div>
     </>
@@ -1786,7 +1786,7 @@ export default function MealCalendar({
   if (!plan)
     return (
       <section className="paper">
-        <h1>Måltidsplan</h1>
+        <h1>{view === "calendar" ? "Planering" : "Inköp"}</h1>
         {loadError ? (
           <>
             <p role="alert">{loadError}</p>
@@ -1961,7 +1961,7 @@ export default function MealCalendar({
       className={`meal-calendar ${view === "calendar" && calendarMode === "overview" ? "is-overview" : ""}`}
     >
       <header className="meal-header">
-        <h1>{view === "calendar" ? "Måltidsplan" : "Inventering och inköp"}</h1>
+        <h1>{view === "calendar" ? "Planering" : "Inköp"}</h1>
       </header>
       {(error || loadError) && (
         <p className="notice" role="alert">
@@ -2208,7 +2208,7 @@ export default function MealCalendar({
                         className="secondary"
                         onClick={() => onViewChange("shopping")}
                       >
-                        Till inventering och inköp →
+                        Till inköp →
                       </button>
                     </div>
                   </div>
