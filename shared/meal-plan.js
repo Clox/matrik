@@ -305,6 +305,10 @@ function rebuildDraft(
   const entries = plan.entries.filter(
     (entry) =>
       ids.includes(entry.id) &&
+      (!previous?.inventoryToday ||
+        entry.date > previous.inventoryToday ||
+        (entry.date === previous.inventoryToday &&
+          !previous.cookedMealIds?.includes(entry.id))) &&
       !isCovered(plan, mealNeeds(recipes, [entry]), entry),
   );
   const needs = mealNeeds(recipes, entries);
@@ -384,6 +388,13 @@ function rebuildDraft(
     checks,
     manual: previous?.manual || [],
     comment: previous?.comment || "",
+    ...(previous?.inventoryToday
+      ? {
+          inventoryToday: previous.inventoryToday,
+          inventoryScope: previous.inventoryScope,
+          cookedMealIds: previous.cookedMealIds || [],
+        }
+      : {}),
     from: entries.reduce(
       (min, entry) => (!min || entry.date < min ? entry.date : min),
       null,
@@ -915,6 +926,7 @@ export function applyMealPlanAction(
       draft.reinventoryRestore = reinventoryRestore;
     if (scoped) {
       draft.inventoryScope = scope;
+      draft.inventoryToday = today;
       draft.cookedMealIds = cooked;
     }
     draft.stage = "inventory";
@@ -947,6 +959,7 @@ export function applyMealPlanAction(
         stage: "shopping",
         rollback: null,
         rollbackCredits: null,
+        reinventoryRestore: null,
       },
     };
   }
@@ -1004,17 +1017,7 @@ export function applyMealPlanAction(
   );
   let draft = plan.draft;
   if (type === "discard") {
-    const bought = { ...plan.bought };
-    const coverage = { ...plan.coverage };
-    for (const [mealId, credit] of Object.entries(
-      draft.reinventoryRestore || {},
-    )) {
-      if (credit.bought == null) delete bought[mealId];
-      else bought[mealId] = credit.bought;
-      if (credit.coverage == null) delete coverage[mealId];
-      else coverage[mealId] = credit.coverage;
-    }
-    return { ...plan, bought, coverage, draft: null };
+    return { ...plan, draft: null };
   }
   if (type === "bulk") {
     requireValue(

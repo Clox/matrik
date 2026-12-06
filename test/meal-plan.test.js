@@ -696,7 +696,7 @@ test("ominventering utökar en aktiv lista och avbrott återställer den", () =>
   assert.equal(f.plan.draft.checks[f.plan.draft.items[0].key].home, true);
 });
 
-test("avbruten inköpslista efter ominventering återställer tidigare inköpsstatus", () => {
+test("avbruten inköpslista efter slutförd ominventering behåller ny bedömning", () => {
   const f = fixture();
   f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
   f.apply({ type: "generate", mealIds: ["1"] });
@@ -714,7 +714,7 @@ test("avbruten inköpslista efter ominventering återställer tidigare inköpsst
   f.apply({ type: "finalizeInventory", id: f.plan.draft.id });
   assert.equal(f.covered("1"), false);
   f.apply({ type: "discard", id: f.plan.draft.id });
-  assert.equal(f.covered("1"), true);
+  assert.equal(f.covered("1"), false);
   assert.equal(f.plan.history[0].id, historyId);
 });
 
@@ -1194,6 +1194,30 @@ test("fullständig ominventering avbruten från aktiv lista återställer tidiga
   assert.equal(f.plan.draft.checks[key], undefined);
   f.apply({ type: "cancelInventory", id });
   assert.equal(f.plan.draft.checks[key].homeQuantity, 100);
+});
+
+test("flytt till förflutet tar bort måltiden ur pågående ominventering", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-03" });
+  f.apply({
+    type: "generate",
+    mealIds: ["1"],
+    reinventoryScope: "all",
+    today: "2027-01-02",
+    cookedMealIds: [],
+  });
+  assert.equal(f.plan.draft.items[0].amount, 400);
+  f.apply({ type: "edit", id: "1", change: { date: "2027-01-01" } });
+  assert.equal(f.plan.draft, null);
+  f.apply({ type: "edit", id: "1", change: { date: "2027-01-03" } });
+  assert.deepEqual(
+    inventoryCandidates(
+      f.plan,
+      mealNeeds(recipes, f.plan.entries),
+      "2027-01-02",
+    ).pending.map((entry) => entry.id),
+    ["1"],
+  );
 });
 
 test("ersatt rätt ärver inte tidigare rätts täckning", () => {
