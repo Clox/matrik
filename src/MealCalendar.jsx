@@ -59,6 +59,7 @@ import {
 import { newestPendingQueue } from "./pending-queue.js";
 import { supportsTextShare } from "./share-capability.js";
 import { publishMealPlan } from "./meal-plan-actions.js";
+import { planCost, roundedKronor } from "../shared/pricing.js";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
 const shortDate = new Intl.DateTimeFormat("sv-SE", {
@@ -1049,6 +1050,7 @@ function CalendarOverview({
 
 export default function MealCalendar({
   recipes,
+  prices = {},
   csrf,
   json,
   refreshRecipes,
@@ -1073,6 +1075,8 @@ export default function MealCalendar({
     to: shiftDate(weekStart(today), 6),
   });
   const [selectionMode, setSelectionMode] = useState("all");
+  const [costPeriod, setCostPeriod] = useState("month");
+  const [costRange, setCostRange] = useState({ from: today, to: today });
   const [quickId, setQuickId] = useState(null);
   const [selectedDays, setSelectedDays] = useState([]);
   const [plan, setPlan] = useState(null);
@@ -2058,6 +2062,34 @@ export default function MealCalendar({
           : activeSelectionMode === "days"
             ? pending.filter((entry) => selectedDays.includes(entry.date))
             : pending.filter((entry) => selectedMeals.includes(entry.id));
+  const costFrom =
+    costPeriod === "week"
+      ? weekStart(date)
+      : costPeriod === "month"
+        ? monthStart(calendarAnchor)
+        : costPeriod === "custom"
+          ? costRange.from
+          : today;
+  const costTo =
+    costPeriod === "week"
+      ? shiftDate(costFrom, 6)
+      : costPeriod === "month"
+        ? shiftDate(shiftMonth(costFrom, 1), -1)
+        : costPeriod === "custom"
+          ? costRange.to
+          : "9999-12-31";
+  const calendarCost = planCost(
+    plan.entries.filter(
+      (entry) => entry.date >= costFrom && entry.date <= costTo,
+    ),
+    recipes,
+    prices,
+  );
+  const shoppingCostEntries =
+    draft && !editingDraft
+      ? plan.entries.filter((entry) => draft.meals?.[entry.id])
+      : selectedEntries;
+  const shoppingCost = planCost(shoppingCostEntries, recipes, prices);
   const pendingDays = [...new Set(pending.map((entry) => entry.date))];
   const beginInventory = async () => {
     if (!selectedEntries.length) return;
@@ -2126,6 +2158,90 @@ export default function MealCalendar({
       <header className="meal-header">
         <h1>{view === "calendar" ? "Planering" : "Inköp"}</h1>
       </header>
+      {view === "calendar" ? (
+        <details className="paper cost-summary">
+          <summary>
+            Planeringskostnad ·{" "}
+            {calendarCost.complete
+              ? `ca ${roundedKronor(calendarCost.known)} kr`
+              : `känt delbelopp ca ${roundedKronor(calendarCost.known)} kr`}
+          </summary>
+          <div className="price-filters">
+            <label>
+              Period{" "}
+              <select
+                value={costPeriod}
+                onChange={(event) => setCostPeriod(event.target.value)}
+              >
+                <option value="week">Vecka för vald dag</option>
+                <option value="month">Visad månad</option>
+                <option value="upcoming">Alla kommande</option>
+                <option value="custom">Eget intervall</option>
+              </select>
+            </label>
+            {costPeriod === "custom" && (
+              <>
+                <label>
+                  Från{" "}
+                  <input
+                    type="date"
+                    value={costRange.from}
+                    onChange={(event) =>
+                      setCostRange({ ...costRange, from: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Till{" "}
+                  <input
+                    type="date"
+                    value={costRange.to}
+                    onChange={(event) =>
+                      setCostRange({ ...costRange, to: event.target.value })
+                    }
+                  />
+                </label>
+              </>
+            )}
+          </div>
+          <p>
+            {costFrom}–{costPeriod === "upcoming" ? "framåt" : costTo} ·{" "}
+            {calendarCost.meals} måltider · {calendarCost.portions} portioner.
+          </p>
+          {calendarCost.complete ? (
+            <p>
+              Ca {roundedKronor(calendarCost.known)} kr totalt · ca{" "}
+              {roundedKronor(calendarCost.perPortion || 0)} kr/portion.
+            </p>
+          ) : (
+            <p>
+              Känt delbelopp: ca {roundedKronor(calendarCost.known)} kr.
+              Fullständig kostnad saknas för {calendarCost.gaps.length}{" "}
+              ingrediensrader.
+            </p>
+          )}
+        </details>
+      ) : (
+        <div className="paper cost-summary">
+          <strong>
+            Planeringskostnad för {shoppingCost.meals} valda måltider:{" "}
+            {shoppingCost.complete
+              ? `ca ${roundedKronor(shoppingCost.known)} kr`
+              : `känt delbelopp ca ${roundedKronor(shoppingCost.known)} kr`}
+          </strong>
+          {!shoppingCost.complete && (
+            <small>
+              Fullständig kostnad saknas för {shoppingCost.gaps.length}{" "}
+              ingrediensrader. Detta är inte inköpskostnaden.
+            </small>
+          )}
+          {shoppingCost.complete && (
+            <small>
+              Ingrediensernas använda mängd, inte kostnaden i butiken.
+            </small>
+          )}
+        </div>
+      )}
       {(error || loadError) && (
         <p className="notice" role="alert">
           {error || loadError}

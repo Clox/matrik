@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { ingredientCost, planCost, recipeCost } from "../shared/pricing.js";
+
+const prices = {
+  39: { price: 16, amount: 1, unit: "l" },
+  25: { price: 20, amount: 2, unit: "kg" },
+  40: { price: 30, amount: 10, unit: "st" },
+  41: { price: 12, amount: 1, unit: "burkar" },
+};
+const recipe = {
+  id: "T001",
+  servings: 4,
+  ingredients: [
+    {
+      ingredientId: "39",
+      name: "Mjölk",
+      quantity: 2,
+      unit: "dl",
+      required: true,
+      scaling: "Proportionell",
+    },
+    {
+      ingredientId: "40",
+      name: "Ägg",
+      quantity: 2,
+      unit: "st",
+      required: true,
+      scaling: "Hela enheter",
+      alternatives: [
+        {
+          ingredientId: "41",
+          name: "Bönor",
+          quantity: 1,
+          unit: "burkar",
+          scaling: "Hela enheter",
+        },
+      ],
+    },
+  ],
+};
+
+test("pris räknas för använd mängd i kompatibla enheter och kända ingrediensmått", () => {
+  assert.equal(ingredientCost(prices["39"], 2, "dl").amount, 3.2);
+  assert.equal(
+    ingredientCost({ price: 20, amount: 1, unit: "kg" }, 250, "g").amount,
+    5,
+  );
+  assert.equal(ingredientCost(prices["25"], 1, "msk", "25").amount, 0.09);
+  assert.equal(ingredientCost(prices["40"], 2, "st").amount, 6);
+  assert.equal(
+    ingredientCost(prices["25"], 1, "st", "25").status,
+    "conversion-needed",
+  );
+});
+
+test("portioner och valt alternativ påverkar pris utan att ändra recept eller plan", () => {
+  const before = structuredClone(recipe);
+  assert.equal(recipeCost(recipe, 4, prices).known, 9.2);
+  assert.equal(recipeCost(recipe, 8, prices).known, 18.4);
+  const choice = { 40: { ingredientId: "41", included: true } };
+  assert.equal(recipeCost(recipe, 4, prices, choice).known, 15.2);
+  assert.deepEqual(recipe, before);
+  const entries = [
+    { recipeId: "T001", servings: 4, choices: {} },
+    { recipeId: "T001", servings: 8, choices: choice },
+  ];
+  const total = planCost(entries, [recipe], prices);
+  assert.equal(total.meals, 2);
+  assert.equal(total.portions, 12);
+  assert.ok(Math.abs(total.known - 39.6) < 1e-9);
+  assert.deepEqual(entries[0].choices, {});
+});
+
+test("saknad källa och osäker omräkning blir luckor, inte tysta nollor", () => {
+  assert.equal(ingredientCost(null, 2, "dl").status, "missing-price");
+  assert.equal(
+    ingredientCost({ price: 20, amount: 1, unit: "kg" }, 2, "dl").status,
+    "conversion-needed",
+  );
+  const result = recipeCost(recipe, 4, { 39: prices["39"] });
+  assert.equal(result.known, 3.2);
+  assert.equal(result.complete, false);
+  assert.equal(result.gaps[0].status, "missing-price");
+});
+
+test("manuell prisändring gäller samma ingrediens-ID och lagras separat", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "matrik-prices-"));
+  process.env.MATRIK_PRICES_FILE = path.join(dir, "prices.json");
+  try {
+    const { readPrices, updatePrice } = await import(
+      `../server/prices.js?test=${Date.now()}`
+    );
+    const old = recipeCost(recipe, 4, prices).known;
+    const reference = updatePrice("39", {
+      product: "Mjölk",
+      price: 20,
+      amount: 1,
+      unit: "l",
+    });
+    assert.equal(readPrices()["39"].price, 20);
+    assert.equal(
+      recipeCost(recipe, 4, { ...prices, 39: reference }).known,
+      old + 0.8,
+    );
+    assert.throws(() =>
+      updatePrice("39", { price: 10, amount: 0, unit: "kg" }),
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    delete process.env.MATRIK_PRICES_FILE;
+  }
+});

@@ -21,6 +21,8 @@ import {
 import { previewPng, printLinesUrl } from "./preview-image.js";
 import MealCalendar from "./MealCalendar.jsx";
 import CookingRecipe from "./CookingRecipe.jsx";
+import IngredientPrices from "./IngredientPrices.jsx";
+import { recipeCost, roundedKronor } from "../shared/pricing.js";
 import UiIcon from "./UiIcon.jsx";
 import QrScanButton from "./QrScanButton.jsx";
 import {
@@ -2569,7 +2571,9 @@ function App() {
   const edit = (key, value) => setDraft((d) => ({ ...d, [key]: value }));
   const selectRecipe = (id, destination = "recipe", meal = null) => {
     if (destination === "recipe") {
-      setRecipeReturnTo(section === "plan" ? "plan" : "recipes");
+      setRecipeReturnTo(
+        ["plan", "shopping"].includes(section) ? section : "recipes",
+      );
       setRecipeMeal(meal);
     }
     if (section === "recipes" && window.innerWidth <= 800)
@@ -3335,6 +3339,16 @@ function App() {
                     )}{" "}
                     <span className="sr-only">{recipeType(r)} </span>
                     {r.id}
+                    {(() => {
+                      const cost = recipeCost(
+                        r,
+                        r.servings || 4,
+                        catalog.prices,
+                      );
+                      return cost?.complete
+                        ? ` · ca ${roundedKronor(cost.perPortion)} kr/portion`
+                        : "";
+                    })()}
                   </span>
                 </div>
                 <b>
@@ -3390,6 +3404,7 @@ function App() {
         <div hidden={!showWeekPlan}>
           <MealCalendar
             recipes={catalog.recipes}
+            prices={catalog.prices || {}}
             csrf={status.csrf}
             json={json}
             refreshRecipes={refreshPlanRecipes}
@@ -3463,7 +3478,9 @@ function App() {
                   <h1>
                     {adminView === "recipes"
                       ? "Receptadministration"
-                      : "Administration"}
+                      : adminView === "prices"
+                        ? "Ingredienser och priser"
+                        : "Administration"}
                   </h1>
                 </div>
                 {adminView !== "home" && (
@@ -3475,7 +3492,27 @@ function App() {
                   </button>
                 )}
               </div>
-              {adminView === "recipes" ? (
+              {adminView === "prices" ? (
+                <IngredientPrices
+                  ingredients={catalog.ingredientOptions}
+                  recipes={catalog.recipes}
+                  prices={catalog.prices || {}}
+                  json={json}
+                  csrf={status.csrf}
+                  onSaved={(id, reference) => {
+                    const nextData = {
+                      ...catalog,
+                      prices: { ...catalog.prices, [id]: reference },
+                    };
+                    setCatalogRequest((current) => ({
+                      ...current,
+                      data: nextData,
+                      generation: current.generation + 1,
+                    }));
+                    void saveOfflineData("/api/catalog", nextData);
+                  }}
+                />
+              ) : adminView === "recipes" ? (
                 <p>
                   Välj ett recept i listan för att öppna den fullständiga
                   redigeraren. Sök och filtrera direkt i listan.
@@ -3495,6 +3532,13 @@ function App() {
                   >
                     <strong>Kortdesign och tryck</strong>
                     <span>Framsidans utseende och tryckprofil.</span>
+                  </button>
+                  <button
+                    className="paper"
+                    onClick={() => openAdminView("prices")}
+                  >
+                    <strong>Ingredienser och priser</strong>
+                    <span>Granska referenspriser och saknade omräkningar.</span>
                   </button>
                   <section className="paper">
                     <h2>Google-synkronisering</h2>
@@ -3554,7 +3598,10 @@ function App() {
           </div>
         ) : section === "recipe" ? (
           <CookingRecipe
-            plannedMeal={recipeReturnTo === "plan" ? recipeMeal : null}
+            prices={catalog.prices || {}}
+            plannedMeal={
+              ["plan", "shopping"].includes(recipeReturnTo) ? recipeMeal : null
+            }
             recipe={
               catalog.recipes.find((item) => item.id === selected) || draft
             }
@@ -3564,7 +3611,7 @@ function App() {
               if (window.history.state?.matrikRecipe) window.history.back();
               else openSection(recipeReturnTo);
             }}
-            backToCatalog={recipeReturnTo !== "plan"}
+            backToCatalog={!["plan", "shopping"].includes(recipeReturnTo)}
             onPlan={() => {
               setPlanRecipeRequest({
                 id: selected,

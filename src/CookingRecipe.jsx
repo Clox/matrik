@@ -12,6 +12,7 @@ import { instructionParts } from "./cooking-instructions.js";
 import RecipeImageLightbox from "./RecipeImageLightbox.jsx";
 import { displayImageStyle, recipeImageUrl } from "./recipe-display-image.js";
 import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
+import { recipeCost, roundedKronor } from "../shared/pricing.js";
 
 const swedishDate = new Intl.DateTimeFormat("sv-SE", {
   day: "numeric",
@@ -29,6 +30,7 @@ export default function CookingRecipe({
   onPlan,
   onAdmin,
   plannedMeal,
+  prices = {},
 }) {
   const [plan, setPlan] = useState(null);
   const [note, setNote] = useState("");
@@ -45,14 +47,18 @@ export default function CookingRecipe({
     () => localStorage.getItem("matrik.cookingVersion") || "full",
   );
   useEffect(() => {
-    setPortions(
-      plannedMeal?.servings || plan?.settings?.servings || recipe.servings || 4,
-    );
-  }, [recipe.id, plannedMeal?.id, plan?.settings?.servings]);
+    setPortions(plannedMeal?.servings || recipe.servings || 4);
+  }, [recipe.id, plannedMeal?.id, plannedMeal?.servings]);
   const instructions =
     version === "short" && recipe.cardRecipe
       ? recipe.cardRecipe
       : recipe.recipe;
+  const cost = recipeCost(
+    recipe,
+    Number(portions),
+    prices,
+    plannedMeal?.choices || null,
+  );
   const { before, steps, after } = instructionParts(instructions);
   useEffect(() => {
     const restoreImage = () => {
@@ -320,6 +326,31 @@ export default function CookingRecipe({
             Number(portions) < 1 ||
             Number(portions) > 100) && (
             <p role="alert">Ange 1–100 hela portioner.</p>
+          )}
+          {cost && (
+            <div className="recipe-cost" aria-live="polite">
+              {cost.complete ? (
+                <>
+                  <strong>
+                    Ca {roundedKronor(cost.perPortion)} kr/portion
+                  </strong>
+                  <span>
+                    Ca {roundedKronor(cost.known)} kr för {cost.servings}{" "}
+                    portioner
+                  </span>
+                </>
+              ) : (
+                <>
+                  <strong>
+                    Känt delbelopp: ca {roundedKronor(cost.known)} kr
+                  </strong>
+                  <span>
+                    Fullständig kostnad saknas för {cost.gaps.length}{" "}
+                    ingredienser.
+                  </span>
+                </>
+              )}
+            </div>
           )}
           <ul className="cooking-ingredients">
             {displayIngredientEntries(recipe.ingredients || []).map(

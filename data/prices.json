@@ -1,0 +1,1802 @@
+{
+  "1": {
+    "product": "Fläskkarré i Bit Benfri",
+    "price": 102.0,
+    "amount": 1095.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/2679-scan-flaskkarre-i-bit-benfri/",
+    "date": "2026-12-06",
+    "note": "Förpackningsvikten är ungefärlig."
+  },
+  "2": {
+    "product": "Champinjoner Klass1",
+    "price": 27.95,
+    "amount": 250.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6683-champinjoner-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "3": {
+    "product": "Lök Gul styck Klass1",
+    "price": 3.95,
+    "amount": 1,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4445-lok-gul-styck-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "4": {
+    "product": "Vispgrädde 36%",
+    "price": 27.95,
+    "amount": 500.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6851-garant-vispgradde-36/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "5": {
+    "product": "Grönsaksbuljong 10-p",
+    "price": 18.88,
+    "amount": 5,
+    "unit": "l",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4817-knorr-gronsaksbuljong-10-p/",
+    "date": "2026-12-06",
+    "note": "Tillredd buljong; utbyte baserat på butikens jämförpris per liter."
+  },
+  "6": {
+    "product": "Kinesisk Soja",
+    "price": 32.13,
+    "amount": 500.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7341-pearl-river-bridge-kinesisk-soja/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "8": {
+    "product": "Hushållssalt med Jod",
+    "price": 12.5,
+    "amount": 1.0,
+    "unit": "kg",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7689-falksalt-hushallssalt-med-jod/",
+    "date": "2026-12-06",
+    "note": "Tsk–g enligt ICA:s omvandlingstabell."
+  },
+  "9": {
+    "product": "Svartpeppar Malen",
+    "price": 32.5,
+    "amount": 31.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/1326-santa-maria-svartpeppar-malen/",
+    "date": "2026-12-06",
+    "note": "Tsk–g är en ungefärlig ingrediensspecifik omräkning enligt Food by Drygast."
+  },
+  "10": {
+    "product": "Tortillas Medium 8-p",
+    "price": 14.5,
+    "amount": 8,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4481-garant-tortillas-medium-8-p/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "11": {
+    "product": "Majskorn 3-p",
+    "price": 26.5,
+    "amount": 450.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/68092-garant-majskorn-3-p/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "12": {
+    "product": "Gurka Import Klass1",
+    "price": 16.95,
+    "amount": 1,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5041-gurka-import-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "13": {
+    "product": "Paprika Gul Klass1",
+    "price": 12.95,
+    "amount": 1,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4171-paprika-gul-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "14": {
+    "product": "Taco Kryddmix Mild",
+    "price": 14.15,
+    "amount": 1,
+    "unit": "påse",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7637-santa-maria-taco-kryddmix-mild/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "15": {
+    "product": "Gräddfil 12%",
+    "price": 12.95,
+    "amount": 300.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7464-garant-graddfil-12/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "16": {
+    "product": "Riven Ost 24% Arla Familjefavoriter",
+    "price": 58.95,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/11141-arla-r-riven-ost-24-arla-familjefavoriter/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "17": {
+    "product": "Tacosås Medium",
+    "price": 14.95,
+    "amount": 1,
+    "unit": "burkar",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7617-santa-maria-tacosas-medium/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "18": {
+    "product": "Nacho Chips",
+    "price": 12.5,
+    "amount": 1,
+    "unit": "påse",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/12125-santa-maria-nacho-chips/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "19": {
+    "product": "Lök Röd styck Klass1",
+    "price": 3.95,
+    "amount": 1,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4379-lok-rod-styck-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "20": {
+    "product": "Crème Fraiche 32%",
+    "price": 11.5,
+    "amount": 200.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/2734-garant-creme-fraiche-32/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "21": {
+    "product": "Nötfärs 12%",
+    "price": 158.0,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/67701-smak-av-gotland-notfars-12/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "22": {
+    "product": "Morötter 2kg  Klass1",
+    "price": 21.95,
+    "amount": 2000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/9940-morotter-2kg-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "23": {
+    "product": "Vitlök Klass1",
+    "price": 12.95,
+    "amount": 55.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7365-vitlok-klass1/",
+    "date": "2026-12-06",
+    "note": "Klyfta–g är en ungefärlig omräkning från Unilever Food Solutions receptunderlag."
+  },
+  "24": {
+    "product": "Tomatpuré EKO",
+    "price": 18.95,
+    "amount": 200.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/64337-garant-eko-tomatpure-eko/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "25": {
+    "product": "Vetemjöl",
+    "price": 15.95,
+    "amount": 2000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4892-garant-vetemjol/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "26": {
+    "product": "Potatis Kok/Fast Klass1",
+    "price": 21.95,
+    "amount": 2000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6752-potatis-kok-fast-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "27": {
+    "product": "Broccoli Buketter Frysta",
+    "price": 24.95,
+    "amount": 800.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/65314-garant-broccoli-buketter-frysta/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "28": {
+    "product": "Kycklingfilé Fryst",
+    "price": 95.95,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/3827-kronfagel-kycklingfile-fryst/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "29": {
+    "product": "Jasminris",
+    "price": 36.95,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/8535-garant-jasminris/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "30": {
+    "product": "Sås Mild Curry",
+    "price": 26.95,
+    "amount": 1,
+    "unit": "burkar",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6890-spicefield-sas-mild-curry/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "31": {
+    "product": "Wokmix Fryst",
+    "price": 25.5,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6235-garant-wokmix-fryst/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "32": {
+    "product": "Kycklingklubbor Mörade Frysta",
+    "price": 41.95,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/8781-kronfagel-kycklingklubbor-morade-frysta/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "33": {
+    "product": "Salladsmix Babykrisp Klass1",
+    "price": 20.95,
+    "amount": 100.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/68691-dole-salladsmix-babykrisp-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "34": {
+    "product": "Tomat Kvist Klass1",
+    "price": 39.95,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/8257-tomat-kvist-klass1/",
+    "date": "2026-12-06",
+    "note": "Styck–g beräknas för en medelstor tomat enligt ICA:s omvandlingstabell."
+  },
+  "35": {
+    "product": "Turkisk Yoghurt 10% EKO/KRAV",
+    "price": 27.5,
+    "amount": 500.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/36914-arla-koket-r-turkisk-yoghurt-10-eko-krav/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "36": {
+    "product": "Citron Klass1",
+    "price": 9.95,
+    "amount": 1,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4300-citron-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "37": {
+    "product": "Mild Paprika",
+    "price": 18.46,
+    "amount": 70.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/63682-eldorado-mild-paprika/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "38": {
+    "product": "Ströbröd",
+    "price": 15.95,
+    "amount": 400.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/3036-eldorado-strobrod/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "39": {
+    "product": "Färsk Mellanmjölk 1,5%",
+    "price": 16.95,
+    "amount": 1500.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/3681-arla-ko-r-farsk-mellanmjolk-15/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "40": {
+    "product": "Ägg Frigående M/L",
+    "price": 55.79,
+    "amount": 20,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/10969-kronagg-agg-frigaende-m-l/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "41": {
+    "product": "Lingonsylt",
+    "price": 51.95,
+    "amount": 750.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/38944-garant-lingonsylt/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "42": {
+    "product": "Pizzakit",
+    "price": 26.5,
+    "amount": 1,
+    "unit": "kit",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7956-monte-castello-pizzakit/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "43": {
+    "product": "Rökt Skinka Tunna Skivor",
+    "price": 25.51,
+    "amount": 200.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6776-garant-rokt-skinka-tunna-skivor/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "44": {
+    "product": "Oregano",
+    "price": 18.46,
+    "amount": 15.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/63683-eldorado-oregano/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "45": {
+    "product": "Stekfläsk Skivat",
+    "price": 42.12,
+    "amount": 375.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/64339-garant-stekflask-skivat/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "46": {
+    "product": "Hot Dogs Grillkorv 10-p",
+    "price": 21.5,
+    "amount": 10,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/67986-hot-dogs-hot-dogs-grillkorv-10-p/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "47": {
+    "product": "Smör Normalsaltat 82%",
+    "price": 56.5,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/2557-garant-smor-normalsaltat-82/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "48": {
+    "product": "Ärtor Frysta",
+    "price": 21.95,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/65385-eldorado-artor-frysta/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "49": {
+    "product": "Senap Sötstark",
+    "price": 19.95,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6599-johnnys-senap-sotstark/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "50": {
+    "product": "Sejfilé Fryst MSC",
+    "price": 73.95,
+    "amount": 400.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/67849-garant-sejfile-fryst-msc/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "51": {
+    "product": "Dill Finhackad Fryst",
+    "price": 13.2,
+    "amount": 50.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7580-garant-dill-finhackad-fryst/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "52": {
+    "product": "Idealmakaroner",
+    "price": 23.5,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5801-kungsornen-idealmakaroner/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "53": {
+    "product": "Spaghetti",
+    "price": 18.5,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4915-garant-spaghetti/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "54": {
+    "product": "Krossade Tomater",
+    "price": 12.5,
+    "amount": 390.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7505-garant-krossade-tomater/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "55": {
+    "product": "Hamburgare Frysta 6x90g",
+    "price": 67.95,
+    "amount": 6,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/10971-scan-hamburgare-frysta-6x90g/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "56": {
+    "product": "Hamburgerbröd Frisco 4-p",
+    "price": 20.95,
+    "amount": 4,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5512-korvbrodsbagarn-hamburgerbrod-frisco-4-p/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "57": {
+    "product": "Pommes Strips Fryst",
+    "price": 29.5,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6573-garant-pommes-strips-fryst/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "58": {
+    "product": "Hamburgerdressing Original",
+    "price": 28.5,
+    "amount": 220.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6561-max-hamburgerdressing-original/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "59": {
+    "product": "Gouda Skivad Ost 28%",
+    "price": 93.5,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/24659-eldorado-gouda-skivad-ost-28/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "60": {
+    "product": "Lasagneplattor",
+    "price": 21.29,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/65399-garant-lasagneplattor/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "61": {
+    "product": "Falukorv",
+    "price": 36.95,
+    "amount": 800.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/9800-scan-falukorv/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "62": {
+    "product": "Ketchup",
+    "price": 32.95,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/9308-heinz-ketchup/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "63": {
+    "product": "Högrev Bit",
+    "price": 239.0,
+    "amount": 1200.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/2737-scan-hogrev-bit/",
+    "date": "2026-12-06",
+    "note": "Förpackningsvikten är ungefärlig."
+  },
+  "64": {
+    "product": "Palsternacka Klass1",
+    "price": 18.95,
+    "amount": 1,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4637-palsternacka-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "65": {
+    "product": "Timjan",
+    "price": 18.46,
+    "amount": 20.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/65375-eldorado-timjan/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "66": {
+    "product": "Picnicbog",
+    "price": 50.11,
+    "amount": 340.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/9099-tulip-picnicbog/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "67": {
+    "product": "Vitkål Klass1",
+    "price": 21.95,
+    "amount": 1300.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4034-vitkal-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "68": {
+    "product": "Majonnäs Äkta",
+    "price": 16.95,
+    "amount": 275.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5918-kavli-majonnas-akta/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "69": {
+    "product": "Äppelcidervinäger",
+    "price": 30.76,
+    "amount": 1000.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/47941-eldorado-appelcidervinager/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "70": {
+    "product": "BBQ Sås Original",
+    "price": 50.95,
+    "amount": 510.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/63387-sweet-baby-rays-bbq-sas-original/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "71": {
+    "product": "Purjolök Klass1",
+    "price": 9.95,
+    "amount": 1,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7525-purjolok-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "72": {
+    "product": "Grönsaksbuljong 10-p",
+    "price": 18.88,
+    "amount": 5,
+    "unit": "l",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4817-knorr-gronsaksbuljong-10-p/",
+    "date": "2026-12-06",
+    "note": "Tillredd buljong; utbyte baserat på butikens jämförpris per liter."
+  },
+  "73": {
+    "product": "Lingongrova",
+    "price": 24.95,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5664-pagen-lingongrova/",
+    "date": "2026-12-06",
+    "note": "Antal per förpackning är inte verifierat; omräkning till receptets enhet saknas. Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "74": {
+    "product": "Naanbröd Original 2-p",
+    "price": 31.95,
+    "amount": 2,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/63279-santa-maria-naanbrod-original-2-p/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "75": {
+    "product": "Garam Masala",
+    "price": 35.95,
+    "amount": 33.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/64630-santa-maria-garam-masala/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "76": {
+    "product": "Ingefära Malen",
+    "price": 25.5,
+    "amount": 31.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6755-santa-maria-ingefara-malen/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "77": {
+    "product": "Teriyakisås",
+    "price": 31.18,
+    "amount": 250.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/66775-garant-teriyakisas/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "78": {
+    "product": "Sesamfrön Skalade EKO",
+    "price": 30.5,
+    "amount": 400.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/68336-garant-eko-sesamfron-skalade-eko/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "79": {
+    "product": "Risnudlar",
+    "price": 21.5,
+    "amount": 250.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/768-garant-risnudlar/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "80": {
+    "product": "Böngroddar EKO/KRAV Klass1",
+    "price": 22.67,
+    "amount": 180.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6394-bongroddar-eko-krav-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "81": {
+    "product": "Salladslök Klass1",
+    "price": 17.95,
+    "amount": 210.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5742-salladslok-klass1/",
+    "date": "2026-12-06",
+    "note": "Antal per förpackning är inte verifierat; omräkning till receptets enhet saknas."
+  },
+  "82": {
+    "product": "Jordnötter Rostade Osaltade",
+    "price": 15.5,
+    "amount": 200.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/3589-eldorado-jordnotter-rostade-osaltade/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "83": {
+    "product": "Tamarindpasta",
+    "price": 54.95,
+    "amount": 435.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/68580-thai-dancer-tamarindpasta/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "84": {
+    "product": "Fisksås",
+    "price": 19.83,
+    "amount": 200.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/64304-oyster-brand-fisksas/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "85": {
+    "product": "Lime Klass1",
+    "price": 7.95,
+    "amount": 1,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/3956-lime-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "86": {
+    "product": "Brun Farin Strö",
+    "price": 21.95,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5960-dan-sukker-brun-farin-stro/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "87": {
+    "product": "Chili Flakes",
+    "price": 26.03,
+    "amount": 28.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7132-kockens-chili-flakes/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "88": {
+    "product": "Gula Ärter Svenskodlade",
+    "price": 21.72,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5402-gogreen-gula-arter-svenskodlade/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "89": {
+    "product": "Stekfläsk",
+    "price": 39.95,
+    "amount": 300.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/11747-gudruns-stekflask/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "90": {
+    "product": "Mejram",
+    "price": 28.5,
+    "amount": 8.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/526-santa-maria-mejram/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "91": {
+    "product": "Kummin Hel",
+    "price": 10.36,
+    "amount": 20.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/51065-santa-maria-kummin-hel/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "92": {
+    "product": "Kidneybönor",
+    "price": 11.5,
+    "amount": 1,
+    "unit": "burkar",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/3653-garant-kidneybonor/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "93": {
+    "product": "Spiskummin",
+    "price": 28.5,
+    "amount": 33.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6854-santa-maria-spiskummin/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "94": {
+    "product": "Bakpotatis Klass1",
+    "price": 16.95,
+    "amount": 1,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7556-bakpotatis-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "95": {
+    "product": "Äggnudlar",
+    "price": 11.95,
+    "amount": 250.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7740-spicefield-aggnudlar/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "96": {
+    "product": "Sweet Chili Sauce",
+    "price": 28.5,
+    "amount": 500.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7245-santa-maria-sweet-chili-sauce/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "97": {
+    "product": "Majsstärkelse",
+    "price": 20.5,
+    "amount": 400.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5064-maizena-majsstarkelse/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "98": {
+    "product": "Kokosmjölk 18%",
+    "price": 10.95,
+    "amount": 1,
+    "unit": "burkar",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4512-garant-kokosmjolk-18/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "99": {
+    "product": "Röd Currypasta",
+    "price": 18.95,
+    "amount": 110.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4254-garant-rod-currypasta/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "100": {
+    "product": "Ananas Bitar",
+    "price": 28.5,
+    "amount": 340,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5387-eldorado-ananas-bitar/",
+    "date": "2026-12-06",
+    "note": "Avrunnen mängd härledd från butikens jämförpris per kg; förpackningens bruttovikt är högre."
+  },
+  "101": {
+    "product": "Gurkmeja",
+    "price": 28.5,
+    "amount": 32.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/63318-santa-maria-gurkmeja/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "102": {
+    "product": "Potatismos Pulver 12-port",
+    "price": 21.72,
+    "amount": 345.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5827-eldorado-potatismos-pulver-12-port/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "103": {
+    "product": "Ärtor, Majs & Paprika Fryst",
+    "price": 28.35,
+    "amount": 600.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6731-apetit-artor-majs-paprika-fryst/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "104": {
+    "product": "Lagerblad",
+    "price": 13.2,
+    "amount": 4.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/64582-kockens-lagerblad/",
+    "date": "2026-12-06",
+    "note": "Antal per förpackning är inte verifierat; omräkning till receptets enhet saknas. Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "105": {
+    "product": "Kikärtor",
+    "price": 10.88,
+    "amount": 1,
+    "unit": "burkar",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4581-garant-kikartor/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "106": {
+    "product": "Hackad Spenat EKO Fryst",
+    "price": 18.95,
+    "amount": 450.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/8140-garant-eko-hackad-spenat-eko-fryst/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "107": {
+    "product": "Pasta Tagliatelle",
+    "price": 27.95,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6640-barilla-pasta-tagliatelle/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "109": {
+    "product": "Persilja Finhackad Fryst",
+    "price": 13.2,
+    "amount": 50.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7535-garant-persilja-finhackad-fryst/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "110": {
+    "product": "Jordgubbssylt",
+    "price": 25.51,
+    "amount": 400.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/38780-garant-jordgubbssylt/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "111": {
+    "product": "Bacon 3x140g",
+    "price": 39.95,
+    "amount": 420.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/9789-scan-bacon-3x140g/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "112": {
+    "product": "Strösocker",
+    "price": 21.95,
+    "amount": 2000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/9827-garant-strosocker/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "113": {
+    "product": "Kakaopulver Fairtrade",
+    "price": 37.81,
+    "amount": 200.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/66776-garant-kakaopulver-fairtrade/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "114": {
+    "product": "Vaniljsocker",
+    "price": 21.5,
+    "amount": 160.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5262-dr-oetker-vaniljsocker/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "115": {
+    "product": "Vispgrädde 36%",
+    "price": 27.95,
+    "amount": 500.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6851-garant-vispgradde-36/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "116": {
+    "product": "Hallon Frysta",
+    "price": 46.95,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/8762-eldorado-hallon-frysta/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "117": {
+    "product": "Banan EKO Klass1",
+    "price": 6.95,
+    "amount": 1,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4155-daily-greens-banan-eko-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "118": {
+    "product": "Bakpulver",
+    "price": 14.95,
+    "amount": 225.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4799-garant-bakpulver/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "120": {
+    "product": "Frityrolja",
+    "price": 84.95,
+    "amount": 2000.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/38986-eldorado-frityrolja/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "121": {
+    "product": "Gräddglass Vanilj",
+    "price": 39.5,
+    "amount": 1500.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/10466-sia-glass-graddglass-vanilj/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "122": {
+    "product": "Dessertsås Choklad",
+    "price": 34.95,
+    "amount": 350.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/10118-ohoj-dessertsas-choklad/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "123": {
+    "product": "Kokosflingor",
+    "price": 65.95,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/10872-sellton-kokosflingor/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "124": {
+    "product": "Havregryn",
+    "price": 22.5,
+    "amount": 1500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7075-axa-havregryn/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "125": {
+    "product": "Bryggkaffe Mellanrost",
+    "price": 73.95,
+    "amount": 450.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/62265-lofbergs-bryggkaffe-mellanrost/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "126": {
+    "product": "Gräddglass Choklad",
+    "price": 20.5,
+    "amount": 500.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5579-sia-glass-graddglass-choklad/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "127": {
+    "product": "Jordgubbar Frysta",
+    "price": 33.95,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/9902-eldorado-jordgubbar-frysta/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "128": {
+    "product": "Hasselnötter",
+    "price": 47.95,
+    "amount": 200.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/10182-garant-hasselnotter/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "129": {
+    "product": "Våffelstrutar 10-p",
+    "price": 13.5,
+    "amount": 10,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/3607-vaffelbagaren-vaffelstrutar-10-p/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "130": {
+    "product": "Äpple Aroma 4-pack Klass1",
+    "price": 28.95,
+    "amount": 4,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/66582-apple-aroma-4-pack-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "131": {
+    "product": "Kanel Malen",
+    "price": 18.46,
+    "amount": 80.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/63691-eldorado-kanel-malen/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "132": {
+    "product": "Vaniljsås Marsan 4,2% äkta vanilj",
+    "price": 21.95,
+    "amount": 500.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5259-ekstroms-vaniljsas-marsan-42-akta-vanilj/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "133": {
+    "product": "Gräddglass Jordgubb",
+    "price": 20.5,
+    "amount": 500.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5642-sia-glass-graddglass-jordgubb/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "135": {
+    "product": "Potatismjöl",
+    "price": 17.93,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4958-garant-potatismjol/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "136": {
+    "product": "Hallonsylt",
+    "price": 31.71,
+    "amount": 400.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/40004-garant-hallonsylt/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "137": {
+    "product": "Blåbär Frysta",
+    "price": 29.95,
+    "amount": 225.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5457-garant-blabar-frysta/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "138": {
+    "product": "Lönnsirap",
+    "price": 59.58,
+    "amount": 250.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/10899-maple-joe-lonnsirap/",
+    "date": "2026-12-06",
+    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "139": {
+    "product": "Marängtoppar",
+    "price": 22.5,
+    "amount": 120.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/65578-garant-marangtoppar/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "140": {
+    "product": "Rapsolja",
+    "price": 27.5,
+    "amount": 1000.0,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/10008-eldorado-rapsolja/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "143": {
+    "product": "Broccoli Buketter Frysta",
+    "price": 24.95,
+    "amount": 800.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/65314-garant-broccoli-buketter-frysta/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "144": {
+    "product": "Sweet & Sour Original",
+    "price": 30.5,
+    "amount": 450.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/9338-bens-original-sweet-sour-original/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "145": {
+    "product": "Kycklingvingar Frysta",
+    "price": 38.5,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/8454-garant-kycklingvingar-frysta/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "146": {
+    "product": "Stekfläsk",
+    "price": 39.95,
+    "amount": 300.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/11747-gudruns-stekflask/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "147": {
+    "product": "Hot Dogs Grillkorv 10-p",
+    "price": 21.5,
+    "amount": 10,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/67986-hot-dogs-hot-dogs-grillkorv-10-p/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "148": {
+    "product": "Ryggfilé av Alaska Pollock MSC Fryst 4x80g",
+    "price": 49.95,
+    "amount": 320.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/69005-ullmo-ryggfile-av-alaska-pollock-msc-fryst-4x80g/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "149": {
+    "product": "Torskfilé Fryst MSC",
+    "price": 94.95,
+    "amount": 400.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/39062-omega-torskfile-fryst-msc/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "150": {
+    "product": "Snabbmakaroner",
+    "price": 27.92,
+    "amount": 1300.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7237-kungsornen-snabbmakaroner/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "151": {
+    "product": "Blandfärs 20%",
+    "price": 56.5,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/69624-scan-blandfars-20/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "152": {
+    "product": "Grytbitar av Nötytterlår",
+    "price": 123.0,
+    "amount": 600.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/31083-garant-grytbitar-av-notytterlar/",
+    "date": "2026-12-06",
+    "note": "Förpackningsvikten är ungefärlig."
+  },
+  "153": {
+    "product": "Svarta Bönor",
+    "price": 11.5,
+    "amount": 230,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/48333-garant-svarta-bonor/",
+    "date": "2026-12-06",
+    "note": "Avrunnen mängd härledd från butikens jämförpris per kg; förpackningens bruttovikt är högre."
+  },
+  "154": {
+    "product": "Ätklar Kyckling Skivad Klassisk",
+    "price": 45.5,
+    "amount": 200.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/66273-kronfagel-atklar-kyckling-skivad-klassisk/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "155": {
+    "product": "Köttbuljong",
+    "price": 18.88,
+    "amount": 5,
+    "unit": "l",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4894-knorr-kottbuljong/",
+    "date": "2026-12-06",
+    "note": "Tillredd buljong; utbyte baserat på butikens jämförpris per liter."
+  },
+  "157": {
+    "product": "Kycklingbuljong EKO",
+    "price": 14.67,
+    "amount": 3,
+    "unit": "l",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/3285-garant-eko-kycklingbuljong-eko/",
+    "date": "2026-12-06",
+    "note": "Tillredd buljong; utbyte baserat på butikens jämförpris per liter."
+  },
+  "159": {
+    "product": "Krispsallat Hela blad Färdigsköljd Klass1",
+    "price": 39.95,
+    "amount": 100.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6844-dole-krispsallat-hela-blad-fardigskoljd-klass1/",
+    "date": "2026-12-06",
+    "note": "Antal per förpackning är inte verifierat; omräkning till receptets enhet saknas."
+  },
+  "160": {
+    "product": "Saltgurka Skivad",
+    "price": 36.44,
+    "amount": 440,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/9701-felix-saltgurka-skivad/",
+    "date": "2026-12-06",
+    "note": "Avrunnen mängd härledd från butikens jämförpris per kg; förpackningens bruttovikt är högre."
+  },
+  "161": {
+    "product": "Smörgåsgurka Skivad",
+    "price": 18.95,
+    "amount": 310,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/40031-eldorado-smorgasgurka-skivad/",
+    "date": "2026-12-06",
+    "note": "Avrunnen mängd härledd från butikens jämförpris per kg; förpackningens bruttovikt är högre."
+  },
+  "162": {
+    "product": "Potatis Mos/Mjölig Klass1",
+    "price": 39.7,
+    "amount": 2000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6804-potatis-mos-mjolig-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "163": {
+    "product": "Grönsaksbuljong 10-p",
+    "price": 18.88,
+    "amount": 10,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4817-knorr-gronsaksbuljong-10-p/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "164": {
+    "product": "Risgröt",
+    "price": 13.95,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/7514-felix-risgrot/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "165": {
+    "product": "Apelsin 4-pack Klass1",
+    "price": 39.95,
+    "amount": 4,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/66819-apelsin-4-pack-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "166": {
+    "product": "Kondenserad Mjölk",
+    "price": 29.5,
+    "amount": 397.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/9441-rainbow-kondenserad-mjolk/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "167": {
+    "product": "Crispy Chicken Nuggets Fryst",
+    "price": 68.5,
+    "amount": 800.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4080-kronfagel-crispy-chicken-nuggets-fryst/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "168": {
+    "product": "Clementiner i Nät Klass1",
+    "price": 39.95,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/9590-clementiner-i-nat-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "170": {
+    "product": "Ljus Sirap",
+    "price": 17.51,
+    "amount": 750.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/5400-garant-ljus-sirap/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "171": {
+    "product": "Kryddpeppar Hel",
+    "price": 24.95,
+    "amount": 23.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/64632-santa-maria-kryddpeppar-hel/",
+    "date": "2026-12-06",
+    "note": "Antal per förpackning är inte verifierat; omräkning till receptets enhet saknas. Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+  },
+  "172": {
+    "product": "Skivade Rödbetor",
+    "price": 24.5,
+    "amount": 380,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6046-garant-skivade-rodbetor/",
+    "date": "2026-12-06",
+    "note": "Avrunnen mängd härledd från butikens jämförpris per kg; förpackningens bruttovikt är högre."
+  },
+  "173": {
+    "product": "Grana Padano 12M",
+    "price": 55.95,
+    "amount": 200.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/2346-garant-grana-padano-12m/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "174": {
+    "product": "Fläskkotlett i Bit Benfri",
+    "price": 78.5,
+    "amount": 827.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/3243-scan-flaskkotlett-i-bit-benfri/",
+    "date": "2026-12-06",
+    "note": "Förpackningsvikten är ungefärlig."
+  },
+  "175": {
+    "product": "Parmigiano Reggiano Bit 12M",
+    "price": 50.95,
+    "amount": 150.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/65686-garant-parmigiano-reggiano-bit-12m/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "176": {
+    "product": "Potatis Kok/Fast Klass1",
+    "price": 21.95,
+    "amount": 2000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6752-potatis-kok-fast-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "177": {
+    "product": "Majskolvar Förkokta Klass1 2-p",
+    "price": 29.95,
+    "amount": 2,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/8164-majskolvar-forkokta-klass1-2-p/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "179": {
+    "product": "Kapris Medelstora",
+    "price": 21.95,
+    "amount": 120,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/38794-garant-kapris-medelstora/",
+    "date": "2026-12-06",
+    "note": "Avrunnen mängd härledd från butikens jämförpris per kg; förpackningens bruttovikt är högre."
+  },
+  "180": {
+    "product": "Avokado Klass1",
+    "price": 16.95,
+    "amount": 1,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4495-avokado-klass1/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "181": {
+    "product": "Fläskfilé",
+    "price": 89.5,
+    "amount": 550.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/2533-scan-flaskfile/",
+    "date": "2026-12-06",
+    "note": "Förpackningsvikten är ungefärlig."
+  },
+  "182": {
+    "product": "Gelatinblad 12-p",
+    "price": 14.5,
+    "amount": 12,
+    "unit": "st",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/3674-dr-oetker-gelatinblad-12-p/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "183": {
+    "product": "Digestive",
+    "price": 11.5,
+    "amount": 400.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/66764-garant-digestive/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "184": {
+    "product": "Färskost Naturell 23%",
+    "price": 25.08,
+    "amount": 300.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6028-eldorado-farskost-naturell-23/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "185": {
+    "product": "Florsocker",
+    "price": 15.95,
+    "amount": 500.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/69685-garant-florsocker/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "186": {
+    "product": "Bikarbonat",
+    "price": 16.5,
+    "amount": 200.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4916-dr-oetker-bikarbonat/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "187": {
+    "product": "Savoiardikex Balocco",
+    "price": 26.45,
+    "amount": 200.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/6475-balocco-savoiardikex-balocco/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "188": {
+    "product": "Mascarpone 35%",
+    "price": 33.08,
+    "amount": 250.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/8449-michelangelo-mascarpone-35/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "189": {
+    "product": "Koffeinfritt Kaffe Mellanrost",
+    "price": 79.95,
+    "amount": 425.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4348-gevalia-koffeinfritt-kaffe-mellanrost/",
+    "date": "2026-12-06",
+    "note": ""
+  },
+  "190": {
+    "product": "Fläskytterfilé",
+    "price": 118.3,
+    "amount": 1000.0,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/12041-scan-flaskytterfile/",
+    "date": "2026-12-06",
+    "note": "Förpackningsvikten är ungefärlig."
+  }
+}

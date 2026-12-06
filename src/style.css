@@ -364,6 +364,79 @@ h3 {
   vertical-align: -3px;
   margin-right: 4px;
 }
+.recipe-cost,
+.cost-summary {
+  display: grid;
+  gap: 4px;
+  color: var(--catalog-muted);
+}
+.recipe-cost {
+  margin: 8px 0 14px;
+  font-size: 13px;
+}
+.recipe-cost strong,
+.cost-summary strong {
+  color: var(--catalog-text);
+}
+.cost-summary {
+  margin: 10px 0;
+  font-size: 13px;
+}
+.cost-summary summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.cost-summary p {
+  margin: 4px 0;
+}
+.cost-summary small {
+  display: block;
+}
+.price-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin: 12px 0;
+}
+.price-filters label {
+  display: grid;
+  gap: 4px;
+}
+.price-list {
+  display: grid;
+  gap: 7px;
+}
+.price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--catalog-card-active-border);
+  font-size: 13px;
+}
+.price-row small {
+  color: var(--catalog-muted);
+}
+.price-row a {
+  font-size: 12px;
+}
+.price-warning {
+  color: #a45b23;
+}
+.price-note {
+  display: block;
+}
+.price-editor {
+  margin-top: 15px;
+  display: grid;
+  gap: 8px;
+}
+.price-editor label {
+  display: grid;
+  gap: 3px;
+}
 .recipe-item b {
   flex: none;
   font-size: 20px;

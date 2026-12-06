@@ -41,6 +41,7 @@ import { renderSvgPng } from "./render-card-png.js";
 
 import { mealPlanStore } from "./meal-plan.js";
 import { imageDisplayStore } from "./image-display.js";
+import { readPrices, updatePrice } from "./prices.js";
 
 const app = express();
 const port = Number(process.env.PORT || 4173);
@@ -185,9 +186,21 @@ app.get(
         webImageFocus: displayFocus[recipe.id] || null,
       })),
       ingredientOptions: catalog.ingredientOptions,
+      prices: readPrices(),
       preparationOptions: catalog.preparationOptions,
       schema: catalog.schema,
     });
+  }),
+);
+app.put(
+  "/api/ingredients/:id/price",
+  sameOrigin,
+  asyncRoute(async (req, res) => {
+    const catalog = await loadCatalog(authClient());
+    if (!catalog.ingredientOptions.some((item) => item.id === req.params.id))
+      return res.sendStatus(404);
+    const reference = updatePrice(req.params.id, req.body);
+    res.set("Cache-Control", "no-store").json({ reference });
   }),
 );
 app.put(
