@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Copy, Share2 } from "lucide-react";
+import { Copy, Ellipsis, Share2 } from "lucide-react";
 import {
   applyMealPlanAction,
   allPurchaseChecks,
@@ -56,6 +56,7 @@ import {
   savePendingActions,
 } from "./offline-data.js";
 import { newestPendingQueue } from "./pending-queue.js";
+import { supportsTextShare } from "./share-capability.js";
 import { publishMealPlan } from "./meal-plan-actions.js";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
@@ -1999,6 +2000,25 @@ export default function MealCalendar({
     }
   };
   const exportText = shoppingListText(draft);
+  const shareText = shareShoppingListText(draft);
+  const canShareText = supportsTextShare(navigator, shareText);
+  const copyShoppingList = async () => {
+    try {
+      await navigator.clipboard.writeText(exportText);
+      setMessage("Inköpslistan kopierades.");
+      setError("");
+    } catch {
+      setError("Kunde inte kopiera inköpslistan.");
+    }
+  };
+  const shareShoppingList = async () => {
+    try {
+      await navigator.share({ text: shareText });
+    } catch (failure) {
+      if (failure.name !== "AbortError")
+        setError("Kunde inte dela inköpslistan.");
+    }
+  };
   const bulkAction = (mode, preserveQuantities) => {
     lastBulkIntent.current = { id: draft.id, phase, mode };
     queueCheck({
@@ -3126,26 +3146,25 @@ export default function MealCalendar({
                     <div className="meal-actions">
                       <button
                         type="button"
-                        className="secondary shopping-action"
-                        onClick={async () => {
-                          try {
-                            await navigator.clipboard.writeText(exportText);
-                            setMessage("Inköpslistan kopierades.");
-                            setError("");
-                          } catch {
-                            setError("Kunde inte kopiera inköpslistan.");
-                          }
-                        }}
+                        className="primary shopping-action"
+                        onClick={
+                          canShareText ? shareShoppingList : copyShoppingList
+                        }
                       >
-                        <Copy size={17} aria-hidden="true" />
-                        Kopiera
+                        {canShareText ? (
+                          <Share2 size={17} aria-hidden="true" />
+                        ) : (
+                          <Copy size={17} aria-hidden="true" />
+                        )}
+                        {canShareText ? "Dela" : "Kopiera"}
                       </button>
                       <details
                         ref={shareMenuRef}
                         className="shopping-share-menu"
                       >
                         <summary
-                          className="secondary shopping-action"
+                          className="secondary shopping-action shopping-more-action"
+                          aria-label="Fler alternativ för inköpslistan"
                           onClick={(event) => {
                             event.preventDefault();
                             if (shareMenuRef.current.open) closeShareMenu();
@@ -3162,49 +3181,21 @@ export default function MealCalendar({
                             }
                           }}
                         >
-                          <Share2 size={17} aria-hidden="true" />
-                          Dela
+                          <Ellipsis size={20} aria-hidden="true" />
                         </summary>
                         <div
                           className="shopping-share-options"
                           onClickCapture={() => closeShareMenu()}
                         >
-                          {typeof navigator.share === "function" && (
+                          {canShareText && (
                             <button
                               type="button"
                               className="secondary"
-                              onClick={async () => {
-                                try {
-                                  await navigator.share({
-                                    text: shareShoppingListText(draft),
-                                  });
-                                } catch (failure) {
-                                  if (failure.name !== "AbortError")
-                                    setError("Kunde inte dela inköpslistan.");
-                                }
-                              }}
+                              onClick={copyShoppingList}
                             >
-                              Dela som text
+                              Kopiera
                             </button>
                           )}
-                          <button
-                            type="button"
-                            className="secondary"
-                            onClick={() => {
-                              const blob = new Blob(
-                                ["\ufeff", shoppingListCsv(draft)],
-                                { type: "text/csv;charset=utf-8" },
-                              );
-                              const url = URL.createObjectURL(blob);
-                              const link = document.createElement("a");
-                              link.href = url;
-                              link.download = "matrik-inkopslista.csv";
-                              link.click();
-                              setTimeout(() => URL.revokeObjectURL(url), 1000);
-                            }}
-                          >
-                            Exportera CSV
-                          </button>
                           <button
                             type="button"
                             className="secondary"
@@ -3221,7 +3212,25 @@ export default function MealCalendar({
                               );
                             }}
                           >
-                            Exportera text
+                            Spara som textfil
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => {
+                              const blob = new Blob(
+                                ["\ufeff", shoppingListCsv(draft)],
+                                { type: "text/csv;charset=utf-8" },
+                              );
+                              const url = URL.createObjectURL(blob);
+                              const link = document.createElement("a");
+                              link.href = url;
+                              link.download = "matrik-inkopslista.csv";
+                              link.click();
+                              setTimeout(() => URL.revokeObjectURL(url), 1000);
+                            }}
+                          >
+                            Spara som CSV
                           </button>
                         </div>
                       </details>

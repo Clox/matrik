@@ -3866,6 +3866,10 @@ h3 {
 .shopping-action svg {
   flex: none;
 }
+.shopping-more-action {
+  width: 40px;
+  padding-inline: 8px;
+}
 .shopping-share-menu > summary::-webkit-details-marker {
   display: none;
 }
