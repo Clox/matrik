@@ -44,6 +44,9 @@ test("receptets titel och genvägar ligger utanför bilden, medan tillagningen �
   assert.ok(heroEnd > 0);
   assert.ok(markup.indexOf("Stekt fläskkarré", heroEnd) > heroEnd);
   assert.match(markup, /Anteckningar/);
+  assert.match(markup, /Tillbaka/);
+  assert.match(markup, /lucide-arrow-left/);
+  assert.doesNotMatch(markup, /← Till recept/);
   assert.match(markup, /Inga omdömen ännu/);
   assert.match(markup, /Tillaga rätten\./);
   assert.doesNotMatch(markup, /Egna anteckningar/);

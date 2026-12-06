@@ -23,7 +23,15 @@ import MealCalendar from "./MealCalendar.jsx";
 import CookingRecipe from "./CookingRecipe.jsx";
 import UiIcon from "./UiIcon.jsx";
 import QrScanButton from "./QrScanButton.jsx";
-import { IceCreamBowl, Settings as SettingsIcon, Utensils } from "lucide-react";
+import {
+  Check,
+  Ellipsis,
+  IceCreamBowl,
+  Pencil,
+  Settings as SettingsIcon,
+  Utensils,
+  X,
+} from "lucide-react";
 import { cardRecipeId } from "../shared/meal-plan.js";
 import {
   defaultImageFocus,
@@ -1128,6 +1136,10 @@ function Settings({
   const [editingPerson, setEditingPerson] = useState(null);
   const [personBusy, setPersonBusy] = useState(false);
   const [personError, setPersonError] = useState("");
+  const cancelPersonEdit = () => {
+    setPersonNames((current) => ({ ...current, [editingPerson]: undefined }));
+    setEditingPerson(null);
+  };
   useEffect(() => {
     let active = true;
     const onPlanChanged = (event) => {
@@ -1393,12 +1405,22 @@ function Settings({
                   {editingPerson === person.id ? (
                     <form
                       className="settings-person-edit"
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          event.preventDefault();
+                          cancelPersonEdit();
+                        }
+                      }}
                       onSubmit={(event) => {
                         event.preventDefault();
+                        const name = (
+                          personNames[person.id] ?? person.name
+                        ).trim();
+                        if (!name || name === person.name) return;
                         void savePerson({
                           operation: "rename",
                           id: person.id,
-                          name: personNames[person.id],
+                          name,
                         });
                       }}
                     >
@@ -1417,7 +1439,9 @@ function Settings({
                       />
                       <button
                         type="submit"
-                        className="secondary"
+                        className="secondary settings-person-edit-action"
+                        aria-label={`Spara namn för ${person.name}`}
+                        title="Spara"
                         disabled={
                           personBusy ||
                           !(personNames[person.id] ?? person.name).trim() ||
@@ -1425,14 +1449,16 @@ function Settings({
                             person.name
                         }
                       >
-                        Spara
+                        <Check size={18} aria-hidden="true" />
                       </button>
                       <button
                         type="button"
-                        className="secondary"
-                        onClick={() => setEditingPerson(null)}
+                        className="secondary settings-person-edit-action"
+                        aria-label={`Avbryt redigering av ${person.name}`}
+                        title="Avbryt"
+                        onClick={cancelPersonEdit}
                       >
-                        Avbryt
+                        <X size={18} aria-hidden="true" />
                       </button>
                     </form>
                   ) : (
@@ -1444,13 +1470,13 @@ function Settings({
                         aria-label={`Redigera ${person.name}`}
                         onClick={() => setEditingPerson(person.id)}
                       >
-                        ✎
+                        <Pencil size={18} aria-hidden="true" />
                       </button>
                       <details className="settings-person-menu">
                         <summary
                           aria-label={`Fler alternativ för ${person.name}`}
                         >
-                          ⋯
+                          <Ellipsis size={20} aria-hidden="true" />
                         </summary>
                         <button
                           type="button"
@@ -3290,11 +3316,12 @@ function App() {
                   <strong>{r.name}</strong>
                   <span>
                     {recipeType(r) === "Dessert" ? (
-                      <IceCreamBowl size={13} aria-hidden="true" />
+                      <IceCreamBowl size={16} aria-hidden="true" />
                     ) : (
-                      <Utensils size={13} aria-hidden="true" />
+                      <Utensils size={16} aria-hidden="true" />
                     )}{" "}
-                    {r.id} · {recipeType(r)}
+                    <span className="sr-only">{recipeType(r)} </span>
+                    {r.id}
                   </span>
                 </div>
                 <b>
@@ -3524,9 +3551,6 @@ function App() {
               if (window.history.state?.matrikRecipe) window.history.back();
               else openSection(recipeReturnTo);
             }}
-            backLabel={
-              recipeReturnTo === "plan" ? "← Till dagvyn" : "← Till recept"
-            }
             backToCatalog={recipeReturnTo !== "plan"}
             onPlan={() => {
               setPlanRecipeRequest({

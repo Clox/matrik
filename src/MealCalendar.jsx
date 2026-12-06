@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { Copy, Share2 } from "lucide-react";
 import {
   applyMealPlanAction,
   allPurchaseChecks,
@@ -3057,7 +3058,7 @@ export default function MealCalendar({
                     <div className="meal-actions">
                       <button
                         type="button"
-                        className="secondary"
+                        className="secondary shopping-action"
                         onClick={async () => {
                           try {
                             await navigator.clipboard.writeText(exportText);
@@ -3068,10 +3069,14 @@ export default function MealCalendar({
                           }
                         }}
                       >
-                        Kopiera lista
+                        <Copy size={17} aria-hidden="true" />
+                        Kopiera
                       </button>
                       <details className="shopping-share-menu">
-                        <summary className="secondary">Dela</summary>
+                        <summary className="secondary shopping-action">
+                          <Share2 size={17} aria-hidden="true" />
+                          Dela
+                        </summary>
                         <div className="shopping-share-options">
                           {typeof navigator.share === "function" && (
                             <button

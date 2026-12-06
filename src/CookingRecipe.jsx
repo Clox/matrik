@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { displayIngredientEntries } from "../shared/ingredient-order.js";
 import { ingredientListLine } from "../shared/ingredient-label.js";
 import { scaledQuantity } from "../shared/cards.js";
@@ -23,7 +24,7 @@ export default function CookingRecipe({
   json,
   csrf,
   onBack,
-  backLabel = "← Till recept",
+  backLabel = "Tillbaka",
   backToCatalog = false,
   onPlan,
   onAdmin,
@@ -216,10 +217,11 @@ export default function CookingRecipe({
       <div className="cooking-recipe-actions">
         <button
           type="button"
-          className={`secondary ${backToCatalog ? "cooking-recipe-back-to-catalog" : ""}`}
+          className={`secondary cooking-recipe-back ${backToCatalog ? "cooking-recipe-back-to-catalog" : ""}`}
           onClick={onBack}
         >
-          {backLabel}
+          <ArrowLeft size={18} strokeWidth={2.5} aria-hidden="true" />
+          <span>{backLabel}</span>
         </button>
         <button type="button" className="primary" onClick={onPlan}>
           + Lägg till i måltidsplan
