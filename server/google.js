@@ -43,6 +43,16 @@ function credentials() {
     secret: process.env.GOOGLE_CLIENT_SECRET,
   };
 }
+function editorialCredentials() {
+  const id = process.env.MATRIK_EDITORIAL_GOOGLE_CLIENT_ID;
+  const secret = process.env.MATRIK_EDITORIAL_GOOGLE_CLIENT_SECRET;
+  if (id || secret) {
+    if (!id || !secret)
+      throw new Error("Produktionsklienten för redaktionell Google-åtkomst är ofullständig.");
+    return { id, secret };
+  }
+  return credentials();
+}
 function loginCredentials(redirectUri) {
   const publicOrigin = process.env.MATRIK_PUBLIC_ORIGIN;
   if (!publicOrigin || !redirectUri || new URL(redirectUri).origin !== new URL(publicOrigin).origin)
@@ -58,7 +68,7 @@ function loginCredentials(redirectUri) {
 }
 export function isConfigured() {
   try {
-    const editorial = credentials();
+    const editorial = editorialCredentials();
     const login = loginCredentials(process.env.MATRIK_PUBLIC_ORIGIN &&
       `${process.env.MATRIK_PUBLIC_ORIGIN}/auth/callback`);
     return Boolean(editorial.id && editorial.secret && login.id && login.secret && spreadsheetId);
@@ -67,7 +77,7 @@ export function isConfigured() {
   }
 }
 export function oauth(redirectUri, editorial = false) {
-  const c = editorial ? credentials() : loginCredentials(redirectUri);
+  const c = editorial ? editorialCredentials() : loginCredentials(redirectUri);
   if (!c.id || !c.secret)
     throw new Error("Google OAuth är inte konfigurerat. Se README.");
   return new google.auth.OAuth2(
@@ -109,7 +119,7 @@ export async function identityFromTokens(tokens, redirectUri, editorial = false)
   const client = oauth(redirectUri, editorial);
   const ticket = await client.verifyIdToken({
     idToken: tokens.id_token,
-    audience: (editorial ? credentials() : loginCredentials(redirectUri)).id,
+    audience: (editorial ? editorialCredentials() : loginCredentials(redirectUri)).id,
   });
   const payload = ticket.getPayload();
   if (!payload?.sub) throw new Error("Google-användaren kunde inte verifieras.");
