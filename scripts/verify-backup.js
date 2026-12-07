@@ -5,6 +5,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { stateFingerprintSql } from "./backup-state.js";
 
 const dirArg=process.argv.indexOf("--backup-dir");
 if (dirArg<0 || !process.argv[dirArg+1]) throw new Error("Ange --backup-dir.");
@@ -43,6 +44,11 @@ try {
   const actual=JSON.parse((await docker(["psql","-U","postgres","-d",testDb,"-At","-c",sql])).trim());
   for(const [key,value] of Object.entries(manifest.counts))
     if(Number(actual[key])!==Number(value)) throw new Error(`Återställd ${key} avviker: ${actual[key]} mot ${value}`);
+  if(manifest.stateFingerprints) {
+    const restored=JSON.parse((await docker(["psql","-U","postgres","-d",testDb,"-At","-c",stateFingerprintSql])).trim());
+    for(const [table,expected] of Object.entries(manifest.stateFingerprints))
+      if(restored[table]!==expected) throw new Error(`Återställd data avviker i ${table}.`);
+  }
   console.log(JSON.stringify({verified:true,counts:actual,backup:dir}));
 } finally {
   await docker(["psql","-U","postgres","-v","ON_ERROR_STOP=1","-c",`DROP DATABASE ${testDb}`]);

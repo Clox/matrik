@@ -73,15 +73,32 @@ for (const [key, count] of Object.entries({ meals:plan.entries.length,
 if (Number(actual.revision) !== plan.revision) throw new Error("Planrevisionen ändrades vid import.");
 const importedDocument = await database().query("SELECT document FROM household_plans WHERE household_id=$1", [result.householdId]);
 assert.deepStrictEqual(importedDocument.rows[0].document, document, "Planeringsaggregatet ändrades vid import.");
-const importedPeople = await database().query("SELECT id,name FROM people WHERE household_id=$1", [result.householdId]);
+const importedPeople = await database().query("SELECT id,name,created_at AS \"createdAt\",archived_at AS \"archivedAt\" FROM people WHERE household_id=$1", [result.householdId]);
+const iso = (value) => value ? new Date(value).toISOString() : null;
 assert.deepStrictEqual(
-  importedPeople.rows.map((row) => [row.id,row.name]).sort(),
-  (people || []).map((row) => [row.id,row.name]).sort(),
-  "Personernas ID eller namn ändrades vid import.",
+  importedPeople.rows.map((row) => [row.id,row.name,iso(row.createdAt),iso(row.archivedAt)]).sort(),
+  (people || []).map((row) => [row.id,row.name,iso(row.createdAt),iso(row.archivedAt)]).sort(),
+  "Personernas ID, namn eller tidsstämplar ändrades vid import.",
 );
-const importedOperations = await database().query("SELECT operation_id FROM applied_operations WHERE household_id=$1", [result.householdId]);
-assert.deepStrictEqual(importedOperations.rows.map((row) => row.operation_id).sort(),
-  (appliedOperations || []).map((row) => row.id).sort(), "Operations-ID ändrades vid import.");
+const importedRatings = await database().query(
+  "SELECT r.person_id AS \"personId\",r.recipe_id AS \"recipeId\",r.stars,r.comment,r.updated_at AS \"updatedAt\" FROM ratings r JOIN people p ON p.id=r.person_id WHERE p.household_id=$1",
+  [result.householdId],
+);
+const ratingValues = (items, ordered = false) => {
+  const values = items.map((row) => [row.personId,row.recipeId,row.stars,row.comment,iso(row.updatedAt)]);
+  return ordered ? values : values.sort();
+};
+assert.deepStrictEqual(ratingValues(importedRatings.rows),ratingValues(ratings || []),
+  "Omdömen ändrades vid import.");
+const importedRatingHistory = await database().query(
+  "SELECT r.person_id AS \"personId\",r.recipe_id AS \"recipeId\",r.stars,r.comment,r.updated_at AS \"updatedAt\" FROM rating_history r JOIN people p ON p.id=r.person_id WHERE p.household_id=$1 ORDER BY r.position",
+  [result.householdId],
+);
+assert.deepStrictEqual(ratingValues(importedRatingHistory.rows, true),ratingValues(ratingHistory || [], true),
+  "Omdömeshistoriken ändrades vid import.");
+const importedOperations = await database().query("SELECT operation_id,digest FROM applied_operations WHERE household_id=$1", [result.householdId]);
+assert.deepStrictEqual(importedOperations.rows.map((row) => [row.operation_id,row.digest]).sort(),
+  (appliedOperations || []).map((row) => [row.id,row.digest]).sort(), "Operations-ID eller innehåll ändrades vid import.");
 console.log(JSON.stringify({ ...result, verified: true, counts: Object.fromEntries(
   Object.entries(actual).map(([key,value]) => [key,Number(value)])) }));
 await database().end();

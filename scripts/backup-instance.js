@@ -8,6 +8,7 @@ import { once } from "node:events";
 import { pipeline } from "node:stream/promises";
 import { Writable } from "node:stream";
 import { database } from "../server/db.js";
+import { stateFingerprintSql } from "./backup-state.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 const backupRoot = path.resolve(process.env.MATRIK_BACKUP_DEST_DIR || path.join(root, ".local/backups/complete"));
@@ -112,6 +113,7 @@ const { rows } = await database().query(`SELECT
   (SELECT coalesce(sum(jsonb_array_length(document->'entries')),0)::int FROM household_plans) AS meals,
   (SELECT coalesce(sum(jsonb_array_length(document->'history')),0)::int FROM household_plans) AS shopping_history`);
 manifest.counts = rows[0];
+manifest.stateFingerprints = (await database().query(stateFingerprintSql)).rows[0].fingerprints;
 await fs.writeFile(path.join(destination,"manifest.json"),JSON.stringify(manifest,null,2),{mode:0o600});
 await run(process.execPath, ["scripts/verify-backup.js", "--backup-dir", destination]);
 await database().end();
