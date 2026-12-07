@@ -317,7 +317,15 @@ function QuickMealCard({ entry, recipe, recipes, allEntries, send, onOpenRecipe,
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }} />
         </label>
         <details ref={menu} className="meal-day-menu meal-quick-menu" onToggle={(event) => {
-          if (event.currentTarget.open) document.querySelectorAll(".meal-quick-menu[open]").forEach((other) => { if (other !== event.currentTarget) other.removeAttribute("open"); });
+          const current = event.currentTarget;
+          if (!current.open) { current.classList.remove("meal-menu-up"); return; }
+          document.querySelectorAll(".meal-quick-menu[open]").forEach((other) => { if (other !== current) other.removeAttribute("open"); });
+          const popup = current.querySelector(":scope > div");
+          const bottomNav = document.querySelector(".primary-nav");
+          const visibleBottom = bottomNav?.getBoundingClientRect().top || window.innerHeight;
+          const spaceBelow = visibleBottom - current.getBoundingClientRect().bottom;
+          const spaceAbove = current.getBoundingClientRect().top;
+          current.classList.toggle("meal-menu-up", popup && spaceBelow < popup.offsetHeight && spaceAbove > spaceBelow);
         }}>
           <summary aria-label={`Fler åtgärder för ${recipe?.name || entry.recipeId}`}><Ellipsis size={19} aria-hidden="true" /></summary>
           <div>

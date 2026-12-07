@@ -2305,6 +2305,7 @@ h3 {
 .meal-quick-menu[open] summary { background: #edf4e9; border-color: #42634d; }
 .meal-quick-menu > div button { background: none; border: 0; text-align: left; padding: 8px; border-radius: 6px; white-space: nowrap; }
 .meal-quick-menu > div button:hover, .meal-quick-menu > div button:focus-visible { background: #edf4e9; }
+.meal-quick-menu.meal-menu-up > div { top: auto; bottom: 38px; }
 .meal-quick-action { display: grid; gap: 8px; padding: 10px 4px 2px; }
 .meal-quick-action label { display: grid; gap: 4px; }
 .meal-quick-action textarea { width: 100%; }
