@@ -1,5 +1,7 @@
 # Testprotokoll för utvecklingsomgång D, 2026-12-07
 
+Detta protokoll beskriver den isolerade testfasen. Det senare produktionsbytet och dess slutliga kontroller finns i `docs/produktionsbyte-omgang-d-2026-12-07.md`.
+
 ## Miljö och datakopia
 
 Implementation i separat Git-arbetskopia och PostgreSQL 17-container `matrik-d-test-pg` på `127.0.0.1:55432`. Produktionsservern och dess `.local/meal-plan.json` har inte ändrats. Testkopian av äldre plan och token importerades till `matrik_d_test` med en uttrycklig migreringsmarkör. En andra import med samma källa gjorde ingen ändring. Kontroll av hela JSONB-aggregatet, personernas ID och namn samt operations-ID:n godkändes. Planrevision 335, 11 måltider, 10 historiska inköpsomgångar, 3 personer, 1 aktuellt omdöme, 3 historiska omdömen och 95 operations-ID:n bevarades.

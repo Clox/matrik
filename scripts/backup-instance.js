@@ -39,6 +39,14 @@ const candidates = [".env", ".local/editorial-token.json", ".local/sessions.json
   ".local/prices.json", ".local/price-measures.json", ".local/image-display.json",
   ".local/published", ".local/meal-plan.json", ".local/token.json"];
 const requiredConfigured = [];
+for (const configured of (process.env.MATRIK_BACKUP_EXTRA_FILES || "").split(",").map((item) => item.trim()).filter(Boolean)) {
+  const absolute = path.resolve(root, configured);
+  const relative = path.relative(root, absolute);
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative))
+    throw new Error(`Backupfilen måste ligga i Matrik-katalogen: ${configured}`);
+  candidates.push(relative);
+  requiredConfigured.push(relative);
+}
 let publishedPath = ".local/published";
 const externalFiles = [];
 for (const variable of ["GOOGLE_CREDENTIALS_FILE", "MATRIK_EDITORIAL_TOKEN_FILE",
@@ -86,6 +94,7 @@ const hash = async (file) => {
 const manifest = { createdAt:new Date().toISOString(), database:dbName,
   files: { "database.dump": await hash(path.join(destination,"database.dump")),
     "files.tar.gz": await hash(path.join(destination,"files.tar.gz")) },
+  requiredLocalFiles: [...new Set([".env", publishedPath, ...requiredConfigured])],
   includesEditorial: process.argv.includes("--include-editorial") };
 if (manifest.includesEditorial) {
   manifest.files["editorial/recipes.xlsx"] = await hash(path.join(destination,"editorial/recipes.xlsx"));

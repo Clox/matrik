@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { stateFingerprintSql } from "./backup-state.js";
 
@@ -14,6 +14,12 @@ const manifest=JSON.parse(await fs.readFile(path.join(dir,"manifest.json"),"utf8
 const hash=async (file)=>{ const digest=crypto.createHash("sha256"); for await(const part of createReadStream(file)) digest.update(part); return digest.digest("hex"); };
 for(const [name,expected] of Object.entries(manifest.files))
   if(await hash(path.join(dir,name))!==expected) throw new Error(`Fel kontrollsumma: ${name}`);
+if (manifest.requiredLocalFiles?.length) {
+  const archived = new Set(execFileSync("tar", ["-tzf", path.join(dir,"files.tar.gz")], { encoding:"utf8", maxBuffer:8*1024*1024 }).trim().split("\n"));
+  for (const required of manifest.requiredLocalFiles)
+    if (!archived.has(required) && !archived.has(`${required}/`))
+      throw new Error(`Backupfil saknas i arkivet: ${required}`);
+}
 
 const container=process.env.MATRIK_PG_CONTAINER;
 if (!container || !/^[a-zA-Z0-9_-]+$/.test(container)) throw new Error("MATRIK_PG_CONTAINER krävs.");

@@ -1,0 +1,31 @@
+# Matrik omgång D: genomfört produktionsbyte 2026-12-07
+
+## Förkontroller
+
+Endast Linux Mint-datorn och OnePlus Nord 3 har använts. Den öppna lokala Matrik-flikens IndexedDB och localStorage lästes via en kopia av Codex-webbläsarens lagringsfiler. Båda köerna innehöll noll åtgärder. Telefonens Matrik-PWA kontrollerades via ADB och Chrome DevTools före stoppet av testtjänsten och igen efteråt; även där var båda köerna tomma. Varken appdata, webbplatsdata eller IndexedDB rensades. De tre Chrome-profiler på datorn som hade lagring för den privata D-adressen kontrollerades också via kopior; inga väntande Matrik-åtgärder fanns.
+
+Den gamla tjänsten var redan stoppad. Den gamla `.local` och `.env` finns orörda i `/home/oscar/projects/matrik`. Den gamla planfilens SHA-256 var `547bc8a33b9cde72605df4317ad1e2218c210465ca43d26e0b3ac23b4b5e3ca1` och revision 335. Ingen fil i den gamla `.local` var nyare än den verifierade källbackupen. Arkivet `/home/oscar/.local/share/matrik-migration-backup-2026-12-07/legacy-source.tar.zst` är 11 274 310 192 byte, klarade SHA-256-kontroll, zstd-kontroll och fullständig extraktion med bytejämförelse mot källan.
+
+En färsk komplett backup av D-testmiljön skapades i `/home/oscar/.local/share/matrik-migration-backup-2026-12-07/d-complete/2026-12-07T14-13-21-505Z/`. Den innehöll PostgreSQL-dump, lokala filer, Sheet-export och 218 originalbilder. Manifest, kontrollsummor och återställning till separat databas godkändes. Testdatabasens innehållsavtryck matchade backupen före skrivstoppet.
+
+## Migrering
+
+Den permanenta koden ligger i `/home/oscar/projects/matrik-production` med utgångspunkt i `52929e2` på `codex/matrik-households-d`. PostgreSQL kör i den separata containern `matrik-db`, databas `matrik`, med dedikerade roller `matrik_owner` och `matrik_app`. Endast `127.0.0.1:55433` är bunden. Apptjänsten har bara appens databas-URL i sin löpande miljö; ägar- och administratörsanslutning finns enbart i en separat privat fil för underhåll. Kontroll med PostgreSQL visade att `matrik_app` kan läsa, men inte skapa schemaobjekt eller trunkera tabeller.
+
+Den verifierade D-dumpen återställdes i den nya databasen. Testernas syntetiska konton och hushåll togs bort **endast i den nya kopian**. Två verkliga Google-konton, fem av användaren skapade hushåll, sex medlemskap, tre personer och 103 tidigare operations-ID:n behölls. Fullständiga radavtryck för konton, hushåll, medlemskap, personer, personkopplingar, omdömen, omdömeshistorik, planaggregat, inbjudningar, operationer och migreringspost matchade testkällan. Därmed bevarades deras ID:n och data. Två aktiva planer hade revision 335 med 11 måltider respektive revision 8 med en måltid. Den tidigare nyckeln för inbjudningskodernas nycklade hash behölls så att giltiga befintliga koder fortsätter fungera.
+
+Den publicerade katalogen, redaktionell token och giltiga sessioner för de två verkliga kontona kopierades till produktionskatalogen. Fem D-sessioner och tre äldre lokala sessioner behölls; syntetiska testsessioner följde inte med. Serverns redaktionella Google-åtkomst är fortsatt skild från användarnas inloggning.
+
+## Tester och driftsättning
+
+`npm test` gav 132 godkända, noll fel och fyra överhoppade tester. `npm run build` lyckades. En lokal provstart på port 4174 verifierade autentisering med telefonens befintliga session, två synliga hushåll, läsning av båda planerna och 76 recept från den publicerade lokala katalogen. Den gamla D-testtjänsten stoppades innan bytet. `matrik.service` startades 15:25 CET från den permanenta produktionskatalogen på `127.0.0.1:4173`. Den redan privata Tailscale HTTPS-adressen på port 8443 pekar på denna port; ingen publik Funnel eller internetexponering öppnades. Telefonens session fungerade efter omladdning på den privata adressen, med två hushåll och bevarad mobilnavigation/PWA-vy. Datorns gamla flik på port 4197 flyttades till port 4173 och behöver ny Google-inloggning.
+
+Den kompletta **produktionsbackupen** ligger i `/home/oscar/.local/share/matrik-production-backups/2026-12-07T14-19-23-026Z/`, cirka 1,23 GB. Den innehåller databas, publicerad katalog, redaktionellt Sheet och originalbilder, externa Google-credentials samt separata produktions- och driftsfiler. Alla filer har kontrollsummor. Återställningsprovet i separat databas gav två konton, fem hushåll, sex medlemskap, tre personer, ett aktuellt omdöme, tre historiska omdömen, 103 operationer, 12 måltider och 11 inköpshistorikposter. Databasen matchade backupens innehållsavtryck direkt före tjänstebytet. Daglig operativ backup och veckovis komplett redaktionell backup är installerade som användartimrar. Ett manuellt prov av den dagliga tjänsten lyckades efter driftsättningen.
+
+## Drift och återställning
+
+Aktiv tjänst: `systemctl --user status matrik.service`. Daglig backup: `matrik-backup.timer`; veckovis full export: `matrik-editorial-backup.timer`. Produktionsmiljöns appfil är `/home/oscar/projects/matrik-production/.local/prod-runtime.env`. Underhåll använder separat `prod-provision.env`; Docker Compose använder separat `prod-compose.env`. Alla är privata och ingår i backupen genom `MATRIK_BACKUP_EXTRA_FILES`. Äldre tjänstefil är sparad som `.local/deploy/matrik-old.service` i produktionskatalogen. Installation, återställning och framtida serverflytt beskrivs i `docs/drift-omgang-d.md`.
+
+Vid rollback efter nya skrivningar: stoppa tjänsten, töm båda enheternas offlineköer mot PostgreSQL, ta ny verifierad databasbackup och jämför innehållsavtryck. Den äldre JSON-baserade tjänsten får bara återstartas skrivbar om databasen inte har ändrats och båda köerna är tomma. Annars ska PostgreSQL behållas och tjänsten repareras framåt eller en kontrollerad export/import provas isolerat. Den äldre tjänsten kan inte representera flera hushåll. Skriv aldrig över nyare PostgreSQL-data med backupen från före bytet.
+
+Backupen ligger fortfarande på samma fysiska systemdisk som databasen och skyddar därför inte mot diskhaveri. Användaren föredrog att utnyttja frigjort utrymme där framför telefon eller extern disk. Det finns cirka 33 GB ledigt efter de kompletta kopiorna. En krypterad kopia på annan disk eller server behövs för skydd mot diskhaveri. Omgång E och publik exponering har inte påbörjats.
