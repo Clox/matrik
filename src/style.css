@@ -4505,6 +4505,8 @@ select:not([multiple]) {
 .auth-links button { border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; padding: .3rem 0; }
 .login-methods { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #dce5d8; }
 .login-methods h3 { margin: 0 0 .5rem; font-size: 19px; }
+.account-settings .login-methods form { display: grid; width: min(100%, 360px); align-items: stretch; }
+.account-settings .login-methods .auth-password { width: 100%; }
 .login-methods p { margin: .4rem 0 .8rem; }
 .login-methods-email { overflow-wrap: anywhere; }
 .login-methods-actions { display: grid; gap: .5rem; margin-top: 1rem; }
