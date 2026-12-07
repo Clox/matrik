@@ -1,6 +1,8 @@
 # E-postinloggning och kontometoder
 
-Status: koden är byggd och provad mot en isolerad återställning av produktionsdatabasen. Vanlig e-postregistrering är avstängd tills transaktionell e-post är installerad och verkliga leveransprov har passerat. Google-inloggning och den nuvarande familjeåtkomstlistan fortsätter att gälla.
+Status 2026-12-07: kodrevision `8550602` är installerad i den permanenta produktionskatalogen. En verifierad komplett backup togs före migreringen (`2026-12-07T18-52-18-017Z`) och en ny verifierad backup efter migrering och testkonto (`2026-12-07T19-06-01-680Z`). Vanlig e-postregistrering är avstängd tills transaktionell e-post är installerad och verkliga leveransprov har passerat. Google-inloggning och den nuvarande familjeåtkomstlistan fortsätter att gälla.
+
+Testresultat: befintlig testsvit 137 godkända, 0 fel, 7 avsiktligt hoppade; tre separata integrationstester mot återställd databas godkända. Produktionsbygget lyckades. Två befintliga konto-ID:n bevarades i isolerad migrering. Publik lösenordsinloggning, konto-ID, tomt hushåll och utloggning verifierades med ett administrativt testkonto. Befintlig webbläsarsession med Google-konto visade samma konto, hushåll och planering efter migreringen. Google OAuth-omdirigering svarade korrekt; en ny fullständig Google-callback har ännu inte provats. Fysisk iPhone/PWA-kontroll och verklig e-postleverans återstår.
 
 ## Datamigrering
 
