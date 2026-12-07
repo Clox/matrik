@@ -4538,9 +4538,9 @@ select:not([multiple]) {
   .sidebar:has(.household-switcher[open]) { overflow: visible; z-index: 100; }
 }
 @media (max-width: 800px) {
-  .sidebar-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto auto; gap: 5px; }
+  .sidebar-header { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto auto; gap: 5px; }
   .sidebar-header .logo { grid-column: 1; grid-row: 1; }
-  .household-switcher { grid-column: 2; grid-row: 1; width: max-content; max-width: min(36vw, 260px); margin: 0; }
+  .household-switcher { grid-column: 2; grid-row: 1; justify-self: end; width: max-content; max-width: 100%; margin: 0; }
   .sidebar-header .mobile-settings { grid-column: 3; grid-row: 1; }
   .sidebar-header .topbar-logout { grid-column: 4; grid-row: 1; }
   .household-switcher-menu { display: none; }
