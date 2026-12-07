@@ -25,7 +25,8 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
   const [busy, setBusy] = useState(false);
   const [showPrevious, setShowPrevious] = useState(true);
   const [linkPersonConfirmed, setLinkPersonConfirmed] = useState(false);
-  const registrationStep = Boolean(linkCode && sessionStorage.getItem(registrationJoinKey) === linkCode);
+  const registrationStep = Boolean(linkCode && status.accountId &&
+    sessionStorage.getItem(registrationJoinKey) === `${status.accountId}:${linkCode}`);
   const hasVisiblePrevious = (status.memberships || []).some(
     (item) => item.visible && item.householdId !== preview?.householdId,
   );
@@ -60,7 +61,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
     event.preventDefault();
     try {
       await request("/api/account/register", { displayName: name });
-      if (linkCode) sessionStorage.setItem(registrationJoinKey, linkCode);
+      if (linkCode) sessionStorage.setItem(registrationJoinKey, `${status.accountId}:${linkCode}`);
       window.location.reload();
     }
     catch (failure) { setError(failure.message); }
