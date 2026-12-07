@@ -40,10 +40,19 @@ export function sessionIdentity(request) {
   const hash = sessionHash(request);
   const session = hash && readSessions()[hash];
   return session?.expires > Date.now() ? { sub: session.accountId,
-    email: session.email || "", emailVerified: session.emailVerified === true } : null;
+    email: session.email || "", emailVerified: session.emailVerified === true,
+    authAt: session.authAt || 0 } : null;
 }
 
 export function sessionAccount(request) { return sessionIdentity(request)?.sub || null; }
+
+export function revokeAccountSessions(accountId, exceptRequest = null, aliases = []) {
+  const sessions = readSessions();
+  const except = exceptRequest && sessionHash(exceptRequest);
+  for (const [hash, value] of Object.entries(sessions))
+    if (hash !== except && (value.accountId === accountId || aliases.includes(value.accountId))) delete sessions[hash];
+  writeSessions(sessions);
+}
 
 export function sessionCsrf(request) {
   const hash = sessionHash(request);
@@ -70,6 +79,7 @@ export function startSession(response, accountId, secure, email = "", emailVerif
     accountId,
     email,
     emailVerified,
+    authAt: Date.now(),
     csrf: crypto.randomBytes(24).toString("hex"),
     expires: Date.now() + lifetimeSeconds * 1000,
   };

@@ -75,6 +75,7 @@ import { cropForProfile, recipeForProfile } from "../shared/image-variants.js";
 import HouseholdStart from "./HouseholdStart.jsx";
 import HouseholdSettings from "./HouseholdSettings.jsx";
 import AccountSettings from "./AccountSettings.jsx";
+import AuthPanel from "./AuthPanel.jsx";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
 import {
@@ -2857,7 +2858,7 @@ function App() {
         Startar Matrik…
       </main>
     );
-  if (!status.configured || !status.authenticated)
+  if (!status.authenticated)
     return (
       <div className="welcome">
         <div className="brand">
@@ -2867,21 +2868,8 @@ function App() {
         <h1>Matrik</h1>
         <h2>Välkommen</h2>
         <p>Logga in för att fortsätta.</p>
-        {!status.configured ? (
-          <div className="notice" role="alert">
-            Inloggningen är inte tillgänglig just nu. Kontakta den som sköter
-            Matrik.
-          </div>
-        ) : (
-          <a
-            className="primary welcome-login"
-            href={location.pathname.startsWith("/join/") ? `/auth/login?return=${encodeURIComponent(location.pathname)}` : "/auth/login"}
-            onClick={startLogin}
-          >
-            Fortsätt med Google
-          </a>
-        )}
-        {initialParams.has("login_error") && (
+        <AuthPanel status={status} startLogin={startLogin} />
+        {initialParams.has("login_error") && initialParams.get("login_error") !== "link_required" && (
           <div className="notice" role="alert">
             {initialParams.get("login_error") === "cancelled"
               ? "Inloggningen avbröts. Försök igen när du vill."

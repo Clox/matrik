@@ -5,13 +5,14 @@ import { applyMealPlanAction, emptyMealPlan, mealActionNeedsRecipes } from "../s
 const bad = (message, status = 400) => Object.assign(new Error(message), { status });
 const iso = (value) => value instanceof Date ? value.toISOString() : value;
 
-export async function accountFromGoogle(googleSub, suggestedName = "") {
+export async function accountFromGoogle(googleSub, suggestedName = "", email = "", emailVerified = false) {
   const { rows } = await database().query(
-    `INSERT INTO accounts(id, google_sub, display_name) VALUES($1,$2,$3)
+    `INSERT INTO accounts(id, google_sub, display_name, email, email_verified_at)
+     VALUES($1,$2,$3,$4,CASE WHEN $5 THEN now() ELSE NULL END)
      ON CONFLICT(google_sub) DO UPDATE SET google_sub=EXCLUDED.google_sub
      RETURNING id, google_sub AS "googleSub", display_name AS "displayName",
        registered_at AS "registeredAt", system_admin AS "systemAdmin"`,
-    [crypto.randomUUID(), googleSub, String(suggestedName).slice(0, 80)],
+    [crypto.randomUUID(), googleSub, String(suggestedName).slice(0, 80), emailVerified ? email : null, emailVerified],
   );
   return rows[0];
 }
@@ -19,8 +20,20 @@ export async function accountFromGoogle(googleSub, suggestedName = "") {
 export async function accountByGoogle(googleSub) {
   const { rows } = await database().query(
     `SELECT id, google_sub AS "googleSub", display_name AS "displayName",
-      registered_at AS "registeredAt", system_admin AS "systemAdmin"
+      registered_at AS "registeredAt", system_admin AS "systemAdmin",
+      email, email_verified_at AS "emailVerifiedAt", password_hash AS "passwordHash",
+      test_account AS "testAccount", disabled_at AS "disabledAt"
      FROM accounts WHERE google_sub=$1`, [googleSub]);
+  return rows[0] || null;
+}
+
+export async function accountById(id) {
+  const { rows } = await database().query(
+    `SELECT id, google_sub AS "googleSub", display_name AS "displayName",
+      registered_at AS "registeredAt", system_admin AS "systemAdmin",
+      email, email_verified_at AS "emailVerifiedAt", password_hash AS "passwordHash",
+      test_account AS "testAccount", disabled_at AS "disabledAt"
+     FROM accounts WHERE id=$1`, [id]);
   return rows[0] || null;
 }
 

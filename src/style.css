@@ -4492,3 +4492,28 @@ select:not([multiple]) {
   .sidebar-header .mobile-settings, .sidebar-header .topbar-logout { width: 36px; height: 40px; }
   .household-settings-person { flex-direction: row; }
 }
+.auth-panel { width: min(100%, 22rem); margin: 1.2rem auto 0; text-align: left; }
+.auth-panel .welcome-login { display: block; text-align: center; margin-bottom: 1rem; }
+.auth-panel form, .login-methods form { display: grid; gap: .45rem; }
+.auth-panel form > .primary { margin-top: .55rem; width: 100%; }
+.auth-panel input, .login-methods input { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: .65rem .75rem; border: 1px solid #cbd9ca; border-radius: 7px; background: #fffefa; color: #253729; }
+.auth-panel input:focus, .login-methods input:focus { outline: 2px solid #5b8665; outline-offset: 1px; }
+.auth-password { position: relative; }
+.auth-password input { padding-right: 2.75rem; }
+.auth-show-password { position: absolute; right: .15rem; top: .15rem; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.auth-links { display: flex; justify-content: space-between; gap: .5rem; margin-top: .75rem; }
+.auth-links button { border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; padding: .3rem 0; }
+.login-methods { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #dce5d8; }
+.login-methods h3 { margin: 0 0 .5rem; font-size: 19px; }
+.login-methods p { margin: .4rem 0 .8rem; }
+.login-methods-email { overflow-wrap: anywhere; }
+.login-methods-actions { display: grid; gap: .5rem; margin-top: 1rem; }
+.login-methods-actions button { width: fit-content; }
+@media (max-width: 600px) {
+  .welcome { margin: 0 auto; padding: 18px 22px 26px; }
+  .welcome .brand img { width: 70px; height: 70px; }
+  .welcome h1 { font-size: 38px; margin-bottom: 8px; }
+  .welcome h2 { font-size: 23px; }
+  .welcome > p:not(.eyebrow) { margin-bottom: 12px; }
+  .auth-panel { margin-top: .6rem; }
+}

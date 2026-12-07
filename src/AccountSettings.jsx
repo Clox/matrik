@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import LoginMethods from "./LoginMethods.jsx";
 
 export default function AccountSettings({ status, showHeading = true }) {
   const [name, setName] = useState(status.displayName || "");
@@ -28,6 +29,7 @@ export default function AccountSettings({ status, showHeading = true }) {
     </form>
     {saved && <p role="status">Visningsnamnet är sparat.</p>}
     {error && <p className="notice" role="alert">{error}</p>}
+    <LoginMethods status={status} />
     <p><a href="/integritet/">Integritetspolicy</a></p>
   </section>;
 }

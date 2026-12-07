@@ -1,5 +1,6 @@
 export const stateTables = [
   "accounts",
+  "auth_tokens",
   "applied_operations",
   "household_plans",
   "households",

@@ -29,11 +29,11 @@ import {
   uploadImage,
   withRevisions,
 } from "./google.js";
-import { endSession, sessionAccount, sessionIdentity, sessionCsrf, startSession } from "./session.js";
+import { endSession, sessionAccount, sessionIdentity, sessionCsrf, startSession, revokeAccountSessions } from "./session.js";
 import { requestOrigin, publicOrigin, clientIp } from "./origins.js";
 import { setStateCookie, takeStateCookie } from "./oauth-state.js";
 import { mayUseAccount } from "./family-access.js";
-import { accountByGoogle, accountFromGoogle, createHousehold, renameHousehold, registerAccount, updateAccountName, membershipsFor,
+import { accountByGoogle, accountById, accountFromGoogle, createHousehold, renameHousehold, registerAccount, updateAccountName, membershipsFor,
   setMembershipVisibility, householdPeople, changeMemberRole, leaveHousehold, removeMember, closeHousehold, linkPerson, unlinkPerson,
   postgresMealPlanStore } from "./households.js";
 import { createInvitation, previewInvitation, acceptInvitation, activeInvitations, revokeInvitation } from "./invites.js";
@@ -46,6 +46,9 @@ import {
   photoQualityCheck,
 } from "../shared/photo-quality.js";
 import { renderSvgPng } from "./render-card-png.js";
+import { emailRegistrationReady, registerEmail, verifyEmail, passwordAccount, requestReset, resetPassword, accountWithEmail, linkGoogle, notifySecurityChange } from "./email-auth.js";
+import argon2 from "argon2";
+import { database } from "./db.js";
 
 import { imageDisplayStore } from "./image-display.js";
 import {
@@ -58,6 +61,7 @@ import {
 const app = express();
 const port = Number(process.env.PORT || 4173);
 const states = new Map();
+const pendingGoogleLinks = new Map();
 const deckJobs = new Map();
 const mealPlan = postgresMealPlanStore;
 const imageDisplay = imageDisplayStore(
@@ -107,8 +111,35 @@ function sameOrigin(req, res, next) {
       .json({ error: "Säkerhetsnyckel saknas. Ladda om sidan." });
   next();
 }
+function originOnly(req, res, next) {
+  if (req.get("origin") !== requestOrigin(req)) return res.status(403).json({ error: "Otillåtet ursprung." });
+  next();
+}
+async function currentAccount(req) {
+  const identity = sessionIdentity(req);
+  if (!identity) return null;
+  const account = (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(identity.sub) ? await accountById(identity.sub) : null) ||
+    await accountByGoogle(identity.sub);
+  if (!account || account.disabledAt) return null;
+  return allowedAccount(account,identity.email,identity.emailVerified) ? account : null;
+}
+function allowedAccount(account, identityEmail = "", identityEmailVerified = false) {
+  const identity = {sub: account.id, email: account.email || identityEmail,
+    emailVerified: Boolean(account.emailVerifiedAt || identityEmailVerified)};
+  return mayUseAccount(identity) || Boolean(account.googleSub && mayUseAccount({...identity,sub:account.googleSub}));
+}
+function returnPath(value) {
+  return /^\/join\/[A-HJ-NP-Z2-9]{6}$/.test(String(value || "")) || value === "/?settings=konto" ? String(value) : "/";
+}
+function pendingLinkCookie(req) {
+  return req.get("cookie")?.split(";").map((part) => part.trim())
+    .find((part) => part.startsWith("matrik_pending_google="))?.slice("matrik_pending_google=".length) || "";
+}
+function clearPendingLink(res, secure) {
+  res.append("Set-Cookie", `matrik_pending_google=; HttpOnly; SameSite=Lax; Path=/auth; Max-Age=0${secure ? "; Secure" : ""}`);
+}
 app.get("/api/status", asyncRoute(async (req, res) => {
-  const account = mayUseAccount(sessionIdentity(req)) ? await accountByGoogle(sessionAccount(req)) : null;
+  const account = await currentAccount(req);
   res.set("Cache-Control", "no-store").json({
     configured: isConfigured(), authenticated: Boolean(account),
     accountId: account?.id || null, displayName: account?.displayName || "",
@@ -116,10 +147,11 @@ app.get("/api/status", asyncRoute(async (req, res) => {
     systemAdmin: Boolean(account?.systemAdmin),
     memberships: account ? await membershipsFor(account.id) : [],
     driveConfigured: Boolean(process.env.GOOGLE_DRIVE_FOLDER_ID), csrf: sessionCsrf(req),
+    emailRegistrationReady: emailRegistrationReady(), testAccount: Boolean(account?.testAccount),
   });
 }));
 app.get("/api/invitations/preview/:code", asyncRoute(async (req,res) => {
-  const account = mayUseAccount(sessionIdentity(req)) ? await accountByGoogle(sessionAccount(req)) : null;
+  const account = await currentAccount(req);
   res.set("Cache-Control", "no-store").json(await previewInvitation(req.params.code, account?.id, clientIp(req)));
 }));
 app.get("/auth/login", (req, res, next) => {
@@ -128,9 +160,8 @@ app.get("/auth/login", (req, res, next) => {
     const state = crypto.randomBytes(24).toString("hex");
     const origin = requestOrigin(req);
     const redirectUri = `${origin}/auth/callback`;
-    const returnTo = /^\/join\/[A-HJ-NP-Z2-9]{6}$/.test(String(req.query.return || ""))
-      ? String(req.query.return) : "/";
-    states.set(state, { origin, redirectUri, returnTo, editorial: false });
+    const returnTo = returnPath(req.query.return);
+    states.set(state, { origin, redirectUri, returnTo, editorial: false, linkAccountId: req.query.link === "1" ? sessionAccount(req) : null });
     setTimeout(() => states.delete(state), 10 * 60_000).unref();
     setStateCookie(res, state, origin.startsWith("https:"));
     res.set("Cache-Control", "no-store").redirect(authUrl(state, redirectUri));
@@ -140,7 +171,7 @@ app.get("/auth/login", (req, res, next) => {
 });
 app.get("/auth/editorial/login", asyncRoute(async (req,res) => {
   limitLogin(req);
-  const account = mayUseAccount(sessionIdentity(req)) ? await accountByGoogle(sessionAccount(req)) : null;
+  const account = await currentAccount(req);
   if (!account?.systemAdmin) return res.sendStatus(403);
   const state = crypto.randomBytes(24).toString("hex");
   const origin = requestOrigin(req);
@@ -170,18 +201,47 @@ app.get(
       );
       const identity = await identityFromTokens(tokens, login.redirectUri, login.editorial);
       if (login.editorial) {
-        const account = mayUseAccount(sessionIdentity(req)) ? await accountByGoogle(sessionAccount(req)) : null;
+        const account = await currentAccount(req);
         if (!account?.systemAdmin || account.id !== login.accountId) return res.sendStatus(403);
         saveTokens(tokens, identity.sub);
         return res.set("Cache-Control", "no-store").redirect(`${origin}/?admin=1`);
       }
-      if (!mayUseAccount(identity))
+      const current = login.linkAccountId ? await currentAccount(req) : null;
+      if (login.linkAccountId && (!current || (current.id !== login.linkAccountId && current.googleSub !== login.linkAccountId) ||
+        Date.now() - (sessionIdentity(req)?.authAt || 0) > 5 * 60_000))
+        return res.status(403).redirect(`${origin}/?login_error=expired`);
+      if (current && login.linkAccountId) {
+        await linkGoogle(current.id, identity.sub, identity.email, identity.emailVerified);
+        revokeAccountSessions(current.id,req,current.googleSub ? [current.googleSub] : []);
+        endSession(req, res, origin.startsWith("https:"));
+        startSession(res, current.id, origin.startsWith("https:"), current.email || identity.email, true);
+        await notifySecurityChange(current.email || identity.email,"Google-konto har kopplats till ditt Matrik-konto").catch(() => {});
+        return res.redirect(`${origin}/?settings=konto`);
+      }
+      let account = await accountByGoogle(identity.sub);
+      const sameEmail = !account && identity.emailVerified ? await accountWithEmail(identity.email) : null;
+      const approvedExisting = (account || sameEmail) && mayUseAccount({sub:(account || sameEmail).id,
+        email:identity.email,emailVerified:identity.emailVerified});
+      if (!mayUseAccount(identity) && !approvedExisting)
         return res.set("Cache-Control", "no-store").redirect(`${origin}/?login_error=not_allowed`);
-      await accountFromGoogle(identity.sub, identity.name);
-      startSession(res, identity.sub, origin.startsWith("https:"), identity.email, identity.emailVerified);
+      if (!account) {
+        if (sameEmail) {
+          const secret = crypto.randomBytes(32).toString("hex");
+          pendingGoogleLinks.set(secret, { accountId: sameEmail.id, sub: identity.sub,
+            email: identity.email, returnTo: login.returnTo, expires: Date.now() + 10 * 60_000 });
+          setTimeout(() => pendingGoogleLinks.delete(secret), 10 * 60_000).unref();
+          res.append("Set-Cookie", `matrik_pending_google=${secret}; HttpOnly; SameSite=Lax; Path=/auth; Max-Age=600${origin.startsWith("https:") ? "; Secure" : ""}`);
+          return res.redirect(`${origin}/?login_error=link_required`);
+        }
+        account = await accountFromGoogle(identity.sub, identity.name, identity.email, identity.emailVerified);
+      }
+      if ((await accountById(account.id))?.disabledAt)
+        return res.redirect(`${origin}/?login_error=not_allowed`);
+      endSession(req, res, origin.startsWith("https:"));
+      startSession(res, account.id, origin.startsWith("https:"), identity.email, identity.emailVerified);
       res.set("Cache-Control", "no-store").redirect(`${origin}${login.returnTo}`);
     } catch (error) {
-      console.error("Google-inloggning misslyckades:", error);
+      console.error("Google-inloggning misslyckades:", error?.code || error?.status || error?.name || "unknown");
       res
         .set("Cache-Control", "no-store")
         .redirect(`${origin}/?login_error=exchange`);
@@ -192,9 +252,50 @@ app.post("/auth/logout", sameOrigin, (req, res) => {
   endSession(req, res, requestOrigin(req).startsWith("https:"));
   res.json({ ok: true });
 });
+app.post("/auth/email/register", originOnly, asyncRoute(async (req,res) =>
+  res.json(await registerEmail(req.body, clientIp(req)))));
+app.post("/auth/email/verify", originOnly, asyncRoute(async (req,res) => {
+  const id = await verifyEmail(req.body.token,clientIp(req));
+  endSession(req,res,requestOrigin(req).startsWith("https:"));
+  startSession(res,id,requestOrigin(req).startsWith("https:"));
+  res.json({ok:true});
+}));
+app.post("/auth/email/login", originOnly, asyncRoute(async (req,res) => {
+  const id = await passwordAccount(req.body.email,req.body.password,clientIp(req));
+  const account = await accountById(id);
+  if (!allowedAccount(account))
+    return res.status(403).json({error:"Kontot är ännu inte godkänt för Matrik."});
+  endSession(req,res,requestOrigin(req).startsWith("https:"));
+  startSession(res,id,requestOrigin(req).startsWith("https:"),account.email,true);
+  res.json({ok:true,returnTo:returnPath(req.body.returnTo)});
+}));
+app.post("/auth/email/forgot", originOnly, asyncRoute(async (req,res) =>
+  res.json(await requestReset(req.body.email,clientIp(req),req.body.returnTo))));
+app.post("/auth/email/reset", originOnly, asyncRoute(async (req,res) => {
+  const id = await resetPassword(req.body.token,req.body.password,clientIp(req));
+  const account = await accountById(id);
+  revokeAccountSessions(id,null,account?.googleSub ? [account.googleSub] : []);
+  endSession(req,res,requestOrigin(req).startsWith("https:"));
+  await notifySecurityChange(account?.email,"Ditt Matrik-lösenord har återställts").catch(() => {});
+  res.json({ok:true});
+}));
+app.post("/auth/link-google", originOnly, asyncRoute(async (req,res) => {
+  const secret = pendingLinkCookie(req);
+  const pending = pendingGoogleLinks.get(secret);
+  if (!pending || pending.expires < Date.now()) return res.status(400).json({error:"Kopplingen har gått ut. Försök igen."});
+  const id = await passwordAccount(pending.email,req.body.password,clientIp(req));
+  if (id !== pending.accountId) return res.status(401).json({error:"Fel lösenord."});
+  await linkGoogle(id,pending.sub,pending.email,true);
+  revokeAccountSessions(id);
+  await notifySecurityChange(pending.email,"Google-konto har kopplats till ditt Matrik-konto").catch(() => {});
+  pendingGoogleLinks.delete(secret);
+  endSession(req,res,requestOrigin(req).startsWith("https:"));
+  startSession(res,id,requestOrigin(req).startsWith("https:"),pending.email,true);
+  clearPendingLink(res,requestOrigin(req).startsWith("https:"));
+  res.json({ok:true,returnTo:pending.returnTo});
+}));
 app.use("/api", asyncRoute(async (req, res, next) => {
-  const googleSub = sessionAccount(req);
-  const account = googleSub && mayUseAccount(sessionIdentity(req)) ? await accountByGoogle(googleSub) : null;
+  const account = await currentAccount(req);
   if (!account) return res.status(401).set("Cache-Control", "no-store").json({ error: "Logga in igen för att fortsätta." });
   req.account = account;
   if (!account.registeredAt && req.path !== "/account/register")
@@ -210,6 +311,62 @@ app.post("/api/account/register", sameOrigin, asyncRoute(async (req,res) => {
 }));
 app.patch("/api/account", sameOrigin, asyncRoute(async (req,res) => {
   res.json(await updateAccountName(req.account.id, req.body.displayName));
+}));
+app.get("/api/account/login-methods", asyncRoute(async (req,res) => {
+  const account = await accountById(req.account.id);
+  res.json({ google: Boolean(account.googleSub), password: Boolean(account.passwordHash),
+    email: account.email || sessionIdentity(req)?.email || "", testAccount: account.testAccount });
+}));
+app.post("/api/account/reauth", sameOrigin, asyncRoute(async (req,res) => {
+  limitLogin(req);
+  const account = await accountById(req.account.id);
+  const verified = account.passwordHash && await argon2.verify(account.passwordHash,String(req.body.password || ""));
+  if (!verified) return res.status(401).json({error:"Fel lösenord."});
+  endSession(req,res,requestOrigin(req).startsWith("https:"));
+  startSession(res,account.id,requestOrigin(req).startsWith("https:"),account.email,true);
+  res.json({ok:true});
+}));
+app.post("/api/account/password", sameOrigin, asyncRoute(async (req,res) => {
+  limitLogin(req);
+  const account = await accountById(req.account.id);
+  const identity = sessionIdentity(req);
+  const password = req.body.password;
+  if (typeof password !== "string" || password.length < 12 || Buffer.byteLength(password) > 1024)
+    return res.status(422).json({error:"Använd minst 12 tecken (högst 1024 byte)."});
+  if (account.passwordHash) {
+    if (!await argon2.verify(account.passwordHash,String(req.body.currentPassword || "")))
+      return res.status(401).json({error:"Fel nuvarande lösenord."});
+  } else if (!account.googleSub || !identity?.emailVerified ||
+    Date.now() - identity.authAt > 5 * 60_000 ||
+    identity.sub !== account.id)
+    return res.status(403).json({error:"Logga in med Google igen innan du lägger till lösenord."});
+  const email = account.email || identity.email;
+  if (!email || (!account.emailVerifiedAt && !identity.emailVerified))
+    return res.status(403).json({error:"En verifierad e-postadress krävs."});
+  const existing = await accountWithEmail(email);
+  if (existing && existing.id !== account.id)
+    return res.status(409).json({error:"E-postadressen används redan av ett annat konto."});
+  const hash = await argon2.hash(password,{type:argon2.argon2id});
+  await database().query("UPDATE accounts SET password_hash=$2,email=COALESCE(email,$3),email_verified_at=COALESCE(email_verified_at,now()) WHERE id=$1",[account.id,hash,email]);
+  revokeAccountSessions(account.id,req,account.googleSub ? [account.googleSub] : []);
+  await notifySecurityChange(email,account.passwordHash ? "Ditt Matrik-lösenord har ändrats" : "Lösenord har lagts till på ditt Matrik-konto").catch(() => {});
+  res.json({ok:true});
+}));
+app.delete("/api/account/login-methods/:method", sameOrigin, asyncRoute(async (req,res) => {
+  limitLogin(req);
+  const method = req.params.method;
+  if (!['google','password'].includes(method)) return res.sendStatus(404);
+  const account = await accountById(req.account.id);
+  if (!account.googleSub || !account.passwordHash)
+    return res.status(409).json({error:"Den sista inloggningsmetoden kan inte tas bort."});
+  if (!await argon2.verify(account.passwordHash,String(req.body?.currentPassword || "")))
+    return res.status(401).json({error:"Bekräfta med ditt nuvarande lösenord."});
+  const column = method === 'google' ? 'google_sub' : 'password_hash';
+  const changed = await database().query(`UPDATE accounts SET ${column}=NULL WHERE id=$1 AND google_sub IS NOT NULL AND password_hash IS NOT NULL`,[account.id]);
+  if (!changed.rowCount) return res.status(409).json({error:"Den sista inloggningsmetoden kan inte tas bort."});
+  revokeAccountSessions(account.id,req,account.googleSub ? [account.googleSub] : []);
+  await notifySecurityChange(account.email,`Inloggningsmetoden ${method === 'google' ? 'Google' : 'lösenord'} har tagits bort från ditt Matrik-konto`).catch(() => {});
+  res.json({ok:true});
 }));
 app.get("/api/households", asyncRoute(async (req,res) => res.json(await membershipsFor(req.account.id))));
 app.post("/api/households", sameOrigin, asyncRoute(async (req,res) => res.status(201).json(await createHousehold(req.account.id,req.body.name))));
