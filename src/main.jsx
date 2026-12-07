@@ -3220,7 +3220,7 @@ function App() {
                 className="secondary"
                 onClick={closeCatalogScanner}
               >
-                ← Till recept
+                <ArrowLeft size={17} aria-hidden="true" /> Till recept
               </button>
               <strong>Skanna receptkort</strong>
             </header>
@@ -3328,7 +3328,7 @@ function App() {
               onPrintProfileChange={setPrintProfile}
               recipe={preview || draft || catalog.recipes[0]}
               onBack={() => openAdminView("home")}
-              backLabel="← Administration"
+              backLabel="Administration"
               csrf={status.csrf}
             />
           ) : (
@@ -3349,7 +3349,7 @@ function App() {
                     className="secondary"
                     onClick={() => openAdminView("home")}
                   >
-                    ← Administration
+                    <ArrowLeft size={17} aria-hidden="true" /> Administration
                   </button>
                 )}
               </div>
@@ -3502,6 +3502,17 @@ function App() {
               openSection("plan");
             }}
             onAdmin={status.systemAdmin ? () => selectRecipe(selected, "admin") : undefined}
+            onSaveImageFocus={status.systemAdmin ? async (focus) => {
+              const result = await json(`/api/recipes/${encodeURIComponent(selected)}/display`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json", "x-matrik-csrf": status.csrf },
+                body: JSON.stringify({ focus }),
+              });
+              setCatalogRequest((current) => ({ ...current, data: {
+                ...current.data,
+                recipes: current.data.recipes.map((item) => item.id === selected ? { ...item, webImageFocus: result.focus } : item),
+              } }));
+            } : undefined}
           />
         ) : (
           <>
@@ -3512,7 +3523,7 @@ function App() {
                   className="admin-recipe-back"
                   onClick={() => openAdminView("recipes")}
                 >
-                  ← Receptadministration
+                  <ArrowLeft size={17} aria-hidden="true" /> Receptadministration
                 </button>
                 <p className="eyebrow">Recept / {draft.id}</p>
                 <h1>{draft.name || "Namnlös rätt"}</h1>

@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { ArrowLeft, ChevronDown, Coins, Copy, Ellipsis, Share2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, Coins, Copy, Ellipsis, Share2 } from "lucide-react";
 import {
   applyMealPlanAction,
   allPurchaseChecks,
@@ -1022,7 +1022,7 @@ function CalendarOverview({
         </div>
         <div className="meal-actions">
           <button type="button" className="secondary" onClick={onEarlier}>
-            ← Tidigare
+            <ChevronLeft size={17} aria-hidden="true" /> Tidigare
           </button>
           <button type="button" className="secondary" onClick={onToday}>
             Idag
@@ -1197,6 +1197,17 @@ export default function MealCalendar({
   const [cookedOverride, setCookedOverride] = useState(null);
   const [ingredientKey, setIngredientKey] = useState("");
   const [fullImage, setFullImage] = useState(null);
+  useEffect(() => {
+    const closeMenus = (event) => {
+      if (event.type === "keydown" && event.key !== "Escape") return;
+      if (event.type === "pointerdown" && event.target.closest?.(".meal-day-menu")) return;
+      document.querySelectorAll(".meal-day-menu[open]").forEach((menu) => menu.removeAttribute("open"));
+    };
+    document.addEventListener("pointerdown", closeMenus);
+    window.addEventListener("keydown", closeMenus);
+    window.addEventListener("popstate", closeMenus);
+    return () => { document.removeEventListener("pointerdown", closeMenus); window.removeEventListener("keydown", closeMenus); window.removeEventListener("popstate", closeMenus); };
+  }, []);
   const scannerReturnDate = useRef(null);
   const navigateCalendar = (
     mode,
@@ -2594,11 +2605,11 @@ export default function MealCalendar({
                                       Inventera på nytt
                                     </button>
                                   )}
-                                  <details className="meal-day-menu">
+                                  <details className="meal-day-menu meal-day-action-menu" onToggle={(event) => { if (event.currentTarget.open) document.querySelectorAll(".meal-day-menu[open]").forEach((other) => { if (other !== event.currentTarget) other.removeAttribute("open"); }); }}>
                                     <summary
                                       aria-label={`Fler åtgärder för ${recipe?.name || entry.recipeId}`}
                                     >
-                                      ⋮
+                                      <Ellipsis size={19} aria-hidden="true" />
                                     </summary>
                                     <div>
                                       <button
@@ -2801,7 +2812,7 @@ export default function MealCalendar({
                             className="secondary"
                             onClick={() => closeCalendarLevel()}
                           >
-                            ← Registrering
+                            <ArrowLeft size={17} aria-hidden="true" /> Registrering
                           </button>
                           <strong>{fullDate.format(asDate(date))}</strong>
                         </header>
@@ -3234,7 +3245,7 @@ export default function MealCalendar({
                     className="secondary meal-reopen-inventory"
                     onClick={() => goToStep(1)}
                   >
-                    ← Ändra inventering
+                    <ArrowLeft size={17} aria-hidden="true" /> Ändra inventering
                   </button>
                 )}
                 {stale ? (

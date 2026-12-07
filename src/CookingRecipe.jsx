@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Pencil } from "lucide-react";
 import { displayIngredientEntries } from "../shared/ingredient-order.js";
 import { ingredientListLine } from "../shared/ingredient-label.js";
 import { scaledQuantity } from "../shared/cards.js";
@@ -10,7 +10,7 @@ import {
 } from "../shared/shopping-list.js";
 import { instructionParts } from "./cooking-instructions.js";
 import RecipeImageLightbox from "./RecipeImageLightbox.jsx";
-import { displayImageStyle, recipeImageUrl } from "./recipe-display-image.js";
+import { defaultImageFocus, displayImageStyle, recipeImageUrl } from "./recipe-display-image.js";
 import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { recipeCost, roundedKronor } from "../shared/pricing.js";
 import { householdContext, mealPlanUrl } from "./household-context.js";
@@ -30,6 +30,7 @@ export default function CookingRecipe({
   backToCatalog = false,
   onPlan,
   onAdmin,
+  onSaveImageFocus,
   plannedMeal,
   prices = {},
   priceMeasures,
@@ -42,6 +43,27 @@ export default function CookingRecipe({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [fullImage, setFullImage] = useState(null);
+  const [editingImage, setEditingImage] = useState(false);
+  const [imageFocus, setImageFocus] = useState(recipe.webImageFocus || defaultImageFocus);
+  const [imageSize, setImageSize] = useState(null);
+  const [imageSaving, setImageSaving] = useState(false);
+  const imageFrame = useRef(null);
+  const drag = useRef(null);
+  useEffect(() => {
+    setEditingImage(false);
+    setImageFocus(recipe.webImageFocus || defaultImageFocus);
+    setImageSize(null);
+  }, [recipe.id, recipe.webImageFocus]);
+  const imageBounds = imageFrame.current?.getBoundingClientRect();
+  const maxImageZoom = imageSize && imageBounds
+    ? Math.max(1, Math.min(2.5, imageSize.width / imageBounds.width, imageSize.height / imageBounds.height))
+    : 1;
+  const saveImageFocus = async () => {
+    setImageSaving(true);
+    try { await onSaveImageFocus({ ...imageFocus, zoom: Math.min(imageFocus.zoom, maxImageZoom) }); setEditingImage(false); }
+    catch (failure) { setError(`Kunde inte spara bildfokus: ${failure.message}`); }
+    finally { setImageSaving(false); }
+  };
   const [detailPanel, setDetailPanel] = useState(null);
   const [portions, setPortions] = useState(
     plannedMeal?.servings || recipe.servings || 4,
@@ -236,30 +258,40 @@ export default function CookingRecipe({
           <ArrowLeft size={18} strokeWidth={2.5} aria-hidden="true" />
           <span>{backLabel}</span>
         </button>
-        {hasHousehold && <button type="button" className="primary" onClick={onPlan}>
+        {hasHousehold && <button type="button" className="primary cooking-plan-mobile" onClick={onPlan}>
           + Lägg till i måltidsplan
         </button>}
       </div>
-      <header className="cooking-recipe-hero">
+      <header className={`cooking-recipe-hero${editingImage ? " is-editing" : ""}`} ref={imageFrame}>
         <button
           type="button"
           className="cooking-hero-photo"
           aria-label={`Visa bild för ${recipe.name} i helskärm`}
-          onClick={openImage}
+          onClick={() => { if (!editingImage) openImage(); }}
+          onPointerDown={(event) => { if (!editingImage) return; event.preventDefault(); drag.current = { x: event.clientX, y: event.clientY, focus: imageFocus }; event.currentTarget.setPointerCapture(event.pointerId); }}
+          onPointerMove={(event) => { if (!drag.current || !editingImage) return; const rect = imageFrame.current?.getBoundingClientRect(); if (!rect) return; setImageFocus({ ...drag.current.focus, x: Math.max(0, Math.min(100, drag.current.focus.x - (event.clientX - drag.current.x) * 100 / rect.width)), y: Math.max(0, Math.min(100, drag.current.focus.y - (event.clientY - drag.current.y) * 100 / rect.height)) }); }}
+          onPointerUp={() => { drag.current = null; }}
+          onPointerCancel={() => { drag.current = null; }}
         >
           <img
-            src={recipeImageUrl(recipe)}
+            src={recipeImageUrl(recipe, editingImage ? "original" : "display")}
             alt=""
-            style={displayImageStyle(recipe.webImageFocus)}
+            style={displayImageStyle(editingImage ? imageFocus : recipe.webImageFocus)}
+            onLoad={(event) => { if (editingImage) setImageSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight }); }}
             onError={(event) => {
               event.currentTarget.style.display = "none";
             }}
           />
         </button>
+        {onSaveImageFocus && !editingImage && <button type="button" className="cooking-image-edit" aria-label="Redigera bildfokus" onClick={() => { setImageFocus(recipe.webImageFocus || defaultImageFocus); setEditingImage(true); }}><Pencil size={17} aria-hidden="true" /></button>}
+        {editingImage && <div className="cooking-image-editor">
+          <label>Zoom · {Math.round(imageFocus.zoom * 100)} %<input type="range" min="1" max={maxImageZoom} step="0.01" value={Math.min(imageFocus.zoom, maxImageZoom)} onChange={(event) => setImageFocus((current) => ({ ...current, zoom: Number(event.target.value) }))} /></label>
+          <div className="meal-actions"><button type="button" className="primary" disabled={imageSaving} onClick={() => void saveImageFocus()}>Spara</button><button type="button" className="secondary" disabled={imageSaving} onClick={() => { setEditingImage(false); setImageFocus(recipe.webImageFocus || defaultImageFocus); }}>Avbryt</button></div>
+        </div>}
       </header>
       <div className="cooking-recipe-heading">
         <p className="eyebrow">Recept · {recipe.id}</p>
-        <h1>{recipe.name}</h1>
+        <div className="cooking-heading-row"><h1>{recipe.name}</h1>{hasHousehold && <button type="button" className="primary cooking-plan-desktop" onClick={onPlan}>+ Lägg till i måltidsplan</button>}</div>
         {recipe.totalTime ? <p>{recipe.totalTime} min</p> : null}
       </div>
       {hasHousehold && <div className="cooking-recipe-shortcuts">

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { BookOpen, House, HousePlus, LogOut, UserRound } from "lucide-react";
+import { ArrowLeft, BookOpen, House, HousePlus, LogOut, UserRound } from "lucide-react";
 import AccountSettings from "./AccountSettings.jsx";
 import { preferredHouseholdKey } from "./household-context.js";
 
@@ -145,7 +145,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
         </div>
       </>}
       {!linkCode && !preview && view === "create" && <>
-        <button className="text-button" onClick={() => chooseView("choices")}>← Tillbaka</button>
+        <button className="text-button app-back-button" onClick={() => chooseView("choices")}><ArrowLeft size={17} aria-hidden="true" /> Tillbaka</button>
         <form className="household-start-form" onSubmit={create}>
           <h2>Skapa hushåll</h2>
           <label htmlFor="household-name">Hushållets namn</label>
@@ -154,7 +154,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
         </form>
       </>}
       {!linkCode && !preview && view === "join" && <>
-        <button className="text-button" onClick={() => chooseView("choices")}>← Tillbaka</button>
+        <button className="text-button app-back-button" onClick={() => chooseView("choices")}><ArrowLeft size={17} aria-hidden="true" /> Tillbaka</button>
         <form className="household-start-form" onSubmit={checkCode}>
           <h2>Gå med i ett hushåll</h2>
           <label htmlFor="invite-code">Inbjudningskod</label>
@@ -163,7 +163,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
         </form>
       </>}
       {!linkCode && !preview && view === "account" && <>
-        <button className="text-button" onClick={() => chooseView("choices")}>← Tillbaka</button>
+        <button className="text-button app-back-button" onClick={() => chooseView("choices")}><ArrowLeft size={17} aria-hidden="true" /> Tillbaka</button>
         <AccountSettings status={status} showHeading={false} />
       </>}
       {linkCode && !preview && !error && <p role="status">Kontrollerar inbjudan…</p>}

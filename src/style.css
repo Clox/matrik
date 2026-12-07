@@ -2942,6 +2942,7 @@ h3 {
   text-transform: capitalize;
 }
 .meal-calendar-day {
+  position: relative;
   min-width: 0;
   min-height: 138px;
   display: flex;
@@ -3519,12 +3520,12 @@ h3 {
   border: 3px solid #e77b25;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: 0 0 10px #e77b2540;
+  box-shadow: none;
 }
 .meal-calendar-day.is-today .meal-calendar-date-number {
   font-weight: 800;
-  border-bottom: 2px solid #e8893c;
-  padding-bottom: 2px;
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 .meal-calendar-day.is-past:not(.is-today) .meal-calendar-image img {
   filter: grayscale(80%) contrast(90%);
@@ -3536,15 +3537,28 @@ h3 {
   color: #819082;
 }
 .meal-calendar-today-label {
-  margin-left: auto;
-  color: #934715;
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  z-index: 4;
+  margin-left: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #b95313;
+  color: #fff;
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
 }
 .meal-calendar-day:not(.is-empty) .meal-calendar-today-label {
-  color: #ffe2bd;
+  color: #fff;
 }
+.meal-day-card .meal-actions > .secondary,
+.meal-day-action-menu summary { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 11px; border: 1px solid #bdcbb9; border-radius: 7px; background: #fffefa; color: #253729; }
+.meal-day-action-menu summary { width: 40px; height: 40px; padding: 0; }
+.meal-day-action-menu[open] summary { background: #edf4e9; border-color: #42634d; }
+@media (max-width: 390px) { .meal-day-card .meal-actions { gap: 6px; } .meal-day-card .meal-actions > .secondary { flex: 1 1 auto; } }
+button, [role="button"], nav a, .bottom-nav a, .bottom-nav button, summary { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .meal-calendar-day:focus-visible {
   outline: 3px solid #ad6b35;
   outline-offset: 2px;
@@ -3685,6 +3699,22 @@ h3 {
   min-height: 0;
   aspect-ratio: 4 / 3;
 }
+@media (min-width: 801px) {
+  .cooking-recipe-hero { aspect-ratio: 16 / 9; max-height: 420px; }
+  .cooking-plan-mobile { display: none; }
+}
+@media (max-width: 800px) { .cooking-plan-desktop { display: none; } }
+.cooking-heading-row { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.cooking-heading-row h1 { min-width: 0; margin: 0; }
+.cooking-heading-row .primary { flex: none; }
+.cooking-image-edit { position: absolute; z-index: 4; top: 10px; right: 10px; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #fff9; border-radius: 8px; background: #183024dd; color: white; cursor: pointer; opacity: 0; }
+.cooking-recipe-hero:hover .cooking-image-edit, .cooking-image-edit:focus-visible { opacity: 1; }
+@media (hover: none) { .cooking-image-edit { opacity: 1; } }
+.cooking-recipe-hero.is-editing .cooking-hero-photo { cursor: grab; touch-action: none; }
+.cooking-recipe-hero.is-editing .cooking-hero-photo:active { cursor: grabbing; }
+.cooking-recipe-hero > .cooking-image-editor { position: absolute; z-index: 4; left: 10px; right: 10px; bottom: 10px; display: grid; gap: 7px; max-width: none; padding: 10px; border-radius: 9px; background: #fffefaed; color: #253729; pointer-events: auto; }
+.cooking-image-editor label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+.cooking-image-editor input { width: 100%; }
 .cooking-hero-photo {
   position: absolute;
   inset: 0;
