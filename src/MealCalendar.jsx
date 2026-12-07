@@ -271,12 +271,13 @@ function QuickMealCard({ entry, recipe, recipes, allEntries, send, onOpenRecipe,
   const [comment, setComment] = useState(entry.comment || "");
   const [action, setAction] = useState("");
   const menu = useRef(null);
+  const card = useRef(null);
   useEffect(() => setServings(String(entry.servings)), [entry.servings]);
   useEffect(() => setComment(entry.comment || ""), [entry.comment]);
   useEffect(() => {
     const close = (event) => {
       if (event.type === "keydown" && event.key !== "Escape") return;
-      if (event.type === "pointerdown" && menu.current?.contains(event.target)) return;
+      if (event.type === "pointerdown" && card.current?.contains(event.target)) return;
       menu.current?.removeAttribute("open");
       setAction("");
     };
@@ -305,7 +306,7 @@ function QuickMealCard({ entry, recipe, recipes, allEntries, send, onOpenRecipe,
     menu.current?.removeAttribute("open");
   };
   return (
-    <article className="meal-quick-card">
+    <article className="meal-quick-card" ref={card}>
       <div className="meal-quick-card-main">
         <button type="button" className="meal-quick-recipe" onClick={() => onOpenRecipe(entry)}>
           <strong>{recipe?.name || entry.recipeId}</strong><small>{entry.recipeId} · Visa recept</small>
