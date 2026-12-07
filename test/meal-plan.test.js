@@ -18,6 +18,7 @@ import {
   cardRecipeId,
   checkValueConflict,
   enteredCardRecipeId,
+  resolvedCardRecipeId,
   emptyMealPlan,
   isCovered,
   inventoryCandidates,
@@ -34,6 +35,13 @@ test("en registrerings portionsantal gäller bara den nya måltiden", () => {
   assert.deepEqual(second.entries.map((entry) => entry.servings), [7, base.settings.servings]);
   assert.equal(second.settings.servings, base.settings.servings);
   assert.throws(() => applyMealPlanAction(base, { type: "add", recipeId: "M001", date: "2027-01-02", servings: 1.5 }, recipes, () => "bad"), /giltigt antal portioner/);
+});
+
+test("kortnummer identifierar en ensam D-rätt men behåller typval vid överlapp", () => {
+  assert.equal(resolvedCardRecipeId("1", "Maträtt", [{ id: "D001" }]), "D001");
+  assert.equal(resolvedCardRecipeId("1", "Maträtt", [{ id: "M001" }, { id: "D001" }]), "M001");
+  assert.equal(resolvedCardRecipeId("1", "Dessert", [{ id: "M001" }, { id: "D001" }]), "D001");
+  assert.equal(resolvedCardRecipeId("D001", "Maträtt", [{ id: "M001" }, { id: "D001" }]), "D001");
 });
 
 test("personer och omdömen behåller identitet och historik", () => {

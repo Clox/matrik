@@ -54,6 +54,14 @@ export function enteredCardRecipeId(value, category = "Maträtt") {
   const number = match[2].replace(/^0+(?=\d)/, "");
   return `${prefix}${number.padStart(3, "0")}`;
 }
+export function resolvedCardRecipeId(value, category, recipes) {
+  const code = String(value || "").trim();
+  if (!/^\d+$/.test(code)) return enteredCardRecipeId(code, category);
+  const matches = ["Maträtt", "Dessert"]
+    .map((type) => enteredCardRecipeId(code, type))
+    .filter((id) => recipes.some((recipe) => recipe.id === id));
+  return matches.length === 1 ? matches[0] : enteredCardRecipeId(code, category);
+}
 const validDate = (value) =>
   typeof value === "string" &&
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&

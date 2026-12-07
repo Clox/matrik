@@ -18,6 +18,7 @@ import {
   dateKey,
   draftMatches,
   enteredCardRecipeId,
+  resolvedCardRecipeId,
   isCovered,
   inventoryCandidates,
   itemReady,
@@ -1417,7 +1418,7 @@ export default function MealCalendar({
   const shareMenuRef = useRef(null);
   const periodInitialized = useRef(false);
   const active = useMemo(() => currentRecipes(recipes), [recipes]);
-  const exactCodeId = enteredCardRecipeId(code, category);
+  const exactCodeId = resolvedCardRecipeId(code, category, active);
   const numericCode = /^\d+$/.test(code.trim());
   const overlappingCode = numericCode && active.some((item) => item.id === enteredCardRecipeId(code, "Maträtt")) && active.some((item) => item.id === enteredCardRecipeId(code, "Dessert"));
   const nameMatches = code.trim().length > 1 && !exactCodeId
@@ -1902,7 +1903,7 @@ export default function MealCalendar({
       setError("Ange ett giltigt antal portioner.");
       return;
     }
-    const id = active.some((item) => item.id === rawCode) ? rawCode : enteredCardRecipeId(rawCode, category);
+    const id = active.some((item) => item.id === rawCode) ? rawCode : resolvedCardRecipeId(rawCode, category, active);
     const recipe = active.find((item) => item.id === id);
     if (!recipe) {
       setError("Hittade inget aktivt recept med det kortnumret.");
