@@ -36,11 +36,14 @@ function sessionHash(request) {
     : null;
 }
 
-export function sessionAccount(request) {
+export function sessionIdentity(request) {
   const hash = sessionHash(request);
   const session = hash && readSessions()[hash];
-  return session?.expires > Date.now() ? session.accountId : null;
+  return session?.expires > Date.now() ? { sub: session.accountId,
+    email: session.email || "", emailVerified: session.emailVerified === true } : null;
 }
+
+export function sessionAccount(request) { return sessionIdentity(request)?.sub || null; }
 
 export function sessionCsrf(request) {
   const hash = sessionHash(request);
@@ -55,7 +58,7 @@ export function sessionCsrf(request) {
   return session.csrf;
 }
 
-export function startSession(response, accountId, secure) {
+export function startSession(response, accountId, secure, email = "", emailVerified = false) {
   const id = crypto.randomBytes(32).toString("hex");
   const hash = crypto.createHash("sha256").update(id).digest("hex");
   const sessions = Object.fromEntries(
@@ -65,14 +68,17 @@ export function startSession(response, accountId, secure) {
   );
   sessions[hash] = {
     accountId,
+    email,
+    emailVerified,
     csrf: crypto.randomBytes(24).toString("hex"),
     expires: Date.now() + lifetimeSeconds * 1000,
   };
   writeSessions(sessions);
-  response.setHeader(
-    "Set-Cookie",
+  const previous = response.getHeader?.("Set-Cookie");
+  response.setHeader("Set-Cookie", [
+    ...(previous ? (Array.isArray(previous) ? previous : [previous]) : []),
     `${cookieName}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${lifetimeSeconds}${secure ? "; Secure" : ""}`,
-  );
+  ]);
 }
 
 export function endSession(request, response, secure) {
@@ -82,8 +88,5 @@ export function endSession(request, response, secure) {
     delete sessions[hash];
     writeSessions(sessions);
   }
-  response.setHeader(
-    "Set-Cookie",
-    `${cookieName}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}`,
-  );
+  response.setHeader("Set-Cookie", `${cookieName}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}`);
 }

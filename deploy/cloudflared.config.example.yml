@@ -1,0 +1,7 @@
+# Copy to ~/.cloudflared/matrik.yml after creating a permanent named tunnel.
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: /home/oscar/.cloudflared/REPLACE_WITH_TUNNEL_UUID.json
+ingress:
+  - hostname: matrik.se
+    service: http://127.0.0.1:4173
+  - service: http_status:404

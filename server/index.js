@@ -29,7 +29,10 @@ import {
   uploadImage,
   withRevisions,
 } from "./google.js";
-import { endSession, sessionAccount, sessionCsrf, startSession } from "./session.js";
+import { endSession, sessionAccount, sessionIdentity, sessionCsrf, startSession } from "./session.js";
+import { requestOrigin, publicOrigin, clientIp } from "./origins.js";
+import { setStateCookie, takeStateCookie } from "./oauth-state.js";
+import { mayUseAccount } from "./family-access.js";
 import { accountByGoogle, accountFromGoogle, createHousehold, renameHousehold, registerAccount, updateAccountName, membershipsFor,
   setMembershipVisibility, householdPeople, changeMemberRole, leaveHousehold, removeMember, closeHousehold, linkPerson, unlinkPerson,
   postgresMealPlanStore } from "./households.js";
@@ -60,13 +63,18 @@ const mealPlan = postgresMealPlanStore;
 const imageDisplay = imageDisplayStore(
   process.env.MATRIK_IMAGE_DISPLAY_FILE || undefined,
 );
-const publicOrigin = process.env.MATRIK_HTTPS_ORIGIN
-  ? new URL(process.env.MATRIK_HTTPS_ORIGIN).origin
-  : null;
-if (publicOrigin && !publicOrigin.startsWith("https://")) {
-  throw new Error("MATRIK_HTTPS_ORIGIN måste vara en https-adress.");
+const loginAttempts = new Map();
+function limitLogin(request) {
+  const key = clientIp(request);
+  const now = Date.now();
+  if (loginAttempts.size > 10_000)
+    for (const [ip, item] of loginAttempts) if (item.until < now) loginAttempts.delete(ip);
+  const previous = loginAttempts.get(key);
+  const item = !previous || previous.until < now ? { count: 0, until: now + 15 * 60_000 } : previous;
+  item.count++;
+  loginAttempts.set(key, item);
+  if (item.count > 15) throw Object.assign(new Error("För många inloggningsförsök. Försök igen senare."), { status: 429 });
 }
-const loopback = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/;
 let imageCatalogCache = null;
 function imageCatalog(auth) {
   if (imageCatalogCache && Date.now() - imageCatalogCache.at < 30_000)
@@ -80,10 +88,10 @@ function imageCatalog(auth) {
 }
 app.disable("x-powered-by");
 app.use((req, res, next) => {
-  const host = req.get("host");
-  if (loopback.test(`http://${host}`) || `https://${host}` === publicOrigin)
-    return next();
-  res.status(403).json({ error: "Otillåten Matrik-adress." });
+  if (!requestOrigin(req)) return res.status(403).json({ error: "Otillåten Matrik-adress." });
+  if (req.path.startsWith("/api/") || req.path.startsWith("/auth/"))
+    res.set("Cache-Control", "no-store");
+  next();
 });
 app.use(express.json({ limit: "1mb" }));
 function asyncRoute(fn) {
@@ -91,7 +99,7 @@ function asyncRoute(fn) {
 }
 function sameOrigin(req, res, next) {
   const origin = req.get("origin");
-  if (origin && !loopback.test(origin) && origin !== publicOrigin)
+  if (origin && origin !== requestOrigin(req))
     return res.status(403).json({ error: "Otillåtet ursprung." });
   if (req.method !== "GET" && (!sessionCsrf(req) || req.get("x-matrik-csrf") !== sessionCsrf(req)))
     return res
@@ -100,7 +108,7 @@ function sameOrigin(req, res, next) {
   next();
 }
 app.get("/api/status", asyncRoute(async (req, res) => {
-  const account = sessionAccount(req) ? await accountByGoogle(sessionAccount(req)) : null;
+  const account = mayUseAccount(sessionIdentity(req)) ? await accountByGoogle(sessionAccount(req)) : null;
   res.set("Cache-Control", "no-store").json({
     configured: isConfigured(), authenticated: Boolean(account),
     accountId: account?.id || null, displayName: account?.displayName || "",
@@ -111,47 +119,43 @@ app.get("/api/status", asyncRoute(async (req, res) => {
   });
 }));
 app.get("/api/invitations/preview/:code", asyncRoute(async (req,res) => {
-  const account = sessionAccount(req) ? await accountByGoogle(sessionAccount(req)) : null;
-  res.set("Cache-Control", "no-store").json(await previewInvitation(req.params.code, account?.id, req.ip));
+  const account = mayUseAccount(sessionIdentity(req)) ? await accountByGoogle(sessionAccount(req)) : null;
+  res.set("Cache-Control", "no-store").json(await previewInvitation(req.params.code, account?.id, clientIp(req)));
 }));
 app.get("/auth/login", (req, res, next) => {
   try {
+    limitLogin(req);
     const state = crypto.randomBytes(24).toString("hex");
-    const host = req.get("host");
-    const origin =
-      `https://${host}` === publicOrigin
-        ? publicOrigin
-        : `http://127.0.0.1:${port}`;
+    const origin = requestOrigin(req);
     const redirectUri = `${origin}/auth/callback`;
     const returnTo = /^\/join\/[A-HJ-NP-Z2-9]{6}$/.test(String(req.query.return || ""))
       ? String(req.query.return) : "/";
     states.set(state, { origin, redirectUri, returnTo, editorial: false });
     setTimeout(() => states.delete(state), 10 * 60_000).unref();
+    setStateCookie(res, state, origin.startsWith("https:"));
     res.set("Cache-Control", "no-store").redirect(authUrl(state, redirectUri));
   } catch (error) {
     next(error);
   }
 });
 app.get("/auth/editorial/login", asyncRoute(async (req,res) => {
-  const account = sessionAccount(req) ? await accountByGoogle(sessionAccount(req)) : null;
+  limitLogin(req);
+  const account = mayUseAccount(sessionIdentity(req)) ? await accountByGoogle(sessionAccount(req)) : null;
   if (!account?.systemAdmin) return res.sendStatus(403);
   const state = crypto.randomBytes(24).toString("hex");
-  const host = req.get("host");
-  const origin = `https://${host}` === publicOrigin ? publicOrigin : `http://127.0.0.1:${port}`;
+  const origin = requestOrigin(req);
   const redirectUri = `${origin}/auth/callback`;
   states.set(state, { origin, redirectUri, editorial: true, accountId: account.id });
   setTimeout(() => states.delete(state), 10 * 60_000).unref();
+  setStateCookie(res, state, origin.startsWith("https:"));
   res.set("Cache-Control", "no-store").redirect(authUrl(state, redirectUri, true));
 }));
 app.get(
   "/auth/callback",
   asyncRoute(async (req, res) => {
     const login = states.get(String(req.query.state || ""));
-    const origin =
-      `https://${req.get("host")}` === publicOrigin
-        ? publicOrigin
-        : `http://127.0.0.1:${port}`;
-    if (!login || login.origin !== origin)
+    const origin = requestOrigin(req);
+    if (!login || login.origin !== origin || !takeStateCookie(req, res, String(req.query.state || ""), origin.startsWith("https:")))
       return res
         .set("Cache-Control", "no-store")
         .redirect(`${origin}/?login_error=expired`);
@@ -166,13 +170,15 @@ app.get(
       );
       const identity = await identityFromTokens(tokens, login.redirectUri);
       if (login.editorial) {
-        const account = sessionAccount(req) ? await accountByGoogle(sessionAccount(req)) : null;
+        const account = mayUseAccount(sessionIdentity(req)) ? await accountByGoogle(sessionAccount(req)) : null;
         if (!account?.systemAdmin || account.id !== login.accountId) return res.sendStatus(403);
         saveTokens(tokens, identity.sub);
         return res.set("Cache-Control", "no-store").redirect(`${origin}/?admin=1`);
       }
+      if (!mayUseAccount(identity))
+        return res.set("Cache-Control", "no-store").redirect(`${origin}/?login_error=not_allowed`);
       await accountFromGoogle(identity.sub, identity.name);
-      startSession(res, identity.sub, origin === publicOrigin);
+      startSession(res, identity.sub, origin.startsWith("https:"), identity.email, identity.emailVerified);
       res.set("Cache-Control", "no-store").redirect(`${origin}${login.returnTo}`);
     } catch (error) {
       console.error("Google-inloggning misslyckades:", error);
@@ -183,12 +189,12 @@ app.get(
   }),
 );
 app.post("/auth/logout", sameOrigin, (req, res) => {
-  endSession(req, res, `https://${req.get("host")}` === publicOrigin);
+  endSession(req, res, requestOrigin(req).startsWith("https:"));
   res.json({ ok: true });
 });
 app.use("/api", asyncRoute(async (req, res, next) => {
   const googleSub = sessionAccount(req);
-  const account = googleSub ? await accountByGoogle(googleSub) : null;
+  const account = googleSub && mayUseAccount(sessionIdentity(req)) ? await accountByGoogle(googleSub) : null;
   if (!account) return res.status(401).set("Cache-Control", "no-store").json({ error: "Logga in igen för att fortsätta." });
   req.account = account;
   if (!account.registeredAt && req.path !== "/account/register")
@@ -233,14 +239,14 @@ app.delete("/api/households/:id/people/:personId/link", sameOrigin, asyncRoute(a
 }));
 app.get("/api/households/:id/invitations", asyncRoute(async (req,res) => res.json(await activeInvitations(req.account.id,req.params.id))));
 app.post("/api/households/:id/invitations", sameOrigin, asyncRoute(async (req,res) => {
-  const origin = `https://${req.get("host")}` === publicOrigin ? publicOrigin : `http://127.0.0.1:${port}`;
+  const origin = publicOrigin || requestOrigin(req);
   res.status(201).json(await createInvitation(req.account.id,req.params.id,req.body.role,req.body.preparedPersonId,origin));
 }));
 app.delete("/api/households/:id/invitations/:invitationId", sameOrigin, asyncRoute(async (req,res) => {
   await revokeInvitation(req.account.id,req.params.id,req.params.invitationId); res.json({ok:true});
 }));
 app.post("/api/invitations/accept", sameOrigin, asyncRoute(async (req,res) => {
-  res.json(await acceptInvitation(req.body.code,req.account.id,req.ip,req.body.linkPersonConfirmed,req.body.showPrevious));
+  res.json(await acceptInvitation(req.body.code,req.account.id,clientIp(req),req.body.linkPersonConfirmed,req.body.showPrevious));
 }));
 app.post("/api/admin/publish", sameOrigin, systemAdmin, asyncRoute(async (req,res) => {
   const result = await publishCatalog(); imageCatalogCache = null; res.json(result);
@@ -363,7 +369,7 @@ app.get(
     const sourceEtag = `"${file.etag}"`;
     res.set({
       "Content-Type": size === "original" ? file.mimeType : "image/webp",
-      "Cache-Control": "private, no-cache",
+      "Cache-Control": "no-store",
       ETag:
         size === "original"
           ? sourceEtag
@@ -394,7 +400,7 @@ app.get(
     if (!file) return res.sendStatus(404);
     res.set({
       "Content-Type": file.mimeType,
-      "Cache-Control": "private, no-cache",
+      "Cache-Control": "no-store",
       ETag: `"${file.etag}"`,
     });
     if (req.fresh) return res.status(304).end();

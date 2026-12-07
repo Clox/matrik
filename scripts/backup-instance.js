@@ -37,7 +37,8 @@ await run("docker", ["exec", container, "pg_dump", "-U", ownerRole, "-d", dbName
 
 const candidates = [".env", ".local/editorial-token.json", ".local/sessions.json",
   ".local/prices.json", ".local/price-measures.json", ".local/image-display.json",
-  ".local/published", ".local/meal-plan.json", ".local/token.json"];
+  ".local/published", ".local/meal-plan.json", ".local/token.json",
+  ".local/family-access.txt"];
 const requiredConfigured = [];
 for (const configured of (process.env.MATRIK_BACKUP_EXTRA_FILES || "").split(",").map((item) => item.trim()).filter(Boolean)) {
   const absolute = path.resolve(root, configured);
@@ -78,6 +79,8 @@ for (const file of new Set(candidates)) {
 }
 if (!local.includes(publishedPath) && !externalFiles.includes(publishedPath))
   throw new Error("Publicerad katalog saknas; backupen är inte komplett.");
+if (process.env.MATRIK_FAMILY_ACCESS_MODE !== "open" && !local.includes(".local/family-access.txt"))
+  throw new Error("Familjens åtkomstlista saknas; backupen är inte komplett.");
 await run("tar", ["-C", root, "-czf", path.join(destination, "files.tar.gz"), ...local]);
 await fs.chmod(path.join(destination, "files.tar.gz"), 0o600);
 

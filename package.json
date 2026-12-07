@@ -14,6 +14,7 @@
     "db:provision": "node scripts/provision-db.js",
     "db:import-legacy": "node scripts/import-legacy-household.js",
     "catalog:publish": "node scripts/publish-catalog.js",
+    "family:access": "node scripts/family-access.js",
     "backup:complete": "node scripts/backup-instance.js --include-editorial",
     "backup:verify": "node scripts/verify-backup.js",
     "test": "node --test",

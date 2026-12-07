@@ -2885,6 +2885,8 @@ function App() {
           <div className="notice" role="alert">
             {initialParams.get("login_error") === "cancelled"
               ? "Inloggningen avbröts. Försök igen när du vill."
+              : initialParams.get("login_error") === "not_allowed"
+                ? "Det här Google-kontot är ännu inte godkänt för Matrik. Be systemadministratören lägga till det."
               : initialParams.get("login_error") === "expired"
                 ? "Inloggningen tog för lång tid. Försök igen."
                 : "Inloggningen kunde inte slutföras. Försök igen eller kontakta den som sköter Matrik."}

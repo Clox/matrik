@@ -14,9 +14,9 @@ test("enhetssessionen är beständig och spärras vid utloggning", async () => {
     const headers = {};
     const response = { setHeader: (name, value) => (headers[name] = value) };
     startSession(response, "account-a", true);
-    assert.match(headers["Set-Cookie"], /HttpOnly; SameSite=Lax/);
-    assert.match(headers["Set-Cookie"], /; Secure$/);
-    const cookie = headers["Set-Cookie"].split(";")[0];
+    assert.match(headers["Set-Cookie"][0], /HttpOnly; SameSite=Lax/);
+    assert.match(headers["Set-Cookie"][0], /; Secure$/);
+    const cookie = headers["Set-Cookie"][0].split(";")[0];
     const request = { get: () => cookie };
     assert.equal(sessionAccount(request), "account-a");
     assert.equal(
