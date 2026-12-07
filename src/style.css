@@ -1,4 +1,9 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap");
+@import "@fontsource/dm-sans/latin-400.css";
+@import "@fontsource/dm-sans/latin-500.css";
+@import "@fontsource/dm-sans/latin-600.css";
+@import "@fontsource/dm-sans/latin-700.css";
+@import "@fontsource/playfair-display/latin-600.css";
+@import "@fontsource/playfair-display/latin-700.css";
 :root {
   --surface-page: #f4f1e9;
   --surface-card: #faf8f2;
@@ -1732,6 +1737,13 @@ h3 {
 }
 .welcome .notice {
   margin-top: 20px;
+}
+.welcome .welcome-info-links {
+  margin-top: 24px;
+  font-size: 14px;
+}
+.welcome-info-links a, .account-settings a {
+  color: #265c40;
 }
 .loading {
   text-align: center;

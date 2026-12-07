@@ -43,16 +43,31 @@ function credentials() {
     secret: process.env.GOOGLE_CLIENT_SECRET,
   };
 }
+function loginCredentials(redirectUri) {
+  const publicOrigin = process.env.MATRIK_PUBLIC_ORIGIN;
+  if (!publicOrigin || !redirectUri || new URL(redirectUri).origin !== new URL(publicOrigin).origin)
+    return credentials();
+  const id = process.env.MATRIK_LOGIN_GOOGLE_CLIENT_ID;
+  const secret = process.env.MATRIK_LOGIN_GOOGLE_CLIENT_SECRET;
+  if (id || secret) {
+    if (!id || !secret)
+      throw new Error("Produktionsklienten för Google-inloggning är ofullständig.");
+    return { id, secret };
+  }
+  return credentials();
+}
 export function isConfigured() {
   try {
-    const c = credentials();
-    return Boolean(c.id && c.secret && spreadsheetId);
+    const editorial = credentials();
+    const login = loginCredentials(process.env.MATRIK_PUBLIC_ORIGIN &&
+      `${process.env.MATRIK_PUBLIC_ORIGIN}/auth/callback`);
+    return Boolean(editorial.id && editorial.secret && login.id && login.secret && spreadsheetId);
   } catch {
     return false;
   }
 }
-export function oauth(redirectUri) {
-  const c = credentials();
+export function oauth(redirectUri, editorial = false) {
+  const c = editorial ? credentials() : loginCredentials(redirectUri);
   if (!c.id || !c.secret)
     throw new Error("Google OAuth är inte konfigurerat. Se README.");
   return new google.auth.OAuth2(
@@ -85,16 +100,16 @@ export function saveTokens(tokens, accountId) {
   );
   fs.chmodSync(tokenPath, 0o600);
 }
-export async function accountIdFromTokens(tokens, redirectUri) {
-  return (await identityFromTokens(tokens, redirectUri)).sub;
+export async function accountIdFromTokens(tokens, redirectUri, editorial = false) {
+  return (await identityFromTokens(tokens, redirectUri, editorial)).sub;
 }
-export async function identityFromTokens(tokens, redirectUri) {
+export async function identityFromTokens(tokens, redirectUri, editorial = false) {
   if (!tokens.id_token)
     throw new Error("Google skickade ingen användaridentitet.");
-  const client = oauth(redirectUri);
+  const client = oauth(redirectUri, editorial);
   const ticket = await client.verifyIdToken({
     idToken: tokens.id_token,
-    audience: credentials().id,
+    audience: (editorial ? credentials() : loginCredentials(redirectUri)).id,
   });
   const payload = ticket.getPayload();
   if (!payload?.sub) throw new Error("Google-användaren kunde inte verifieras.");
@@ -115,13 +130,13 @@ export function authClient() {
     throw Object.assign(new Error("Logga in med Google först."), {
       status: 401,
     });
-  const client = oauth();
+  const client = oauth(undefined, true);
   client.setCredentials(tokens);
   client.on("tokens", saveTokens);
   return client;
 }
 export function authUrl(state, redirectUri, editorial = false) {
-  return oauth(redirectUri).generateAuthUrl({
+  return oauth(redirectUri, editorial).generateAuthUrl({
     ...(editorial ? { access_type: "offline", prompt: "consent" } : {}),
     scope: editorial
       ? ["openid", "https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"]

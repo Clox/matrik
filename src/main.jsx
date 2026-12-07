@@ -2893,6 +2893,7 @@ function App() {
           </div>
         )}
         {message && <div className="notice">{message}</div>}
+        <p className="welcome-info-links"><a href="/om/">Om Matrik</a> · <a href="/integritet/">Integritetspolicy</a></p>
       </div>
     );
   if (status.needsRegistration || location.pathname.startsWith("/join/"))

@@ -165,10 +165,10 @@ app.get(
         .set("Cache-Control", "no-store")
         .redirect(`${origin}/?login_error=cancelled`);
     try {
-      const { tokens } = await oauth(login.redirectUri).getToken(
+      const { tokens } = await oauth(login.redirectUri, login.editorial).getToken(
         String(req.query.code || ""),
       );
-      const identity = await identityFromTokens(tokens, login.redirectUri);
+      const identity = await identityFromTokens(tokens, login.redirectUri, login.editorial);
       if (login.editorial) {
         const account = mayUseAccount(sessionIdentity(req)) ? await accountByGoogle(sessionAccount(req)) : null;
         if (!account?.systemAdmin || account.id !== login.accountId) return res.sendStatus(403);

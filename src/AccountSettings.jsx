@@ -28,5 +28,6 @@ export default function AccountSettings({ status, showHeading = true }) {
     </form>
     {saved && <p role="status">Visningsnamnet är sparat.</p>}
     {error && <p className="notice" role="alert">{error}</p>}
+    <p><a href="/integritet/">Integritetspolicy</a></p>
   </section>;
 }
