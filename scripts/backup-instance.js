@@ -37,12 +37,38 @@ await run("docker", ["exec", container, "pg_dump", "-U", ownerRole, "-d", dbName
 const candidates = [".env", ".local/editorial-token.json", ".local/sessions.json",
   ".local/prices.json", ".local/price-measures.json", ".local/image-display.json",
   ".local/published", ".local/meal-plan.json", ".local/token.json"];
-const local = [];
-for (const file of candidates) {
-  try { await fs.stat(path.join(root, file)); local.push(file); }
-  catch (error) { if (error.code !== "ENOENT") throw error; }
+const requiredConfigured = [];
+let publishedPath = ".local/published";
+const externalFiles = [];
+for (const variable of ["GOOGLE_CREDENTIALS_FILE", "MATRIK_EDITORIAL_TOKEN_FILE",
+  "MATRIK_SESSION_FILE", "MATRIK_IMAGE_DISPLAY_FILE", "MATRIK_PUBLISHED_DIR"]) {
+  const configured = process.env[variable];
+  if (!configured) continue;
+  const absolute = path.resolve(root, configured);
+  const relative = path.relative(root, absolute);
+  if (relative.startsWith("..") || path.isAbsolute(relative) || !relative) {
+    const target = `external/${variable}`;
+    await fs.mkdir(path.join(destination,"external"), { recursive:true, mode:0o700 });
+    await fs.cp(absolute, path.join(destination,target), { recursive:true, force:false, errorOnExist:true });
+    externalFiles.push(target);
+    if (variable === "MATRIK_PUBLISHED_DIR") publishedPath = target;
+    continue;
+  }
+  candidates.push(relative);
+  requiredConfigured.push(relative);
+  if (variable === "MATRIK_PUBLISHED_DIR") publishedPath = relative;
 }
-if (!local.includes(".local/published")) throw new Error("Publicerad katalog saknas; backupen är inte komplett.");
+const local = [];
+for (const file of new Set(candidates)) {
+  try { await fs.stat(path.join(root, file)); local.push(file); }
+  catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    if (file === ".env" || requiredConfigured.includes(file))
+      throw new Error(`Konfigurerad backupfil saknas: ${file}`);
+  }
+}
+if (!local.includes(publishedPath) && !externalFiles.includes(publishedPath))
+  throw new Error("Publicerad katalog saknas; backupen är inte komplett.");
 await run("tar", ["-C", root, "-czf", path.join(destination, "files.tar.gz"), ...local]);
 await fs.chmod(path.join(destination, "files.tar.gz"), 0o600);
 
@@ -67,6 +93,14 @@ if (manifest.includesEditorial) {
   for (const name of imageNames)
     manifest.files[`editorial/images/${name}`] = await hash(path.join(destination,"editorial/images",name));
 }
+async function hashExternal(relative) {
+  const absolute = path.join(destination,relative);
+  const entry = await fs.stat(absolute);
+  if (entry.isDirectory()) {
+    for (const child of await fs.readdir(absolute)) await hashExternal(`${relative}/${child}`);
+  } else manifest.files[relative] = await hash(absolute);
+}
+for (const relative of externalFiles) await hashExternal(relative);
 const { rows } = await database().query(`SELECT
   (SELECT count(*)::int FROM accounts) AS accounts,
   (SELECT count(*)::int FROM households) AS households,
