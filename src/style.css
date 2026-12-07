@@ -384,7 +384,31 @@ h3 {
 }
 .cost-summary summary {
   cursor: pointer;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  list-style: none;
+  padding: 1px 0;
+}
+.cost-summary summary::-webkit-details-marker {
+  display: none;
+}
+.cost-summary-label {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.cost-summary-label small {
+  color: var(--catalog-muted);
+  font-weight: 400;
+}
+.cost-summary-chevron {
+  margin-left: auto;
+  flex: none;
+  transition: transform 160ms ease;
+}
+.cost-summary[open] .cost-summary-chevron {
+  transform: rotate(180deg);
 }
 .cost-summary p {
   margin: 4px 0;
@@ -412,7 +436,7 @@ h3 {
 .price-summary span {
   padding: 6px 10px;
   border-radius: 7px;
-  background: var(--catalog-card-active-border);
+  background: #e8ede3;
   font-size: 13px;
 }
 .price-table-wrap {
@@ -430,7 +454,7 @@ h3 {
 }
 .price-table td,
 .price-table th {
-  border-bottom: 1px solid var(--catalog-card-active-border);
+  border-bottom: 1px solid #dce3d8;
   padding: 7px 8px;
 }
 .price-table td:first-child {
@@ -443,6 +467,9 @@ h3 {
 }
 .price-ok {
   color: #38734e;
+}
+.ingredient-prices .price-warning {
+  color: #a45b23;
 }
 .price-edit-button {
   border: 0;
@@ -475,8 +502,9 @@ h3 {
   gap: 12px;
 }
 .price-editor section,
-.price-editor form {
-  border-top: 1px solid var(--catalog-card-active-border);
+.price-editor form,
+.price-editor details {
+  border-top: 1px solid #dce3d8;
   padding: 12px 0;
 }
 .price-editor dl {
@@ -499,6 +527,54 @@ h3 {
 .price-editor label {
   display: grid;
   gap: 3px;
+}
+.price-editor .field {
+  margin-bottom: 0;
+}
+.price-editor :is(input, textarea, select),
+.price-filters :is(input, select) {
+  border: 1px solid #d9ded4;
+  background: var(--surface-card);
+  border-radius: 8px;
+  color: #26372a;
+  padding: 10px 11px;
+  outline: none;
+  min-height: 42px;
+}
+.price-editor :is(input, textarea, select):focus,
+.price-filters :is(input, select):focus {
+  border-color: #9bab8f;
+  box-shadow: 0 0 0 3px #aabf9c44;
+}
+.price-measure-list {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.price-measure-row {
+  display: grid;
+  grid-template-columns: auto minmax(75px, 1fr) auto minmax(70px, 1fr) minmax(
+      75px,
+      1fr
+    ) auto;
+  gap: 6px;
+  align-items: center;
+}
+.price-measure-row .secondary {
+  min-height: 42px;
+}
+.price-usage summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.price-usage .text-button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+}
+.price-usage li {
+  text-align: left;
 }
 .price-editor input,
 .price-editor textarea,
@@ -533,7 +609,7 @@ h3 {
   }
   .price-table tr {
     position: relative;
-    border-bottom: 1px solid var(--catalog-card-active-border);
+    border-bottom: 1px solid #dce3d8;
     padding: 8px 48px 8px 0;
   }
   .price-table td {
@@ -554,6 +630,15 @@ h3 {
   }
   .price-editor-grid {
     grid-template-columns: 1fr;
+  }
+  .price-measure-row {
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .price-measure-row select[aria-label^="Till enhet"] {
+    grid-column: 2;
+  }
+  .price-measure-row .secondary {
+    grid-column: 4;
   }
 }
 .recipe-item b {

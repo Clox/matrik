@@ -62,7 +62,7 @@ export function updatePriceMeasure(ingredientId, measure) {
       );
     rates[family] = value;
   }
-  if (Object.keys(rates).length < 2)
+  if (Object.keys(rates).length === 1)
     throw Object.assign(new Error("Ange minst två enhetsfamiljer."), {
       status: 422,
     });

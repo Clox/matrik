@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Copy, Ellipsis, Share2 } from "lucide-react";
+import { ChevronDown, Coins, Copy, Ellipsis, Share2 } from "lucide-react";
 import {
   applyMealPlanAction,
   allPurchaseChecks,
@@ -82,6 +82,22 @@ const monthTitle = new Intl.DateTimeFormat("sv-SE", {
   month: "long",
   year: "numeric",
 });
+const costDate = new Intl.DateTimeFormat("sv-SE", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+const costMonth = new Intl.DateTimeFormat("sv-SE", { month: "long" });
+function costRangeLabel(from, to) {
+  const first = asDate(from),
+    last = asDate(to);
+  if (
+    first.getFullYear() === last.getFullYear() &&
+    first.getMonth() === last.getMonth()
+  )
+    return `${first.getDate()}–${last.getDate()} ${costMonth.format(last)} ${last.getFullYear()}`;
+  return `${costDate.format(first)}–${costDate.format(last)}`;
+}
 const monthStart = (value) => `${value.slice(0, 7)}-01`;
 const compactRecipeName = (recipe, fallback) =>
   recipe?.shortName?.trim() || recipe?.name || fallback;
@@ -2079,6 +2095,16 @@ export default function MealCalendar({
         : costPeriod === "custom"
           ? costRange.to
           : "9999-12-31";
+  const costPeriodLabel =
+    !costFrom || (costPeriod === "custom" && !costTo)
+      ? "Välj datumintervall"
+      : costPeriod === "month"
+        ? monthTitle
+            .format(asDate(costFrom))
+            .replace(/^./, (letter) => letter.toLocaleUpperCase("sv-SE"))
+        : costPeriod === "upcoming"
+          ? `Från ${costDate.format(asDate(costFrom))}`
+          : costRangeLabel(costFrom, costTo);
   const calendarCost = planCost(
     plan.entries.filter(
       (entry) => entry.date >= costFrom && entry.date <= costTo,
@@ -2087,10 +2113,9 @@ export default function MealCalendar({
     prices,
     priceMeasures,
   );
-  const shoppingCostEntries =
-    draft && !editingDraft
-      ? plan.entries.filter((entry) => draft.meals?.[entry.id])
-      : selectedEntries;
+  const shoppingCostEntries = draft
+    ? plan.entries.filter((entry) => draft.meals?.[entry.id])
+    : selectedEntries;
   const shoppingCost = planCost(
     shoppingCostEntries,
     recipes,
@@ -2168,10 +2193,21 @@ export default function MealCalendar({
       {view === "calendar" ? (
         <details className="paper cost-summary">
           <summary>
-            Planeringskostnad ·{" "}
-            {calendarCost.complete
-              ? `ca ${roundedKronor(calendarCost.known)} kr`
-              : `känt delbelopp ca ${roundedKronor(calendarCost.known)} kr`}
+            <Coins size={18} aria-hidden="true" />
+            <span className="cost-summary-label">
+              <strong>Planeringskostnad</strong>
+              <small>
+                {costPeriodLabel} ·{" "}
+                {calendarCost.complete
+                  ? `ca ${roundedKronor(calendarCost.known)} kr`
+                  : `känt delbelopp ca ${roundedKronor(calendarCost.known)} kr`}
+              </small>
+            </span>
+            <ChevronDown
+              size={17}
+              className="cost-summary-chevron"
+              aria-hidden="true"
+            />
           </summary>
           <div className="price-filters">
             <label>
@@ -2231,7 +2267,15 @@ export default function MealCalendar({
       ) : (
         <div className="paper cost-summary">
           <strong>
-            Planeringskostnad för {shoppingCost.meals} valda måltider:{" "}
+            Planeringskostnad för {shoppingCost.meals}{" "}
+            {draft
+              ? shoppingCost.meals === 1
+                ? "måltid i pågående lista"
+                : "måltider i pågående lista"
+              : shoppingCost.meals === 1
+                ? "vald måltid"
+                : "valda måltider"}
+            :{" "}
             {shoppingCost.complete
               ? `ca ${roundedKronor(shoppingCost.known)} kr`
               : `känt delbelopp ca ${roundedKronor(shoppingCost.known)} kr`}
@@ -2239,12 +2283,18 @@ export default function MealCalendar({
           {!shoppingCost.complete && (
             <small>
               Fullständig kostnad saknas för {shoppingCost.gaps.length}{" "}
-              ingrediensrader. Detta är inte inköpskostnaden.
+              ingrediensrader.
             </small>
           )}
-          {shoppingCost.complete && (
+          <small>
+            Värdet av receptens använda ingredienser, inte faktisk
+            inköpskostnad.
+          </small>
+          {draft && (
             <small>
-              Ingrediensernas använda mängd, inte kostnaden i butiken.
+              Ominventeringen räknar behovet för {remainingEntries.length}{" "}
+              återstående rätter. Den pågående listans kostnad avser måltiderna
+              som ingår i listan.
             </small>
           )}
         </div>

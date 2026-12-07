@@ -5,6 +5,11 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { ingredientCost, planCost, recipeCost } from "../shared/pricing.js";
+import {
+  measureRelations,
+  ratesFromRelations,
+} from "../shared/price-measure-editor.js";
+import seedMeasures from "../data/price-measures.json" with { type: "json" };
 
 const prices = {
   39: { price: 16, amount: 1, unit: "l" },
@@ -178,9 +183,44 @@ test("prisomräkning kan ändras och återställas från isolerad säkerhetskopi
       ).amount,
       expected.amount,
     );
+    updatePriceMeasure("111", { rates: {}, note: "Omräkning borttagen" });
+    assert.equal(
+      ingredientCost(
+        readPrices()["111"],
+        8,
+        "skivor",
+        "111",
+        readPriceMeasures(),
+      ).status,
+      "conversion-needed",
+    );
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
     delete process.env.MATRIK_PRICES_FILE;
     delete process.env.MATRIK_PRICE_MEASURES_FILE;
   }
+});
+
+test("begripliga prisrelationer bevarar alla befintliga omräkningar", () => {
+  for (const [id, measure] of Object.entries(seedMeasures)) {
+    const relations = measureRelations(measure.rates);
+    assert.ok(relations.length, `Saknar visad relation för ${id}`);
+    const rates = ratesFromRelations(relations);
+    const families = Object.keys(measure.rates);
+    for (const from of families)
+      for (const to of families)
+        assert.ok(
+          Math.abs(
+            rates[from] / rates[to] - measure.rates[from] / measure.rates[to],
+          ) < 1e-10,
+          `${id}: ${from}/${to}`,
+        );
+  }
+  assert.deepEqual(measureRelations(seedMeasures["111"].rates), [
+    { sourceUnit: "skiva", targetUnit: "g", value: 17.5 },
+  ]);
+  assert.deepEqual(ratesFromRelations([]), {});
+  assert.throws(() =>
+    ratesFromRelations([{ sourceUnit: "st", targetUnit: "g", value: 0 }]),
+  );
 });

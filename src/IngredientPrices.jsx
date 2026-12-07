@@ -5,6 +5,11 @@ import {
   pricePerBase,
   unitMeasure,
 } from "../shared/pricing.js";
+import {
+  measureRelations,
+  measureUnits,
+  ratesFromRelations,
+} from "../shared/price-measure-editor.js";
 
 const families = {
   mass: "g",
@@ -43,6 +48,7 @@ export default function IngredientPrices({
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState({});
   const [measureDraft, setMeasureDraft] = useState({});
+  const [measureRows, setMeasureRows] = useState([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const usage = useMemo(() => {
@@ -107,6 +113,12 @@ export default function IngredientPrices({
       },
     );
     setMeasureDraft(priceMeasures[item.id] || { rates: {}, note: "" });
+    setMeasureRows(
+      measureRelations(priceMeasures[item.id]?.rates).map((row) => ({
+        ...row,
+        value: String(row.value).replace(".", ","),
+      })),
+    );
     setError("");
   }
   async function savePrice(event) {
@@ -132,11 +144,7 @@ export default function IngredientPrices({
     setSaving(true);
     setError("");
     try {
-      const rates = Object.fromEntries(
-        Object.entries(measureDraft.rates || {}).filter(
-          ([, value]) => value !== "" && value != null,
-        ),
-      );
+      const rates = ratesFromRelations(measureRows);
       const { measure } = await json(
         `/api/ingredients/${editing}/price-measure`,
         {
@@ -150,6 +158,12 @@ export default function IngredientPrices({
       );
       onMeasureSaved(editing, measure);
       setMeasureDraft(measure);
+      setMeasureRows(
+        measureRelations(measure.rates).map((row) => ({
+          ...row,
+          value: String(row.value).replace(".", ","),
+        })),
+      );
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -217,7 +231,12 @@ export default function IngredientPrices({
                   <td data-label="Status">
                     <span
                       className={
-                        reference && !conversion ? "price-ok" : "price-warning"
+                        !reference ||
+                        conversion ||
+                        reference.kind === "estimated" ||
+                        usesEstimate(item.id)
+                          ? "price-warning"
+                          : "price-ok"
                       }
                     >
                       {!usage.has(item.id)
@@ -309,19 +328,15 @@ export default function IngredientPrices({
                   ["unit", "Enhet"],
                   ["store", "Butik"],
                   ["url", "Källadress"],
-                  ["date", "Datum"],
+                  ["date", "Datum (ÅÅÅÅ-MM-DD)"],
                   ["note", "Kommentar"],
                 ].map(([key, label]) => (
-                  <label key={key}>
+                  <label key={key} className="field">
                     {label}
                     <input
                       required={["price", "amount", "unit"].includes(key)}
                       type={
-                        ["price", "amount"].includes(key)
-                          ? "number"
-                          : key === "date"
-                            ? "date"
-                            : "text"
+                        ["price", "amount"].includes(key) ? "number" : "text"
                       }
                       min={
                         key === "amount"
@@ -333,6 +348,11 @@ export default function IngredientPrices({
                       step={
                         key === "price" || key === "amount" ? "any" : undefined
                       }
+                      pattern={
+                        key === "date"
+                          ? "[0-9]{4}-[0-9]{2}-[0-9]{2}"
+                          : undefined
+                      }
                       value={draft[key] ?? ""}
                       onChange={(event) =>
                         setDraft({ ...draft, [key]: event.target.value })
@@ -340,7 +360,7 @@ export default function IngredientPrices({
                     />
                   </label>
                 ))}
-                <label>
+                <label className="field">
                   Underlag
                   <select
                     value={draft.kind || "verified"}
@@ -370,32 +390,113 @@ export default function IngredientPrices({
             <form onSubmit={saveMeasure}>
               <h3>Prisrelaterade omräkningar</h3>
               <p>
-                Värdena anger samma mängd i en gemensam måttenhet. Exempel: g =
-                1 och skiva = 20 betyder 20 g per skiva.
+                Ungefärliga mått används bara för receptets pris. De ändrar inte
+                inventering eller inköpsmängder.
               </p>
-              <div className="price-editor-grid">
-                {Object.entries(families).map(([family, label]) => (
-                  <label key={family}>
-                    {label} / basenhet
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      value={measureDraft.rates?.[family] ?? ""}
+              <div className="price-measure-list">
+                {measureRows.map((row, index) => (
+                  <div className="price-measure-row" key={index}>
+                    <span>1</span>
+                    <select
+                      aria-label={`Från enhet ${index + 1}`}
+                      value={row.sourceUnit}
                       onChange={(event) =>
-                        setMeasureDraft({
-                          ...measureDraft,
-                          rates: {
-                            ...measureDraft.rates,
-                            [family]: event.target.value,
-                          },
-                        })
+                        setMeasureRows(
+                          measureRows.map((current, position) =>
+                            position === index
+                              ? { ...current, sourceUnit: event.target.value }
+                              : current,
+                          ),
+                        )
+                      }
+                    >
+                      {measureUnits.map((unit) => (
+                        <option key={unit} value={unit}>
+                          {unit}
+                        </option>
+                      ))}
+                    </select>
+                    <span>≈</span>
+                    <input
+                      aria-label={`Motsvarar mängd ${index + 1}`}
+                      type="text"
+                      inputMode="decimal"
+                      value={row.value}
+                      onChange={(event) =>
+                        setMeasureRows(
+                          measureRows.map((current, position) =>
+                            position === index
+                              ? { ...current, value: event.target.value }
+                              : current,
+                          ),
+                        )
                       }
                     />
-                  </label>
+                    <select
+                      aria-label={`Till enhet ${index + 1}`}
+                      value={row.targetUnit}
+                      onChange={(event) =>
+                        setMeasureRows(
+                          measureRows.map((current, position) =>
+                            position === index
+                              ? { ...current, targetUnit: event.target.value }
+                              : current,
+                          ),
+                        )
+                      }
+                    >
+                      {measureUnits.map((unit) => (
+                        <option key={unit} value={unit}>
+                          {unit}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      className="secondary"
+                      type="button"
+                      aria-label={`Ta bort omräkning ${index + 1}`}
+                      onClick={() =>
+                        setMeasureRows(
+                          measureRows.filter(
+                            (_, position) => position !== index,
+                          ),
+                        )
+                      }
+                    >
+                      Ta bort
+                    </button>
+                  </div>
                 ))}
+                {!measureRows.length && <p>Ingen prisomräkning registrerad.</p>}
               </div>
-              <label>
+              <button
+                className="secondary"
+                type="button"
+                onClick={() => {
+                  const targetUnit =
+                    measureRows[0]?.targetUnit ||
+                    (unitMeasure(draft.unit)?.family === "volume" ? "ml" : "g");
+                  const usedFamilies = new Set(
+                    measureRows.map(
+                      (row) => unitMeasure(row.sourceUnit)?.family,
+                    ),
+                  );
+                  const sourceUnit =
+                    measureUnits.find(
+                      (unit) =>
+                        unitMeasure(unit)?.family !==
+                          unitMeasure(targetUnit)?.family &&
+                        !usedFamilies.has(unitMeasure(unit)?.family),
+                    ) || "st";
+                  setMeasureRows([
+                    ...measureRows,
+                    { sourceUnit, targetUnit, value: "" },
+                  ]);
+                }}
+              >
+                Lägg till omräkning
+              </button>
+              <label className="field">
                 Underlag eller kommentar
                 <textarea
                   value={measureDraft.note || ""}
@@ -413,8 +514,18 @@ export default function IngredientPrices({
                 </button>
               </p>
             </form>
-            <section>
-              <h3>Används i recept</h3>
+            <details className="price-usage">
+              <summary>
+                Används i recept (
+                {
+                  new Set(
+                    (usage.get(selected.id) || []).map(
+                      ({ recipe }) => recipe.id,
+                    ),
+                  ).size
+                }
+                )
+              </summary>
               {!usage.has(selected.id) ? (
                 <p>Används inte i något recept.</p>
               ) : (
@@ -442,7 +553,7 @@ export default function IngredientPrices({
                   ))}
                 </ul>
               )}
-            </section>
+            </details>
             {error && (
               <p role="alert" className="price-warning">
                 {error}
