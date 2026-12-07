@@ -9,6 +9,7 @@ import { pipeline } from "node:stream/promises";
 import { Writable } from "node:stream";
 import { database } from "../server/db.js";
 import { stateFingerprintSql } from "./backup-state.js";
+import { pruneVerifiedBackups } from "./backup-retention.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 const backupRoot = path.resolve(process.env.MATRIK_BACKUP_DEST_DIR || path.join(root, ".local/backups/complete"));
@@ -129,4 +130,5 @@ manifest.stateFingerprints = (await database().query(stateFingerprintSql)).rows[
 await fs.writeFile(path.join(destination,"manifest.json"),JSON.stringify(manifest,null,2),{mode:0o600});
 await run(process.execPath, ["scripts/verify-backup.js", "--backup-dir", destination]);
 await database().end();
+await pruneVerifiedBackups(backupRoot);
 console.log(`Verifierad lokal backup: ${destination}`);
