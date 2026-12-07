@@ -56,8 +56,13 @@ export async function previewInvitation(rawCode, accountId, ip) {
   const code = normalizedCode(rawCode);
   return transaction(async (client) => {
     const invitation = await lookup(client, code);
-    return { householdName: invitation.householdName, role: invitation.role,
-      expiresAt: invitation.expiresAt, preparedPersonId: invitation.preparedPersonId };
+    const membership = accountId ? await client.query(
+      "SELECT 1 FROM memberships WHERE account_id=$1 AND household_id=$2 AND left_at IS NULL",
+      [accountId, invitation.householdId]) : null;
+    return { householdId: invitation.householdId, householdName: invitation.householdName,
+      role: invitation.role, expiresAt: invitation.expiresAt,
+      preparedPersonId: invitation.preparedPersonId,
+      alreadyMember: Boolean(membership?.rowCount) };
   });
 }
 
@@ -122,9 +127,15 @@ export async function acceptInvitation(rawCode, accountId, ip, linkPersonConfirm
       [accountId, invitation.householdId]);
     if (existing.rowCount) throw bad("Du är redan medlem i hushållet.", 409);
     if (!showPrevious) await client.query("UPDATE memberships SET visible=false WHERE account_id=$1 AND left_at IS NULL", [accountId]);
-    await client.query(
-      "INSERT INTO memberships(id,account_id,household_id,role) VALUES($1,$2,$3,$4)",
-      [crypto.randomUUID(),accountId,invitation.householdId,invitation.role]);
+    try {
+      await client.query(
+        "INSERT INTO memberships(id,account_id,household_id,role) VALUES($1,$2,$3,$4)",
+        [crypto.randomUUID(),accountId,invitation.householdId,invitation.role]);
+    } catch (error) {
+      if (error.code === "23505" && error.constraint === "memberships_active_unique")
+        throw bad("Du är redan medlem i hushållet.", 409);
+      throw error;
+    }
     if (invitation.preparedPersonId && linkPersonConfirmed) {
       const { rowCount } = await client.query(
         "SELECT 1 FROM person_account_links WHERE person_id=$1 AND revoked_at IS NULL",

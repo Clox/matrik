@@ -8,7 +8,7 @@ En lokal publicerad katalog skapades från redaktionellt Sheet/Drive: 76 recept,
 
 ## Automatiska och API-tester
 
-`npm test` med testdatabas: 133/133 godkända, inga överhoppade tester. `npm run build`: godkänt. `git diff --check`: godkänt. Databastesterna omfattar konto utan automatiskt hushåll, medlemskap och roll, kodens format/HMAC, engångsanvändning även vid samtidiga försök, återkallelse, utgången kod, försökstak, isolering, personkoppling, omdöme, sista ägare, stängning av hushåll och samtidig revisionskonflikt.
+`npm test` med testdatabas: 133/133 godkända i den första körningen, 135/135 i regressionskörningen efter inbjudningsändringen; inga överhoppade tester. `npm run build`: godkänt. `git diff --check`: godkänt. Databastesterna omfattar konto utan automatiskt hushåll, medlemskap och roll, kodens format/HMAC, engångsanvändning även vid samtidiga försök, återkallelse, utgången kod, försökstak, isolering, personkoppling, omdöme, sista ägare, stängning av hushåll och samtidig revisionskonflikt.
 
 Separat HTTP-prov mot testservern godkände registrering, CSRF, nekad läsning och skrivning i annat hushåll, nekad global administration för vanlig ägare, inbjudan och återkallelse av medlemskap. Efter återkallelse fick det andra kontot HTTP 403 vid läsning av tidigare hushållsplan.
 
@@ -37,3 +37,13 @@ Telefonens Wi-Fi och mobildata kopplades bort kortvarigt. En ändring av standar
 Ett nytt verifierat operativt backup-prov efter dessa ändringar återställde databasen till en separat temporär databas och matchade både radräkningar och innehållsavtryck för samtliga 13 applikationstabeller. Det prövar även att nya PostgreSQL-ändringar kan bevaras före en eventuell rollback.
 
 Telefonens installerade WebAPK startades därefter om helt med både Wi-Fi och mobildata avstängda. Den hämtade planeringen från den aktiva service workern och den lokala datacachen. Inköpslistan och receptvyn gick att öppna utan nät; receptvyn visade 76 recept och lokalt cachade bilder. Wi-Fi och mobildata återställdes och verifierades påslagna. Efter omstarten var både den äldre IndexedDB-kön och de nya hushållsbundna localStorage-köerna tomma. Testservern körs nu som separat tillfällig användartjänst `matrik-d-test.service` på den privata HTTPS-adressen medan provet med ett andra verkligt Google-konto återstår. Den äldre `matrik.service` är fortsatt stoppad och dess planfil har samma SHA-256 som ovan.
+
+## Regression: inbjudan till befintlig medlem
+
+Användarens ordinarie konto öppnade en oanvänd inbjudan till Testhushåll B, där kontot redan är ägare. Före åtgärden visade klienten felaktigt bekräftelseknappen. Servern avvisade redan ett accepterande från befintlig medlem före ändring av medlemskap och kod, men förhandsvisningen saknade medlemsstatus. Förhandsvisningen returnerar nu hushållets ID och om den inloggade användaren redan är medlem. Klienten visar då information och knappen **Öppna hushållet**, utan bekräftelseknapp eller kontoredigering.
+
+Ett nytt databastest körde tre samtidiga accepteranden med befintlig ägare. Samtliga avvisades med 409. Ägarrollen och synligheten var oförändrade, och kodens `used_at` och `used_by` var fortsatt tomma. En annan testanvändare kunde därefter acceptera samma kod som medlem. Den verkliga inbjudan till Testhushåll B kontrollerades separat efter UI-provet: `used_at` och `used_by` var tomma, hushållet hade fortfarande en aktiv medlem och en ägare.
+
+Ytterligare ett samtidighetstest lät samma nya användare acceptera två olika koder till samma hushåll samtidigt. Exakt ett medlemskap skapades, ett anrop lyckades, det andra gav 409 och en kod förblev oanvänd. Databasens unika index för aktiva medlemskap hindrar dubbelregistrering även om anropen passerar medlemskontrollen samtidigt.
+
+Bekräftelsedialogen granskades i webbläsaren med ett separat syntetiskt testhushåll och det befintliga inloggade kontot, utan att trycka på **Bekräfta och gå med**. Dialogen visar hushåll och roll en gång, använder gemensam kryssrute- och knappstil, visar inte kontots visningsnamn och visar valet om tidigare hushåll när andra synliga medlemskap finns. Vid simulerad mobilbredd 390 px höll sig dialog och knappar inom viewporten utan horisontell rullning. Det verkliga provet med ett andra Google-konto återstår.

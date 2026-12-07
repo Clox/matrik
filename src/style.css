@@ -3896,15 +3896,44 @@ h3 {
 .household-start-logo { width: 52px; height: 52px; }
 .household-start h1, .household-settings h1 { margin: 10px 0 14px; }
 .household-start-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(230px,1fr)); gap: 16px; }
-.household-start form, .household-start-confirm, .household-settings form,
+.household-start form, .household-settings form,
 .household-invite-result { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px; margin: 14px 0; border-radius: 12px; background: #f6f7f1; }
-.household-start input, .household-settings input:not([type="checkbox"]), .household-settings select {
+.household-start input:not([type="checkbox"]), .household-settings input:not([type="checkbox"]), .household-settings select {
   width: 100%; max-width: 360px; min-height: 40px; padding: 8px; border: 1px solid #aebdae; border-radius: 8px;
 }
 .household-start label:has(input[type="checkbox"]), .household-settings label:has(input[type="checkbox"]) {
   display: flex; align-items: flex-start; gap: 8px;
 }
-.household-start input[type="checkbox"], .household-settings input[type="checkbox"] { width: 18px; height: 18px; flex: none; }
+.household-start input[type="checkbox"], .household-settings input[type="checkbox"] {
+  width: 18px; height: 18px; flex: none; margin: 0; accent-color: #365b3d;
+}
+.household-join-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  background: #14251acc;
+}
+.household-join-dialog {
+  width: min(100%, 520px);
+  max-height: 100%;
+  overflow: auto;
+  padding: clamp(22px, 5vw, 32px);
+  border: 1px solid #d8e1d6;
+  border-radius: 16px;
+  background: var(--surface-card);
+  box-shadow: 0 24px 70px #0e211e55;
+}
+.household-join-dialog h2 { margin: 0 0 12px; }
+.household-join-dialog > p:not(.eyebrow) { line-height: 1.5; }
+.household-join-choice { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.household-join-choice input { margin-top: 3px !important; }
+.household-join-visibility { display: grid; gap: 8px; margin-top: 18px; }
+.household-join-visibility p { margin: 0 0 0 28px; color: #536959; font-size: 13px; line-height: 1.4; }
+.household-join-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.household-join-actions > button { min-height: 44px; }
 .household-settings-list { display: grid; gap: 8px; margin: 12px 0 24px; }
 .household-settings-person { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px; border: 1px solid #d8e1d6; border-radius: 9px; }
 .household-settings-person strong, .household-settings-person small { display: block; }

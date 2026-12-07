@@ -98,3 +98,52 @@ test("samtidiga försök kan inte använda samma inbjudan två gånger", { skip:
     await assert.rejects(previewInvitation("AAAAAA", a.id, ip), (error) => error.status === 404);
   await assert.rejects(previewInvitation("AAAAAA", a.id, ip), (error) => error.status === 429);
 });
+
+test("befintlig medlem kan inte förbruka en inbjudan eller ändra sin roll, även samtidigt", { skip: !databaseAvailable }, async () => {
+  const suffix = crypto.randomUUID();
+  const owner = await accountFromGoogle(`test-existing-owner-${suffix}`, "Ägare");
+  const other = await accountFromGoogle(`test-existing-other-${suffix}`, "Annan");
+  const household = await createHousehold(owner.id, "Redan medlem");
+  const invite = await createInvitation(owner.id, household.id, "member", null, "http://127.0.0.1:4173");
+  const preview = await previewInvitation(invite.code, owner.id, `existing-preview-${suffix}`);
+  assert.equal(preview.householdId, household.id);
+  assert.equal(preview.alreadyMember, true);
+  assert.equal((await previewInvitation(invite.code, other.id, `other-preview-${suffix}`)).alreadyMember, false);
+
+  const outcomes = await Promise.allSettled(Array.from({ length: 3 }, (_, index) =>
+    acceptInvitation(invite.code, owner.id, `existing-accept-${suffix}-${index}`, false, false)));
+  assert.equal(outcomes.filter((item) => item.status === "fulfilled").length, 0);
+  assert.ok(outcomes.every((item) => item.reason.status === 409));
+  const membership = await database().query(
+    "SELECT role, visible FROM memberships WHERE account_id=$1 AND household_id=$2 AND left_at IS NULL",
+    [owner.id, household.id]);
+  assert.equal(membership.rowCount, 1);
+  assert.deepEqual(membership.rows[0], { role: "owner", visible: true });
+  const invitation = await database().query("SELECT used_at, used_by FROM invites WHERE id=$1", [invite.id]);
+  assert.equal(invitation.rows[0].used_at, null);
+  assert.equal(invitation.rows[0].used_by, null);
+
+  const accepted = await acceptInvitation(invite.code, other.id, `other-accept-${suffix}`);
+  assert.equal(accepted.householdId, household.id);
+  assert.equal((await membershipsFor(other.id)).find((item) => item.householdId === household.id).role, "member");
+  assert.equal((await membershipsFor(owner.id)).find((item) => item.householdId === household.id).role, "owner");
+});
+
+test("två samtidiga koder till samma hushåll ger ett medlemskap och sparar den andra koden", { skip: !databaseAvailable }, async () => {
+  const suffix = crypto.randomUUID();
+  const owner = await accountFromGoogle(`test-two-codes-owner-${suffix}`, "Ägare");
+  const member = await accountFromGoogle(`test-two-codes-member-${suffix}`, "Medlem");
+  const household = await createHousehold(owner.id, "Två koder");
+  const first = await createInvitation(owner.id, household.id, "member", null, "http://127.0.0.1:4173");
+  const second = await createInvitation(owner.id, household.id, "owner", null, "http://127.0.0.1:4173");
+  const outcomes = await Promise.allSettled([
+    acceptInvitation(first.code, member.id, `two-codes-${suffix}`),
+    acceptInvitation(second.code, member.id, `two-codes-${suffix}`),
+  ]);
+  assert.equal(outcomes.filter((item) => item.status === "fulfilled").length, 1);
+  assert.equal(outcomes.filter((item) => item.status === "rejected" && item.reason.status === 409).length, 1);
+  assert.equal((await membershipsFor(member.id)).filter((item) => item.householdId === household.id).length, 1);
+  const { rows } = await database().query("SELECT id, used_at FROM invites WHERE id=ANY($1)", [[first.id, second.id]]);
+  assert.equal(rows.filter((item) => item.used_at !== null).length, 1);
+  assert.equal(rows.filter((item) => item.used_at === null).length, 1);
+});

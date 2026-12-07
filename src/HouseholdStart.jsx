@@ -5,6 +5,13 @@ import { preferredHouseholdKey } from "./household-context.js";
 const joinPath = /^\/join\/([A-HJ-NP-Z2-9]{6})$/i;
 const roleName = { owner: "ägare", member: "medlem" };
 
+async function loadInvitation(code) {
+  const response = await fetch(`/api/invitations/preview/${encodeURIComponent(code)}`, { cache: "no-store" });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error || `Fel ${response.status}`);
+  return body;
+}
+
 export default function HouseholdStart({ status, onRecipes, onLogout }) {
   const linkCode = window.location.pathname.match(joinPath)?.[1]?.toUpperCase() || "";
   const [name, setName] = useState(status.displayName || "");
@@ -15,16 +22,16 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
   const [busy, setBusy] = useState(false);
   const [showPrevious, setShowPrevious] = useState(true);
   const [linkPersonConfirmed, setLinkPersonConfirmed] = useState(false);
+  const hasVisiblePrevious = (status.memberships || []).some(
+    (item) => item.visible && item.householdId !== preview?.householdId,
+  );
 
   useEffect(() => {
     if (!linkCode || !status.authenticated || status.needsRegistration) return;
     let active = true;
-    fetch(`/api/invitations/preview/${linkCode}`, { cache: "no-store" })
-      .then(async (response) => {
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error);
-        if (active) setPreview(body);
-      }).catch((failure) => { if (active) setError(failure.message); });
+    loadInvitation(linkCode)
+      .then((body) => { if (active) setPreview(body); })
+      .catch((failure) => { if (active) setError(failure.message); });
     return () => { active = false; };
   }, [linkCode, status.authenticated, status.needsRegistration]);
 
@@ -36,7 +43,11 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
         body: JSON.stringify(body),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || `Fel ${response.status}`);
+      if (!response.ok) {
+        const failure = new Error(result.error || `Fel ${response.status}`);
+        failure.status = response.status;
+        throw failure;
+      }
       return result;
     } finally { setBusy(false); }
   }
@@ -53,13 +64,11 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
   }
   async function checkCode(event) {
     event.preventDefault();
-    setError(""); setPreview(null);
+    setBusy(true); setError(""); setPreview(null);
     try {
-      const response = await fetch(`/api/invitations/preview/${encodeURIComponent(code.trim().toUpperCase())}`, { cache:"no-store" });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error);
-      setPreview(body);
+      setPreview(await loadInvitation(code.trim().toUpperCase()));
     } catch (failure) { setError(failure.message); }
+    finally { setBusy(false); }
   }
   async function accept() {
     try {
@@ -68,7 +77,29 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
       });
       localStorage.setItem(preferredHouseholdKey(status.accountId), joined.householdId);
       window.location.replace("/?plan=1");
-    } catch (failure) { setError(failure.message); }
+    } catch (failure) {
+      if (failure.status === 409) {
+        try {
+          const current = await loadInvitation(code.trim().toUpperCase());
+          if (current.alreadyMember) {
+            setPreview(current); setError("");
+            return;
+          }
+        } catch { /* Keep the original error. */ }
+      }
+      setError(failure.message);
+    }
+  }
+  function openHousehold() {
+    localStorage.setItem(preferredHouseholdKey(status.accountId), preview.householdId);
+    window.location.replace("/?plan=1");
+  }
+  function closeInvitation() {
+    if (linkCode) {
+      window.location.replace("/?plan=1");
+      return;
+    }
+    setPreview(null); setError(""); setLinkPersonConfirmed(false);
   }
 
   return <main className="household-start">
@@ -83,16 +114,9 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
       </form>
       {linkCode && <p>Din inbjudan sparas medan du registrerar dig. Du får bekräfta hushållet i nästa steg.</p>}
     </> : <>
-      <h1>{preview ? `Gå med i ${preview.householdName}?` : "Välkommen till Matrik!"}</h1>
-      {!preview && <p>Kom igång med din måltidsplanering, ensam eller tillsammans med andra.</p>}
-      {preview ? <div className="household-start-confirm">
-        <p>Du blir {roleName[preview.role] || preview.role} i hushållet <strong>{preview.householdName}</strong>.</p>
-        {preview.preparedPersonId && <label><input type="checkbox" checked={linkPersonConfirmed} onChange={(event) => setLinkPersonConfirmed(event.target.checked)} /> Koppla mitt konto till den föreslagna personposten och behåll dess omdömen.</label>}
-        {(status.memberships || []).length > 0 && <label><input type="checkbox" checked={showPrevious} onChange={(event) => setShowPrevious(event.target.checked)} /> Visa även mitt tidigare hushåll i hushållsväxlaren.</label>}
-        {(status.memberships || []).length > 0 && <p>Detta är bara ditt visningsval. Tidigare hushåll och data finns kvar och kan visas igen under Inställningar → Hushåll.</p>}
-        <button className="primary" disabled={busy} onClick={accept}>Bekräfta och gå med</button>
-        <button className="secondary" onClick={() => { setPreview(null); window.history.replaceState({}, "", "/?plan=1"); }}>Avbryt</button>
-      </div> : <div className="household-start-options">
+      {!preview && <h1>{linkCode && error ? "Inbjudan kunde inte öppnas" : "Välkommen till Matrik!"}</h1>}
+      {!linkCode && !preview && <p>Kom igång med din måltidsplanering, ensam eller tillsammans med andra.</p>}
+      {!linkCode && !preview && <div className="household-start-options">
         <form onSubmit={create}>
           <h2>Skapa hushåll</h2>
           <label htmlFor="household-name">Hushållets namn</label>
@@ -106,10 +130,45 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
           <button className="secondary" disabled={busy}>Kontrollera kod</button>
         </form>
       </div>}
-      {onRecipes && <button className="secondary" onClick={onRecipes}>Visa recept</button>}
-      <AccountSettings status={status} />
+      {linkCode && !preview && !error && <p role="status">Kontrollerar inbjudan…</p>}
+      {linkCode && error && <button className="secondary" onClick={closeInvitation}>Till Matrik</button>}
+      {!linkCode && !preview && onRecipes && <button className="secondary" onClick={onRecipes}>Visa recept</button>}
+      {!linkCode && !preview && <AccountSettings status={status} />}
+      {preview && <div className="household-join-overlay">
+        <section className="household-join-dialog" role="dialog" aria-modal="true" aria-labelledby="household-join-title"
+          onKeyDown={(event) => { if (event.key === "Escape") closeInvitation(); }}>
+          <p className="eyebrow">Inbjudan</p>
+          {preview.alreadyMember ? <>
+            <h2 id="household-join-title">Du är redan medlem i {preview.householdName}</h2>
+            <p>Din roll ändras inte och inbjudan finns kvar för någon annan.</p>
+            <div className="household-join-actions">
+              <button type="button" className="primary" autoFocus onClick={openHousehold}>Öppna hushållet</button>
+              <button type="button" className="secondary" onClick={closeInvitation}>Stäng</button>
+            </div>
+          </> : <>
+            <h2 id="household-join-title">Gå med i {preview.householdName}?</h2>
+            <p>Du blir {roleName[preview.role] || preview.role}.</p>
+            {preview.preparedPersonId && <label className="household-join-choice">
+              <input type="checkbox" checked={linkPersonConfirmed} onChange={(event) => setLinkPersonConfirmed(event.target.checked)} />
+              <span>Koppla mitt konto till den föreslagna personposten och behåll dess omdömen.</span>
+            </label>}
+            {hasVisiblePrevious && <div className="household-join-visibility">
+              <label className="household-join-choice">
+                <input type="checkbox" checked={showPrevious} onChange={(event) => setShowPrevious(event.target.checked)} />
+                <span>Visa även mina tidigare hushåll i växlaren.</span>
+              </label>
+              <p>Valet påverkar bara vad du själv ser. Du kan ändra det i Inställningar.</p>
+            </div>}
+            {error && <p className="notice" role="alert">{error}</p>}
+            <div className="household-join-actions">
+              <button type="button" className="primary" disabled={busy} autoFocus onClick={accept}>Bekräfta och gå med</button>
+              <button type="button" className="secondary" onClick={closeInvitation}>Avbryt</button>
+            </div>
+          </>}
+        </section>
+      </div>}
     </>}
-    {error && <p className="notice" role="alert">{error}</p>}
-    {onLogout && <button className="secondary" onClick={onLogout}>Logga ut</button>}
+    {error && !preview && <p className="notice" role="alert">{error}</p>}
+    {onLogout && !preview && <button className="secondary" onClick={onLogout}>Logga ut</button>}
   </main>;
 }
