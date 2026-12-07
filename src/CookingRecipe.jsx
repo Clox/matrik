@@ -49,6 +49,7 @@ export default function CookingRecipe({
   const [imageSaving, setImageSaving] = useState(false);
   const imageFrame = useRef(null);
   const drag = useRef(null);
+  const imageScroll = useRef(null);
   useEffect(() => {
     setEditingImage(false);
     setImageFocus(recipe.webImageFocus || defaultImageFocus);
@@ -89,6 +90,11 @@ export default function CookingRecipe({
   useEffect(() => {
     const restoreImage = () => {
       const hash = new URLSearchParams(window.location.hash.slice(1));
+      if (hash.get("image") !== recipe.id && imageScroll.current != null) {
+        const scroll = imageScroll.current;
+        imageScroll.current = null;
+        requestAnimationFrame(() => window.scrollTo(0, scroll));
+      }
       setFullImage(
         hash.get("image") === recipe.id
           ? { src: recipeImageUrl(recipe, "original"), name: recipe.name }
@@ -100,10 +106,12 @@ export default function CookingRecipe({
     return () => window.removeEventListener("popstate", restoreImage);
   }, [recipe.id, recipe.name]);
   const openImage = () => {
+    imageScroll.current = window.scrollY;
+    window.history.replaceState({ ...window.history.state, matrikImageScroll: imageScroll.current }, "", window.location.href);
     const url = new URL(window.location.href);
     url.hash = new URLSearchParams({ image: recipe.id }).toString();
     if (url.href !== window.location.href)
-      window.history.pushState({ matrikImage: true }, "", url);
+      window.history.pushState({ matrikImage: true, matrikImageScroll: imageScroll.current }, "", url);
     setFullImage({
       src: recipeImageUrl(recipe, "original"),
       name: recipe.name,
