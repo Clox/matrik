@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import vm from "node:vm";
 
 test("Service Worker visar sparad plan och bild när servern försvinner", async () => {
+  const planUrl = "/api/households/123e4567-e89b-42d3-a456-426614174000/meal-plan?account=123e4567-e89b-42d3-a456-426614174001";
   const source = (
     await fs.readFile(new URL("../public/sw.js", import.meta.url), "utf8")
   )
@@ -30,7 +31,7 @@ test("Service Worker visar sparad plan och bild när servern försvinner", async
   const fetch = async (request) => {
     if (offline) throw new TypeError("Failed to fetch");
     const url = new URL(request.url);
-    if (url.pathname === "/api/meal-plan") {
+    if (url.pathname.endsWith("/meal-plan")) {
       if (request.method === "POST") planRevision++;
       return Response.json({ revision: planRevision });
     }
@@ -71,11 +72,11 @@ test("Service Worker visar sparad plan och bild när servern försvinner", async
     await Promise.all(waits);
     return result;
   };
-  assert.equal((await (await request("/api/meal-plan")).json()).revision, 1);
-  await request("/api/meal-plan", "POST");
+  assert.equal((await (await request(planUrl)).json()).revision, 1);
+  await request(planUrl, "POST");
   await request("/api/recipes/M039/image?size=thumb&v=1");
   offline = true;
-  assert.equal((await (await request("/api/meal-plan")).json()).revision, 2);
+  assert.equal((await (await request(planUrl)).json()).revision, 2);
   assert.equal(
     await (await request("/api/recipes/M039/image?size=thumb&v=1")).text(),
     "bilddata",

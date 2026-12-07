@@ -66,6 +66,7 @@ if [[ "${1:-}" == "--install-service" ]]; then
   }
   npm ci
   npm run build
+  npm run db:migrate
   mkdir -p "$service_dir"
   cat > "$service_dir/matrik.service" <<EOF
 [Unit]
@@ -85,16 +86,16 @@ WantedBy=default.target
 EOF
   cat > "$service_dir/matrik-backup.service" <<EOF
 [Unit]
-Description=Backup Matrik meal plan
+Description=Backup Matrik PostgreSQL and published files
 
 [Service]
 Type=oneshot
 WorkingDirectory=$project_dir
-ExecStart=$node_binary scripts/backup-meal-plan.js
+ExecStart=$node_binary scripts/backup-instance.js
 EOF
   cat > "$service_dir/matrik-backup.timer" <<EOF
 [Unit]
-Description=Daily Matrik meal plan backup
+Description=Daily Matrik database and published file backup
 
 [Timer]
 OnCalendar=daily
@@ -104,9 +105,31 @@ RandomizedDelaySec=15min
 [Install]
 WantedBy=timers.target
 EOF
+  cat > "$service_dir/matrik-editorial-backup.service" <<EOF
+[Unit]
+Description=Complete Matrik backup including editorial Google sources
+
+[Service]
+Type=oneshot
+WorkingDirectory=$project_dir
+ExecStart=$node_binary scripts/backup-instance.js --include-editorial
+EOF
+  cat > "$service_dir/matrik-editorial-backup.timer" <<EOF
+[Unit]
+Description=Weekly complete Matrik editorial backup
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target
+EOF
   systemctl --user daemon-reload
   systemctl --user enable matrik.service
   systemctl --user enable --now matrik-backup.timer
+  systemctl --user enable --now matrik-editorial-backup.timer
   systemctl --user restart matrik.service
   systemctl --user status matrik.service --no-pager
   exit

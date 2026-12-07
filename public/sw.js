@@ -27,7 +27,8 @@ self.addEventListener("activate", (event) => {
 
 const isImage = (url) => /^\/api\/recipes\/[^/]+\/image$/.test(url.pathname);
 const isData = (url) =>
-  ["/api/status", "/api/catalog", "/api/meal-plan"].includes(url.pathname);
+  ["/api/status", "/api/catalog"].includes(url.pathname) ||
+  /^\/api\/households\/[0-9a-f-]+\/meal-plan$/.test(url.pathname);
 
 async function networkFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
@@ -68,7 +69,7 @@ self.addEventListener("fetch", (event) => {
   if (
     request.method === "POST" &&
     url.origin === self.location.origin &&
-    url.pathname === "/api/meal-plan"
+    /^\/api\/households\/[0-9a-f-]+\/meal-plan$/.test(url.pathname)
   ) {
     event.respondWith(
       (async () => {
@@ -79,7 +80,7 @@ self.addEventListener("fetch", (event) => {
               .open(DATA)
               .then((cache) =>
                 cache.put(
-                  new Request(new URL("/api/meal-plan", self.location.origin)),
+                  new Request(new URL(`${url.pathname}${url.search}`, self.location.origin)),
                   response.clone(),
                 ),
               )

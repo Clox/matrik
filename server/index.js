@@ -13,12 +13,12 @@ import {
   resolvePrintProfile,
 } from "../shared/print-profile.js";
 import {
-  accountIdFromTokens,
   authClient,
   authUrl,
   findImage,
   findImageFile,
   imageBytes,
+  identityFromTokens,
   isConfigured,
   loadCatalog,
   oauth,
@@ -29,7 +29,12 @@ import {
   uploadImage,
   withRevisions,
 } from "./google.js";
-import { endSession, sessionAccount, startSession } from "./session.js";
+import { endSession, sessionAccount, sessionCsrf, startSession } from "./session.js";
+import { accountByGoogle, accountFromGoogle, createHousehold, registerAccount, updateAccountName, membershipsFor,
+  setMembershipVisibility, householdPeople, changeMemberRole, leaveHousehold, removeMember, closeHousehold, linkPerson, unlinkPerson,
+  postgresMealPlanStore } from "./households.js";
+import { createInvitation, previewInvitation, acceptInvitation, activeInvitations, revokeInvitation } from "./invites.js";
+import { readPublishedCatalog, publishedImage, publishCatalog } from "./published-catalog.js";
 import { cachedImage, imageEtag, invalidateImage } from "./image-cache.js";
 import { normalizeCrop } from "../shared/image-crop.js";
 import { recipeForProfile } from "../shared/image-variants.js";
@@ -39,7 +44,6 @@ import {
 } from "../shared/photo-quality.js";
 import { renderSvgPng } from "./render-card-png.js";
 
-import { mealPlanStore } from "./meal-plan.js";
 import { imageDisplayStore } from "./image-display.js";
 import {
   readPrices,
@@ -51,9 +55,8 @@ import {
 const app = express();
 const port = Number(process.env.PORT || 4173);
 const states = new Map();
-const csrf = crypto.randomBytes(24).toString("hex");
 const deckJobs = new Map();
-const mealPlan = mealPlanStore(process.env.MATRIK_MEAL_PLAN_FILE || undefined);
+const mealPlan = postgresMealPlanStore;
 const imageDisplay = imageDisplayStore(
   process.env.MATRIK_IMAGE_DISPLAY_FILE || undefined,
 );
@@ -68,7 +71,7 @@ let imageCatalogCache = null;
 function imageCatalog(auth) {
   if (imageCatalogCache && Date.now() - imageCatalogCache.at < 30_000)
     return imageCatalogCache.promise;
-  const promise = loadCatalog(auth).catch((error) => {
+  const promise = readPublishedCatalog().then((item) => item.catalog).catch((error) => {
     imageCatalogCache = null;
     throw error;
   });
@@ -84,32 +87,33 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: "1mb" }));
 function asyncRoute(fn) {
-  return (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
+  return (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 }
 function sameOrigin(req, res, next) {
   const origin = req.get("origin");
   if (origin && !loopback.test(origin) && origin !== publicOrigin)
     return res.status(403).json({ error: "Otillåtet ursprung." });
-  if (req.method !== "GET" && req.get("x-matrik-csrf") !== csrf)
+  if (req.method !== "GET" && (!sessionCsrf(req) || req.get("x-matrik-csrf") !== sessionCsrf(req)))
     return res
       .status(403)
       .json({ error: "Säkerhetsnyckel saknas. Ladda om sidan." });
   next();
 }
-app.get("/api/status", (req, res) => {
-  const tokens = readTokens();
-  const accountId = sessionAccount(req);
-  const authenticated = Boolean(
-    tokens?.matrikAccountId && accountId === tokens.matrikAccountId,
-  );
+app.get("/api/status", asyncRoute(async (req, res) => {
+  const account = sessionAccount(req) ? await accountByGoogle(sessionAccount(req)) : null;
   res.set("Cache-Control", "no-store").json({
-    configured: isConfigured(),
-    authenticated,
-    accountId: authenticated ? accountId : null,
-    driveConfigured: Boolean(process.env.GOOGLE_DRIVE_FOLDER_ID),
-    csrf,
+    configured: isConfigured(), authenticated: Boolean(account),
+    accountId: account?.id || null, displayName: account?.displayName || "",
+    needsRegistration: Boolean(account && !account.registeredAt),
+    systemAdmin: Boolean(account?.systemAdmin),
+    memberships: account ? await membershipsFor(account.id) : [],
+    driveConfigured: Boolean(process.env.GOOGLE_DRIVE_FOLDER_ID), csrf: sessionCsrf(req),
   });
-});
+}));
+app.get("/api/invitations/preview/:code", asyncRoute(async (req,res) => {
+  const account = sessionAccount(req) ? await accountByGoogle(sessionAccount(req)) : null;
+  res.set("Cache-Control", "no-store").json(await previewInvitation(req.params.code, account?.id, req.ip));
+}));
 app.get("/auth/login", (req, res, next) => {
   try {
     const state = crypto.randomBytes(24).toString("hex");
@@ -119,13 +123,26 @@ app.get("/auth/login", (req, res, next) => {
         ? publicOrigin
         : `http://127.0.0.1:${port}`;
     const redirectUri = `${origin}/auth/callback`;
-    states.set(state, { origin, redirectUri });
+    const returnTo = /^\/join\/[A-HJ-NP-Z2-9]{6}$/.test(String(req.query.return || ""))
+      ? String(req.query.return) : "/";
+    states.set(state, { origin, redirectUri, returnTo, editorial: false });
     setTimeout(() => states.delete(state), 10 * 60_000).unref();
     res.set("Cache-Control", "no-store").redirect(authUrl(state, redirectUri));
   } catch (error) {
     next(error);
   }
 });
+app.get("/auth/editorial/login", asyncRoute(async (req,res) => {
+  const account = sessionAccount(req) ? await accountByGoogle(sessionAccount(req)) : null;
+  if (!account?.systemAdmin) return res.sendStatus(403);
+  const state = crypto.randomBytes(24).toString("hex");
+  const host = req.get("host");
+  const origin = `https://${host}` === publicOrigin ? publicOrigin : `http://127.0.0.1:${port}`;
+  const redirectUri = `${origin}/auth/callback`;
+  states.set(state, { origin, redirectUri, editorial: true, accountId: account.id });
+  setTimeout(() => states.delete(state), 10 * 60_000).unref();
+  res.set("Cache-Control", "no-store").redirect(authUrl(state, redirectUri, true));
+}));
 app.get(
   "/auth/callback",
   asyncRoute(async (req, res) => {
@@ -147,13 +164,16 @@ app.get(
       const { tokens } = await oauth(login.redirectUri).getToken(
         String(req.query.code || ""),
       );
-      const accountId = await accountIdFromTokens(tokens, login.redirectUri);
-      const googleClient = oauth(login.redirectUri);
-      googleClient.setCredentials(tokens);
-      await loadCatalog(googleClient);
-      saveTokens(tokens, accountId);
-      startSession(res, accountId, origin === publicOrigin);
-      res.set("Cache-Control", "no-store").redirect(`${origin}/`);
+      const identity = await identityFromTokens(tokens, login.redirectUri);
+      if (login.editorial) {
+        const account = sessionAccount(req) ? await accountByGoogle(sessionAccount(req)) : null;
+        if (!account?.systemAdmin || account.id !== login.accountId) return res.sendStatus(403);
+        saveTokens(tokens);
+        return res.set("Cache-Control", "no-store").redirect(`${origin}/?admin=1`);
+      }
+      await accountFromGoogle(identity.sub, identity.name);
+      startSession(res, identity.sub, origin === publicOrigin);
+      res.set("Cache-Control", "no-store").redirect(`${origin}${login.returnTo}`);
     } catch (error) {
       console.error("Google-inloggning misslyckades:", error);
       res
@@ -166,23 +186,68 @@ app.post("/auth/logout", sameOrigin, (req, res) => {
   endSession(req, res, `https://${req.get("host")}` === publicOrigin);
   res.json({ ok: true });
 });
-app.use("/api", (req, res, next) => {
-  const tokens = readTokens();
-  if (
-    !tokens?.matrikAccountId ||
-    sessionAccount(req) !== tokens.matrikAccountId
-  )
-    return res.status(401).set("Cache-Control", "no-store").json({
-      error: "Logga in igen för att fortsätta.",
-    });
+app.use("/api", asyncRoute(async (req, res, next) => {
+  const googleSub = sessionAccount(req);
+  const account = googleSub ? await accountByGoogle(googleSub) : null;
+  if (!account) return res.status(401).set("Cache-Control", "no-store").json({ error: "Logga in igen för att fortsätta." });
+  req.account = account;
+  if (!account.registeredAt && req.path !== "/account/register")
+    return res.status(403).json({ error: "Slutför registreringen först." });
   next();
-});
+}));
+function systemAdmin(req, res, next) {
+  if (!req.account?.systemAdmin) return res.status(403).json({ error: "Systemadministratör krävs." });
+  next();
+}
+app.post("/api/account/register", sameOrigin, asyncRoute(async (req,res) => {
+  res.json(await registerAccount(req.account.id, req.body.displayName));
+}));
+app.patch("/api/account", sameOrigin, asyncRoute(async (req,res) => {
+  res.json(await updateAccountName(req.account.id, req.body.displayName));
+}));
+app.get("/api/households", asyncRoute(async (req,res) => res.json(await membershipsFor(req.account.id))));
+app.post("/api/households", sameOrigin, asyncRoute(async (req,res) => res.status(201).json(await createHousehold(req.account.id,req.body.name))));
+app.patch("/api/households/:id/visibility", sameOrigin, asyncRoute(async (req,res) => {
+  await setMembershipVisibility(req.account.id,req.params.id,req.body.visible); res.json({ok:true});
+}));
+app.get("/api/households/:id/people", asyncRoute(async (req,res) => res.json(await householdPeople(req.account.id,req.params.id))));
+app.patch("/api/households/:id/members/:membershipId", sameOrigin, asyncRoute(async (req,res) => {
+  await changeMemberRole(req.account.id,req.params.id,req.params.membershipId,req.body.role); res.json({ok:true});
+}));
+app.delete("/api/households/:id/members/:membershipId", sameOrigin, asyncRoute(async (req,res) => {
+  await removeMember(req.account.id,req.params.id,req.params.membershipId); res.json({ok:true});
+}));
+app.delete("/api/households/:id/membership", sameOrigin, asyncRoute(async (req,res) => {
+  await leaveHousehold(req.account.id,req.params.id); res.json({ok:true});
+}));
+app.post("/api/households/:id/close", sameOrigin, asyncRoute(async (req,res) => {
+  await closeHousehold(req.account.id,req.params.id,req.body.confirmation); res.json({ok:true});
+}));
+app.post("/api/households/:id/people/:personId/link", sameOrigin, asyncRoute(async (req,res) => {
+  await linkPerson(req.account.id,req.params.id,req.params.personId); res.json({ok:true});
+}));
+app.delete("/api/households/:id/people/:personId/link", sameOrigin, asyncRoute(async (req,res) => {
+  await unlinkPerson(req.account.id,req.params.id,req.params.personId); res.json({ok:true});
+}));
+app.get("/api/households/:id/invitations", asyncRoute(async (req,res) => res.json(await activeInvitations(req.account.id,req.params.id))));
+app.post("/api/households/:id/invitations", sameOrigin, asyncRoute(async (req,res) => {
+  const origin = `https://${req.get("host")}` === publicOrigin ? publicOrigin : `http://127.0.0.1:${port}`;
+  res.status(201).json(await createInvitation(req.account.id,req.params.id,req.body.role,req.body.preparedPersonId,origin));
+}));
+app.delete("/api/households/:id/invitations/:invitationId", sameOrigin, asyncRoute(async (req,res) => {
+  await revokeInvitation(req.account.id,req.params.id,req.params.invitationId); res.json({ok:true});
+}));
+app.post("/api/invitations/accept", sameOrigin, asyncRoute(async (req,res) => {
+  res.json(await acceptInvitation(req.body.code,req.account.id,req.ip,req.body.linkPersonConfirmed,req.body.showPrevious));
+}));
+app.post("/api/admin/publish", sameOrigin, systemAdmin, asyncRoute(async (req,res) => {
+  const result = await publishCatalog(); imageCatalogCache = null; res.json(result);
+}));
 app.get(
   "/api/catalog",
   sameOrigin,
   asyncRoute(async (req, res) => {
-    const catalog = withRevisions(await loadCatalog(authClient()));
-    imageCatalogCache = { at: Date.now(), promise: Promise.resolve(catalog) };
+    const catalog = (await readPublishedCatalog()).catalog;
     const displayFocus = imageDisplay.read();
     res.set("Cache-Control", "no-store");
     res.json({
@@ -191,8 +256,7 @@ app.get(
         webImageFocus: displayFocus[recipe.id] || null,
       })),
       ingredientOptions: catalog.ingredientOptions,
-      prices: readPrices(),
-      priceMeasures: readPriceMeasures(),
+      prices: readPrices(), priceMeasures: readPriceMeasures(),
       preparationOptions: catalog.preparationOptions,
       schema: catalog.schema,
     });
@@ -201,8 +265,9 @@ app.get(
 app.put(
   "/api/ingredients/:id/price",
   sameOrigin,
+  systemAdmin,
   asyncRoute(async (req, res) => {
-    const catalog = await loadCatalog(authClient());
+    const catalog = (await readPublishedCatalog()).catalog;
     if (!catalog.ingredientOptions.some((item) => item.id === req.params.id))
       return res.sendStatus(404);
     const reference = updatePrice(req.params.id, req.body);
@@ -212,8 +277,9 @@ app.put(
 app.put(
   "/api/ingredients/:id/price-measure",
   sameOrigin,
+  systemAdmin,
   asyncRoute(async (req, res) => {
-    const catalog = await loadCatalog(authClient());
+    const catalog = (await readPublishedCatalog()).catalog;
     if (!catalog.ingredientOptions.some((item) => item.id === req.params.id))
       return res.sendStatus(404);
     const measure = updatePriceMeasure(req.params.id, req.body);
@@ -223,9 +289,9 @@ app.put(
 app.put(
   "/api/recipes/:id/display",
   sameOrigin,
+  systemAdmin,
   asyncRoute(async (req, res) => {
-    const auth = authClient();
-    const recipe = (await imageCatalog(auth)).recipes.find(
+    const recipe = (await imageCatalog()).recipes.find(
       (item) => item.id === req.params.id,
     );
     if (!recipe) return res.sendStatus(404);
@@ -239,26 +305,24 @@ app.put(
   }),
 );
 app.get(
-  "/api/meal-plan",
+  "/api/households/:householdId/meal-plan",
   sameOrigin,
   asyncRoute(async (req, res) => {
-    authClient();
-    res.set("Cache-Control", "no-store").json(await mealPlan.read());
+    res.set("Cache-Control", "no-store").json(await mealPlan.read(req.account.id,req.params.householdId));
   }),
 );
 app.post(
-  "/api/meal-plan",
+  "/api/households/:householdId/meal-plan",
   sameOrigin,
   asyncRoute(async (req, res) => {
-    const auth = authClient();
     const { revision, action, operationId, generatedIds } = req.body;
     try {
       const plan = await mealPlan.update(
+        req.account.id, req.params.householdId,
         revision,
         action,
         async (type) => {
-          if (type === "add") return (await imageCatalog(auth)).recipes;
-          return (await loadCatalog(auth)).recipes;
+          return (await imageCatalog()).recipes;
         },
         operationId,
         generatedIds,
@@ -273,12 +337,14 @@ app.post(
 app.put(
   "/api/recipes/:id",
   sameOrigin,
+  systemAdmin,
   asyncRoute(async (req, res) => {
     if (req.params.id !== req.body.id)
       throw Object.assign(new Error("Rätt-ID kan inte ändras."), {
         status: 422,
       });
     const result = await saveRecipe(authClient(), req.params.id, req.body);
+    await publishCatalog({ imageRecipeIds:[req.params.id] });
     imageCatalogCache = null;
     res.json(result);
   }),
@@ -287,17 +353,12 @@ app.get(
   "/api/recipes/:id/image",
   sameOrigin,
   asyncRoute(async (req, res) => {
-    const auth = authClient();
-    const recipe = (await imageCatalog(auth)).recipes.find(
-      (r) => r.id === req.params.id,
-    );
-    if (!recipe) return res.sendStatus(404);
-    const file = await findImageFile(auth, recipe);
+    const file = await publishedImage(req.params.id);
     if (!file) return res.sendStatus(404);
     const size = ["thumb", "display"].includes(req.query.size)
       ? req.query.size
       : "original";
-    const sourceEtag = imageEtag(file);
+    const sourceEtag = `"${file.etag}"`;
     res.set({
       "Content-Type": size === "original" ? file.mimeType : "image/webp",
       "Cache-Control": "private, no-cache",
@@ -307,14 +368,10 @@ app.get(
           : `${sourceEtag.slice(0, -1)}-${size}"`,
     });
     if (req.fresh) return res.status(304).end();
-    const bytes = await cachedImage(file, async () => {
-      const data = await imageBytes(auth, file.id);
-      await sharp(data).metadata();
-      return data;
-    });
+    const bytes = file.bytes;
     if (size === "original") return res.send(bytes);
     const optimized = await cachedImage(
-      { ...file, id: `${file.id}:${size}` },
+      { id: `${file.etag}:${size}`, modifiedTime: file.etag },
       () =>
         sharp(bytes)
           .resize({
@@ -331,33 +388,27 @@ app.get(
   "/api/recipes/:id/images/:variantId",
   sameOrigin,
   asyncRoute(async (req, res) => {
-    const auth = authClient();
-    const recipe = (await imageCatalog(auth)).recipes.find(
-      (r) => r.id === req.params.id,
-    );
-    const variant = recipe?.imageVariants.find(
-      (v) => v.id === req.params.variantId,
-    );
-    if (!variant) return res.sendStatus(404);
-    const file = await findImageFile(auth, { imageId: variant.fileId });
+    const file = await publishedImage(req.params.id, req.params.variantId);
     if (!file) return res.sendStatus(404);
     res.set({
       "Content-Type": file.mimeType,
       "Cache-Control": "private, no-cache",
-      ETag: imageEtag(file),
+      ETag: `"${file.etag}"`,
     });
     if (req.fresh) return res.status(304).end();
-    res.send(await cachedImage(file, () => imageBytes(auth, file.id)));
+    res.send(file.bytes);
   }),
 );
 app.put(
   "/api/recipes/:id/images/:variantId",
   sameOrigin,
+  systemAdmin,
   asyncRoute(async (req, res) => {
     const recipe = await saveImageVariant(authClient(), req.params.id, {
       ...req.body,
       id: req.params.variantId,
     });
+    await publishCatalog({ imageRecipeIds:[req.params.id] });
     imageCatalogCache = null;
     res.json(recipe);
   }),
@@ -372,6 +423,7 @@ const upload = multer({
 app.post(
   "/api/recipes/:id/image",
   sameOrigin,
+  systemAdmin,
   upload.single("image"),
   asyncRoute(async (req, res) => {
     if (!req.file)
@@ -397,6 +449,7 @@ app.post(
       printProfile: { id: req.body.printProfile || "mpc-poker" },
       description: req.body.description || "",
     });
+    await publishCatalog({ imageRecipeIds:[recipe.id] });
     imageCatalogCache = null;
     res.json({ imageId, recipe: updated });
   }),
@@ -493,6 +546,7 @@ async function png(recipe, side) {
 app.post(
   "/api/export/png/:side",
   sameOrigin,
+  systemAdmin,
   asyncRoute(async (req, res) => {
     if (!["front", "back"].includes(req.params.side))
       return res.sendStatus(404);
@@ -508,6 +562,7 @@ app.post(
 app.post(
   "/api/export/proof",
   sameOrigin,
+  systemAdmin,
   asyncRoute(async (req, res) => {
     const recipe = await exportRecipe(req);
     const profile = resolvePrintProfile(recipe.printProfile);
@@ -565,7 +620,7 @@ app.post(
     res.send(Buffer.from(await pdf.save()));
   }),
 );
-app.post("/api/export/deck", sameOrigin, (req, res) => {
+app.post("/api/export/deck", sameOrigin, systemAdmin, (req, res) => {
   if (!readTokens())
     return res.status(401).json({ error: "Logga in hos Google först." });
   const format = req.body?.format;
@@ -610,12 +665,12 @@ app.post("/api/export/deck", sameOrigin, (req, res) => {
   });
   res.status(202).json(job);
 });
-app.get("/api/export/deck/:id", sameOrigin, (req, res) => {
+app.get("/api/export/deck/:id", sameOrigin, systemAdmin, (req, res) => {
   const job = deckJobs.get(req.params.id);
   if (!job) return res.sendStatus(404);
   res.set("Cache-Control", "no-store").json(job);
 });
-app.get("/api/export/deck/:id/zip", sameOrigin, (req, res) => {
+app.get("/api/export/deck/:id/zip", sameOrigin, systemAdmin, (req, res) => {
   const job = deckJobs.get(req.params.id);
   if (!job || job.status !== "done") return res.sendStatus(404);
   res.set({
@@ -649,7 +704,7 @@ app.use((error, req, res, next) => {
   res.status(status).json({
     error:
       status >= 500
-        ? `Google eller serverfel: ${error.message}`
+        ? "Ett serverfel uppstod. Försök igen eller kontakta den som sköter Matrik."
         : error.message,
   });
 });

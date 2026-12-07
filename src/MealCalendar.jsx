@@ -59,6 +59,7 @@ import {
 import { newestPendingQueue } from "./pending-queue.js";
 import { supportsTextShare } from "./share-capability.js";
 import { publishMealPlan } from "./meal-plan-actions.js";
+import { localQueueKey, mealPlanUrl } from "./household-context.js";
 import { planCost, roundedKronor } from "../shared/pricing.js";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
@@ -1303,7 +1304,7 @@ export default function MealCalendar({
   function readLocalQueue() {
     try {
       return JSON.parse(
-        localStorage.getItem("matrik.pendingMealChecks") || "null",
+        localStorage.getItem(localQueueKey()) || "null",
       );
     } catch {
       return null;
@@ -1324,10 +1325,10 @@ export default function MealCalendar({
     try {
       if (snapshot.actions.length)
         localStorage.setItem(
-          "matrik.pendingMealChecks",
+          localQueueKey(),
           JSON.stringify(snapshot),
         );
-      else localStorage.removeItem("matrik.pendingMealChecks");
+      else localStorage.removeItem(localQueueKey());
     } catch {
       // IndexedDB is the durable source. localStorage is only a fallback.
     }
@@ -1438,7 +1439,7 @@ export default function MealCalendar({
           throw new Error(
             "Den aktiva listan har ändrats. Osparade kryssningar finns kvar för återförsök.",
           );
-        const response = await fetch("/api/meal-plan", {
+        const response = await fetch(mealPlanUrl(), {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -1473,7 +1474,7 @@ export default function MealCalendar({
           confirmedPlan.current = result;
         pendingChecks.current.shift();
         showOptimistic();
-        await saveOfflineData("/api/meal-plan", confirmedPlan.current);
+        await saveOfflineData(mealPlanUrl(), confirmedPlan.current);
         await persistChecks();
       }
       setCheckError("");
@@ -1524,7 +1525,7 @@ export default function MealCalendar({
 
   async function loadPlan(initialQueue) {
     try {
-      const current = await json("/api/meal-plan");
+      const current = await json(mealPlanUrl());
       if (!confirmedPlan.current) {
         try {
           const storedQueue = await readPendingActions();
@@ -1565,7 +1566,7 @@ export default function MealCalendar({
 
   useEffect(() => {
     void Promise.all([
-      readOfflineData("/api/meal-plan"),
+      readOfflineData(mealPlanUrl()),
       readPendingActions(),
     ]).then(async ([saved, storedQueue]) => {
       const localQueue = readLocalQueue();

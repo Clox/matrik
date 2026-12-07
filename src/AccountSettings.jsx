@@ -1,0 +1,32 @@
+import React, { useState } from "react";
+
+export default function AccountSettings({ status }) {
+  const [name, setName] = useState(status.displayName || "");
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true); setError(""); setSaved(false);
+    try {
+      const response = await fetch("/api/account", {
+        method:"PATCH", headers:{"Content-Type":"application/json","x-matrik-csrf":status.csrf},
+        body:JSON.stringify({displayName:name}),
+      });
+      const value = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(value.error || `Fel ${response.status}`);
+      setName(value.displayName); setSaved(true);
+    } catch (failure) { setError(failure.message); }
+    finally { setBusy(false); }
+  }
+  return <section className="account-settings">
+    <h2>Mitt konto</h2>
+    <form onSubmit={submit}>
+      <label htmlFor="my-account-name">Visningsnamn</label>
+      <input id="my-account-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required />
+      <button className="secondary" disabled={busy}>Spara visningsnamn</button>
+    </form>
+    {saved && <p role="status">Visningsnamnet är sparat.</p>}
+    {error && <p className="notice" role="alert">{error}</p>}
+  </section>;
+}

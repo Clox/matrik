@@ -29,6 +29,7 @@ import {
   Check,
   Ellipsis,
   IceCreamBowl,
+  LogOut,
   Pencil,
   Settings as SettingsIcon,
   Utensils,
@@ -53,9 +54,11 @@ import { registerOfflineWorker, warmRecipeImages } from "./offline-cache.js";
 import {
   clearOfflineData,
   inspectPendingActionsForLogout,
+  inspectLegacyPendingChanges,
   readOfflineData,
   readPendingActions,
   saveOfflineData,
+  purgeHouseholdOfflineData,
 } from "./offline-data.js";
 import {
   beginSync,
@@ -65,7 +68,10 @@ import {
   subscribeSync,
 } from "./sync-state.js";
 import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
+import { householdContext, mealPlanUrl, localQueueKey, preferredHouseholdKey, setHouseholdContext } from "./household-context.js";
 import { cropForProfile, recipeForProfile } from "../shared/image-variants.js";
+import HouseholdStart from "./HouseholdStart.jsx";
+import HouseholdSettings from "./HouseholdSettings.jsx";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
 import {
@@ -133,7 +139,7 @@ async function json(url, options = {}) {
       throw error;
     }
     if (cacheKey) await saveOfflineData(cacheKey, data);
-    else if (url === "/api/meal-plan" && options.method === "POST")
+    else if (url.includes("/meal-plan?") && options.method === "POST")
       await saveOfflineData(url, data);
     finish?.();
     return data;
@@ -1126,6 +1132,7 @@ function Settings({
   settingsSection,
   mode = "household",
   onAdmin,
+  onHousehold,
 }) {
   const [loadedImage, setLoadedImage] = useState(null);
   const [mealPlan, setMealPlan] = useState(null);
@@ -1151,7 +1158,7 @@ function Settings({
     };
     window.addEventListener("matrik:plan-changed", onPlanChanged);
     if (currentMealPlan()) onPlanChanged({ detail: currentMealPlan() });
-    json("/api/meal-plan")
+    json(mealPlanUrl())
       .then((plan) => {
         if (!active) return;
         onPlanChanged({ detail: currentMealPlan() || plan });
@@ -1311,231 +1318,13 @@ function Settings({
         </button>
       </div>
       {mode === "household" && (
-        <section
-          id="standardportioner"
-          className="paper settings-card"
-          aria-labelledby="standardportioner-heading"
-        >
-          <p className="eyebrow">Hushåll</p>
-          <h2 id="standardportioner-heading">Standardportioner</h2>
-          <p>
-            Standardantalet används för nya måltider. Redan registrerade
-            måltider påverkas inte; deras portionsantal kan ändras för varje
-            tillfälle i måltidsplaneringen.
-          </p>
-          <form className="settings-servings-form" onSubmit={saveServings}>
-            <label htmlFor="standardportioner-input">
-              Standardantal portioner
-            </label>
-            <input
-              id="standardportioner-input"
-              type="number"
-              min="1"
-              max="100"
-              step="1"
-              required
-              value={servingsDraft}
-              disabled={!mealPlan || servingsBusy}
-              onChange={(event) => {
-                setServingsDraft(event.target.value);
-                setServingsSaved(false);
-              }}
-            />
-            <button
-              className="primary"
-              disabled={
-                !mealPlan ||
-                servingsBusy ||
-                Number(servingsDraft) === mealPlan.settings?.servings
-              }
-            >
-              {servingsBusy ? "Sparar…" : "Spara"}
-            </button>
-          </form>
-          {servingsError && (
-            <p className="settings-servings-feedback" role="alert">
-              {servingsError}
-            </p>
-          )}
-          {servingsSaved && (
-            <p className="settings-servings-feedback" role="status">
-              Standardantalet sparades.
-            </p>
-          )}
+        <section className="paper settings-card settings-access">
+          <h2>Hushåll</h2>
+          <p>Hantera personer, medlemmar, inbjudningar och vilka hushåll som visas.</p>
+          <button type="button" className="secondary" onClick={onHousehold}>Öppna hushållsinställningar →</button>
         </section>
       )}
-      {mode === "household" && (
-        <section
-          className="paper settings-card"
-          aria-labelledby="people-heading"
-        >
-          <p className="eyebrow">Hushåll</p>
-          <h2 id="people-heading">Personer</h2>
-          <p>
-            Personer kan ge egna omdömen om rätter. Antalet påverkar inte
-            standardportioner.
-          </p>
-          <form
-            className="settings-person-add"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void savePerson({ operation: "add", name: personName });
-            }}
-          >
-            <label htmlFor="person-name">Namn</label>
-            <input
-              id="person-name"
-              value={personName}
-              maxLength="80"
-              required
-              disabled={!mealPlan || personBusy}
-              onChange={(event) => setPersonName(event.target.value)}
-            />
-            <button
-              type="submit"
-              className="primary"
-              disabled={!mealPlan || personBusy || !personName.trim()}
-            >
-              Lägg till
-            </button>
-          </form>
-          <div className="settings-person-list">
-            {(mealPlan?.people || [])
-              .filter((person) => !person.archivedAt)
-              .map((person) => (
-                <div className="settings-person-row" key={person.id}>
-                  {editingPerson === person.id ? (
-                    <form
-                      className="settings-person-edit"
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape") {
-                          event.preventDefault();
-                          cancelPersonEdit();
-                        }
-                      }}
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        const name = (
-                          personNames[person.id] ?? person.name
-                        ).trim();
-                        if (!name || name === person.name) return;
-                        void savePerson({
-                          operation: "rename",
-                          id: person.id,
-                          name,
-                        });
-                      }}
-                    >
-                      <input
-                        autoFocus
-                        aria-label={`Nytt namn för ${person.name}`}
-                        value={personNames[person.id] ?? person.name}
-                        maxLength="80"
-                        disabled={personBusy}
-                        onChange={(event) =>
-                          setPersonNames((current) => ({
-                            ...current,
-                            [person.id]: event.target.value,
-                          }))
-                        }
-                      />
-                      <button
-                        type="submit"
-                        className="secondary settings-person-edit-action"
-                        aria-label={`Spara namn för ${person.name}`}
-                        title="Spara"
-                        disabled={
-                          personBusy ||
-                          !(personNames[person.id] ?? person.name).trim() ||
-                          (personNames[person.id] ?? person.name) ===
-                            person.name
-                        }
-                      >
-                        <Check size={18} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="secondary settings-person-edit-action"
-                        aria-label={`Avbryt redigering av ${person.name}`}
-                        title="Avbryt"
-                        onClick={cancelPersonEdit}
-                      >
-                        <X size={18} aria-hidden="true" />
-                      </button>
-                    </form>
-                  ) : (
-                    <>
-                      <span>{person.name}</span>
-                      <button
-                        type="button"
-                        className="settings-person-icon"
-                        aria-label={`Redigera ${person.name}`}
-                        onClick={() => setEditingPerson(person.id)}
-                      >
-                        <Pencil size={18} aria-hidden="true" />
-                      </button>
-                      <details className="settings-person-menu">
-                        <summary
-                          aria-label={`Fler alternativ för ${person.name}`}
-                        >
-                          <Ellipsis size={20} aria-hidden="true" />
-                        </summary>
-                        <button
-                          type="button"
-                          disabled={personBusy}
-                          onClick={() =>
-                            void savePerson({
-                              operation: "archive",
-                              id: person.id,
-                            })
-                          }
-                        >
-                          Ta bort
-                        </button>
-                      </details>
-                    </>
-                  )}
-                </div>
-              ))}
-            {mealPlan &&
-              !(mealPlan.people || []).some((person) => !person.archivedAt) && (
-                <p>Inga personer registrerade ännu.</p>
-              )}
-          </div>
-          <p className="settings-person-help">
-            En borttagen person försvinner från den aktiva listan. Tidigare
-            omdömen och historik bevaras.
-          </p>
-          {(mealPlan?.people || []).some((person) => person.archivedAt) && (
-            <details className="settings-person-archived">
-              <summary>Borttagna personer</summary>
-              {(mealPlan.people || [])
-                .filter((person) => person.archivedAt)
-                .map((person) => (
-                  <div className="settings-person-row" key={person.id}>
-                    <span>{person.name}</span>
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={personBusy}
-                      onClick={() =>
-                        void savePerson({ operation: "restore", id: person.id })
-                      }
-                    >
-                      Återställ
-                    </button>
-                  </div>
-                ))}
-            </details>
-          )}
-          {personError && (
-            <p className="notice" role="alert">
-              {personError}
-            </p>
-          )}
-        </section>
-      )}
-      {mode === "household" && (
+      {mode === "household" && onAdmin && (
         <section className="paper settings-card settings-access">
           <h2>Fler funktioner</h2>
           <button type="button" className="secondary" onClick={onAdmin}>
@@ -2107,6 +1896,21 @@ function App() {
   const [recipeMeal, setRecipeMeal] = useState(
     () => window.history.state?.matrikRecipeMeal || null,
   );
+  const [activeHouseholdId, setActiveHouseholdId] = useState(null);
+  const applyStatus = (next) => {
+    const memberships = next?.memberships || [];
+    const previous = householdContext();
+    if (previous.accountId && previous.accountId === next?.accountId && previous.householdId &&
+      !memberships.some((item) => item.householdId === previous.householdId))
+      void purgeHouseholdOfflineData(previous.accountId, previous.householdId).catch(() => {});
+    const preferred = next?.accountId ? localStorage.getItem(preferredHouseholdKey(next.accountId)) : null;
+    const chosen = memberships.find((item) => item.householdId === preferred) ||
+      memberships.find((item) => item.visible) || memberships[0];
+    const id = chosen?.householdId || null;
+    setHouseholdContext(next?.accountId || null, id);
+    setActiveHouseholdId(id);
+    setStatus(next);
+  };
   const [syncState, setSyncState] = useState({
     pending: 0,
     error: "",
@@ -2212,7 +2016,7 @@ function App() {
           setServerOnline(response.ok);
           if (response.ok) {
             const current = await response.json();
-            setStatus(current);
+            applyStatus(current);
             setTimeout(
               () => window.dispatchEvent(new Event("matrik:retry-save")),
               0,
@@ -2255,6 +2059,7 @@ function App() {
   }, [Boolean(syncState.localPending), syncState.online, syncState.error]);
   const showWeekPlan = section === "plan" || section === "shopping";
   const showSettings = section === "settings";
+  const visibleMemberships = (status?.memberships || []).filter((item) => item.visible);
   const syncConflict = /annan enhet|konflikt/i.test(syncState.error);
   useEffect(() => {
     if (section !== "recipes" || window.innerWidth > 800) return;
@@ -2332,6 +2137,15 @@ function App() {
     } catch {}
   }, [printProfile]);
   const load = async () => {
+    try {
+      if (await inspectLegacyPendingChanges()) {
+        setStatusError("Osynkroniserade ändringar från föregående Matrik-version finns på den här enheten. Öppna den tidigare versionen och synkronisera dem innan migreringen slutförs. Kontakta den som sköter Matrik om den inte längre går att öppna.");
+        return;
+      }
+    } catch {
+      setStatusError("Det gick inte att kontrollera äldre lokala ändringar. Kontakta den som sköter Matrik innan migreringen slutförs.");
+      return;
+    }
     setStatusError(null);
     setCatalogRequest((current) => ({
       ...current,
@@ -2350,7 +2164,7 @@ function App() {
       savedStatus?.authenticated &&
       Array.isArray(savedCatalog?.recipes)
     ) {
-      setStatus(savedStatus);
+      applyStatus(savedStatus);
       setCatalogRequest((current) => ({
         phase: "success",
         data: savedCatalog,
@@ -2372,13 +2186,12 @@ function App() {
             const pending = await inspectPendingActionsForLogout();
             let pendingChecks = 0;
             try {
-              pendingChecks =
-                JSON.parse(
-                  localStorage.getItem("matrik.pendingMealChecks") || "null",
-                )?.actions?.length || 0;
+              pendingChecks = Object.keys(localStorage)
+                .filter((key) => key.startsWith("matrik.pendingMealChecks:"))
+                .reduce((sum, key) => sum + (JSON.parse(localStorage.getItem(key) || "null")?.actions?.length || 0), 0);
             } catch {}
             if (pending?.actions?.length || pendingChecks) {
-              setStatusError(
+          setStatusError(
                 "Lokala ändringar från ett annat konto väntar fortfarande. Logga in med det tidigare kontot och synkronisera dem först.",
               );
               return;
@@ -2391,8 +2204,20 @@ function App() {
         }
       } else {
         state = await json("/api/status");
+        if (state.authenticated && storedStatus?.accountId && storedStatus.accountId !== state.accountId) {
+          const pending = await inspectPendingActionsForLogout();
+          let pendingChecks = 0;
+          for (const key of Object.keys(localStorage).filter((item) => item.startsWith("matrik.pendingMealChecks:")))
+            pendingChecks += JSON.parse(localStorage.getItem(key) || "null")?.actions?.length || 0;
+          if (pending?.actions?.length || pendingChecks) {
+            setStatusError("Lokala ändringar från ett annat konto väntar fortfarande. Logga in med det tidigare kontot och synkronisera dem först.");
+            return;
+          }
+          await clearOfflineData();
+          await saveOfflineData("/api/status", state);
+        }
       }
-      setStatus(state);
+      applyStatus(state);
     } catch (error) {
       if (authLocked) {
         setStatus({ configured: true, authenticated: false });
@@ -2700,9 +2525,9 @@ function App() {
     }
     let storedChecks = 0;
     try {
-      storedChecks =
-        JSON.parse(localStorage.getItem("matrik.pendingMealChecks") || "null")
-          ?.actions?.length || 0;
+      storedChecks = Object.keys(localStorage)
+        .filter((key) => key.startsWith("matrik.pendingMealChecks:"))
+        .reduce((sum, key) => sum + (JSON.parse(localStorage.getItem(key) || "null")?.actions?.length || 0), 0);
     } catch {
       setMessage(
         "Det gick inte att kontrollera väntande ändringar. Försök igen senare.",
@@ -2742,6 +2567,16 @@ function App() {
   const openAdminView = (view) => {
     openSection("admin");
     setAdminView(view);
+  };
+  const syncGoogle = async () => {
+    setMessage("Publicerar recept och bilder från Google…");
+    try {
+      const result = await json("/api/admin/publish", {
+        method:"POST", headers:{"x-matrik-csrf":status.csrf},
+      });
+      await load();
+      setMessage(`${result.recipes} recept och ${result.images} bilder publicerade.`);
+    } catch (error) { setMessage(error.message); }
   };
   const openSettings = (target = "1") => {
     setSettingsReturnTo(section);
@@ -2997,7 +2832,7 @@ function App() {
         {statusError.startsWith("Lokala ändringar från ett annat konto") && (
           <a
             className="primary welcome-login"
-            href="/auth/login"
+            href={location.pathname.startsWith("/join/") ? `/auth/login?return=${encodeURIComponent(location.pathname)}` : "/auth/login"}
             onClick={startLogin}
           >
             Logga in med tidigare konto
@@ -3029,10 +2864,10 @@ function App() {
         ) : (
           <a
             className="primary welcome-login"
-            href="/auth/login"
+            href={location.pathname.startsWith("/join/") ? `/auth/login?return=${encodeURIComponent(location.pathname)}` : "/auth/login"}
             onClick={startLogin}
           >
-            Logga in med Google
+            Fortsätt med Google
           </a>
         )}
         {initialParams.has("login_error") && (
@@ -3047,6 +2882,8 @@ function App() {
         {message && <div className="notice">{message}</div>}
       </div>
     );
+  if (status.needsRegistration || location.pathname.startsWith("/join/"))
+    return <HouseholdStart status={status} onLogout={logout} />;
   if (catalogRequest.phase === "loading")
     return (
       <main className="loading" role="status">
@@ -3068,6 +2905,10 @@ function App() {
         </a>
       </main>
     );
+  if (!activeHouseholdId && ["plan", "shopping", "settings"].includes(section))
+    return <HouseholdStart status={status} onRecipes={() => openSection("recipes")} onLogout={logout} />;
+  if (section === "admin" && !status.systemAdmin)
+    return <main className="welcome"><h1>Åtkomst saknas</h1><p>Systemadministratör krävs.</p><button className="secondary" onClick={() => openSection("recipes")}>Visa recept</button></main>;
   return (
     <div
       className={`app ${showWeekPlan ? "week-open" : ""} ${showSettings ? "settings-open" : ""} ${section === "recipes" ? "catalog-list-view" : ""} ${["recipes", "recipe"].includes(section) || (section === "admin" && adminView === "recipes") ? "catalog-visible" : ""} ${section === "recipe" || (section === "admin" && adminView === "editor") ? "catalog-detail" : ""} ${section === "admin" && adminView === "editor" ? "recipe-open" : ""}`}
@@ -3087,6 +2928,14 @@ function App() {
             <img src="/brand-mark.svg" alt="" />
             <span aria-hidden="true">atrik</span>
           </a>
+          {visibleMemberships.length >= 2 && <select className="household-switcher"
+            aria-label="Aktivt hushåll" value={activeHouseholdId || ""}
+            onChange={(event) => {
+              localStorage.setItem(preferredHouseholdKey(status.accountId), event.target.value);
+              window.location.reload();
+            }}>
+            {visibleMemberships.map((item) => <option key={item.householdId} value={item.householdId}>⌂ {item.name}</option>)}
+          </select>}
           <button
             className="mobile-settings"
             aria-label="Inställningar"
@@ -3094,8 +2943,8 @@ function App() {
           >
             <NavIcon name="settings" />
           </button>
-          <button type="button" className="topbar-logout" onClick={logout}>
-            Logga ut
+          <button type="button" className="topbar-logout" aria-label="Logga ut" onClick={logout}>
+            <LogOut aria-hidden="true" size={17} /> <span>Logga ut</span>
           </button>
         </div>
         <div className="global-sync" aria-live="polite">
@@ -3394,17 +3243,17 @@ function App() {
           >
             <NavIcon name="settings" /> Inställningar
           </button>
-          <button
+          {status.systemAdmin && <button
             className={`settings-link ${section === "admin" ? "active" : ""}`}
             onClick={() => openSection("admin")}
           >
             Administration
-          </button>
+          </button>}
         </div>
       </aside>
       <main className="main">
         <div hidden={!showWeekPlan}>
-          <MealCalendar
+          {activeHouseholdId && <MealCalendar key={activeHouseholdId}
             recipes={catalog.recipes}
             prices={catalog.prices || {}}
             priceMeasures={catalog.priceMeasures}
@@ -3428,9 +3277,11 @@ function App() {
             onOpenRecipe={(entry) => {
               selectRecipe(entry.recipeId, "recipe", entry);
             }}
-          />
+          />}
         </div>
-        {showWeekPlan ? null : showSettings ? (
+        {showWeekPlan ? null : showSettings && settingsSection === "hushall" ? (
+          <HouseholdSettings status={status} householdId={activeHouseholdId} onBack={() => openSection("plan")} />
+        ) : showSettings ? (
           <Settings
             frontStyle={frontStyle}
             onFrontStyleChange={setFrontStyle}
@@ -3458,7 +3309,8 @@ function App() {
             }
             csrf={status.csrf}
             settingsSection={settingsSection}
-            onAdmin={() => openAdminView("home")}
+            onAdmin={status.systemAdmin ? () => openAdminView("home") : undefined}
+            onHousehold={() => openSettings("hushall")}
           />
         ) : section === "admin" && adminView !== "editor" ? (
           adminView === "cards" ? (
@@ -3565,7 +3417,8 @@ function App() {
                     <p>
                       Hämta aktuella recept och ingredienser från Google Sheets.
                     </p>
-                    <button className="secondary" onClick={load}>
+                    <a className="secondary" href="/auth/editorial/login">Anslut redaktionellt Google-konto</a>
+                    <button className="secondary" onClick={() => void syncGoogle()}>
                       ↻ Synka från Google
                     </button>
                   </section>
@@ -3642,7 +3495,7 @@ function App() {
               });
               openSection("plan");
             }}
-            onAdmin={() => selectRecipe(selected, "admin")}
+            onAdmin={status.systemAdmin ? () => selectRecipe(selected, "admin") : undefined}
           />
         ) : (
           <>

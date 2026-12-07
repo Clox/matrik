@@ -42,6 +42,19 @@ export function sessionAccount(request) {
   return session?.expires > Date.now() ? session.accountId : null;
 }
 
+export function sessionCsrf(request) {
+  const hash = sessionHash(request);
+  if (!hash) return null;
+  const sessions = readSessions();
+  const session = sessions[hash];
+  if (!session || session.expires <= Date.now()) return null;
+  if (!session.csrf) {
+    session.csrf = crypto.randomBytes(24).toString("hex");
+    writeSessions(sessions);
+  }
+  return session.csrf;
+}
+
 export function startSession(response, accountId, secure) {
   const id = crypto.randomBytes(32).toString("hex");
   const hash = crypto.createHash("sha256").update(id).digest("hex");
@@ -52,6 +65,7 @@ export function startSession(response, accountId, secure) {
   );
   sessions[hash] = {
     accountId,
+    csrf: crypto.randomBytes(24).toString("hex"),
     expires: Date.now() + lifetimeSeconds * 1000,
   };
   writeSessions(sessions);

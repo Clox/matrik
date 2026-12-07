@@ -23,7 +23,8 @@ import { photoQualityCheck } from "../shared/photo-quality.js";
 import { PRINT_PROFILES } from "../shared/print-profile.js";
 
 const localDir = path.resolve(".local");
-const tokenPath = path.join(localDir, "token.json");
+// This token belongs to the editorial server connection, never to a user session.
+const tokenPath = path.resolve(process.env.MATRIK_EDITORIAL_TOKEN_FILE || path.join(localDir, "editorial-token.json"));
 const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID;
 const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID;
 const q = (name) => `'${name.replaceAll("'", "''")}'`;
@@ -85,6 +86,9 @@ export function saveTokens(tokens, accountId) {
   fs.chmodSync(tokenPath, 0o600);
 }
 export async function accountIdFromTokens(tokens, redirectUri) {
+  return (await identityFromTokens(tokens, redirectUri)).sub;
+}
+export async function identityFromTokens(tokens, redirectUri) {
   if (!tokens.id_token)
     throw new Error("Google skickade ingen användaridentitet.");
   const client = oauth(redirectUri);
@@ -92,9 +96,9 @@ export async function accountIdFromTokens(tokens, redirectUri) {
     idToken: tokens.id_token,
     audience: credentials().id,
   });
-  const accountId = ticket.getPayload()?.sub;
-  if (!accountId) throw new Error("Google-användaren kunde inte verifieras.");
-  return accountId;
+  const payload = ticket.getPayload();
+  if (!payload?.sub) throw new Error("Google-användaren kunde inte verifieras.");
+  return { sub: payload.sub, name: String(payload.name || "").slice(0, 80) };
 }
 export function clearTokens() {
   try {
@@ -112,16 +116,12 @@ export function authClient() {
   client.on("tokens", saveTokens);
   return client;
 }
-export function authUrl(state, redirectUri) {
+export function authUrl(state, redirectUri, editorial = false) {
   return oauth(redirectUri).generateAuthUrl({
-    access_type: "offline",
-    prompt: "consent",
-    scope: [
-      "openid",
-      "email",
-      "https://www.googleapis.com/auth/spreadsheets",
-      "https://www.googleapis.com/auth/drive",
-    ],
+    ...(editorial ? { access_type: "offline", prompt: "consent" } : {}),
+    scope: editorial
+      ? ["openid", "https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"]
+      : ["openid", "email", "profile"],
     state,
   });
 }

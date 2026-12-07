@@ -1,12 +1,34 @@
 const DATABASE = "matrik-offline-v1";
 const STORE = "responses";
+import { householdContext, mealPlanUrl } from "./household-context.js";
 const PENDING_ACTIONS = "/local/pending-meal-actions";
 const CACHEABLE = new Set([
   "/api/status",
   "/api/catalog",
-  "/api/meal-plan",
-  PENDING_ACTIONS,
 ]);
+
+function pendingKey() {
+  const { accountId, householdId } = householdContext();
+  if (!accountId || !householdId) throw new Error("Välj ett hushåll först.");
+  return `${PENDING_ACTIONS}/${accountId}/${householdId}`;
+}
+function cacheable(url) {
+  return CACHEABLE.has(url) ||
+    url === PENDING_ACTIONS ||
+    /^\/api\/households\/[0-9a-f-]+\/meal-plan\?account=[0-9a-f-]+$/.test(url) ||
+    url.startsWith(`${PENDING_ACTIONS}/`);
+}
+
+export async function inspectLegacyPendingChanges() {
+  const pending = await operation(PENDING_ACTIONS, "readonly");
+  const checks = localStorage.getItem("matrik.pendingMealChecks");
+  let checkCount = 0;
+  if (checks) {
+    const parsed = JSON.parse(checks);
+    checkCount = Array.isArray(parsed?.actions) ? parsed.actions.length : 0;
+  }
+  return (Array.isArray(pending?.actions) ? pending.actions.length : 0) + checkCount;
+}
 
 function database() {
   return new Promise((resolve, reject) => {
@@ -18,7 +40,7 @@ function database() {
 }
 
 async function operation(url, mode, value) {
-  if (!CACHEABLE.has(url) || typeof indexedDB === "undefined") return null;
+  if (!cacheable(url) || typeof indexedDB === "undefined") return null;
   const db = await database();
   try {
     return await new Promise((resolve, reject) => {
@@ -46,14 +68,47 @@ export const readOfflineData = (url) =>
   operation(url, "readonly").catch(() => null);
 export const saveOfflineData = (url, value) =>
   operation(url, "readwrite", value).catch(() => null);
-export const readPendingActions = () => readOfflineData(PENDING_ACTIONS);
-export const inspectPendingActionsForLogout = () =>
-  operation(PENDING_ACTIONS, "readonly");
+export const readPendingActions = () => readOfflineData(pendingKey());
+export async function inspectPendingActionsForLogout() {
+  if (typeof indexedDB === "undefined") return null;
+  const db = await database();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction(STORE, "readonly").objectStore(STORE).getAll();
+      request.onsuccess = () => resolve({ actions: request.result
+        .filter((item) => Array.isArray(item?.actions))
+        .flatMap((item) => item.actions) });
+      request.onerror = () => reject(request.error);
+    });
+  } finally { db.close(); }
+}
 export const savePendingActions = async (value) => {
   if (typeof indexedDB === "undefined")
     throw new Error("Beständig lokal lagring saknas.");
-  return operation(PENDING_ACTIONS, "readwrite", value);
+  return operation(pendingKey(), "readwrite", value);
 };
+export async function purgeHouseholdOfflineData(accountId, householdId) {
+  const planKey = `/api/households/${householdId}/meal-plan?account=${accountId}`;
+  const queueKey = `${PENDING_ACTIONS}/${accountId}/${householdId}`;
+  if (typeof indexedDB !== "undefined") {
+    const db = await database();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).delete(planKey);
+        tx.objectStore(STORE).delete(queueKey);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+  }
+  if ("caches" in window) {
+    for (const name of await caches.keys())
+      if (name.startsWith("matrik-data-"))
+        await (await caches.open(name)).delete(planKey);
+  }
+  localStorage.removeItem(`matrik.pendingMealChecks:${accountId}:${householdId}`);
+}
 export async function clearOfflineData() {
   let failure = null;
   if (typeof indexedDB !== "undefined") {
@@ -83,7 +138,8 @@ export async function clearOfflineData() {
     failure ||= error;
   }
   if (failure) throw failure;
-  localStorage.removeItem("matrik.pendingMealChecks");
+  for (const key of Object.keys(localStorage))
+    if (key.startsWith("matrik.pendingMealChecks")) localStorage.removeItem(key);
   localStorage.removeItem("matrik.lastServerSync");
   for (const key of Object.keys(localStorage))
     if (key.startsWith("matrik.weekPlan")) localStorage.removeItem(key);

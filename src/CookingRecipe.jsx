@@ -13,6 +13,7 @@ import RecipeImageLightbox from "./RecipeImageLightbox.jsx";
 import { displayImageStyle, recipeImageUrl } from "./recipe-display-image.js";
 import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { recipeCost, roundedKronor } from "../shared/pricing.js";
+import { householdContext, mealPlanUrl } from "./household-context.js";
 
 const swedishDate = new Intl.DateTimeFormat("sv-SE", {
   day: "numeric",
@@ -33,6 +34,7 @@ export default function CookingRecipe({
   prices = {},
   priceMeasures,
 }) {
+  const hasHousehold = Boolean(householdContext().householdId);
   const [plan, setPlan] = useState(null);
   const [note, setNote] = useState("");
   const [experience, setExperience] = useState("");
@@ -90,6 +92,7 @@ export default function CookingRecipe({
     else setFullImage(null);
   };
   useEffect(() => {
+    if (!hasHousehold) return;
     let active = true;
     const onPlanChanged = (event) => {
       if (!active) return;
@@ -98,7 +101,7 @@ export default function CookingRecipe({
     };
     window.addEventListener("matrik:plan-changed", onPlanChanged);
     if (currentMealPlan()) onPlanChanged({ detail: currentMealPlan() });
-    json("/api/meal-plan")
+    json(mealPlanUrl())
       .then((value) => {
         if (!active) return;
         onPlanChanged({ detail: currentMealPlan() || value });
@@ -231,9 +234,9 @@ export default function CookingRecipe({
           <ArrowLeft size={18} strokeWidth={2.5} aria-hidden="true" />
           <span>{backLabel}</span>
         </button>
-        <button type="button" className="primary" onClick={onPlan}>
+        {hasHousehold && <button type="button" className="primary" onClick={onPlan}>
           + Lägg till i måltidsplan
-        </button>
+        </button>}
       </div>
       <header className="cooking-recipe-hero">
         <button
@@ -257,7 +260,7 @@ export default function CookingRecipe({
         <h1>{recipe.name}</h1>
         {recipe.totalTime ? <p>{recipe.totalTime} min</p> : null}
       </div>
-      <div className="cooking-recipe-shortcuts">
+      {hasHousehold && <div className="cooking-recipe-shortcuts">
         <button
           type="button"
           className="paper"
@@ -292,7 +295,7 @@ export default function CookingRecipe({
             <span>Inga omdömen ännu</span>
           )}
         </button>
-      </div>
+      </div>}
       <div className="cooking-recipe-content">
         <section className="paper">
           <h2>Ingredienser</h2>
@@ -712,13 +715,13 @@ export default function CookingRecipe({
               </section>
             </div>
           )}
-          <button
+          {onAdmin && <button
             type="button"
             className="cooking-admin-link"
             onClick={onAdmin}
           >
             Redigera grundrecept och kort i administration →
-          </button>
+          </button>}
         </div>
       </div>
       <RecipeImageLightbox image={fullImage} onClose={closeImage} />

@@ -17,6 +17,8 @@ before(async () => {
   ({ default: CookingRecipe } = await vite.ssrLoadModule(
     "/src/CookingRecipe.jsx",
   ));
+  const { setHouseholdContext } = await vite.ssrLoadModule("/src/household-context.js");
+  setHouseholdContext("account-test", "household-test");
 });
 
 after(async () => {
