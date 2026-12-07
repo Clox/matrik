@@ -581,6 +581,8 @@ export function applyMealPlanAction(
       "Kortet finns inte bland de aktiva recepten.",
     );
     requireValue(validDate(action.date), "Välj ett giltigt datum.");
+    if (type === "add" && action.servings !== undefined)
+      requireValue(Number.isInteger(action.servings) && action.servings >= 1 && action.servings <= 100, "Ange ett giltigt antal portioner.");
     const recipe = recipes.find((item) => item.id === recipeId);
     const created = {
       id: createId(),
@@ -588,6 +590,7 @@ export function applyMealPlanAction(
       recipeId,
       servings:
         source?.servings ||
+        action.servings ||
         plan.settings?.servings ||
         Number(recipe.servings) ||
         4,

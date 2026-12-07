@@ -2282,6 +2282,30 @@ h3 {
 .meal-quick-existing-row button {
   padding: 5px 8px;
 }
+.meal-quick-date { display: flex; align-items: end; gap: 10px; margin: 0 0 16px; flex-wrap: wrap; }
+.meal-quick-date .field { min-width: 180px; }
+.meal-quick-date input { width: 100%; }
+.meal-quick-existing { background: transparent; padding: 0; border: 0; }
+.meal-quick-card { border: 1px solid #d5ddcf; border-radius: 9px; background: #f7faf4; margin: 7px 0; padding: 9px; }
+.meal-quick-card-main { display: flex; align-items: center; gap: 9px; }
+.meal-quick-recipe { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 5px; background: none; border: 0; text-align: left; color: inherit; }
+.meal-quick-recipe strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meal-quick-recipe small { color: #526b55; }
+.meal-quick-servings { display: grid; gap: 2px; font-size: 11px; font-weight: 700; }
+.meal-quick-servings input { width: 68px; min-height: 36px; }
+.meal-quick-menu summary { display: grid; place-items: center; width: 38px; height: 38px; }
+.meal-quick-menu[open] summary { background: #edf4e9; border-color: #42634d; }
+.meal-quick-menu > div button { background: none; border: 0; text-align: left; padding: 8px; border-radius: 6px; white-space: nowrap; }
+.meal-quick-menu > div button:hover, .meal-quick-menu > div button:focus-visible { background: #edf4e9; }
+.meal-quick-action { display: grid; gap: 8px; padding: 10px 4px 2px; }
+.meal-quick-action label { display: grid; gap: 4px; }
+.meal-quick-action textarea { width: 100%; }
+.meal-quick-action button { justify-self: start; }
+.meal-search-results { display: grid; max-height: 225px; overflow: auto; border: 1px solid #d5ddcf; border-radius: 7px; background: white; }
+.meal-search-results button { text-align: left; padding: 8px; background: none; border: 0; }
+.meal-search-results button:hover, .meal-search-results button:focus-visible { background: #edf4e9; }
+.meal-identified { display: block; color: #365b3d; margin-top: 5px; }
+.meal-add-servings input { width: 80px; }
 .meal-day-menu {
   position: relative;
 }

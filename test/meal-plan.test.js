@@ -26,6 +26,16 @@ import {
   shiftDate,
 } from "../shared/meal-plan.js";
 
+test("en registrerings portionsantal gäller bara den nya måltiden", () => {
+  const recipes = [{ id: "M001", name: "Testrätt", ingredients: [] }];
+  const base = emptyMealPlan();
+  const first = applyMealPlanAction(base, { type: "add", recipeId: "M001", date: "2027-01-02", servings: 7 }, recipes, () => "first");
+  const second = applyMealPlanAction(first, { type: "add", recipeId: "M001", date: "2027-01-02" }, recipes, () => "second");
+  assert.deepEqual(second.entries.map((entry) => entry.servings), [7, base.settings.servings]);
+  assert.equal(second.settings.servings, base.settings.servings);
+  assert.throws(() => applyMealPlanAction(base, { type: "add", recipeId: "M001", date: "2027-01-02", servings: 1.5 }, recipes, () => "bad"), /giltigt antal portioner/);
+});
+
 test("personer och omdömen behåller identitet och historik", () => {
   const recipes = [{ id: "M001", name: "Testrätt", ingredients: [] }];
   let plan = emptyMealPlan();
