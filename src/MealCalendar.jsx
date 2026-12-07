@@ -265,6 +265,7 @@ function SwedishDateInput({ value, onChange, ...props }) {
 
 function QuickMealCard({ entry, recipe, recipes, allEntries, send, onOpenRecipe, pending }) {
   const [servings, setServings] = useState(String(entry.servings));
+  const [servingError, setServingError] = useState("");
   const [moveDate, setMoveDate] = useState(entry.date);
   const [comment, setComment] = useState(entry.comment || "");
   const [action, setAction] = useState("");
@@ -289,7 +290,12 @@ function QuickMealCard({ entry, recipe, recipes, allEntries, send, onOpenRecipe,
   }, []);
   const saveServings = () => {
     const value = Number(servings);
-    if (!Number.isInteger(value) || value < 1 || value > 100) return;
+    if (!Number.isInteger(value) || value < 1 || value > 100) {
+      setServings(String(entry.servings));
+      setServingError("Ange ett heltal mellan 1 och 100.");
+      return;
+    }
+    setServingError("");
     if (value !== entry.servings) void send({ type: "edit", id: entry.id, change: { servings: value } });
   };
   const closeMenu = () => { menu.current?.removeAttribute("open"); setAction(""); };
@@ -305,7 +311,7 @@ function QuickMealCard({ entry, recipe, recipes, allEntries, send, onOpenRecipe,
         </button>
         <label className="meal-quick-servings">Portioner
           <input type="number" min="1" max="100" step="1" required value={servings}
-            onChange={(event) => setServings(event.target.value)} onBlur={saveServings}
+            onChange={(event) => { setServings(event.target.value); setServingError(""); }} onBlur={saveServings}
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }} />
         </label>
         <details ref={menu} className="meal-day-menu meal-quick-menu" onToggle={(event) => {
@@ -327,6 +333,7 @@ function QuickMealCard({ entry, recipe, recipes, allEntries, send, onOpenRecipe,
           </div>
         </details>
       </div>
+      {servingError && <small className="notice" role="alert">{servingError}</small>}
       {action === "move" && <form className="meal-quick-action" onSubmit={(event) => { event.preventDefault(); void send({ type: "edit", id: entry.id, change: { date: moveDate } }); closeMenu(); }}>
         <label>Flytta till <input type="date" required value={moveDate} onChange={(event) => setMoveDate(event.target.value)} /></label>
         <button className="secondary" disabled={moveDate === entry.date}>Flytta</button>
@@ -1890,6 +1897,11 @@ export default function MealCalendar({
   }
 
   async function add(rawCode) {
+    const portions = Number(addServings);
+    if (!Number.isInteger(portions) || portions < 1 || portions > 100) {
+      setError("Ange ett giltigt antal portioner.");
+      return;
+    }
     const id = active.some((item) => item.id === rawCode) ? rawCode : enteredCardRecipeId(rawCode, category);
     const recipe = active.find((item) => item.id === id);
     if (!recipe) {
@@ -1897,7 +1909,7 @@ export default function MealCalendar({
       return;
     }
     const saved = await send(
-      { type: "add", date, recipeId: id, servings: Number(addServings || plan.settings?.servings || 4) },
+      { type: "add", date, recipeId: id, servings: portions },
       `${recipe.name} lades till ${shortDate.format(asDate(date))}.`,
     );
     if (saved) {
@@ -2852,10 +2864,11 @@ export default function MealCalendar({
                                 )}`
                               : "Rikta kameran mot ett kort"}
                           </strong>
+                          <label className="field"><span>Portioner</span><input type="number" min="1" max="100" step="1" required value={addServings} onChange={(event) => setAddServings(event.target.value)} /></label>
                           <button
                             type="button"
                             className="primary"
-                            disabled={!code.trim() || busy}
+                            disabled={!identifiedRecipe || busy || !Number.isInteger(Number(addServings)) || Number(addServings) < 1 || Number(addServings) > 100}
                             onClick={() => add(code)}
                           >
                             Lägg till rätt

@@ -86,7 +86,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
     setBusy(true); setJoinError(""); setJoinPreview(null);
     try {
       setJoinPreview(await api(`/api/invitations/preview/${encodeURIComponent(code.trim().toUpperCase())}`));
-    } catch (failure) { setJoinError(failure.message); }
+    } catch (failure) { setJoinError(failure instanceof TypeError ? "Kunde inte kontrollera koden. Kontrollera anslutningen och försök igen." : failure.message); }
     finally { setBusy(false); }
   }
   async function acceptJoin() {
@@ -95,7 +95,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
       const joined = await api("/api/invitations/accept", "POST", { code: code.trim().toUpperCase(), showPrevious: true, linkPersonConfirmed: false });
       localStorage.setItem(preferredHouseholdKey(status.accountId), joined.householdId);
       window.location.replace("/?plan=1");
-    } catch (failure) { setJoinError(failure.message); }
+    } catch (failure) { setJoinError(failure instanceof TypeError ? "Kunde inte slutföra inbjudan. Kontrollera anslutningen och försök igen." : failure.message); }
     finally { setBusy(false); }
   }
   function switchHousehold(id) {
