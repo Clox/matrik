@@ -58,7 +58,7 @@ export default function AuthPanel({ status, startLogin }) {
   const needsPassword = ["login", "register", "link", "reset"].includes(view);
   const labels = { login: "Logga in", register: "Skapa konto", forgot: "Återställ lösenord", verify: "Bekräfta e-postadress", reset: "Spara nytt lösenord", link: "Koppla Google till ditt konto" };
   return <section className="auth-panel">
-    {view !== "verify" && status.configured && <a className="primary welcome-login" href={`/auth/login?return=${encodeURIComponent(returnTo)}`} onClick={startLogin}>Fortsätt med Google</a>}
+    {view !== "verify" && status.configured && <><a className="google-login" href={`/auth/login?return=${encodeURIComponent(returnTo)}`} onClick={startLogin}><img src="/google-g.png" alt="" />Fortsätt med Google</a><div className="auth-divider"><span>eller</span></div></>}
     {view === "link" && <p>Google-adressen tillhör redan ett Matrik-konto. Bekräfta kontots lösenord för att koppla Google.</p>}
     {view === "register" && !status.emailRegistrationReady && <p className="notice">Registrering med e-post öppnar när e-postverifieringen är klar. Be administratören om ett testkonto under tiden.</p>}
     <form onSubmit={submit}>

@@ -28,8 +28,6 @@ import QrScanButton from "./QrScanButton.jsx";
 import {
   Check,
   Ellipsis,
-  ChevronDown,
-  House,
   IceCreamBowl,
   LogOut,
   Pencil,
@@ -76,6 +74,7 @@ import HouseholdStart from "./HouseholdStart.jsx";
 import HouseholdSettings from "./HouseholdSettings.jsx";
 import AccountSettings from "./AccountSettings.jsx";
 import AuthPanel from "./AuthPanel.jsx";
+import HouseholdSwitcher from "./HouseholdSwitcher.jsx";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
 import {
@@ -2866,8 +2865,7 @@ function App() {
         </div>
         <p className="eyebrow">Familjens måltidsplanering</p>
         <h1>Matrik</h1>
-        <h2>Välkommen</h2>
-        <p>Logga in för att fortsätta.</p>
+        <p className="welcome-intro">Logga in för att fortsätta.</p>
         <AuthPanel status={status} startLogin={startLogin} />
         {initialParams.has("login_error") && initialParams.get("login_error") !== "link_required" && (
           <div className="notice" role="alert">
@@ -2930,21 +2928,11 @@ function App() {
             <img src="/brand-mark.svg" alt="" />
             <span aria-hidden="true">atrik</span>
           </a>
-          {visibleMemberships.length >= 2 && <details className="household-switcher">
-            <summary aria-label={`Aktivt hushåll: ${status.memberships.find((item) => item.householdId === activeHouseholdId)?.name || "Välj hushåll"}`}>
-              <House size={20} aria-hidden="true" />
-              <span>{status.memberships.find((item) => item.householdId === activeHouseholdId)?.name || "Välj hushåll"}</span>
-              <ChevronDown size={17} aria-hidden="true" />
-            </summary>
-            <div className="household-switcher-menu">
-              {visibleMemberships.map((item) => <button type="button" key={item.householdId}
-                aria-current={item.householdId === activeHouseholdId ? "true" : undefined}
-                onClick={() => {
-                  localStorage.setItem(preferredHouseholdKey(status.accountId), item.householdId);
-                  window.location.reload();
-                }}>{item.name}</button>)}
-            </div>
-          </details>}
+          {visibleMemberships.length >= 2 && <HouseholdSwitcher memberships={visibleMemberships}
+            activeHouseholdId={activeHouseholdId} onSelect={(householdId) => {
+              localStorage.setItem(preferredHouseholdKey(status.accountId), householdId);
+              window.location.reload();
+            }} />}
           <button
             className="mobile-settings"
             aria-label="Inställningar"

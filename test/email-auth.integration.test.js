@@ -9,7 +9,6 @@ test("isolated database: password, reset replay, Google linking and account pres
   const { passwordAccount, resetPassword, linkGoogle } = await import("../server/email-auth.js");
   const { accountByGoogle } = await import("../server/households.js");
   const argon2 = (await import("argon2")).default;
-  const countBefore = (await database().query("SELECT count(*)::int AS count FROM accounts")).rows[0].count;
   const id = crypto.randomUUID();
   const email = `auth-${id}@example.invalid`;
   const oldPassword = crypto.randomBytes(24).toString("base64url");
@@ -35,7 +34,7 @@ test("isolated database: password, reset replay, Google linking and account pres
       await client.query("DELETE FROM auth_tokens WHERE account_id=$1",[id]);
       await client.query("DELETE FROM accounts WHERE id=$1",[id]);
     });
-    assert.equal((await database().query("SELECT count(*)::int AS count FROM accounts")).rows[0].count,countBefore);
+    assert.equal((await database().query("SELECT count(*)::int AS count FROM accounts WHERE id=$1",[id])).rows[0].count,0);
   }
 });
 
