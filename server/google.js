@@ -98,7 +98,10 @@ export async function identityFromTokens(tokens, redirectUri) {
   });
   const payload = ticket.getPayload();
   if (!payload?.sub) throw new Error("Google-användaren kunde inte verifieras.");
-  return { sub: payload.sub, name: String(payload.name || "").slice(0, 80) };
+  return { sub: payload.sub, name: suggestedGoogleName(payload) };
+}
+export function suggestedGoogleName(payload) {
+  return String(payload?.given_name || payload?.name || "").trim().split(/\s+/)[0].slice(0, 80);
 }
 export function clearTokens() {
   try {

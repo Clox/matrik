@@ -8,7 +8,7 @@ En lokal publicerad katalog skapades från redaktionellt Sheet/Drive: 76 recept,
 
 ## Automatiska och API-tester
 
-`npm test` med testdatabas: 133/133 godkända i den första körningen, 135/135 i regressionskörningen efter inbjudningsändringen; inga överhoppade tester. `npm run build`: godkänt. `git diff --check`: godkänt. Databastesterna omfattar konto utan automatiskt hushåll, medlemskap och roll, kodens format/HMAC, engångsanvändning även vid samtidiga försök, återkallelse, utgången kod, försökstak, isolering, personkoppling, omdöme, sista ägare, stängning av hushåll och samtidig revisionskonflikt.
+`npm test` med testdatabas: 133/133 godkända i den första körningen, 136/136 i den senaste regressionskörningen; inga överhoppade tester. `npm run build`: godkänt. `git diff --check`: godkänt. Databastesterna omfattar konto utan automatiskt hushåll, medlemskap och roll, kodens format/HMAC, engångsanvändning även vid samtidiga försök, återkallelse, utgången kod, försökstak, isolering, personkoppling, omdöme, sista ägare, stängning av hushåll och samtidig revisionskonflikt.
 
 Separat HTTP-prov mot testservern godkände registrering, CSRF, nekad läsning och skrivning i annat hushåll, nekad global administration för vanlig ägare, inbjudan och återkallelse av medlemskap. Efter återkallelse fick det andra kontot HTTP 403 vid läsning av tidigare hushållsplan.
 
@@ -22,7 +22,7 @@ När testanslutningen bröts ändrades standardportioner i testhushåll B från 
 
 ## Kvar före produktionsbyte
 
-Två separata verkliga Google-konton behövs fortfarande för att slutföra inbjudningsprovet. Ta därefter en färsk komplett produktionsbackup, importera en färsk kopia och upprepa migrerings-, säkerhets- och funktionstester. Produktionsbyte är inte genomfört i detta protokoll.
+Provet med två separata verkliga Google-konton är genomfört enligt användarens rapport nedan. Innan produktionsbyte återstår att lösa lagringsplats för en färsk komplett backup, verifiera återställning och därefter upprepa migrerings-, säkerhets- och funktionstester. Produktionsbyte är inte genomfört i detta protokoll.
 
 ## Kompletterande prov på Linux Mint och OnePlus Nord 3
 
@@ -36,7 +36,7 @@ Telefonens Wi-Fi och mobildata kopplades bort kortvarigt. En ändring av standar
 
 Ett nytt verifierat operativt backup-prov efter dessa ändringar återställde databasen till en separat temporär databas och matchade både radräkningar och innehållsavtryck för samtliga 13 applikationstabeller. Det prövar även att nya PostgreSQL-ändringar kan bevaras före en eventuell rollback.
 
-Telefonens installerade WebAPK startades därefter om helt med både Wi-Fi och mobildata avstängda. Den hämtade planeringen från den aktiva service workern och den lokala datacachen. Inköpslistan och receptvyn gick att öppna utan nät; receptvyn visade 76 recept och lokalt cachade bilder. Wi-Fi och mobildata återställdes och verifierades påslagna. Efter omstarten var både den äldre IndexedDB-kön och de nya hushållsbundna localStorage-köerna tomma. Testservern körs nu som separat tillfällig användartjänst `matrik-d-test.service` på den privata HTTPS-adressen medan provet med ett andra verkligt Google-konto återstår. Den äldre `matrik.service` är fortsatt stoppad och dess planfil har samma SHA-256 som ovan.
+Telefonens installerade WebAPK startades därefter om helt med både Wi-Fi och mobildata avstängda. Den hämtade planeringen från den aktiva service workern och den lokala datacachen. Inköpslistan och receptvyn gick att öppna utan nät; receptvyn visade 76 recept och lokalt cachade bilder. Wi-Fi och mobildata återställdes och verifierades påslagna. Efter omstarten var både den äldre IndexedDB-kön och de nya hushållsbundna localStorage-köerna tomma. Testservern körs som separat tillfällig användartjänst `matrik-d-test.service` på den privata HTTPS-adressen. Den äldre `matrik.service` är fortsatt stoppad och dess planfil har samma SHA-256 som ovan.
 
 ## Regression: inbjudan till befintlig medlem
 
@@ -46,4 +46,14 @@ Ett nytt databastest körde tre samtidiga accepteranden med befintlig ägare. Sa
 
 Ytterligare ett samtidighetstest lät samma nya användare acceptera två olika koder till samma hushåll samtidigt. Exakt ett medlemskap skapades, ett anrop lyckades, det andra gav 409 och en kod förblev oanvänd. Databasens unika index för aktiva medlemskap hindrar dubbelregistrering även om anropen passerar medlemskontrollen samtidigt.
 
-Bekräftelsedialogen granskades i webbläsaren med ett separat syntetiskt testhushåll och det befintliga inloggade kontot, utan att trycka på **Bekräfta och gå med**. Dialogen visar hushåll och roll en gång, använder gemensam kryssrute- och knappstil, visar inte kontots visningsnamn och visar valet om tidigare hushåll när andra synliga medlemskap finns. Vid simulerad mobilbredd 390 px höll sig dialog och knappar inom viewporten utan horisontell rullning. Det verkliga provet med ett andra Google-konto återstår.
+Bekräftelsedialogen granskades i webbläsaren med ett separat syntetiskt testhushåll och det befintliga inloggade kontot, utan att trycka på **Bekräfta och gå med**. Dialogen visar hushåll och roll en gång, använder gemensam kryssrute- och knappstil, visar inte kontots visningsnamn och visar valet om tidigare hushåll när andra synliga medlemskap finns. Vid simulerad mobilbredd 390 px höll sig dialog och knappar inom viewporten utan horisontell rullning.
+
+## Slutförandeprov med andra Google-kontot och gränssnittsöversyn
+
+Användaren provade Mirelles verkliga Google-konto och rapporterade godkänt för registrering med namnförslag, bevarad inbjudan genom registrering, avbruten inbjudan till välkomstvy utan hushåll, accepterad inbjudan till rätt kalender, medlemsvisning i Testhushåll B och utebliven automatisk koppling till person med samma namn. Dessa steg är användarrapporterade; de upprepades inte av agenten.
+
+Google-identiteten föreslår nu bara första namnet, i första hand från `given_name`; kontots namn kan ändras vid registrering och senare under det egna avsnittet **Mitt konto**. En nyregistrerad användare som följer en inbjudan får ett andra registreringssteg för hushållsbekräftelse på sidan. Redan registrerade användare får fortsatt dialog. Välkomstvyn för konto utan hushåll har två val som öppnar formulär vid behov samt genvägar till recept, konto och utloggning. Hushållsinställningarna visar separat lista, aktivt hushåll, personer och avslutsåtgärder. Namnändring av hushåll är ägarstyrd på servern och bevarar hushållets ID.
+
+I den inloggade testwebbläsaren verifierades att byte från Testhushåll B till Mitt hushåll ändrade rubrik, personlista och standardportioner till rätt hushåll. Testhushåll B valdes sedan tillbaka. Testhushåll B doldes och återvisades i växlaren; listan i inställningarna behöll hushållet, och växlaren visades bara när två hushåll var synliga. Ett separat temporärt hushåll fick nytt namn via pennknappen; nytt namn syntes i lista, rubrik och växlare. Ett annat temporärt hushåll med långt namn användes för responsivt prov. Båda temporära hushållen avslutades efteråt. Vid 320 och 390 px fanns ingen horisontell rullning; växlaren använde återstående bredd i toppraden och kortade långt namn först när det inte rymdes. Personlistans ellipsmeny provades vid 320 px och höll sig inom viewporten. På desktop låg växlaren på egen rad mellan logotyp/utloggning och huvudnavigationen utan överlappning.
+
+Automatiska tester godkände ägarstyrd namnändring och nekad ändring för medlem/utomstående samt förnamnsförslag från Google. Den befintliga testsviten täcker personkoppling, medlemsbehörigheter, offlinekö och hushållsisolering. Produktionsbygget och service worker-genereringen lyckades. Vid detta kompletterande prov syntes ingen Android-enhet i `adb devices`; tidigare fysisk PWA/offline-kontroll gäller, men den nya toppraden har endast provats i simulerade mobilbredder. Efter UI-proven hade Mitt hushåll revision 335 och 4 standardportioner; Testhushåll B revision 8, 8 standardportioner och två aktiva medlemmar.

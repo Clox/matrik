@@ -28,6 +28,8 @@ import QrScanButton from "./QrScanButton.jsx";
 import {
   Check,
   Ellipsis,
+  ChevronDown,
+  House,
   IceCreamBowl,
   LogOut,
   Pencil,
@@ -72,6 +74,7 @@ import { householdContext, mealPlanUrl, localQueueKey, preferredHouseholdKey, se
 import { cropForProfile, recipeForProfile } from "../shared/image-variants.js";
 import HouseholdStart from "./HouseholdStart.jsx";
 import HouseholdSettings from "./HouseholdSettings.jsx";
+import AccountSettings from "./AccountSettings.jsx";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
 import {
@@ -1133,6 +1136,7 @@ function Settings({
   mode = "household",
   onAdmin,
   onHousehold,
+  onAccount,
 }) {
   const [loadedImage, setLoadedImage] = useState(null);
   const [mealPlan, setMealPlan] = useState(null);
@@ -1317,6 +1321,13 @@ function Settings({
           {backLabel}
         </button>
       </div>
+      {mode === "household" && (
+        <section className="paper settings-card settings-access">
+          <h2>Mitt konto</h2>
+          <p>Visningsnamn och personliga inställningar.</p>
+          <button type="button" className="secondary" onClick={onAccount}>Öppna Mitt konto →</button>
+        </section>
+      )}
       {mode === "household" && (
         <section className="paper settings-card settings-access">
           <h2>Hushåll</h2>
@@ -2928,14 +2939,21 @@ function App() {
             <img src="/brand-mark.svg" alt="" />
             <span aria-hidden="true">atrik</span>
           </a>
-          {visibleMemberships.length >= 2 && <select className="household-switcher"
-            aria-label="Aktivt hushåll" value={activeHouseholdId || ""}
-            onChange={(event) => {
-              localStorage.setItem(preferredHouseholdKey(status.accountId), event.target.value);
-              window.location.reload();
-            }}>
-            {visibleMemberships.map((item) => <option key={item.householdId} value={item.householdId}>⌂ {item.name}</option>)}
-          </select>}
+          {visibleMemberships.length >= 2 && <details className="household-switcher">
+            <summary aria-label={`Aktivt hushåll: ${status.memberships.find((item) => item.householdId === activeHouseholdId)?.name || "Välj hushåll"}`}>
+              <House size={20} aria-hidden="true" />
+              <span>{status.memberships.find((item) => item.householdId === activeHouseholdId)?.name || "Välj hushåll"}</span>
+              <ChevronDown size={17} aria-hidden="true" />
+            </summary>
+            <div className="household-switcher-menu">
+              {visibleMemberships.map((item) => <button type="button" key={item.householdId}
+                aria-current={item.householdId === activeHouseholdId ? "true" : undefined}
+                onClick={() => {
+                  localStorage.setItem(preferredHouseholdKey(status.accountId), item.householdId);
+                  window.location.reload();
+                }}>{item.name}</button>)}
+            </div>
+          </details>}
           <button
             className="mobile-settings"
             aria-label="Inställningar"
@@ -3281,6 +3299,12 @@ function App() {
         </div>
         {showWeekPlan ? null : showSettings && settingsSection === "hushall" ? (
           <HouseholdSettings status={status} householdId={activeHouseholdId} onBack={() => openSection("plan")} />
+        ) : showSettings && settingsSection === "konto" ? (
+          <main className="household-settings">
+            <button type="button" className="secondary" onClick={() => openSettings("1")}>← Inställningar</button>
+            <h1>Mitt konto</h1>
+            <AccountSettings status={status} showHeading={false} />
+          </main>
         ) : showSettings ? (
           <Settings
             frontStyle={frontStyle}
@@ -3311,6 +3335,7 @@ function App() {
             settingsSection={settingsSection}
             onAdmin={status.systemAdmin ? () => openAdminView("home") : undefined}
             onHousehold={() => openSettings("hushall")}
+            onAccount={() => openSettings("konto")}
           />
         ) : section === "admin" && adminView !== "editor" ? (
           adminView === "cards" ? (

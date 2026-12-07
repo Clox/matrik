@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { accountFromGoogle, createHousehold, registerAccount, updateAccountName, membershipsFor,
+import { accountFromGoogle, createHousehold, renameHousehold, registerAccount, updateAccountName, membershipsFor,
   setMembershipVisibility, changeMemberRole, linkPerson, unlinkPerson,
   leaveHousehold, removeMember, closeHousehold, postgresMealPlanStore } from "../server/households.js";
 import { createInvitation, previewInvitation, acceptInvitation, revokeInvitation,
@@ -19,8 +19,15 @@ test("hushåll, medlemskap, engångskod och plan isoleras i PostgreSQL", { skip:
   await registerAccount(member.id, "Medlem");
   await registerAccount(outsider.id, "Utomstående");
   assert.equal((await updateAccountName(owner.id, "Nytt namn")).displayName, "Nytt namn");
+  const signedInAgain = await accountFromGoogle(`test-owner-${suffix}`, "Annat förslag");
+  assert.equal(signedInAgain.id, owner.id);
+  assert.equal(signedInAgain.displayName, "Nytt namn");
   const first = await createHousehold(owner.id, "Test A");
   const second = await createHousehold(member.id, "Test B");
+  assert.equal((await renameHousehold(owner.id, first.id, "Test A ändrat")).id, first.id);
+  assert.equal((await membershipsFor(owner.id))[0].name, "Test A ändrat");
+  await assert.rejects(renameHousehold(outsider.id, first.id, "Otillåtet"), (error) => error.status === 403);
+  await renameHousehold(owner.id, first.id, "Test A");
   assert.equal((await membershipsFor(owner.id)).length, 1);
   assert.equal((await membershipsFor(member.id)).length, 1);
   await assert.rejects(postgresMealPlanStore.read(outsider.id, first.id), /åtkomst/);
@@ -32,6 +39,7 @@ test("hushåll, medlemskap, engångskod och plan isoleras i PostgreSQL", { skip:
   assert.equal((await previewInvitation(invite.code, member.id, `test-${suffix}`)).householdName, "Test A");
   await assert.rejects(createInvitation(member.id, first.id), /åtkomst|behörighet/);
   const accepted = await acceptInvitation(invite.code, member.id, `test-${suffix}`, false, false);
+  await assert.rejects(renameHousehold(member.id, first.id, "Otillåtet"), (error) => error.status === 403);
   assert.equal(accepted.householdId, first.id);
   assert.equal((await membershipsFor(member.id)).length, 2);
   assert.equal((await membershipsFor(member.id)).find((m) => m.householdId === second.id).visible, false);

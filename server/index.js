@@ -30,7 +30,7 @@ import {
   withRevisions,
 } from "./google.js";
 import { endSession, sessionAccount, sessionCsrf, startSession } from "./session.js";
-import { accountByGoogle, accountFromGoogle, createHousehold, registerAccount, updateAccountName, membershipsFor,
+import { accountByGoogle, accountFromGoogle, createHousehold, renameHousehold, registerAccount, updateAccountName, membershipsFor,
   setMembershipVisibility, householdPeople, changeMemberRole, leaveHousehold, removeMember, closeHousehold, linkPerson, unlinkPerson,
   postgresMealPlanStore } from "./households.js";
 import { createInvitation, previewInvitation, acceptInvitation, activeInvitations, revokeInvitation } from "./invites.js";
@@ -207,6 +207,8 @@ app.patch("/api/account", sameOrigin, asyncRoute(async (req,res) => {
 }));
 app.get("/api/households", asyncRoute(async (req,res) => res.json(await membershipsFor(req.account.id))));
 app.post("/api/households", sameOrigin, asyncRoute(async (req,res) => res.status(201).json(await createHousehold(req.account.id,req.body.name))));
+app.patch("/api/households/:id", sameOrigin, asyncRoute(async (req,res) =>
+  res.json(await renameHousehold(req.account.id, req.params.id, req.body.name))));
 app.patch("/api/households/:id/visibility", sameOrigin, asyncRoute(async (req,res) => {
   await setMembershipVisibility(req.account.id,req.params.id,req.body.visible); res.json({ok:true});
 }));

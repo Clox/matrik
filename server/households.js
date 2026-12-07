@@ -78,6 +78,19 @@ export async function createHousehold(accountId, inputName) {
   });
 }
 
+export async function renameHousehold(accountId, householdId, inputName) {
+  const name = String(inputName || "").trim();
+  if (!name || name.length > 80) throw bad("Ange ett hushållsnamn med högst 80 tecken.", 422);
+  return transaction(async (client) => {
+    await requireMembership(client, accountId, householdId, ["owner"]);
+    const { rows } = await client.query(
+      "UPDATE households SET name=$2 WHERE id=$1 AND closed_at IS NULL RETURNING id,name",
+      [householdId, name]);
+    if (!rows[0]) throw bad("Hushållet saknas.", 404);
+    return rows[0];
+  });
+}
+
 export async function setMembershipVisibility(accountId, householdId, visible) {
   if (typeof visible !== "boolean") throw bad("Ogiltigt synlighetsval.", 422);
   const { rowCount } = await database().query(

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-export default function AccountSettings({ status }) {
+export default function AccountSettings({ status, showHeading = true }) {
   const [name, setName] = useState(status.displayName || "");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -20,7 +20,7 @@ export default function AccountSettings({ status }) {
     finally { setBusy(false); }
   }
   return <section className="account-settings">
-    <h2>Mitt konto</h2>
+    {showHeading && <h2>Mitt konto</h2>}
     <form onSubmit={submit}>
       <label htmlFor="my-account-name">Visningsnamn</label>
       <input id="my-account-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required />

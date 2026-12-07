@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
+import { BookOpen, House, HousePlus, LogOut, UserRound } from "lucide-react";
 import AccountSettings from "./AccountSettings.jsx";
 import { preferredHouseholdKey } from "./household-context.js";
 
 const joinPath = /^\/join\/([A-HJ-NP-Z2-9]{6})$/i;
 const roleName = { owner: "ägare", member: "medlem" };
+const registrationJoinKey = "matrik:join-after-registration";
 
 async function loadInvitation(code) {
   const response = await fetch(`/api/invitations/preview/${encodeURIComponent(code)}`, { cache: "no-store" });
@@ -14,6 +16,7 @@ async function loadInvitation(code) {
 
 export default function HouseholdStart({ status, onRecipes, onLogout }) {
   const linkCode = window.location.pathname.match(joinPath)?.[1]?.toUpperCase() || "";
+  const [view, setView] = useState("choices");
   const [name, setName] = useState(status.displayName || "");
   const [householdName, setHouseholdName] = useState("");
   const [code, setCode] = useState(linkCode);
@@ -22,6 +25,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
   const [busy, setBusy] = useState(false);
   const [showPrevious, setShowPrevious] = useState(true);
   const [linkPersonConfirmed, setLinkPersonConfirmed] = useState(false);
+  const registrationStep = Boolean(linkCode && sessionStorage.getItem(registrationJoinKey) === linkCode);
   const hasVisiblePrevious = (status.memberships || []).some(
     (item) => item.visible && item.householdId !== preview?.householdId,
   );
@@ -54,12 +58,20 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
 
   async function register(event) {
     event.preventDefault();
-    try { await request("/api/account/register", { displayName: name }); window.location.reload(); }
+    try {
+      await request("/api/account/register", { displayName: name });
+      if (linkCode) sessionStorage.setItem(registrationJoinKey, linkCode);
+      window.location.reload();
+    }
     catch (failure) { setError(failure.message); }
   }
   async function create(event) {
     event.preventDefault();
-    try { await request("/api/households", { name: householdName }); window.location.replace("/?plan=1"); }
+    try {
+      const created = await request("/api/households", { name: householdName });
+      localStorage.setItem(preferredHouseholdKey(status.accountId), created.id);
+      window.location.replace("/?plan=1");
+    }
     catch (failure) { setError(failure.message); }
   }
   async function checkCode(event) {
@@ -75,6 +87,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
       const joined = await request("/api/invitations/accept", {
         code: code.trim().toUpperCase(), showPrevious, linkPersonConfirmed,
       });
+      sessionStorage.removeItem(registrationJoinKey);
       localStorage.setItem(preferredHouseholdKey(status.accountId), joined.householdId);
       window.location.replace("/?plan=1");
     } catch (failure) {
@@ -91,53 +104,73 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
     }
   }
   function openHousehold() {
+    sessionStorage.removeItem(registrationJoinKey);
     localStorage.setItem(preferredHouseholdKey(status.accountId), preview.householdId);
     window.location.replace("/?plan=1");
   }
   function closeInvitation() {
+    sessionStorage.removeItem(registrationJoinKey);
     if (linkCode) {
       window.location.replace("/?plan=1");
       return;
     }
     setPreview(null); setError(""); setLinkPersonConfirmed(false);
   }
+  function chooseView(next) { setView(next); setError(""); }
 
   return <main className="household-start">
     <img className="household-start-logo" src="/brand-mark.svg" alt="" />
     {status.needsRegistration ? <>
       <h1>Välkommen till Matrik!</h1>
       <p>Välj ett visningsnamn för ditt konto.</p>
-      <form onSubmit={register}>
+      <form className="household-start-form" onSubmit={register}>
         <label htmlFor="account-name">Visningsnamn</label>
         <input id="account-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required />
         <button className="primary" disabled={busy}>Fortsätt</button>
       </form>
-      {linkCode && <p>Din inbjudan sparas medan du registrerar dig. Du får bekräfta hushållet i nästa steg.</p>}
     </> : <>
-      {!preview && <h1>{linkCode && error ? "Inbjudan kunde inte öppnas" : "Välkommen till Matrik!"}</h1>}
-      {!linkCode && !preview && <p>Kom igång med din måltidsplanering, ensam eller tillsammans med andra.</p>}
-      {!linkCode && !preview && <div className="household-start-options">
-        <form onSubmit={create}>
+      {registrationStep && preview && <p className="eyebrow">Steg 2 av 2 · Hushåll</p>}
+      {!preview && <h1>{linkCode && error ? "Inbjudan kunde inte öppnas" : view === "account" ? "Mitt konto" : "Välkommen till Matrik!"}</h1>}
+      {!linkCode && !preview && view === "choices" && <>
+        <p>Välj hur du vill börja.</p>
+        <div className="household-start-options">
+          <button type="button" className="household-start-option" onClick={() => chooseView("create")}><HousePlus size={25} />Skapa hushåll</button>
+          <button type="button" className="household-start-option" onClick={() => chooseView("join")}><House size={25} />Gå med i ett hushåll</button>
+        </div>
+        <div className="household-start-links">
+          {onRecipes && <button className="secondary" onClick={onRecipes}><BookOpen size={18} /> Visa recept</button>}
+          <button className="secondary" onClick={() => chooseView("account")}><UserRound size={18} /> Mitt konto</button>
+          {onLogout && <button className="secondary" onClick={onLogout}><LogOut size={18} /> Logga ut</button>}
+        </div>
+      </>}
+      {!linkCode && !preview && view === "create" && <>
+        <button className="text-button" onClick={() => chooseView("choices")}>← Tillbaka</button>
+        <form className="household-start-form" onSubmit={create}>
           <h2>Skapa hushåll</h2>
           <label htmlFor="household-name">Hushållets namn</label>
           <input id="household-name" value={householdName} onChange={(event) => setHouseholdName(event.target.value)} maxLength={80} required />
           <button className="primary" disabled={busy}>Skapa hushåll</button>
         </form>
-        <form onSubmit={checkCode}>
+      </>}
+      {!linkCode && !preview && view === "join" && <>
+        <button className="text-button" onClick={() => chooseView("choices")}>← Tillbaka</button>
+        <form className="household-start-form" onSubmit={checkCode}>
           <h2>Gå med i ett hushåll</h2>
           <label htmlFor="invite-code">Inbjudningskod</label>
           <input id="invite-code" value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} maxLength={6} autoCapitalize="characters" required />
-          <button className="secondary" disabled={busy}>Kontrollera kod</button>
+          <button className="primary" disabled={busy}>Kontrollera kod</button>
         </form>
-      </div>}
+      </>}
+      {!linkCode && !preview && view === "account" && <>
+        <button className="text-button" onClick={() => chooseView("choices")}>← Tillbaka</button>
+        <AccountSettings status={status} showHeading={false} />
+      </>}
       {linkCode && !preview && !error && <p role="status">Kontrollerar inbjudan…</p>}
       {linkCode && error && <button className="secondary" onClick={closeInvitation}>Till Matrik</button>}
-      {!linkCode && !preview && onRecipes && <button className="secondary" onClick={onRecipes}>Visa recept</button>}
-      {!linkCode && !preview && <AccountSettings status={status} />}
-      {preview && <div className="household-join-overlay">
-        <section className="household-join-dialog" role="dialog" aria-modal="true" aria-labelledby="household-join-title"
+      {preview && <div className={registrationStep ? "household-join-step" : "household-join-overlay"}>
+        <section className="household-join-dialog" role={registrationStep ? undefined : "dialog"} aria-modal={registrationStep ? undefined : "true"} aria-labelledby="household-join-title"
           onKeyDown={(event) => { if (event.key === "Escape") closeInvitation(); }}>
-          <p className="eyebrow">Inbjudan</p>
+          {!registrationStep && <p className="eyebrow">Inbjudan</p>}
           {preview.alreadyMember ? <>
             <h2 id="household-join-title">Du är redan medlem i {preview.householdName}</h2>
             <p>Din roll ändras inte och inbjudan finns kvar för någon annan.</p>
@@ -157,7 +190,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
                 <input type="checkbox" checked={showPrevious} onChange={(event) => setShowPrevious(event.target.checked)} />
                 <span>Visa även mina tidigare hushåll i växlaren.</span>
               </label>
-              <p>Valet påverkar bara vad du själv ser. Du kan ändra det i Inställningar.</p>
+              <p>Valet påverkar bara vad du själv ser.</p>
             </div>}
             {error && <p className="notice" role="alert">{error}</p>}
             <div className="household-join-actions">
@@ -169,6 +202,5 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
       </div>}
     </>}
     {error && !preview && <p className="notice" role="alert">{error}</p>}
-    {onLogout && !preview && <button className="secondary" onClick={onLogout}>Logga ut</button>}
   </main>;
 }
