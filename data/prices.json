@@ -59,6 +59,17 @@
     "date": "2026-12-06",
     "note": ""
   },
+  "7": {
+    "product": "Rapsolja Eldorado",
+    "price": 27.5,
+    "amount": 1000,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/10008-eldorado-rapsolja/",
+    "date": "2026-12-07",
+    "note": "Schablon för Smör/olja: rapsolja när inget alternativ valts. Ordinarie listpris, inte kampanjpris.",
+    "kind": "estimated"
+  },
   "8": {
     "product": "Hushållssalt med Jod",
     "price": 12.5,
@@ -397,7 +408,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/38944-garant-lingonsylt/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "42": {
     "product": "Pizzakit",
@@ -467,7 +478,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/65385-eldorado-artor-frysta/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "49": {
     "product": "Senap Sötstark",
@@ -577,7 +588,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/24659-eldorado-gouda-skivad-ost-28/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "60": {
     "product": "Lasagneplattor",
@@ -667,7 +678,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/5918-kavli-majonnas-akta/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "69": {
     "product": "Äppelcidervinäger",
@@ -717,7 +728,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/5664-pagen-lingongrova/",
     "date": "2026-12-06",
-    "note": "Antal per förpackning är inte verifierat; omräkning till receptets enhet saknas. Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "74": {
     "product": "Naanbröd Original 2-p",
@@ -747,7 +758,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/6755-santa-maria-ingefara-malen/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "77": {
     "product": "Teriyakisås",
@@ -817,7 +828,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/68580-thai-dancer-tamarindpasta/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "84": {
     "product": "Fisksås",
@@ -847,7 +858,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/5960-dan-sukker-brun-farin-stro/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "87": {
     "product": "Chili Flakes",
@@ -957,7 +968,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/5064-maizena-majsstarkelse/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "98": {
     "product": "Kokosmjölk 18%",
@@ -977,7 +988,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/4254-garant-rod-currypasta/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "100": {
     "product": "Ananas Bitar",
@@ -1027,7 +1038,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/64582-kockens-lagerblad/",
     "date": "2026-12-06",
-    "note": "Antal per förpackning är inte verifierat; omräkning till receptets enhet saknas. Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "105": {
     "product": "Kikärtor",
@@ -1059,6 +1070,17 @@
     "date": "2026-12-06",
     "note": ""
   },
+  "108": {
+    "product": "Gran Moravia Hårdost 9M",
+    "price": 33.08,
+    "amount": 100,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/24345-brazzale-gran-moravia-hardost-9m/",
+    "date": "2026-12-07",
+    "note": "Ost med vegetarisk löpe enligt ingrediensförteckning; listad som utgången, representativ referens.",
+    "kind": "estimated"
+  },
   "109": {
     "product": "Persilja Finhackad Fryst",
     "price": 13.2,
@@ -1067,7 +1089,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/7535-garant-persilja-finhackad-fryst/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "110": {
     "product": "Jordgubbssylt",
@@ -1087,7 +1109,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/9789-scan-bacon-3x140g/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "112": {
     "product": "Strösocker",
@@ -1159,6 +1181,17 @@
     "date": "2026-12-06",
     "note": ""
   },
+  "119": {
+    "product": "Kallt kranvatten",
+    "price": 0,
+    "amount": 1,
+    "unit": "l",
+    "store": "Schablon",
+    "url": "",
+    "date": "2026-12-07",
+    "note": "Medvetet 0 kr för vanligt kranvatten, inte saknat pris.",
+    "kind": "estimated"
+  },
   "120": {
     "product": "Frityrolja",
     "price": 84.95,
@@ -1217,7 +1250,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/62265-lofbergs-bryggkaffe-mellanrost/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "126": {
     "product": "Gräddglass Choklad",
@@ -1299,6 +1332,17 @@
     "date": "2026-12-06",
     "note": ""
   },
+  "134": {
+    "product": "Cocktailbär Gröna Dr. Oetker",
+    "price": 21.95,
+    "amount": 100,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/49230-dr-oetker-cocktailbar-grona-dr-oetker/",
+    "date": "2026-12-07",
+    "note": "Listad som utgången; prisnivå för likvärdigt cocktailbär.",
+    "kind": "estimated"
+  },
   "135": {
     "product": "Potatismjöl",
     "price": 17.93,
@@ -1317,7 +1361,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/40004-garant-hallonsylt/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "137": {
     "product": "Blåbär Frysta",
@@ -1337,7 +1381,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/10899-maple-joe-lonnsirap/",
     "date": "2026-12-06",
-    "note": "Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "139": {
     "product": "Marängtoppar",
@@ -1358,6 +1402,28 @@
     "url": "https://www.mathem.se/se/products/10008-eldorado-rapsolja/",
     "date": "2026-12-06",
     "note": ""
+  },
+  "141": {
+    "product": "Fläskkarré i bit benfri Scan",
+    "price": 113,
+    "amount": 1095,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/2679-scan-flaskkarre-i-bit-benfri/",
+    "date": "2026-12-07",
+    "note": "Prisproxy för rå benfri picnicbog: annan styckningsdetalj från framdelen. Varierande vikt.",
+    "kind": "estimated"
+  },
+  "142": {
+    "product": "Fläskkarré i bit benfri Scan",
+    "price": 113,
+    "amount": 1095,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/2679-scan-flaskkarre-i-bit-benfri/",
+    "date": "2026-12-07",
+    "note": "Prisproxy för rå benfri fläskbog: annan styckningsdetalj från framdelen. Varierande vikt.",
+    "kind": "estimated"
   },
   "143": {
     "product": "Broccoli Buketter Frysta",
@@ -1489,6 +1555,17 @@
     "date": "2026-12-06",
     "note": "Tillredd buljong; utbyte baserat på butikens jämförpris per liter."
   },
+  "156": {
+    "product": "Oxbuljong Mörk Knorr",
+    "price": 16.04,
+    "amount": 3000,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4473-knorr-oxbuljong-mork/",
+    "date": "2026-12-07",
+    "note": "6 tärningar ger 3 l färdig buljong. Listad som utgången; beräknat pris för färdig vätska.",
+    "kind": "estimated"
+  },
   "157": {
     "product": "Kycklingbuljong EKO",
     "price": 14.67,
@@ -1498,6 +1575,17 @@
     "url": "https://www.mathem.se/se/products/3285-garant-eko-kycklingbuljong-eko/",
     "date": "2026-12-06",
     "note": "Tillredd buljong; utbyte baserat på butikens jämförpris per liter."
+  },
+  "158": {
+    "product": "Oxbuljong Mörk Knorr",
+    "price": 16.04,
+    "amount": 3000,
+    "unit": "ml",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/4473-knorr-oxbuljong-mork/",
+    "date": "2026-12-07",
+    "note": "Prisproxy för saltfattig köttbuljong; produkten är inte saltfattig. 6 tärningar ger 3 l.",
+    "kind": "estimated"
   },
   "159": {
     "product": "Krispsallat Hela blad Färdigsköljd Klass1",
@@ -1599,6 +1687,17 @@
     "date": "2026-12-06",
     "note": ""
   },
+  "169": {
+    "product": "Ghee EKO Kung Markatta",
+    "price": 108.84,
+    "amount": 190,
+    "unit": "g",
+    "store": "Mathem",
+    "url": "https://www.mathem.se/se/products/2509-kung-markatta-ghee-eko/",
+    "date": "2026-12-07",
+    "note": "Listad som tillfälligt slut hos leverantör.",
+    "kind": "verified"
+  },
   "170": {
     "product": "Ljus Sirap",
     "price": 17.51,
@@ -1617,7 +1716,7 @@
     "store": "Mathem",
     "url": "https://www.mathem.se/se/products/64632-santa-maria-kryddpeppar-hel/",
     "date": "2026-12-06",
-    "note": "Antal per förpackning är inte verifierat; omräkning till receptets enhet saknas. Vikt–volym eller styck–vikt omräknas inte utan ingrediensspecifikt underlag."
+    "note": "Prisomräkning finns i separat ingrediensunderlag."
   },
   "172": {
     "product": "Skivade Rödbetor",
@@ -1678,6 +1777,17 @@
     "url": "https://www.mathem.se/se/products/8164-majskolvar-forkokta-klass1-2-p/",
     "date": "2026-12-06",
     "note": ""
+  },
+  "178": {
+    "product": "Guascas Kiska",
+    "price": 35,
+    "amount": 10,
+    "unit": "g",
+    "store": "Schablon baserad på EU-butik",
+    "url": "https://www.lastranieraweb.it/cucina-colombiana/1584-hierbas-y-especias-kiska-guascas-10g.html",
+    "date": "2026-12-07",
+    "note": "Uppskattat svenskt förpackningspris. EU-referens 2,99 €/10 g; påslag för svensk tillgänglighet. Ingen verifierad svensk butik hittad.",
+    "kind": "estimated"
   },
   "179": {
     "product": "Kapris Medelstora",

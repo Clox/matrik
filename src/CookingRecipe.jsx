@@ -31,6 +31,7 @@ export default function CookingRecipe({
   onAdmin,
   plannedMeal,
   prices = {},
+  priceMeasures,
 }) {
   const [plan, setPlan] = useState(null);
   const [note, setNote] = useState("");
@@ -58,6 +59,7 @@ export default function CookingRecipe({
     Number(portions),
     prices,
     plannedMeal?.choices || null,
+    priceMeasures,
   );
   const { before, steps, after } = instructionParts(instructions);
   useEffect(() => {

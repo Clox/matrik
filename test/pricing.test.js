@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { ingredientCost, planCost, recipeCost } from "../shared/pricing.js";
 
 const prices = {
@@ -112,5 +113,74 @@ test("manuell prisändring gäller samma ingrediens-ID och lagras separat", asyn
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
     delete process.env.MATRIK_PRICES_FILE;
+  }
+});
+
+test("prisomräkning kan ändras och återställas från isolerad säkerhetskopia", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "matrik-price-backup-"));
+  const priceFile = path.join(dir, "prices.json");
+  const measureFile = path.join(dir, "price-measures.json");
+  process.env.MATRIK_PRICES_FILE = priceFile;
+  process.env.MATRIK_PRICE_MEASURES_FILE = measureFile;
+  try {
+    const { readPrices, readPriceMeasures, updatePrice, updatePriceMeasure } =
+      await import(`../server/prices.js?backup=${Date.now()}`);
+    updatePrice("119", {
+      product: "Kranvatten",
+      price: 0,
+      amount: 1,
+      unit: "l",
+      kind: "estimated",
+    });
+    updatePriceMeasure("111", {
+      rates: { mass: 1, slice: 18 },
+      note: "18 g/skiva",
+    });
+    const expected = ingredientCost(
+      readPrices()["111"],
+      8,
+      "skivor",
+      "111",
+      readPriceMeasures(),
+    );
+    assert.equal(expected.status, "priced");
+    assert.equal(readPrices()["119"].price, 0);
+    execFileSync(process.execPath, ["scripts/backup-meal-plan.js"], {
+      cwd: path.resolve(import.meta.dirname, ".."),
+      env: { ...process.env, MATRIK_BACKUP_DATA_DIR: dir },
+    });
+    const priceBackup = fs.readdirSync(path.join(dir, "backups", "prices"))[0];
+    const measureBackup = fs.readdirSync(
+      path.join(dir, "backups", "price-measures"),
+    )[0];
+    updatePrice("119", { product: "Vatten", price: 2, amount: 1, unit: "l" });
+    updatePriceMeasure("111", {
+      rates: { mass: 1, slice: 25 },
+      note: "25 g/skiva",
+    });
+    fs.copyFileSync(
+      path.join(dir, "backups", "prices", priceBackup),
+      priceFile,
+    );
+    fs.copyFileSync(
+      path.join(dir, "backups", "price-measures", measureBackup),
+      measureFile,
+    );
+    assert.equal(readPrices()["119"].price, 0);
+    assert.equal(readPriceMeasures()["111"].rates.slice, 18);
+    assert.equal(
+      ingredientCost(
+        readPrices()["111"],
+        8,
+        "skivor",
+        "111",
+        readPriceMeasures(),
+      ).amount,
+      expected.amount,
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    delete process.env.MATRIK_PRICES_FILE;
+    delete process.env.MATRIK_PRICE_MEASURES_FILE;
   }
 });

@@ -5,6 +5,7 @@ import {
   selectedIngredient,
   shoppingIngredientId,
 } from "./shopping-list.js";
+import seedMeasures from "../data/price-measures.json" with { type: "json" };
 
 const units = {
   g: ["mass", 1],
@@ -30,35 +31,7 @@ const units = {
 };
 // Ingredient-specific approximations from https://www.ica.se/artikel/omvandlingstabell/
 // Keys are stable Matrik ingredient IDs. No generic mass/volume conversion exists.
-export const ingredientMeasures = {
-  3: { gramsPerPiece: 55 },
-  13: { gramsPerPiece: 170 },
-  9: { gramsPerMl: 0.44 },
-  22: { gramsPerPiece: 65 },
-  25: { gramsPerMl: 0.6 },
-  23: { gramsPerClove: 4 },
-  24: { gramsPerMl: 1 },
-  34: { gramsPerPiece: 125 },
-  37: { gramsPerMl: 0.4 },
-  38: { gramsPerMl: 0.5 },
-  44: { gramsPerMl: 0.1 },
-  47: { gramsPerMl: 0.95 },
-  65: { gramsPerMl: 0.2 },
-  78: { gramsPerMl: 0.68 },
-  112: { gramsPerMl: 0.85 },
-  113: { gramsPerMl: 0.4 },
-  114: { gramsPerMl: 0.6 },
-  118: { gramsPerMl: 1 },
-  123: { gramsPerMl: 0.35 },
-  124: { gramsPerMl: 0.37 },
-  131: { gramsPerMl: 0.52 },
-  135: { gramsPerMl: 0.8 },
-  170: { gramsPerMl: 1.4 },
-  185: { gramsPerMl: 0.6 },
-  186: { gramsPerMl: 1 },
-  8: { gramsPerMl: 1.25 },
-  101: { gramsPerMl: 0.5 },
-};
+export const ingredientMeasures = seedMeasures;
 export function unitMeasure(unit) {
   const key = String(unit || "")
     .trim()
@@ -78,7 +51,13 @@ export function pricePerBase(reference) {
     ? price / (amount * unit.factor)
     : null;
 }
-export function ingredientCost(reference, amount, unit, ingredientId = "") {
+export function ingredientCost(
+  reference,
+  amount,
+  unit,
+  ingredientId = "",
+  measures = ingredientMeasures,
+) {
   if (!reference) return { status: "missing-price" };
   const perBase = pricePerBase(reference);
   const pricedUnit = unitMeasure(reference.unit);
@@ -89,20 +68,22 @@ export function ingredientCost(reference, amount, unit, ingredientId = "") {
   if (!usedUnit) return { status: "conversion-needed" };
   let baseAmount = Number(amount) * usedUnit.factor;
   if (usedUnit.family !== pricedUnit.family) {
-    const specific = ingredientMeasures[ingredientId];
-    if (pricedUnit.family !== "mass" || !specific)
+    const rates = measures[ingredientId]?.rates;
+    const usedRate = Number(rates?.[usedUnit.family]);
+    const pricedRate = Number(rates?.[pricedUnit.family]);
+    if (!(usedRate > 0) || !(pricedRate > 0))
       return { status: "conversion-needed" };
-    if (usedUnit.family === "volume" && specific.gramsPerMl)
-      baseAmount *= specific.gramsPerMl;
-    else if (usedUnit.family === "count" && specific.gramsPerPiece)
-      baseAmount *= specific.gramsPerPiece;
-    else if (usedUnit.family === "clove" && specific.gramsPerClove)
-      baseAmount *= specific.gramsPerClove;
-    else return { status: "conversion-needed" };
+    baseAmount *= usedRate / pricedRate;
   }
   return { status: "priced", amount: baseAmount * perBase };
 }
-export function recipeCost(recipe, servings, prices = {}, choices = null) {
+export function recipeCost(
+  recipe,
+  servings,
+  prices = {},
+  choices = null,
+  measures = ingredientMeasures,
+) {
   const count = Number(servings);
   if (!Number.isInteger(count) || count < 1 || count > 100) return null;
   let known = 0;
@@ -124,6 +105,7 @@ export function recipeCost(recipe, servings, prices = {}, choices = null) {
             amount,
             selected.unit,
             ingredientId,
+            measures,
           );
     if (result.status === "priced") known += result.amount;
     else
@@ -137,7 +119,12 @@ export function recipeCost(recipe, servings, prices = {}, choices = null) {
     gaps,
   };
 }
-export function planCost(entries, recipes, prices = {}) {
+export function planCost(
+  entries,
+  recipes,
+  prices = {},
+  measures = ingredientMeasures,
+) {
   const byId = new Map(recipes.map((recipe) => [recipe.id, recipe]));
   let known = 0,
     portions = 0;
@@ -153,6 +140,7 @@ export function planCost(entries, recipes, prices = {}) {
       entry.servings,
       prices,
       entry.choices || {},
+      measures,
     );
     if (!cost) {
       gaps.push({ recipeId: entry.recipeId, status: "invalid-servings" });

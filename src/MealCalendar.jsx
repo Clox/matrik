@@ -1051,6 +1051,7 @@ function CalendarOverview({
 export default function MealCalendar({
   recipes,
   prices = {},
+  priceMeasures,
   csrf,
   json,
   refreshRecipes,
@@ -2084,12 +2085,18 @@ export default function MealCalendar({
     ),
     recipes,
     prices,
+    priceMeasures,
   );
   const shoppingCostEntries =
     draft && !editingDraft
       ? plan.entries.filter((entry) => draft.meals?.[entry.id])
       : selectedEntries;
-  const shoppingCost = planCost(shoppingCostEntries, recipes, prices);
+  const shoppingCost = planCost(
+    shoppingCostEntries,
+    recipes,
+    prices,
+    priceMeasures,
+  );
   const pendingDays = [...new Set(pending.map((entry) => entry.date))];
   const beginInventory = async () => {
     if (!selectedEntries.length) return;

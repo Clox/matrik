@@ -3344,6 +3344,8 @@ function App() {
                         r,
                         r.servings || 4,
                         catalog.prices,
+                        null,
+                        catalog.priceMeasures,
                       );
                       return cost?.complete
                         ? ` · ca ${roundedKronor(cost.perPortion)} kr/portion`
@@ -3405,6 +3407,7 @@ function App() {
           <MealCalendar
             recipes={catalog.recipes}
             prices={catalog.prices || {}}
+            priceMeasures={catalog.priceMeasures}
             csrf={status.csrf}
             json={json}
             refreshRecipes={refreshPlanRecipes}
@@ -3479,7 +3482,7 @@ function App() {
                     {adminView === "recipes"
                       ? "Receptadministration"
                       : adminView === "prices"
-                        ? "Ingredienser och priser"
+                        ? "Ingredienser"
                         : "Administration"}
                   </h1>
                 </div>
@@ -3497,6 +3500,7 @@ function App() {
                   ingredients={catalog.ingredientOptions}
                   recipes={catalog.recipes}
                   prices={catalog.prices || {}}
+                  priceMeasures={catalog.priceMeasures || {}}
                   json={json}
                   csrf={status.csrf}
                   onSaved={(id, reference) => {
@@ -3511,6 +3515,22 @@ function App() {
                     }));
                     void saveOfflineData("/api/catalog", nextData);
                   }}
+                  onMeasureSaved={(id, measure) => {
+                    const nextData = {
+                      ...catalog,
+                      priceMeasures: {
+                        ...catalog.priceMeasures,
+                        [id]: measure,
+                      },
+                    };
+                    setCatalogRequest((current) => ({
+                      ...current,
+                      data: nextData,
+                      generation: current.generation + 1,
+                    }));
+                    void saveOfflineData("/api/catalog", nextData);
+                  }}
+                  onOpenRecipe={(id) => selectRecipe(id)}
                 />
               ) : adminView === "recipes" ? (
                 <p>
@@ -3537,7 +3557,7 @@ function App() {
                     className="paper"
                     onClick={() => openAdminView("prices")}
                   >
-                    <strong>Ingredienser och priser</strong>
+                    <strong>Ingredienser</strong>
                     <span>Granska referenspriser och saknade omräkningar.</span>
                   </button>
                   <section className="paper">
@@ -3599,6 +3619,7 @@ function App() {
         ) : section === "recipe" ? (
           <CookingRecipe
             prices={catalog.prices || {}}
+            priceMeasures={catalog.priceMeasures}
             plannedMeal={
               ["plan", "shopping"].includes(recipeReturnTo) ? recipeMeal : null
             }

@@ -2,18 +2,77 @@ import fs from "node:fs";
 import path from "node:path";
 
 const seedPath = new URL("../data/prices.json", import.meta.url);
+const measureSeedPath = new URL("../data/price-measures.json", import.meta.url);
 const localPath = path.resolve(
   process.env.MATRIK_PRICES_FILE || ".local/prices.json",
 );
+const measureLocalPath = path.resolve(
+  process.env.MATRIK_PRICE_MEASURES_FILE || ".local/price-measures.json",
+);
+function readOverrides(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return {};
+    throw error;
+  }
+}
+function writeOverride(file, ingredientId, value) {
+  const overrides = readOverrides(file);
+  overrides[ingredientId] = value;
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  const temporary = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(temporary, JSON.stringify(overrides, null, 2), {
+    mode: 0o600,
+  });
+  fs.renameSync(temporary, file);
+}
 export function readPrices() {
   const seed = JSON.parse(fs.readFileSync(seedPath, "utf8"));
-  let overrides = {};
-  try {
-    overrides = JSON.parse(fs.readFileSync(localPath, "utf8"));
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
+  return { ...seed, ...readOverrides(localPath) };
+}
+export function readPriceMeasures() {
+  const seed = JSON.parse(fs.readFileSync(measureSeedPath, "utf8"));
+  return { ...seed, ...readOverrides(measureLocalPath) };
+}
+export function updatePriceMeasure(ingredientId, measure) {
+  if (!/^\d+$/.test(String(ingredientId)))
+    throw Object.assign(new Error("Ogiltigt ingrediens-ID."), { status: 422 });
+  const validFamilies = [
+    "mass",
+    "volume",
+    "count",
+    "slice",
+    "clove",
+    "can",
+    "bag",
+    "kit",
+  ];
+  const rates = {};
+  for (const [family, input] of Object.entries(measure?.rates || {})) {
+    const value = Number(input);
+    if (
+      !validFamilies.includes(family) ||
+      !Number.isFinite(value) ||
+      value <= 0
+    )
+      throw Object.assign(
+        new Error("Ange positiva omräkningstal för giltiga enhetsfamiljer."),
+        { status: 422 },
+      );
+    rates[family] = value;
   }
-  return { ...seed, ...overrides };
+  if (Object.keys(rates).length < 2)
+    throw Object.assign(new Error("Ange minst två enhetsfamiljer."), {
+      status: 422,
+    });
+  const clean = {
+    rates,
+    note: String(measure.note || "").slice(0, 500),
+    kind: "estimated",
+  };
+  writeOverride(measureLocalPath, ingredientId, clean);
+  return clean;
 }
 export function updatePrice(ingredientId, reference) {
   if (!/^\d+$/.test(String(ingredientId)))
@@ -61,18 +120,7 @@ export function updatePrice(ingredientId, reference) {
       : new Date().toISOString().slice(0, 10),
     note: String(reference.note || "").slice(0, 500),
   };
-  let overrides = {};
-  try {
-    overrides = JSON.parse(fs.readFileSync(localPath, "utf8"));
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-  overrides[ingredientId] = clean;
-  fs.mkdirSync(path.dirname(localPath), { recursive: true, mode: 0o700 });
-  const temporary = `${localPath}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, JSON.stringify(overrides, null, 2), {
-    mode: 0o600,
-  });
-  fs.renameSync(temporary, localPath);
+  clean.kind = reference.kind === "estimated" ? "estimated" : "verified";
+  writeOverride(localPath, ingredientId, clean);
   return clean;
 }
