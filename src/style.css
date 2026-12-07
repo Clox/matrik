@@ -4447,37 +4447,36 @@ select:not([multiple]) {
 .sidebar-header .topbar-logout { grid-column: 2; grid-row: 1; }
 .household-switcher {
   position: relative; grid-column: 1 / -1; grid-row: 2; width: 100%; max-width: none;
-  min-width: 0; height: auto; border: 0; background: transparent;
+  min-width: 0; height: auto; padding: 0; border: 0; background: transparent;
 }
 .household-switcher summary {
   display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; height: 40px;
-  padding: 0 10px; border: 1px solid #79927d; border-radius: 9px;
-  background: #e7eee2; color: #233d2a; cursor: pointer; list-style: none;
+  padding: 0 10px; border: 1px solid #587765; border-radius: 9px;
+  background: #365443; color: #f7faf4; cursor: pointer; list-style: none;
 }
 .household-switcher summary > svg { flex: none; }
-.household-switcher summary > span { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.household-switcher summary > span { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
 .household-switcher-menu {
   position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30;
-  padding: 5px; border: 1px solid #79927d; border-radius: 9px; background: #f7faf4;
+  padding: 5px; border: 1px solid #587765; border-radius: 9px; background: #365443;
   box-shadow: 0 10px 26px #0e211e55;
 }
 .household-switcher-menu button {
   display: block; width: 100%; padding: 9px; border: 0; border-radius: 6px;
-  background: transparent; color: #233d2a; font: inherit; text-align: left; cursor: pointer;
+  background: transparent; color: #f7faf4; font: inherit; text-align: left; cursor: pointer;
 }
-.household-switcher-menu button[aria-current="true"], .household-switcher-menu button:hover { background: #e4eddf; }
+.household-switcher-menu button[aria-current="true"], .household-switcher-menu button:hover { background: #496b55; }
 @media (max-width: 800px) {
   .sidebar-header { display: flex; gap: 5px; }
   .sidebar-header .logo { flex: none; }
   .sidebar-header .logo span { display: none; }
-  .household-switcher { flex: 1 1 0; width: auto; max-width: none; }
+  .household-switcher { flex: 0 1 auto; width: max-content; max-width: none; margin-left: auto; }
   .household-switcher summary { gap: 5px; padding: 0 7px; }
   .sidebar-header .mobile-settings, .sidebar-header .topbar-logout { flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0; }
   .household-settings { padding: 18px 12px 48px; }
   .household-settings-panel { padding: 14px; }
 }
 @media (max-width: 390px) {
-  .household-switcher { flex-basis: 0; max-width: none; }
   .sidebar-header .mobile-settings, .sidebar-header .topbar-logout { width: 36px; height: 40px; }
   .household-settings-person { flex-direction: row; }
 }
