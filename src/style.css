@@ -1906,21 +1906,24 @@ h3 {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 12px 0;
-  padding: 3px 10px;
-  border: 1px solid #d5e3d4;
-  border-radius: 9px;
-  background: #f0f5ed;
+  margin: 14px 0 10px;
+  padding: 3px 0 8px;
+  border-bottom: 2px solid #b7c8b3;
+  background: transparent;
 }
 .meal-bulk-toggle {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   min-height: 38px;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   cursor: pointer;
 }
+.meal-calendar .meal-bulk-toggle input { min-height: 0; width: 20px; height: 20px; margin: 0; flex: none; accent-color: #365b3d; }
+.meal-cooked-today { margin: 12px 0 18px; padding: 10px 12px; border: 1px solid #d5dfd1; border-radius: 9px; }
+.meal-cooked-today h3 { font-size: 14px; margin: 0 0 7px; }
+.meal-cooked-today .meal-select-entry { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
 .meal-bulk-count {
   flex: none;
   color: #647563;

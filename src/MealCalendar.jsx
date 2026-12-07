@@ -1180,6 +1180,7 @@ export default function MealCalendar({
     to: shiftDate(weekStart(today), 6),
   });
   const [selectionMode, setSelectionMode] = useState("all");
+  const [inventoryMode, setInventoryMode] = useState("new");
   const [costPeriod, setCostPeriod] = useState("month");
   const [costRange, setCostRange] = useState({ from: today, to: today });
   const [quickId, setQuickId] = useState(null);
@@ -2896,8 +2897,23 @@ export default function MealCalendar({
                   ? "Inventering"
                   : "Inköpslista"}
             </h2>
-            {plan.entries.some((entry) => entry.date >= today) && (
+            {stepIndex === 0 && <div className="meal-selection-options meal-flow-options" role="radiogroup" aria-label="Vad vill du inventera?">
+              <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "new"} onChange={() => setInventoryMode("new")} /><span><strong>Inventera nya måltider</strong><small>Ännu inte inventerade måltider</small></span></label>
+              <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "all"} onChange={() => setInventoryMode("all")} /><span><strong>Inventera allt på nytt</strong><small>Alla återstående måltider</small></span></label>
+              <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "ingredient"} onChange={() => setInventoryMode("ingredient")} /><span><strong>Kontrollera en ingrediens</strong><small>Samlat behov för en vara</small></span></label>
+            </div>}
+            {stepIndex === 0 && todayEntries.length > 0 && (
+              <section className="meal-cooked-today">
+                <h3>Vilka rätter har redan lagats idag?</h3>
+                {todayEntries.map((entry) => <label className="meal-select-entry" key={entry.id}>
+                  <input type="checkbox" checked={cookedToday.includes(entry.id)} onChange={(event) => setCookedOverride((current) => event.target.checked ? [...new Set([...(current ?? cookedToday), entry.id])] : (current ?? cookedToday).filter((id) => id !== entry.id))} />
+                  {recipes.find((recipe) => recipe.id === entry.recipeId)?.name || entry.recipeId}
+                </label>)}
+              </section>
+            )}
+            {stepIndex === 0 && inventoryMode === "all" && remainingEntries.length > 0 && (
               <div className="meal-selection meal-reinventory-start">
+                <p>Alla återstående måltider inventeras, även tidigare färdighandlade. Inköpslistan räknas om. Genomförda inköp sparas och Avbryt återställer föregående lista.</p>
                 <button
                   type="button"
                   className="primary meal-selection-submit"
@@ -2906,55 +2922,12 @@ export default function MealCalendar({
                 >
                   Inventera alla återstående måltider på nytt
                 </button>
-                <p className="meal-selection-detail">
-                  {mealCount(remainingEntries.length)} ·{" "}
-                  {selectionPeriod(remainingEntries)}. Alla ingredienser räknas
-                  ihop, även från färdighandlade rätter. Tidigare svar ersätts
-                  när du slutför; inköpslistan räknas om. Genomförda inköp
-                  sparas. Avbryt för att återgå till föregående lista.
-                </p>
-                {todayEntries.length > 0 && (
-                  <details className="weekly-choices">
-                    <summary>
-                      Dagens måltider ·{" "}
-                      {todayEntries.length - cookedToday.length} återstår enligt
-                      ditt val
-                    </summary>
-                    <p>
-                      Markera de rätter som redan lagats idag. Övriga räknas
-                      med. Valet sparas när inventeringen startar och kan ändras
-                      här nästa gång.
-                    </p>
-                    {todayEntries.map((entry) => (
-                      <label className="meal-select-entry" key={entry.id}>
-                        <input
-                          type="checkbox"
-                          checked={cookedToday.includes(entry.id)}
-                          onChange={(event) =>
-                            setCookedOverride((current) =>
-                              event.target.checked
-                                ? [
-                                    ...new Set([
-                                      ...(current ?? cookedToday),
-                                      entry.id,
-                                    ]),
-                                  ]
-                                : (current ?? cookedToday).filter(
-                                    (id) => id !== entry.id,
-                                  ),
-                            )
-                          }
-                        />
-                        Redan lagad:{" "}
-                        {recipes.find((recipe) => recipe.id === entry.recipeId)
-                          ?.name || entry.recipeId}
-                      </label>
-                    ))}
-                  </details>
-                )}
-                {remainingIngredients.length > 0 && (
-                  <details className="weekly-choices">
-                    <summary>Kontrollera en ingrediens</summary>
+              </div>
+            )}
+            {stepIndex === 0 && inventoryMode === "ingredient" && (
+              <div className="meal-selection">
+                <p>Samlat behov för alla återstående rätter. Bara den valda varans tidigare svar ersätts; genomförda inköp sparas.</p>
+                {remainingIngredients.length > 0 ? (
                     <div className="meal-actions">
                       <label className="field">
                         <span>Vara</span>
@@ -2983,17 +2956,11 @@ export default function MealCalendar({
                       >
                         Kontrollera vald vara
                       </button>
-                      <small>
-                        Samlat behov för alla återstående rätter. Bara den valda
-                        varans tidigare svar ersätts. Listan räknas om;
-                        inköpshistoriken sparas. Avbryt för att återgå.
-                      </small>
                     </div>
-                  </details>
-                )}
+                  ) : <p>Inga ingredienser att kontrollera.</p>}
               </div>
             )}
-            {editingDraft && draft && (
+            {stepIndex === 0 && inventoryMode === "new" && editingDraft && draft && (
               <DraftMealEditor
                 draft={draft}
                 entries={plan.entries}
@@ -3009,7 +2976,7 @@ export default function MealCalendar({
                 }}
               />
             )}
-            {!draft &&
+            {!draft && inventoryMode === "new" &&
               (pending.length ? (
                 <div className="meal-selection">
                   <p className="meal-selection-intro">
@@ -3031,7 +2998,7 @@ export default function MealCalendar({
                         onChange={() => setSelectionMode("all")}
                       />
                       <span>
-                        <strong>Alla planerade rätter</strong>
+                        <strong>Alla kommande</strong>
                         <small>
                           {selectionPeriod(pending)} ·{" "}
                           {mealCount(pending.length)}
@@ -3185,7 +3152,7 @@ export default function MealCalendar({
                   Inga nya planerade rätter behöver inventeras.
                 </p>
               ))}
-            {!draft && (
+            {stepIndex === 0 && inventoryMode === "all" && !draft && (
               <ReinventoryChoices
                 entries={coveredEntries}
                 recipes={recipes}
@@ -3224,14 +3191,6 @@ export default function MealCalendar({
             )}
             {draft && !editingDraft && (
               <>
-                {pending.length > 0 && (
-                  <p className="meal-extra-pending">
-                    {mealCount(pending.length)} till kan läggas till.{" "}
-                    <button type="button" onClick={() => goToStep(0)}>
-                      Gå till Urval
-                    </button>
-                  </p>
-                )}
                 <details className="weekly-choices meal-draft-overview">
                   <summary>
                     {draft.from
@@ -3257,13 +3216,6 @@ export default function MealCalendar({
                         </li>
                       ))}
                   </ul>
-                  <button
-                    type="button"
-                    className="meal-edit-inventory"
-                    onClick={() => goToStep(0)}
-                  >
-                    Ändra måltidsurval och portioner
-                  </button>
                 </details>
                 {phase === "bought" && (
                   <button
@@ -3306,6 +3258,7 @@ export default function MealCalendar({
                     <label className="meal-bulk-toggle">
                       <input
                         type="checkbox"
+                        aria-label={phase === "home" ? "Markera alla ingredienser" : "Markera alla varor"}
                         checked={bulkState.checked}
                         ref={(node) => {
                           if (node)
@@ -3316,9 +3269,7 @@ export default function MealCalendar({
                         }
                         onChange={() => requestBulk(nextBulkMode)}
                       />
-                      {phase === "home"
-                        ? "Markera alla ingredienser"
-                        : "Markera alla varor"}
+                      <span aria-hidden="true">Alla</span>
                     </label>
                     <span className="meal-bulk-count">
                       {bulkState.fullCount} av {bulkState.items.length}
@@ -3630,7 +3581,7 @@ export default function MealCalendar({
                 )}
               </>
             )}
-            {plan.history.length > 0 && (
+            {stepIndex === 0 && plan.history.length > 0 && (
               <details className="meal-history">
                 <summary>Avslutade inköp</summary>
                 <ul>
