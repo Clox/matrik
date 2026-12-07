@@ -6,6 +6,8 @@ Komplettering 2026-12-07: en ny verifierad produktionsbackup togs före gränssn
 
 Gränssnittstester i separat testdatabas: 144 av 144 automatiska tester godkända och produktionsbygget lyckades. Manuell webbläsarkontroll av inloggningen utfördes vid 320 och 390 px samt desktop. Hushållsväxlaren kontrollerades med noll, ett, två och fyra synliga hushåll. Vid 320 och 390 px kontrollerades knapparnas placering, långa namn i panelen samt stängning via val, tryck utanför och webbläsarens bakåtknapp. Desktopmenyn kontrollerades med ett namn som krävde större bredd än knappen. Detta är simulerade webbläsartester, inte nya fysiska Android- eller iPhone-tester.
 
+Efter installation av `d0acae2` på `matrik.se` svarade webbplatsen med HTTP 200 och `/api/status` visade `configured=true`, `emailRegistrationReady=false`. Ett nytt Google OAuth-flöde startades i en redan inloggad produktionswebbläsare: flödet återkom till `/`, visade samma hushåll och planering, och en ny serversession skapades. Detta verifierar en fullständig Google-inloggning för det kontot; övriga konton och fysiska enheter har inte loggats in på nytt i denna omgång.
+
 Testresultat: befintlig testsvit 137 godkända, 0 fel, 7 avsiktligt hoppade; tre separata integrationstester mot återställd databas godkända. Produktionsbygget lyckades. Två befintliga konto-ID:n bevarades i isolerad migrering. Publik lösenordsinloggning, konto-ID, tomt hushåll och utloggning verifierades med ett administrativt testkonto. Befintlig webbläsarsession med Google-konto visade samma konto, hushåll och planering efter migreringen. Google OAuth-omdirigering svarade korrekt; en ny fullständig Google-callback har ännu inte provats. Fysisk iPhone/PWA-kontroll och verklig e-postleverans återstår.
 
 ## Datamigrering
