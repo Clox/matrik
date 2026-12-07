@@ -88,7 +88,9 @@ export default function CookingRecipe({
     });
   };
   const closeImage = () => {
-    if (window.history.state?.matrikImage) window.history.back();
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    if (window.history.state?.matrikImage && hash.get("image") === recipe.id)
+      window.history.back();
     else setFullImage(null);
   };
   useEffect(() => {

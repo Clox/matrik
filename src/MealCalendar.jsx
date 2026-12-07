@@ -1332,6 +1332,17 @@ export default function MealCalendar({
   }, [plan?.settings?.servings]);
   const codeInput = useRef(null);
   const lastRegisteredScan = useRef(null);
+  function setQuickDate(nextDate) {
+    if (!validSwedishDate(nextDate)) return;
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.slice(1));
+    if (hash.get("view") === "quick") {
+      hash.set("date", nextDate);
+      url.hash = hash.toString();
+      window.history.replaceState(window.history.state, "", url);
+    }
+    setDate(nextDate);
+  }
   function advanceQuickDate() {
     const nextDate = shiftDate(date, 1);
     if (scan) {
@@ -1342,7 +1353,7 @@ export default function MealCalendar({
       url.hash = hash.toString();
       window.history.replaceState(window.history.state, "", url);
     }
-    setDate(nextDate);
+    setQuickDate(nextDate);
   }
   useEffect(() => {
     if (!recipeRequest) return;
@@ -2651,7 +2662,7 @@ export default function MealCalendar({
                 {calendarMode === "quick" && (
                   <>
                     <div className="meal-quick-date">
-                      <label className="field"><span>Datum</span><input type="date" required value={date} onChange={(event) => setDate(event.target.value)} /></label>
+                      <label className="field"><span>Datum</span><input type="date" required value={date} onChange={(event) => setQuickDate(event.target.value)} /></label>
                       <button type="button" className="secondary" onClick={advanceQuickDate}>Nästa dag →</button>
                     </div>
                     <section

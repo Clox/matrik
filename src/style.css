@@ -1148,6 +1148,11 @@ h3 {
   max-width: 1000px;
   margin: 0 auto;
 }
+.app-back-button { display: inline-flex; align-items: center; gap: 7px; }
+.app .main > .household-settings { box-sizing: border-box; width: 100%; max-width: 1000px; padding: 0; margin-inline: auto; }
+.household-join-confirm { padding: 14px; margin: 10px 0; border: 1px solid #d5dfd1; border-radius: 9px; background: #f7faf4; }
+.household-join-confirm h3 { margin: 0 0 7px; }
+.household-join-confirm .secondary { margin-left: 8px; }
 .settings-card + .settings-card {
   margin-top: 22px;
 }

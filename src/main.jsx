@@ -26,6 +26,7 @@ import { recipeCost, roundedKronor } from "../shared/pricing.js";
 import UiIcon from "./UiIcon.jsx";
 import QrScanButton from "./QrScanButton.jsx";
 import {
+  ArrowLeft,
   Check,
   Ellipsis,
   IceCreamBowl,
@@ -1317,8 +1318,8 @@ function Settings({
           <p className="eyebrow">Matrik</p>
           <h1>{mode === "admin" ? "Kortdesign och tryck" : "Inställningar"}</h1>
         </div>
-        <button type="button" className="secondary" onClick={onBack}>
-          {backLabel}
+        <button type="button" className="secondary app-back-button" onClick={onBack}>
+          <ArrowLeft size={17} aria-hidden="true" /> {backLabel}
         </button>
       </div>
       {mode === "household" && (
@@ -2590,7 +2591,7 @@ function App() {
     } catch (error) { setMessage(error.message); }
   };
   const openSettings = (target = "1") => {
-    setSettingsReturnTo(section);
+    if (section !== "settings") setSettingsReturnTo(section);
     const url = new URL(window.location.href);
     for (const key of ["plan", "shopping", "recipes", "recipe", "admin"])
       url.searchParams.delete(key);
@@ -2598,7 +2599,7 @@ function App() {
     if (url.href !== window.location.href)
       window.history[
         window.history.state?.matrikShareMenu ? "replaceState" : "pushState"
-      ]({}, "", url);
+      ]({ matrikSettings: true }, "", url);
     setSettingsSection(target);
     setSection("settings");
   };
@@ -3277,10 +3278,10 @@ function App() {
           />}
         </div>
         {showWeekPlan ? null : showSettings && settingsSection === "hushall" ? (
-          <HouseholdSettings status={status} householdId={activeHouseholdId} onBack={() => openSection("plan")} />
+          <HouseholdSettings status={status} householdId={activeHouseholdId} onBack={() => window.history.state?.matrikSettings ? window.history.back() : openSettings("1")} />
         ) : showSettings && settingsSection === "konto" ? (
           <main className="household-settings">
-            <button type="button" className="secondary" onClick={() => openSettings("1")}>← Inställningar</button>
+            <button type="button" className="secondary app-back-button" onClick={() => window.history.state?.matrikSettings ? window.history.back() : openSettings("1")}><ArrowLeft size={17} aria-hidden="true" /> Inställningar</button>
             <h1>Mitt konto</h1>
             <AccountSettings status={status} showHeading={false} />
           </main>
@@ -3297,7 +3298,8 @@ function App() {
               catalog.recipes[0]
             }
             onBack={() => {
-              openSection(settingsReturnTo);
+              if (window.history.state?.matrikSettings) window.history.back();
+              else openSection(settingsReturnTo);
             }}
             backLabel={
               settingsReturnTo === "shopping"

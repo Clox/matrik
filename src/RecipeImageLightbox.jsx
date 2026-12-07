@@ -27,7 +27,7 @@ export default function RecipeImageLightbox({ image, onClose }) {
       <button
         type="button"
         className="recipe-image-lightbox-close"
-        onClick={onClose}
+        onClick={(event) => { event.stopPropagation(); onClose(); }}
         aria-label="Stäng bild"
       >
         <X size={22} aria-hidden="true" />

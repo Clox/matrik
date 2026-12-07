@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Ellipsis, HousePlus, MailPlus, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, Ellipsis, HousePlus, MailPlus, Pencil, Plus } from "lucide-react";
 import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { preferredHouseholdKey } from "./household-context.js";
 
@@ -18,6 +18,8 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
   const [householdName, setHouseholdName] = useState(membership?.name || "");
   const [servings, setServings] = useState(String(currentMealPlan()?.settings?.servings ?? ""));
   const [code, setCode] = useState("");
+  const [joinPreview, setJoinPreview] = useState(null);
+  const [joinError, setJoinError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const base = `/api/households/${householdId}`;
@@ -76,6 +78,25 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
     if (next === "invite") setNewInvite(null);
     setForm((current) => current === next ? null : next);
     setError("");
+    setJoinError("");
+    setJoinPreview(null);
+  }
+  async function checkJoinCode(event) {
+    event.preventDefault();
+    setBusy(true); setJoinError(""); setJoinPreview(null);
+    try {
+      setJoinPreview(await api(`/api/invitations/preview/${encodeURIComponent(code.trim().toUpperCase())}`));
+    } catch (failure) { setJoinError(failure.message); }
+    finally { setBusy(false); }
+  }
+  async function acceptJoin() {
+    setBusy(true); setJoinError("");
+    try {
+      const joined = await api("/api/invitations/accept", "POST", { code: code.trim().toUpperCase(), showPrevious: true, linkPersonConfirmed: false });
+      localStorage.setItem(preferredHouseholdKey(status.accountId), joined.householdId);
+      window.location.replace("/?plan=1");
+    } catch (failure) { setJoinError(failure.message); }
+    finally { setBusy(false); }
   }
   function switchHousehold(id) {
     if (id === householdId) return;
@@ -88,7 +109,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
   const copy = (value) => navigator.clipboard.writeText(value).catch(() => setError("Kunde inte kopiera."));
 
   return <main className="household-settings">
-    <button className="text-button" onClick={onBack}>← Tillbaka</button>
+    <button type="button" className="secondary app-back-button" onClick={onBack}><ArrowLeft size={17} aria-hidden="true" /> Inställningar</button>
     <h1>Hushåll</h1>
 
     <section className="household-settings-panel">
@@ -121,13 +142,22 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
         <input id="new-household-name" value={householdName} onChange={(event) => setHouseholdName(event.target.value)} maxLength={80} required />
         <button className="primary" disabled={busy}>Skapa</button>
       </form>}
-      {form === "join" && <form className="household-compact-form" onSubmit={(event) => {
-        event.preventDefault(); window.location.href = `/join/${code.trim().toUpperCase()}`;
-      }}>
+      {form === "join" && <form className="household-compact-form" onSubmit={checkJoinCode}>
         <label htmlFor="household-join-code">Inbjudningskod</label>
-        <input id="household-join-code" value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} maxLength={6} required />
-        <button className="primary">Kontrollera kod</button>
+        <input id="household-join-code" value={code} onChange={(event) => { setCode(event.target.value.toUpperCase()); setJoinPreview(null); setJoinError(""); }} maxLength={6} required autoCapitalize="characters" />
+        <button className="primary" disabled={busy}>Kontrollera kod</button>
+        {joinError && <p className="notice" role="alert">{joinError}</p>}
       </form>}
+      {form === "join" && joinPreview && <section className="household-join-confirm" aria-labelledby="household-join-confirm-title">
+        {joinPreview.alreadyMember ? <><h3 id="household-join-confirm-title">Du är redan medlem i {joinPreview.householdName}</h3><p>Inget medlemskap ändrades.</p></> : <>
+          <h3 id="household-join-confirm-title">Gå med i {joinPreview.householdName}?</h3>
+          <p>Du blir {roleName[joinPreview.role]?.toLowerCase() || joinPreview.role}. Bekräfta för att skapa medlemskapet.</p>
+          {joinPreview.preparedPersonId && <p>Inbjudan föreslår en befintlig personpost. Den kopplas inte automatiskt.</p>}
+          <button type="button" className="primary" disabled={busy} onClick={() => void acceptJoin()}>Bekräfta och gå med</button>
+        </>}
+        <button type="button" className="secondary" onClick={() => setJoinPreview(null)}>Avbryt</button>
+        {joinError && <p className="notice" role="alert">{joinError}</p>}
+      </section>}
     </section>
 
     <section className="household-settings-panel">
