@@ -168,7 +168,7 @@ app.get(
       if (login.editorial) {
         const account = sessionAccount(req) ? await accountByGoogle(sessionAccount(req)) : null;
         if (!account?.systemAdmin || account.id !== login.accountId) return res.sendStatus(403);
-        saveTokens(tokens);
+        saveTokens(tokens, identity.sub);
         return res.set("Cache-Control", "no-store").redirect(`${origin}/?admin=1`);
       }
       await accountFromGoogle(identity.sub, identity.name);
