@@ -19,7 +19,7 @@ Produktionsbygget lyckas. Den fullständiga testsviten körs mot en separat Post
 
 - **Receptinstruktionerna är ofullständiga:** av 76 fullständiga instruktioner finns bara 3 spanska översättningar; 0 av 76 korta instruktioner finns på spanska. Tillagningsanmärkningar och alternativ måste också granskas. Därför visas svensk fallback i spanskt läge. Detta hindrar driftsättning av #27.
 - Resterande svenska texter i ordinarie flöden och felmeddelanden behöver inventeras och översättas, följt av språklig granskning.
-- Verifiera två konton i samma hushåll med olika språk, offline/synk, QR, priser, mängder och export i gränssnittet.
+- PostgreSQL-testet bekräftar två konton i samma hushåll med olika språk; verifiera även detta i gränssnittet. Offline/synk, QR, priser, mängder och export behöver praktisk granskning.
 - Full visuell granskning på 320, 354, 360, 390 CSS-px, landskap och desktop för båda språk, inklusive inventering och inköp.
 - Fysisk iPhone/iPad finns inte tillgänglig för praktisk kontroll av Apples installationsflöde; officiella guider och datum är dokumenterade i `docs/pwa-install-sources.md`.
 - Färsk komplett produktionsbackup, verifierad återställning, slutlig testning, commit/push och driftsättning återstår. Inga Quire-statusar har ändrats.
