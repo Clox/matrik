@@ -268,13 +268,14 @@ function QuickMealCard({ entry, recipe, send, onOpenRecipe, pending }) {
   const [servings, setServings] = useState(String(entry.servings));
   const [servingError, setServingError] = useState("");
   const [moveDate, setMoveDate] = useState(entry.date);
-  const [copyDate, setCopyDate] = useState(entry.date);
+  const [copyDate, setCopyDate] = useState(shiftDate(entry.date, 1));
   const [comment, setComment] = useState(entry.comment || "");
   const [action, setAction] = useState("");
   const menu = useRef(null);
   const card = useRef(null);
   useEffect(() => setServings(String(entry.servings)), [entry.servings]);
   useEffect(() => setComment(entry.comment || ""), [entry.comment]);
+  useEffect(() => setCopyDate(shiftDate(entry.date, 1)), [entry.date]);
   useEffect(() => {
     const close = (event) => {
       if (event.type === "keydown" && event.key !== "Escape") return;
@@ -348,7 +349,7 @@ function QuickMealCard({ entry, recipe, send, onOpenRecipe, pending }) {
       </form>}
       {action === "copy" && <form className="meal-quick-action" onSubmit={(event) => { event.preventDefault(); void send({ type: "copy", id: entry.id, date: copyDate }, "Rätten kopierades utan inköpsstatus."); closeMenu(); }}>
         <label>Kopiera till <input type="date" required value={copyDate} onChange={(event) => setCopyDate(event.target.value)} /></label>
-        <button className="secondary">Kopiera</button>
+        <button className="secondary" disabled={copyDate === entry.date}>Kopiera</button>
       </form>}
       {action === "choices" && recipe && <div className="meal-quick-action"><MealChoices defaultOpen entry={entry} recipe={recipe} updateChoice={(index, patch) => void send({ type: "edit", id: entry.id, change: { choices: applyIngredientChoice(entry, recipe, index, patch).choices } })} /></div>}
       {action === "comment" && <form className="meal-quick-action" onSubmit={(event) => { event.preventDefault(); void send({ type: "edit", id: entry.id, change: { comment: comment.trim() } }); closeMenu(); }}>
