@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, Ellipsis, HousePlus, LogIn, MailPlus, Pencil, Plus } from "lucide-react";
+import { Ellipsis, HousePlus, LogIn, MailPlus, Pencil, Plus } from "lucide-react";
+import BackNavigation from "./BackNavigation.jsx";
+import { readApiResponse } from "./api-response.js";
 import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { preferredHouseholdKey } from "./household-context.js";
 import MatrikDialog from "./MatrikDialog.jsx";
@@ -35,8 +37,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
     });
-    const value = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(value.error || `Fel ${response.status}`);
+    const value = await readApiResponse(response, url);
     return value;
   }
   const refresh = async () => {
@@ -112,7 +113,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
   const copy = (value) => navigator.clipboard.writeText(value).catch(() => setError("Kunde inte kopiera."));
 
   return <main className="household-settings">
-    <button type="button" className="secondary app-back-button" onClick={onBack}><ArrowLeft size={17} aria-hidden="true" /> Inställningar</button>
+    <BackNavigation onClick={onBack}>Inställningar</BackNavigation>
     <h1>Hushåll</h1>
 
     <section className="household-settings-panel">

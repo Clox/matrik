@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Pencil } from "lucide-react";
+import { ArrowRight, Pencil } from "lucide-react";
+import BackNavigation from "./BackNavigation.jsx";
 import { displayIngredientEntries } from "../shared/ingredient-order.js";
 import { ingredientListLine } from "../shared/ingredient-label.js";
 import { scaledQuantity } from "../shared/cards.js";
@@ -258,14 +259,7 @@ export default function CookingRecipe({
   return (
     <article className="cooking-recipe">
       <div className="cooking-recipe-actions">
-        <button
-          type="button"
-          className={`secondary cooking-recipe-back ${backToCatalog ? "cooking-recipe-back-to-catalog" : ""}`}
-          onClick={onBack}
-        >
-          <ArrowLeft size={18} strokeWidth={2.5} aria-hidden="true" />
-          <span>{backLabel}</span>
-        </button>
+        <BackNavigation className={`cooking-recipe-back ${backToCatalog ? "cooking-recipe-back-to-catalog" : ""}`} onClick={onBack}>{backLabel}</BackNavigation>
         {hasHousehold && <button type="button" className="primary cooking-plan-mobile" onClick={onPlan}>
           + Lägg till i måltidsplan
         </button>}

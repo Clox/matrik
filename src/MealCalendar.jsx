@@ -2,11 +2,12 @@ import React, {
   lazy,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Coins, Copy, Ellipsis, History, Share2, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Coins, Copy, Ellipsis, History, Share2, X } from "lucide-react";
 import {
   applyMealPlanAction,
   allPurchaseChecks,
@@ -41,6 +42,7 @@ import {
 } from "../shared/shopping-export.js";
 import { currentRecipes } from "../shared/recipe-status.js";
 import MealChoices from "./MealChoices.jsx";
+import BackNavigation from "./BackNavigation.jsx";
 import MiniCalendar from "./MiniCalendar.jsx";
 import MatrikDialog from "./MatrikDialog.jsx";
 import { dialogCopy } from "./dialog-copy.js";
@@ -63,8 +65,10 @@ import {
 import { newestPendingQueue } from "./pending-queue.js";
 import { supportsTextShare } from "./share-capability.js";
 import { publishMealPlan } from "./meal-plan-actions.js";
+import { apiResponseError, readApiJson } from "./api-response.js";
 import { localQueueKey, mealPlanUrl } from "./household-context.js";
 import { planCost, roundedKronor } from "../shared/pricing.js";
+import { calendarDays } from "../shared/calendar-window.js";
 import { savedInventoryEnd, inventoryWindow as selectedInventoryWindow, withinInventoryWindow } from "../shared/inventory-period.js";
 import { validServings } from "../shared/portions.js";
 import { quickUndoReturnDate } from "./quick-undo-date.js";
@@ -181,17 +185,10 @@ const shiftMonth = (value, amount) => {
   date.setMonth(date.getMonth() + amount);
   return dateKey(date);
 };
-const monthDays = (value) => {
-  const first = monthStart(value);
-  const end = shiftDate(shiftMonth(first, 1), -1);
-  return Array.from({ length: asDate(end).getDate() }, (_, index) =>
-    shiftDate(first, index),
-  );
-};
 const calendarNavigation = {
   date: null,
   anchor: null,
-  months: 1,
+  days: 30,
   mode: "overview",
   overviewScroll: 0,
   overviewSignal: null,
@@ -1035,24 +1032,14 @@ function CalendarOverview({
   onMore,
   onEarlier,
   onToday,
-  onShopping,
-  month,
 }) {
   return (
     <>
       <div className="meal-calendar-toolbar">
-        <div>
-          <p className="eyebrow">Måltidskalender</p>
-          <h2>
-            {`${monthTitle.format(asDate(month))}${days.at(-1)?.slice(0, 7) !== month.slice(0, 7) ? ` – ${monthTitle.format(asDate(days.at(-1)))}` : ""}`.replace(
-              /^./,
-              (letter) => letter.toLocaleUpperCase("sv-SE"),
-            )}
-          </h2>
-        </div>
+        <p className="eyebrow">Måltidskalender</p>
         <div className="meal-actions">
           <button type="button" className="secondary" onClick={onEarlier}>
-            <ChevronLeft size={17} aria-hidden="true" /> Tidigare
+            <ArrowUp size={18} aria-hidden="true" /> Visa tidigare dagar
           </button>
           <button type="button" className="secondary" onClick={onToday}>
             Idag
@@ -1067,7 +1054,7 @@ function CalendarOverview({
           const meals = plan.entries.filter((entry) => entry.date === day);
           return (
             <React.Fragment key={day}>
-              {asDate(day).getDate() === 1 && (
+              {(day === days[0] || asDate(day).getDate() === 1) && (
                 <h3 className="meal-calendar-month-heading">
                   {monthTitle.format(asDate(day))}
                 </h3>
@@ -1076,14 +1063,7 @@ function CalendarOverview({
                 type="button"
                 className={`meal-calendar-day ${meals.length ? "" : "is-empty"} ${day === today ? "is-today" : ""} ${day < today ? "is-past" : ""}`}
                 aria-current={day === today ? "date" : undefined}
-                data-month-start={
-                  asDate(day).getDate() === 1 ? "true" : undefined
-                }
-                style={
-                  asDate(day).getDate() === 1
-                    ? { gridColumnStart: ((asDate(day).getDay() + 6) % 7) + 1 }
-                    : undefined
-                }
+                data-month-start={asDate(day).getDate() === 1 ? "true" : undefined}
                 onClick={() => openDay(day)}
                 aria-label={`${fullDate.format(asDate(day))}: ${
                   meals.length
@@ -1172,10 +1152,7 @@ function CalendarOverview({
       </div>
       <div className="meal-actions meal-calendar-bottom">
         <button type="button" className="secondary icon-action" onClick={onMore}>
-          Visa nästa månad <ChevronDown size={18} aria-hidden="true" />
-        </button>
-        <button type="button" className="secondary icon-action" onClick={onShopping}>
-          Till inköp <ArrowRight size={18} aria-hidden="true" />
+          <ArrowDown size={18} aria-hidden="true" /> Visa fler dagar
         </button>
       </div>
     </>
@@ -1207,14 +1184,14 @@ export default function MealCalendar({
     if (!automatic) manualDateChanges.current += 1;
   }
   const [calendarAnchor, setCalendarAnchor] = useState(
-    calendarNavigation.anchor || monthStart(today),
+    calendarNavigation.anchor || today,
   );
-  const [calendarMonths, setCalendarMonths] = useState(
-    calendarNavigation.months,
+  const [calendarDayCount, setCalendarDayCount] = useState(
+    calendarNavigation.days,
   );
   const [inventoryEnd, setInventoryEnd] = useState(() => savedInventoryEnd(today, window.localStorage.getItem("matrik-inventory-period-type")));
   const [inventoryMode, setInventoryMode] = useState("new");
-  const [costPeriod, setCostPeriod] = useState("month");
+  const [costPeriod, setCostPeriod] = useState("visible");
   const [costRange, setCostRange] = useState({ from: today, to: today });
   const [plan, setPlan] = useState(null);
   const [calendarMode, setCalendarMode] = useState(
@@ -1352,6 +1329,13 @@ export default function MealCalendar({
     }
   };
   const overviewScroll = useRef(calendarNavigation.overviewScroll);
+  const prependScroll = useRef(null);
+  useLayoutEffect(() => {
+    if (prependScroll.current == null) return;
+    const before = prependScroll.current;
+    prependScroll.current = null;
+    window.scrollTo(0, before.scrollY + document.documentElement.scrollHeight - before.height);
+  }, [calendarAnchor, calendarDayCount, view, calendarMode]);
   const previousOverviewSignal = useRef(overviewSignal);
   useEffect(() => {
     if (previousOverviewSignal.current !== overviewSignal)
@@ -1362,12 +1346,12 @@ export default function MealCalendar({
     Object.assign(calendarNavigation, {
       date,
       anchor: calendarAnchor,
-      months: calendarMonths,
+      days: calendarDayCount,
       mode: calendarMode,
       overviewScroll: overviewScroll.current,
       overviewSignal,
     });
-  }, [date, calendarAnchor, calendarMonths, calendarMode]);
+  }, [date, calendarAnchor, calendarDayCount, calendarMode]);
   const [editingDraft, setEditingDraft] = useState(false);
   const stepHistory = useRef({ ready: false, restoring: null, last: null });
   const [code, setCode] = useState("");
@@ -1622,14 +1606,18 @@ export default function MealCalendar({
             generatedIds: action.generatedIds || [],
           }),
         });
-        const result = await response.json();
+        const result = await readApiJson(response, "/api/meal-plan");
         if (response.status === 409 && result.plan) {
           confirmedPlan.current = result.plan;
           showOptimistic();
           if (++conflicts < 5) continue;
         }
         if (!response.ok)
-          throw new Error(result.error || `Fel ${response.status}`);
+          throw apiResponseError(response, result, "/api/meal-plan");
+        if (!Number.isInteger(result.revision) || !Array.isArray(result.entries)) {
+          console.error("Invalid meal plan update response", { status: response.status });
+          throw new Error("Servern bekräftade inte ändringen. Försök igen.");
+        }
         conflicts = 0;
         if (result.revision >= confirmedPlan.current.revision)
           confirmedPlan.current = result;
@@ -1848,8 +1836,11 @@ export default function MealCalendar({
       enqueued = true;
       showOptimistic();
       await persistChecks();
-      setMessage(success);
-      void flushChecks();
+      if (nonBlocking) void flushChecks();
+      else {
+        const synced = await flushChecks();
+        setMessage(synced ? success : "Ändringen sparades lokalt och väntar på synkronisering.");
+      }
       return projected;
     } catch (failure) {
       if (enqueued) {
@@ -2105,9 +2096,7 @@ export default function MealCalendar({
     {canUndoRegistration(plan, undoRegistration) && <span className="meal-feedback-detail">{feedbackDate.format(asDate(undoRegistration.date))} · <button type="button" onClick={() => void undoAddedMeal()}>Ångra</button></span>}
   </div>;
 
-  const days = Array.from({ length: calendarMonths }, (_, index) =>
-    monthDays(shiftMonth(calendarAnchor, index)),
-  ).flat();
+  const days = calendarDays(calendarAnchor, calendarDayCount);
   const entries = plan.entries.filter((entry) => entry.date === date);
   const draft = plan.draft;
   const phase = draft?.stage === "shopping" ? "bought" : "home";
@@ -2148,16 +2137,6 @@ export default function MealCalendar({
   const purchasePartial = purchaseProgress.marked - purchaseProgress.complete;
   const openFinishDialog = () => {
     setFinishDialog(true);
-  };
-  const choosePartialPurchase = () => {
-    setFinishDialog(null);
-    requestAnimationFrame(() => {
-      const first = document.querySelector(
-        '.meal-shopping-item input[type="checkbox"], .meal-manual input[type="checkbox"]',
-      );
-      first?.scrollIntoView({ block: "center", behavior: "smooth" });
-      first?.focus({ preventScroll: true });
-    });
   };
   const confirmPurchase = async (all) => {
     const checks = all ? allPurchaseChecks(draft) : null;
@@ -2284,7 +2263,9 @@ export default function MealCalendar({
     : inventoryMode === "ingredient" ? periodRemainingEntries.filter((entry) => ingredientScopeIds.has(entry.id))
       : newScopeEntries;
   const costFrom =
-    costPeriod === "week"
+    costPeriod === "visible"
+      ? calendarAnchor
+      : costPeriod === "week"
       ? weekStart(date)
       : costPeriod === "month"
         ? monthStart(calendarAnchor)
@@ -2292,7 +2273,9 @@ export default function MealCalendar({
           ? costRange.from
           : today;
   const costTo =
-    costPeriod === "week"
+    costPeriod === "visible"
+      ? shiftDate(calendarAnchor, calendarDayCount - 1)
+      : costPeriod === "week"
       ? shiftDate(costFrom, 6)
       : costPeriod === "month"
         ? shiftDate(shiftMonth(costFrom, 1), -1)
@@ -2306,6 +2289,8 @@ export default function MealCalendar({
         ? monthTitle
             .format(asDate(costFrom))
             .replace(/^./, (letter) => letter.toLocaleUpperCase("sv-SE"))
+        : costPeriod === "visible"
+          ? `Visade dagar: ${costRangeLabel(costFrom, costTo)}`
         : costPeriod === "upcoming"
           ? `Från ${costDate.format(asDate(costFrom))}`
           : costRangeLabel(costFrom, costTo);
@@ -2426,8 +2411,9 @@ export default function MealCalendar({
                 value={costPeriod}
                 onChange={(event) => setCostPeriod(event.target.value)}
               >
+                <option value="visible">Visade dagar</option>
                 <option value="week">Vecka för vald dag</option>
-                <option value="month">Visad månad</option>
+                <option value="month">Månad för första dagen</option>
                 <option value="upcoming">Alla kommande</option>
                 <option value="custom">Eget intervall</option>
               </select>
@@ -2537,7 +2523,6 @@ export default function MealCalendar({
                 recipes={recipes}
                 needs={needs}
                 draft={draft}
-                month={calendarAnchor}
                 openDay={(day) => {
                   overviewScroll.current = window.scrollY;
                   navigateCalendar("day", day);
@@ -2546,21 +2531,21 @@ export default function MealCalendar({
                 onPlan={() => {
                   navigateCalendar("quick", today);
                 }}
-                onMore={() => setCalendarMonths((count) => count + 1)}
-                onEarlier={() =>
-                  setCalendarAnchor(shiftMonth(calendarAnchor, -1))
-                }
-                onToday={() => {
-                  setCalendarAnchor(monthStart(today));
-                  setCalendarMonths(1);
+                onMore={() => setCalendarDayCount((count) => count + 30)}
+                onEarlier={() => {
+                  prependScroll.current = { height: document.documentElement.scrollHeight, scrollY: window.scrollY };
+                  setCalendarAnchor((first) => shiftDate(first, -30));
+                  setCalendarDayCount((count) => count + 30);
                 }}
-                onShopping={() => onViewChange("shopping")}
+                onToday={() => {
+                  setCalendarAnchor(today);
+                  setCalendarDayCount(30);
+                  window.scrollTo(0, 0);
+                }}
               />
             ) : (
               <>
-                <button
-                  type="button"
-                  className="meal-back-overview"
+                <BackNavigation
                   onClick={() => {
                     closeCalendarLevel(true);
                     requestAnimationFrame(() =>
@@ -2568,8 +2553,8 @@ export default function MealCalendar({
                     );
                   }}
                 >
-                  <ArrowLeft size={17} aria-hidden="true" /> Kalenderöversikt
-                </button>
+                  Kalenderöversikt
+                </BackNavigation>
                 <h2 className="meal-date-heading">{calendarMode === "quick" ? "Planera måltider" : fullDate.format(asDate(date))}</h2>
                 {calendarMode === "day" && (
                   <div className="meal-day-view">
@@ -2656,15 +2641,6 @@ export default function MealCalendar({
                                   >
                                     Ändra planering
                                   </button>
-                                  {status === "done" && (
-                                    <button
-                                      type="button"
-                                      className="secondary"
-                                      onClick={() => openReinventory(entry.id)}
-                                    >
-                                      Inventera på nytt
-                                    </button>
-                                  )}
                                   <details className="meal-day-menu meal-day-action-menu" onToggle={(event) => { if (event.currentTarget.open) document.querySelectorAll(".meal-day-menu[open]").forEach((other) => { if (other !== event.currentTarget) other.removeAttribute("open"); }); }}>
                                     <summary
                                       aria-label={`Fler åtgärder för ${recipe?.name || entry.recipeId}`}
@@ -2672,6 +2648,11 @@ export default function MealCalendar({
                                       <Ellipsis size={19} aria-hidden="true" />
                                     </summary>
                                     <div>
+                                      {status === "done" && (
+                                        <button type="button" className="secondary" onClick={() => openReinventory(entry.id)}>
+                                          Inventera på nytt
+                                        </button>
+                                      )}
                                       <button
                                         type="button"
                                         className="secondary"
@@ -2708,13 +2689,6 @@ export default function MealCalendar({
                         onClick={() => navigateCalendar("quick")}
                       >
                         + Lägg till rätt
-                      </button>
-                      <button
-                        type="button"
-                        className="secondary icon-action"
-                        onClick={() => onViewChange("shopping")}
-                      >
-                        Till inköp <ArrowRight size={18} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -2813,13 +2787,7 @@ export default function MealCalendar({
                         aria-label="Skanna kort"
                       >
                         <header>
-                          <button
-                            type="button"
-                            className="secondary icon-action"
-                            onClick={() => closeCalendarLevel()}
-                          >
-                            <ArrowLeft size={17} aria-hidden="true" /> Registrering
-                          </button>
+                          <BackNavigation onClick={() => closeCalendarLevel()}>Registrering</BackNavigation>
                           <strong>{fullDate.format(asDate(date))}</strong>
                         </header>
                         {feedbackPanel}
@@ -2917,7 +2885,7 @@ export default function MealCalendar({
               <section className="meal-inventory-period" aria-labelledby="meal-inventory-period-title">
               <h3 id="meal-inventory-period-title">Inventeringsperiod</h3>
               <p>Välj sista dagen.</p>
-              <MiniCalendar today={today} end={inventoryEnd} mealDates={remainingEntries.map((entry) => entry.date)} onSelect={(end) => {
+              <MiniCalendar today={today} end={inventoryEnd} mealEntries={plan.entries} plan={{ ...plan, cookedToday: { ...plan.cookedToday, [today]: cookedToday } }} needs={needs} draft={draft} onSelect={(end) => {
                 setInventoryEnd(end);
                 window.localStorage.setItem("matrik-inventory-period-type", `custom:${end}`);
               }} />
@@ -2943,7 +2911,7 @@ export default function MealCalendar({
             {stepIndex === 0 && <div className="meal-inventory-choice">
               <h3 id="meal-inventory-choice-title">Vad vill du inventera?</h3>
               <div className="meal-selection-options meal-flow-options" role="radiogroup" aria-labelledby="meal-inventory-choice-title">
-                <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "new"} onChange={() => setInventoryMode("new")} /><span><strong>Inventera nya måltider</strong><small>Ännu inte inventerade måltider</small></span></label>
+                <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "new"} onChange={() => setInventoryMode("new")} /><span><strong>Inventera nya måltider</strong><small>Endast nya, ännu inte inventerade måltider. Tidigare inköpsbehov ligger kvar.</small></span></label>
                 <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "all"} onChange={() => setInventoryMode("all")} /><span><strong>Inventera allt på nytt</strong><small>Alla återstående måltider inom perioden</small></span></label>
                 <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "ingredient"} onChange={() => setInventoryMode("ingredient")} /><span><strong>Kontrollera specifika ingredienser</strong><small>Välj vilka ingredienser du vill kontrollera.</small></span></label>
               </div>
@@ -3006,13 +2974,7 @@ export default function MealCalendar({
                   </ul>
                 </details>
                 {phase === "bought" && (
-                  <button
-                    type="button"
-                    className="secondary meal-reopen-inventory"
-                    onClick={() => goToStep(1)}
-                  >
-                    <ArrowLeft size={17} aria-hidden="true" /> Ändra inventering
-                  </button>
+                  <BackNavigation className="meal-reopen-inventory" onClick={() => goToStep(1)}>Ändra inventering</BackNavigation>
                 )}
                 {stale ? (
                   <div className="notice">
@@ -3391,23 +3353,13 @@ export default function MealCalendar({
               {purchaseState === "none" ? (
                 <>
                   <p>Inga varor är markerade som inköpta.</p>
+                  <p className="meal-finish-help">Vid delinköp, markera först de varor du har köpt.</p>
                   <button
                     type="button"
                     className="primary"
                     onClick={() => void confirmPurchase(true)}
                   >
                     Ja, allt är inköpt
-                    <small>Alla varor registreras som köpta.</small>
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={choosePartialPurchase}
-                  >
-                    Delvis genomfört inköp
-                    <small>
-                      Gå tillbaka till listan och markera det du köpt.
-                    </small>
                   </button>
                 </>
               ) : purchaseState === "all" ? (

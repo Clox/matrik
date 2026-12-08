@@ -20,13 +20,14 @@ import {
 } from "../shared/print-profile.js";
 import { previewPng, printLinesUrl } from "./preview-image.js";
 import MealCalendar from "./MealCalendar.jsx";
+import BackNavigation from "./BackNavigation.jsx";
+import { readApiResponse } from "./api-response.js";
 import CookingRecipe from "./CookingRecipe.jsx";
 import IngredientPrices from "./IngredientPrices.jsx";
 import { recipeCost, roundedKronor } from "../shared/pricing.js";
 import UiIcon from "./UiIcon.jsx";
 import QrScanButton from "./QrScanButton.jsx";
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   ChevronRight,
@@ -141,12 +142,7 @@ async function json(url, options = {}) {
       signal:
         options.signal || (cacheKey ? AbortSignal.timeout(4500) : undefined),
     });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const error = new Error(data.error || `Fel ${response.status}`);
-      error.status = response.status;
-      throw error;
-    }
+    const data = await readApiResponse(response, url);
     if (cacheKey) await saveOfflineData(cacheKey, data);
     else if (url.includes("/meal-plan?") && options.method === "POST")
       await saveOfflineData(url, data);
@@ -1334,9 +1330,7 @@ function Settings({
           <p className="eyebrow">Matrik</p>
           <h1>{mode === "admin" ? "Kortdesign och tryck" : "Inställningar"}</h1>
         </div>
-        <button type="button" className="secondary app-back-button" onClick={onBack}>
-          <ArrowLeft size={17} aria-hidden="true" /> {backLabel}
-        </button>
+        <BackNavigation onClick={onBack}>{backLabel}</BackNavigation>
       </div>
       {mode === "household" && (
         <button type="button" className="paper settings-card settings-nav-card" onClick={onAccount}>
@@ -3232,13 +3226,7 @@ function App() {
             aria-label="Skanna receptkort"
           >
             <header>
-              <button
-                type="button"
-                className="secondary"
-                onClick={closeCatalogScanner}
-              >
-                <ArrowLeft size={17} aria-hidden="true" /> Till recept
-              </button>
+              <BackNavigation onClick={closeCatalogScanner}>Till recept</BackNavigation>
               <strong>Skanna receptkort</strong>
             </header>
             <p>Visa kortets QR-kod för kameran. Receptet öppnas direkt.</p>
@@ -3298,7 +3286,7 @@ function App() {
           <HouseholdSettings status={status} householdId={activeHouseholdId} onBack={() => window.history.state?.matrikSettings ? window.history.back() : openSettings("1")} />
         ) : showSettings && settingsSection === "konto" ? (
           <main className="household-settings">
-            <button type="button" className="secondary app-back-button" onClick={() => window.history.state?.matrikSettings ? window.history.back() : openSettings("1")}><ArrowLeft size={17} aria-hidden="true" /> Inställningar</button>
+            <BackNavigation onClick={() => window.history.state?.matrikSettings ? window.history.back() : openSettings("1")}>Inställningar</BackNavigation>
             <h1>Mitt konto</h1>
             <AccountSettings status={status} showHeading={false} />
           </main>
@@ -3361,14 +3349,9 @@ function App() {
                         : "Administration"}
                   </h1>
                 </div>
-                {adminView === "home" && <button type="button" className="secondary app-back-button" onClick={() => window.history.state?.matrikAdminFromSettings ? window.history.back() : openSettings("1", { replace: true, preserveReturnTo: true })}><ArrowLeft size={17} aria-hidden="true" /> Inställningar</button>}
+                {adminView === "home" && <BackNavigation onClick={() => window.history.state?.matrikAdminFromSettings ? window.history.back() : openSettings("1", { replace: true, preserveReturnTo: true })}>Inställningar</BackNavigation>}
                 {adminView !== "home" && (
-                  <button
-                    className="secondary"
-                    onClick={() => openAdminView("home")}
-                  >
-                    <ArrowLeft size={17} aria-hidden="true" /> Administration
-                  </button>
+                  <BackNavigation onClick={() => openAdminView("home")}>Administration</BackNavigation>
                 )}
               </div>
               {adminView === "prices" ? (
@@ -3536,13 +3519,7 @@ function App() {
           <>
             <header className="topbar">
               <div>
-                <button
-                  type="button"
-                  className="admin-recipe-back"
-                  onClick={() => openAdminView("recipes")}
-                >
-                  <ArrowLeft size={17} aria-hidden="true" /> Receptadministration
-                </button>
+                <BackNavigation onClick={() => openAdminView("recipes")}>Receptadministration</BackNavigation>
                 <p className="eyebrow">Recept / {draft.id}</p>
                 <h1>{draft.name || "Namnlös rätt"}</h1>
               </div>

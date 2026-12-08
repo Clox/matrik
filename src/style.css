@@ -3089,6 +3089,33 @@ h3 {
   font-weight: 700;
   padding: 7px 0;
 }
+.back-navigation {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #355d40;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.back-navigation svg { flex: none; display: block; }
+.back-navigation:hover { background: #eaf1e7; }
+.back-navigation:focus-visible { outline: 3px solid #d78338; outline-offset: 2px; }
+.meal-calendar-toolbar .meal-actions button,
+.meal-calendar-bottom button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.meal-day-card .meal-actions { align-items: center; }
+.meal-day-card .meal-actions > button,
+.meal-day-card .meal-day-menu summary { min-height: 38px; }
+.meal-day-card .meal-day-menu summary { display: grid; place-items: center; background: var(--surface-card); }
+.meal-day-card .meal-day-menu summary svg { display: block; }
 .meal-entry {
   scroll-margin-top: 16px;
 }
@@ -4720,6 +4747,17 @@ select:not([multiple]) {
 .mini-calendar-day:not(:disabled) { cursor: pointer; }
 .mini-calendar-day:focus-visible, .mini-calendar-nav:focus-visible { outline: 2px solid #ae6b35; outline-offset: 2px; }
 .mini-calendar-dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
+.mini-calendar-dot.is-pending { width: 6px; height: 6px; background: #c16a22; }
+.mini-calendar-dot.is-planned { width: 5px; height: 5px; background: #365b3d; }
+.mini-calendar-check { color: #267744; font-size: 15px; font-weight: 900; line-height: 7px; }
+.mini-calendar-day.is-end .mini-calendar-dot,
+.mini-calendar-day.is-end .mini-calendar-check { background: transparent; color: #fff; }
+.mini-calendar-day.is-end .mini-calendar-dot { background: #fff; }
+.mini-calendar-day.is-end .mini-calendar-dot.is-pending { background: #ffd393; }
+.mini-calendar-day:disabled .mini-calendar-dot,
+.mini-calendar-day:disabled .mini-calendar-check { opacity: 1; }
+.mini-calendar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 4px 0 0; color: #526b55; font-size: 11px; }
+.mini-calendar-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .meal-manual-selection { max-height: 300px; overflow-y: auto; margin: 12px 0; border: 1px solid #d5dfd1; border-radius: 9px; }
 @media (max-width: 360px) {
   .meal-quick-card-main { gap: 5px; }

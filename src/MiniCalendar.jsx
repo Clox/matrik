@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { asDate, dateKey, shiftDate } from "../shared/meal-plan.js";
+import { inventoryDateStatus } from "../shared/inventory-calendar-status.js";
 
 const monthFormat = new Intl.DateTimeFormat("sv-SE", { month: "long", year: "numeric" });
 const dayFormat = new Intl.DateTimeFormat("sv-SE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -13,7 +14,9 @@ function moveMonth(day, amount) {
 }
 
 // Selects an inclusive end date. A null end date means every upcoming day.
-export default function MiniCalendar({ today, end, mealDates = [], onSelect, label = "Slutdatum" }) {
+const statusNames = { done: "Alla relevanta måltider färdighandlade", pending: "Pågående inköpsbehov", planned: "Ännu inte inventerade måltider" };
+
+export default function MiniCalendar({ today, end, mealDates = [], mealEntries = [], plan, needs, draft, onSelect, label = "Slutdatum" }) {
   const [month, setMonth] = useState(monthKey(end ?? today));
   const first = asDate(month);
   const offset = (first.getDay() + 6) % 7;
@@ -33,10 +36,16 @@ export default function MiniCalendar({ today, end, mealDates = [], onSelect, lab
         const past = day < today;
         const selected = end !== null && day === end;
         const inRange = day >= today && (end === null || day <= end);
-        return <button key={day} type="button" className={`mini-calendar-day${inRange ? " is-in-range" : ""}${selected ? " is-end" : ""}${day === today ? " is-today" : ""}`} disabled={past} aria-label={`${label} ${dayFormat.format(asDate(day))}`} aria-current={day === today ? "date" : undefined} aria-pressed={selected} onClick={() => onSelect(day)}>
-          <span>{index + 1}</span>{mealSet.has(day) && <span className="mini-calendar-dot" aria-hidden="true" />}
+        const status = plan && needs ? inventoryDateStatus(day, today, mealEntries, plan, needs, draft) : mealSet.has(day) ? "planned" : null;
+        return <button key={day} type="button" className={`mini-calendar-day${inRange ? " is-in-range" : ""}${selected ? " is-end" : ""}${day === today ? " is-today" : ""}`} disabled={past} aria-label={`${label} ${dayFormat.format(asDate(day))}${status ? `, ${statusNames[status]}` : ", inga relevanta planerade måltider"}`} title={status ? statusNames[status] : undefined} aria-current={day === today ? "date" : undefined} aria-pressed={selected} onClick={() => onSelect(day)}>
+          <span>{index + 1}</span>{status === "done" ? <span className="mini-calendar-check" aria-hidden="true">✓</span> : status ? <span className={`mini-calendar-dot is-${status}`} aria-hidden="true" /> : null}
         </button>;
       })}
+    </div>
+    <div className="mini-calendar-legend" aria-label="Inköpsstatus">
+      <span><span className="mini-calendar-check" aria-hidden="true">✓</span> Färdighandlat</span>
+      <span><span className="mini-calendar-dot is-pending" aria-hidden="true" /> Inköp väntar</span>
+      <span><span className="mini-calendar-dot is-planned" aria-hidden="true" /> Ej inventerat</span>
     </div>
   </div>;
 }

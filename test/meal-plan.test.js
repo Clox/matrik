@@ -328,6 +328,63 @@ test("inköpsbekräftelsen skiljer mellan inga, delvis och helt inköpta varor",
   assert.equal(allPurchaseChecks(draft).a.boughtQuantity, 2);
 });
 
+test("en kontrollvara efter behov täcker alla måltider vid köp eller inventering", () => {
+  const recipes = [{
+    id: "M001", name: "Oljemat", servings: 4,
+    ingredients: [{ ingredientId: "140", name: "Rapsolja", required: true,
+      quantity: "", quantityMode: "Ingen", purchaseMode: "Kontrollera hemma" }],
+  }];
+  const makePlan = () => {
+    let plan = emptyMealPlan();
+    let sequence = 0;
+    const apply = (action) => {
+      plan = applyMealPlanAction(plan, action, recipes, () => `id-${++sequence}`);
+      return plan;
+    };
+    apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+    apply({ type: "add", recipeId: "M001", date: "2027-01-02" });
+    apply({ type: "generate", mealIds: plan.entries.map((entry) => entry.id) });
+    return { apply, get plan() { return plan; } };
+  };
+  for (const phase of ["home", "bought", "all"]) {
+    const scenario = makePlan();
+    const key = scenario.plan.draft.items[0].key;
+    const id = scenario.plan.draft.id;
+    if (phase === "home")
+      scenario.apply({ type: "check", id, key, field: "home", value: true });
+    scenario.apply({ type: "finalizeInventory", id });
+    if (phase === "bought")
+      scenario.apply({ type: "check", id, key, field: "bought", value: true });
+    scenario.apply({ type: "finish", id,
+      ...(phase === "all" ? { confirmationChecks: allPurchaseChecks(scenario.plan.draft) } : {}) });
+    assert.equal(scenario.plan.draft, null, `${phase} should finish the round`);
+    assert.equal(scenario.plan.history.length, 1);
+    assert.ok(scenario.plan.entries.every((entry) =>
+      isCovered(scenario.plan, mealNeeds(recipes, scenario.plan.entries), entry)));
+    if (phase !== "home") assert.equal(scenario.plan.history[0].purchased.length, 1);
+  }
+});
+
+test("oköpt kontrollvara ligger kvar efter delinköp", () => {
+  const recipes = [{ id: "M001", name: "Test", servings: 4, ingredients: [
+    { ingredientId: "140", name: "Rapsolja", required: true, quantityMode: "Ingen", purchaseMode: "Kontrollera hemma" },
+    { ingredientId: "20", name: "Potatis", required: true, quantity: 500, unit: "g" },
+  ] }];
+  let plan = emptyMealPlan(); let sequence = 0;
+  const apply = (action) => { plan = applyMealPlanAction(plan, action, recipes, () => `id-${++sequence}`); };
+  apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+  apply({ type: "generate", mealIds: [plan.entries[0].id] });
+  const id = plan.draft.id;
+  apply({ type: "finalizeInventory", id });
+  const potato = plan.draft.items.find((item) => !item.checkOnly);
+  apply({ type: "check", id, key: potato.key, field: "bought", value: true });
+  apply({ type: "finish", id });
+  assert.equal(plan.draft.items.length, 1);
+  assert.equal(plan.draft.items[0].checkOnly, true);
+  assert.equal(plan.history[0].purchased.length, 1);
+  assert.equal(isCovered(plan, mealNeeds(recipes, plan.entries), plan.entries[0]), false);
+});
+
 test("massmarkering i inköpslistan skyddar delköp och inkluderar andra varor", () => {
   const amounts = { below: 1, equal: 2, above: 3, zero: 0 };
   const items = [...Object.keys(amounts), "plain", "atHome"].map((key) => ({

@@ -1288,8 +1288,13 @@ export function applyMealPlanAction(
           }
           continue;
         }
-        const allocation = Math.min(available, source.outstandingBase);
-        available = Math.max(0, round(available - allocation));
+        // A check-only purchase confirms the ingredient for every meal that
+        // needs it. It is not a single unit to distribute between meals.
+        const allocation = item.checkOnly
+          ? available > 0 ? source.outstandingBase : 0
+          : Math.min(available, source.outstandingBase);
+        if (!item.checkOnly)
+          available = Math.max(0, round(available - allocation));
         const record = (coverage[source.entryId] ||= {});
         const old = record[item.key] || {};
         record[item.key] = item.checkOnly
