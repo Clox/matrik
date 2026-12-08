@@ -10,6 +10,7 @@ import { stateFingerprintSql } from "./backup-state.js";
 const dirArg=process.argv.indexOf("--backup-dir");
 if (dirArg<0 || !process.argv[dirArg+1]) throw new Error("Ange --backup-dir.");
 const dir=path.resolve(process.argv[dirArg+1]);
+const recordSnapshot=process.argv.includes("--record-snapshot");
 const manifest=JSON.parse(await fs.readFile(path.join(dir,"manifest.json"),"utf8"));
 const hash=async (file)=>{ const digest=crypto.createHash("sha256"); for await(const part of createReadStream(file)) digest.update(part); return digest.digest("hex"); };
 for(const [name,expected] of Object.entries(manifest.files))
@@ -48,10 +49,18 @@ await docker(["psql","-U","postgres","-v","ON_ERROR_STOP=1","-c",`CREATE DATABAS
 try {
   await docker(["pg_restore","-U","postgres","-d",testDb,"--no-owner","--no-acl"],path.join(dir,"database.dump"));
   const actual=JSON.parse((await docker(["psql","-U","postgres","-d",testDb,"-At","-c",sql])).trim());
-  for(const [key,value] of Object.entries(manifest.counts))
-    if(Number(actual[key])!==Number(value)) throw new Error(`Återställd ${key} avviker: ${actual[key]} mot ${value}`);
-  if(manifest.stateFingerprints) {
-    const restored=JSON.parse((await docker(["psql","-U","postgres","-d",testDb,"-At","-c",stateFingerprintSql])).trim());
+  const restored=JSON.parse((await docker(["psql","-U","postgres","-d",testDb,"-At","-c",stateFingerprintSql])).trim());
+  if(recordSnapshot) {
+    manifest.counts=actual;
+    manifest.stateFingerprints=restored;
+    const temporary=path.join(dir,"manifest.json.tmp");
+    await fs.writeFile(temporary,JSON.stringify(manifest,null,2),{mode:0o600,flag:"wx"});
+    await fs.rename(temporary,path.join(dir,"manifest.json"));
+  } else {
+    if(!manifest.counts || !manifest.stateFingerprints)
+      throw new Error("Backupmanifestet saknar data från den återställda databasen.");
+    for(const [key,value] of Object.entries(manifest.counts))
+      if(Number(actual[key])!==Number(value)) throw new Error(`Återställd ${key} avviker: ${actual[key]} mot ${value}`);
     for(const [table,expected] of Object.entries(manifest.stateFingerprints))
       if(restored[table]!==expected) throw new Error(`Återställd data avviker i ${table}.`);
   }

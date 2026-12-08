@@ -7,8 +7,6 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { pipeline } from "node:stream/promises";
 import { Writable } from "node:stream";
-import { database } from "../server/db.js";
-import { stateFingerprintSql } from "./backup-state.js";
 import { pruneVerifiedBackups } from "./backup-retention.js";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -115,20 +113,8 @@ async function hashExternal(relative) {
   } else manifest.files[relative] = await hash(absolute);
 }
 for (const relative of externalFiles) await hashExternal(relative);
-const { rows } = await database().query(`SELECT
-  (SELECT count(*)::int FROM accounts) AS accounts,
-  (SELECT count(*)::int FROM households) AS households,
-  (SELECT count(*)::int FROM memberships) AS memberships,
-  (SELECT count(*)::int FROM people) AS people,
-  (SELECT count(*)::int FROM ratings) AS ratings,
-  (SELECT count(*)::int FROM rating_history) AS rating_history,
-  (SELECT count(*)::int FROM applied_operations) AS operations,
-  (SELECT coalesce(sum(jsonb_array_length(document->'entries')),0)::int FROM household_plans) AS meals,
-  (SELECT coalesce(sum(jsonb_array_length(document->'history')),0)::int FROM household_plans) AS shopping_history`);
-manifest.counts = rows[0];
-manifest.stateFingerprints = (await database().query(stateFingerprintSql)).rows[0].fingerprints;
 await fs.writeFile(path.join(destination,"manifest.json"),JSON.stringify(manifest,null,2),{mode:0o600});
+await run(process.execPath, ["scripts/verify-backup.js", "--backup-dir", destination, "--record-snapshot"]);
 await run(process.execPath, ["scripts/verify-backup.js", "--backup-dir", destination]);
-await database().end();
 await pruneVerifiedBackups(backupRoot);
 console.log(`Verifierad lokal backup: ${destination}`);
