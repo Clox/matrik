@@ -1,3 +1,4 @@
+import IngredientIcon from "./IngredientIcon.jsx";
 import { t } from "./language.jsx";
 import { displayLanguage, ingredientName } from "./catalog-language.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -247,7 +248,7 @@ export default function IngredientPrices({
                 <tr key={item.id}>
                   <td data-label="ID">#{item.id}</td>
                   <td data-label={t("Ingrediens")}>
-                    <strong>{ingredientName({ ...item, ingredientId: item.id })}</strong>
+                    <strong><IngredientIcon ingredientId={item.id} />{ingredientName({ ...item, ingredientId: item.id })}</strong>
                   </td>
                   <td data-label={t("Jämförpris")}>
                     {reference ? comparison(reference) : "—"}

@@ -1,4 +1,5 @@
 import { t } from "./language.jsx";
+import IngredientIcon from "./IngredientIcon.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, Pencil } from "lucide-react";
 import BackNavigation from "./BackNavigation.jsx";
@@ -396,7 +397,7 @@ export default function CookingRecipe({
                   ? selectedIngredient(line, choice)
                   : line;
                 return (
-                  <li key={`${line.ingredientId}-${index}`}>
+                  <li key={`${line.ingredientId}-${index}`}><IngredientIcon ingredientId={selected.ingredientId} />
                     {cookingIngredientLine({
                       ...selected,
                       quantity: scaledQuantity(

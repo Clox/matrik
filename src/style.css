@@ -1010,7 +1010,7 @@ h3 {
 }
 .ingredient-top {
   display: grid;
-  grid-template-columns: 28px minmax(130px, 1fr) minmax(130px, 1fr) 28px;
+  grid-template-columns: 28px 20px minmax(130px, 1fr) minmax(130px, 1fr) 28px;
   gap: 8px;
   align-items: center;
 }
@@ -1863,13 +1863,14 @@ h3 {
     grid-template-columns: 1fr;
   }
   .ingredient-top {
-    grid-template-columns: 20px 1fr 28px;
+    grid-template-columns: 20px 20px minmax(0, 1fr) 28px;
   }
+  .ingredient-top select { grid-column: 3; }
   .ingredient-top input {
-    grid-column: 2;
+    grid-column: 3;
   }
   .ingredient-top .icon {
-    grid-column: 3;
+    grid-column: 4;
     grid-row: 1;
   }
   .ingredient-fields {
@@ -4800,3 +4801,10 @@ select:not([multiple]) {
 .date-field-grid { display: grid; grid-template-columns: repeat(7, 1fr); align-items: center; text-align: center; }
 .date-field-grid button[aria-current="date"] { background: #36503c; color: white; }
 .date-field-weekday { font-size: .8rem; text-transform: capitalize; }
+
+/* Ingredient artwork is decorative and takes a fixed slot beside its label. */
+.ingredient-icon { width: 20px; height: 20px; flex: 0 0 20px; object-fit: contain; vertical-align: middle; margin-right: 5px; }
+.cooking-ingredients li .ingredient-icon { width: 18px; height: 18px; flex-basis: 18px; }
+.meal-item-name .ingredient-icon { margin: 0 0 0 2px; }
+.weekly-ingredient-main strong .ingredient-icon, .meal-ingredient-picker-row strong .ingredient-icon, .price-table strong .ingredient-icon { vertical-align: -4px; }
+@media (max-width: 390px) { .meal-item-name .ingredient-icon { width: 18px; height: 18px; flex-basis: 18px; margin-right: 4px; } }

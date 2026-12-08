@@ -1,0 +1,825 @@
+{
+  "version": "twemoji-v17.0.2",
+  "assets": {
+    "pork": "/ingredient-icons/pork.svg",
+    "mushroom": "/ingredient-icons/mushroom.svg",
+    "onion": "/ingredient-icons/onion.svg",
+    "cream": "/ingredient-icons/cream.svg",
+    "soup": "/ingredient-icons/soup.svg",
+    "sauce": "/ingredient-icons/sauce.svg",
+    "oil": "/ingredient-icons/oil.svg",
+    "salt": "/ingredient-icons/salt.svg",
+    "pepper": "/ingredient-icons/pepper.svg",
+    "flatbread": "/ingredient-icons/flatbread.svg",
+    "corn": "/ingredient-icons/corn.svg",
+    "cucumber": "/ingredient-icons/cucumber.svg",
+    "pepper-vegetable": "/ingredient-icons/pepper-vegetable.svg",
+    "cheese": "/ingredient-icons/cheese.svg",
+    "tomato": "/ingredient-icons/tomato.svg",
+    "chips": "/ingredient-icons/chips.svg",
+    "carrot": "/ingredient-icons/carrot.svg",
+    "garlic": "/ingredient-icons/garlic.svg",
+    "flour": "/ingredient-icons/flour.svg",
+    "potato": "/ingredient-icons/potato.svg",
+    "broccoli": "/ingredient-icons/broccoli.svg",
+    "chicken": "/ingredient-icons/chicken.svg",
+    "rice": "/ingredient-icons/rice.svg",
+    "vegetables": "/ingredient-icons/vegetables.svg",
+    "lettuce": "/ingredient-icons/lettuce.svg",
+    "lemon": "/ingredient-icons/lemon.svg",
+    "egg": "/ingredient-icons/egg.svg",
+    "jam": "/ingredient-icons/jam.svg",
+    "pizza": "/ingredient-icons/pizza.svg",
+    "ham": "/ingredient-icons/ham.svg",
+    "herb": "/ingredient-icons/herb.svg",
+    "sausage": "/ingredient-icons/sausage.svg",
+    "butter": "/ingredient-icons/butter.svg",
+    "peas": "/ingredient-icons/peas.svg",
+    "fish": "/ingredient-icons/fish.svg",
+    "pasta": "/ingredient-icons/pasta.svg",
+    "burger": "/ingredient-icons/burger.svg",
+    "ginger": "/ingredient-icons/ginger.svg",
+    "sesame": "/ingredient-icons/sesame.svg",
+    "peanuts": "/ingredient-icons/peanuts.svg",
+    "sugar": "/ingredient-icons/sugar.svg",
+    "coconut": "/ingredient-icons/coconut.svg",
+    "pineapple": "/ingredient-icons/pineapple.svg",
+    "bacon": "/ingredient-icons/bacon.svg",
+    "cocoa": "/ingredient-icons/cocoa.svg",
+    "raspberry": "/ingredient-icons/raspberry.svg",
+    "banana": "/ingredient-icons/banana.svg",
+    "icecream": "/ingredient-icons/icecream.svg",
+    "coffee": "/ingredient-icons/coffee.svg",
+    "apple": "/ingredient-icons/apple.svg",
+    "blueberry": "/ingredient-icons/blueberry.svg",
+    "orange": "/ingredient-icons/orange.svg",
+    "beet": "/ingredient-icons/beet.svg",
+    "avocado": "/ingredient-icons/avocado.svg",
+    "cookie": "/ingredient-icons/cookie.svg",
+    "cake": "/ingredient-icons/cake.svg",
+    "water": "/ingredient-icons/water.svg",
+    "generic": "/ingredient-icons/generic.svg"
+  },
+  "ingredients": {
+    "1": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "2": {
+      "icon": "mushroom",
+      "kind": "specific"
+    },
+    "3": {
+      "icon": "onion",
+      "kind": "specific"
+    },
+    "4": {
+      "icon": "cream",
+      "kind": "specific"
+    },
+    "5": {
+      "icon": "soup",
+      "kind": "category"
+    },
+    "6": {
+      "icon": "sauce",
+      "kind": "category"
+    },
+    "7": {
+      "icon": "oil",
+      "kind": "specific"
+    },
+    "8": {
+      "icon": "salt",
+      "kind": "specific"
+    },
+    "9": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "10": {
+      "icon": "flatbread",
+      "kind": "specific"
+    },
+    "11": {
+      "icon": "corn",
+      "kind": "specific"
+    },
+    "12": {
+      "icon": "cucumber",
+      "kind": "specific"
+    },
+    "13": {
+      "icon": "pepper-vegetable",
+      "kind": "specific"
+    },
+    "14": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "15": {
+      "icon": "cream",
+      "kind": "specific"
+    },
+    "16": {
+      "icon": "cheese",
+      "kind": "specific"
+    },
+    "17": {
+      "icon": "sauce",
+      "kind": "category"
+    },
+    "18": {
+      "icon": "chips",
+      "kind": "specific"
+    },
+    "19": {
+      "icon": "onion",
+      "kind": "specific"
+    },
+    "20": {
+      "icon": "cream",
+      "kind": "specific"
+    },
+    "21": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "22": {
+      "icon": "carrot",
+      "kind": "specific"
+    },
+    "23": {
+      "icon": "garlic",
+      "kind": "specific"
+    },
+    "24": {
+      "icon": "tomato",
+      "kind": "specific"
+    },
+    "25": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "26": {
+      "icon": "potato",
+      "kind": "specific"
+    },
+    "27": {
+      "icon": "broccoli",
+      "kind": "specific"
+    },
+    "28": {
+      "icon": "chicken",
+      "kind": "specific"
+    },
+    "29": {
+      "icon": "rice",
+      "kind": "specific"
+    },
+    "30": {
+      "icon": "sauce",
+      "kind": "category"
+    },
+    "31": {
+      "icon": "vegetables",
+      "kind": "category"
+    },
+    "32": {
+      "icon": "chicken",
+      "kind": "specific"
+    },
+    "33": {
+      "icon": "lettuce",
+      "kind": "specific"
+    },
+    "34": {
+      "icon": "tomato",
+      "kind": "specific"
+    },
+    "35": {
+      "icon": "cream",
+      "kind": "specific"
+    },
+    "36": {
+      "icon": "lemon",
+      "kind": "specific"
+    },
+    "37": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "38": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "39": {
+      "icon": "cream",
+      "kind": "specific"
+    },
+    "40": {
+      "icon": "egg",
+      "kind": "specific"
+    },
+    "41": {
+      "icon": "jam",
+      "kind": "specific"
+    },
+    "42": {
+      "icon": "pizza",
+      "kind": "specific"
+    },
+    "43": {
+      "icon": "ham",
+      "kind": "specific"
+    },
+    "44": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "45": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "46": {
+      "icon": "sausage",
+      "kind": "specific"
+    },
+    "47": {
+      "icon": "butter",
+      "kind": "specific"
+    },
+    "48": {
+      "icon": "peas",
+      "kind": "specific"
+    },
+    "49": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "50": {
+      "icon": "fish",
+      "kind": "specific"
+    },
+    "51": {
+      "icon": "herb",
+      "kind": "specific"
+    },
+    "52": {
+      "icon": "pasta",
+      "kind": "specific"
+    },
+    "53": {
+      "icon": "pasta",
+      "kind": "specific"
+    },
+    "54": {
+      "icon": "tomato",
+      "kind": "specific"
+    },
+    "55": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "56": {
+      "icon": "burger",
+      "kind": "category"
+    },
+    "57": {
+      "icon": "chips",
+      "kind": "specific"
+    },
+    "58": {
+      "icon": "sauce",
+      "kind": "category"
+    },
+    "59": {
+      "icon": "cheese",
+      "kind": "specific"
+    },
+    "60": {
+      "icon": "pasta",
+      "kind": "specific"
+    },
+    "61": {
+      "icon": "sausage",
+      "kind": "specific"
+    },
+    "62": {
+      "icon": "sauce",
+      "kind": "category"
+    },
+    "63": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "64": {
+      "icon": "carrot",
+      "kind": "specific"
+    },
+    "65": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "66": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "67": {
+      "icon": "lettuce",
+      "kind": "specific"
+    },
+    "68": {
+      "icon": "sauce",
+      "kind": "category"
+    },
+    "69": {
+      "icon": "apple",
+      "kind": "category"
+    },
+    "70": {
+      "icon": "sauce",
+      "kind": "category"
+    },
+    "71": {
+      "icon": "onion",
+      "kind": "specific"
+    },
+    "72": {
+      "icon": "soup",
+      "kind": "category"
+    },
+    "73": {
+      "icon": "flour",
+      "kind": "specific"
+    },
+    "74": {
+      "icon": "flatbread",
+      "kind": "specific"
+    },
+    "75": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "76": {
+      "icon": "ginger",
+      "kind": "specific"
+    },
+    "77": {
+      "icon": "sauce",
+      "kind": "category"
+    },
+    "78": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "79": {
+      "icon": "pasta",
+      "kind": "specific"
+    },
+    "80": {
+      "icon": "vegetables",
+      "kind": "category"
+    },
+    "81": {
+      "icon": "onion",
+      "kind": "specific"
+    },
+    "82": {
+      "icon": "peanuts",
+      "kind": "specific"
+    },
+    "83": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "84": {
+      "icon": "sauce",
+      "kind": "category"
+    },
+    "85": {
+      "icon": "lemon",
+      "kind": "specific"
+    },
+    "86": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "87": {
+      "icon": "pepper",
+      "kind": "specific"
+    },
+    "88": {
+      "icon": "peas",
+      "kind": "specific"
+    },
+    "89": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "90": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "91": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "92": {
+      "icon": "peas",
+      "kind": "specific"
+    },
+    "93": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "94": {
+      "icon": "potato",
+      "kind": "specific"
+    },
+    "95": {
+      "icon": "pasta",
+      "kind": "specific"
+    },
+    "96": {
+      "icon": "sauce",
+      "kind": "category"
+    },
+    "97": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "98": {
+      "icon": "coconut",
+      "kind": "specific"
+    },
+    "99": {
+      "icon": "sauce",
+      "kind": "category"
+    },
+    "100": {
+      "icon": "pineapple",
+      "kind": "specific"
+    },
+    "101": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "102": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "103": {
+      "icon": "vegetables",
+      "kind": "category"
+    },
+    "104": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "105": {
+      "icon": "peas",
+      "kind": "specific"
+    },
+    "106": {
+      "icon": "lettuce",
+      "kind": "specific"
+    },
+    "107": {
+      "icon": "pasta",
+      "kind": "specific"
+    },
+    "108": {
+      "icon": "cheese",
+      "kind": "specific"
+    },
+    "109": {
+      "icon": "herb",
+      "kind": "specific"
+    },
+    "110": {
+      "icon": "jam",
+      "kind": "specific"
+    },
+    "111": {
+      "icon": "bacon",
+      "kind": "specific"
+    },
+    "112": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "113": {
+      "icon": "cocoa",
+      "kind": "category"
+    },
+    "114": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "115": {
+      "icon": "cream",
+      "kind": "specific"
+    },
+    "116": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "117": {
+      "icon": "banana",
+      "kind": "specific"
+    },
+    "118": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "119": {
+      "icon": "water",
+      "kind": "specific"
+    },
+    "120": {
+      "icon": "oil",
+      "kind": "specific"
+    },
+    "121": {
+      "icon": "icecream",
+      "kind": "specific"
+    },
+    "122": {
+      "icon": "cocoa",
+      "kind": "specific"
+    },
+    "123": {
+      "icon": "coconut",
+      "kind": "specific"
+    },
+    "124": {
+      "icon": "rice",
+      "kind": "specific"
+    },
+    "125": {
+      "icon": "coffee",
+      "kind": "specific"
+    },
+    "126": {
+      "icon": "icecream",
+      "kind": "specific"
+    },
+    "127": {
+      "icon": "raspberry",
+      "kind": "specific"
+    },
+    "128": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "129": {
+      "icon": "icecream",
+      "kind": "specific"
+    },
+    "130": {
+      "icon": "apple",
+      "kind": "specific"
+    },
+    "131": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "132": {
+      "icon": "cream",
+      "kind": "specific"
+    },
+    "133": {
+      "icon": "icecream",
+      "kind": "specific"
+    },
+    "134": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "135": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "136": {
+      "icon": "jam",
+      "kind": "specific"
+    },
+    "137": {
+      "icon": "blueberry",
+      "kind": "specific"
+    },
+    "138": {
+      "icon": "sauce",
+      "kind": "category"
+    },
+    "139": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "140": {
+      "icon": "oil",
+      "kind": "specific"
+    },
+    "141": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "142": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "143": {
+      "icon": "broccoli",
+      "kind": "specific"
+    },
+    "144": {
+      "icon": "sauce",
+      "kind": "category"
+    },
+    "145": {
+      "icon": "chicken",
+      "kind": "specific"
+    },
+    "146": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "147": {
+      "icon": "sausage",
+      "kind": "specific"
+    },
+    "148": {
+      "icon": "fish",
+      "kind": "specific"
+    },
+    "149": {
+      "icon": "fish",
+      "kind": "specific"
+    },
+    "150": {
+      "icon": "pasta",
+      "kind": "specific"
+    },
+    "151": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "152": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "153": {
+      "icon": "peas",
+      "kind": "specific"
+    },
+    "154": {
+      "icon": "chicken",
+      "kind": "specific"
+    },
+    "155": {
+      "icon": "soup",
+      "kind": "category"
+    },
+    "156": {
+      "icon": "soup",
+      "kind": "category"
+    },
+    "157": {
+      "icon": "soup",
+      "kind": "category"
+    },
+    "158": {
+      "icon": "soup",
+      "kind": "category"
+    },
+    "159": {
+      "icon": "lettuce",
+      "kind": "specific"
+    },
+    "160": {
+      "icon": "cucumber",
+      "kind": "specific"
+    },
+    "161": {
+      "icon": "cucumber",
+      "kind": "specific"
+    },
+    "162": {
+      "icon": "potato",
+      "kind": "specific"
+    },
+    "163": {
+      "icon": "soup",
+      "kind": "category"
+    },
+    "164": {
+      "icon": "rice",
+      "kind": "specific"
+    },
+    "165": {
+      "icon": "orange",
+      "kind": "specific"
+    },
+    "166": {
+      "icon": "cream",
+      "kind": "specific"
+    },
+    "167": {
+      "icon": "chicken",
+      "kind": "specific"
+    },
+    "168": {
+      "icon": "orange",
+      "kind": "specific"
+    },
+    "169": {
+      "icon": "oil",
+      "kind": "specific"
+    },
+    "170": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "171": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "172": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "173": {
+      "icon": "cheese",
+      "kind": "specific"
+    },
+    "174": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "175": {
+      "icon": "cheese",
+      "kind": "specific"
+    },
+    "176": {
+      "icon": "potato",
+      "kind": "specific"
+    },
+    "177": {
+      "icon": "corn",
+      "kind": "specific"
+    },
+    "178": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "179": {
+      "icon": "salt",
+      "kind": "category"
+    },
+    "180": {
+      "icon": "avocado",
+      "kind": "specific"
+    },
+    "181": {
+      "icon": "pork",
+      "kind": "specific"
+    },
+    "182": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "183": {
+      "icon": "cookie",
+      "kind": "specific"
+    },
+    "184": {
+      "icon": "cream",
+      "kind": "specific"
+    },
+    "185": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "186": {
+      "icon": "generic",
+      "kind": "generic"
+    },
+    "187": {
+      "icon": "cookie",
+      "kind": "specific"
+    },
+    "188": {
+      "icon": "cream",
+      "kind": "specific"
+    },
+    "189": {
+      "icon": "coffee",
+      "kind": "specific"
+    },
+    "190": {
+      "icon": "pork",
+      "kind": "specific"
+    }
+  }
+}

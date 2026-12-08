@@ -37,7 +37,8 @@ await run("docker", ["exec", container, "pg_dump", "-U", ownerRole, "-d", dbName
 const candidates = [".env", ".local/editorial-token.json", ".local/sessions.json",
   ".local/prices.json", ".local/price-measures.json", ".local/image-display.json",
   ".local/published", ".local/meal-plan.json", ".local/token.json",
-  ".local/family-access.txt", "data/i18n"];
+  ".local/family-access.txt", "data/i18n", "shared/ingredient-icons.json",
+  "public/ingredient-icons", "docs/ingredient-icons.md", "docs/twemoji-license-graphics.txt"];
 const requiredConfigured = [];
 for (const configured of (process.env.MATRIK_BACKUP_EXTRA_FILES || "").split(",").map((item) => item.trim()).filter(Boolean)) {
   const absolute = path.resolve(root, configured);
@@ -96,7 +97,8 @@ const hash = async (file) => {
 const manifest = { createdAt:new Date().toISOString(), database:dbName,
   files: { "database.dump": await hash(path.join(destination,"database.dump")),
     "files.tar.gz": await hash(path.join(destination,"files.tar.gz")) },
-  requiredLocalFiles: [...new Set([".env", publishedPath, "data/i18n", ...requiredConfigured])],
+  requiredLocalFiles: [...new Set([".env", publishedPath, "data/i18n", "shared/ingredient-icons.json", "public/ingredient-icons",
+    "docs/ingredient-icons.md", "docs/twemoji-license-graphics.txt", ...requiredConfigured])],
   includesEditorial: process.argv.includes("--include-editorial") };
 if (manifest.includesEditorial) {
   manifest.files["editorial/recipes.xlsx"] = await hash(path.join(destination,"editorial/recipes.xlsx"));

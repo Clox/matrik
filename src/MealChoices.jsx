@@ -1,3 +1,4 @@
+import IngredientIcon from "./IngredientIcon.jsx";
 import { t } from "./language.jsx";
 import React from "react";
 import {
@@ -55,7 +56,7 @@ export default function MealChoices({ entry, recipe, updateChoice, defaultOpen =
                   }
                 />
                 <span>
-                  <strong>{ingredientName(chosen)}</strong>
+                  <strong><IngredientIcon ingredientId={chosen.ingredientId} />{ingredientName(chosen)}</strong>
                   <small>
                     {effectivePurchaseMode(line) === "Kontrollera hemma" ? (
                       t("Kontrollera hemma · mängd efter behov")

@@ -10,6 +10,9 @@ const assets = [
   "/brand-mark.svg",
   "/favicon.svg",
 ];
+const ingredientDir = path.join(dist, "ingredient-icons");
+if (fs.existsSync(ingredientDir))
+  assets.push(...fs.readdirSync(ingredientDir).filter((name) => name.endsWith(".svg")).map((name) => `/ingredient-icons/${name}`));
 if (fs.existsSync(assetDir))
   assets.push(...fs.readdirSync(assetDir).map((name) => `/assets/${name}`));
 const build = crypto

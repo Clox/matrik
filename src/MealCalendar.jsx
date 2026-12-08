@@ -1,3 +1,4 @@
+import IngredientIcon from "./IngredientIcon.jsx";
 import { t, translate } from "./language.jsx";
 import React, {
   lazy,
@@ -893,7 +894,7 @@ function ShoppingItem({ item, check, setCheck, phase }) {
             }}
             aria-label={`${phase === "home" ? t("Finns hemma") : t("Köpt")}: ${ingredientName(item)}`}
           />
-          <strong>{ingredientName(item)}</strong>
+          <IngredientIcon ingredientId={item.ingredientId} /><strong>{ingredientName(item)}</strong>
         </label>
         <div className="meal-item-amount">
           {checked && !item.checkOnly ? (
@@ -2844,7 +2845,7 @@ export default function MealCalendar({
                         return <button type="button" key={key} className="secondary" aria-label={`${t("Avmarkera")} ${ingredientName(item)}`} onClick={() => setIngredientKeys((current) => current.filter((value) => value !== key))}>{ingredientName(item)} <X size={14} aria-hidden="true" /></button>;
                       })}</div>}
                       <div className="meal-ingredient-picker-list" role="group" aria-label={t("Ingredienser att kontrollera")}>
-                        {visibleIngredients.map((item) => <label key={item.key} className="meal-ingredient-picker-row"><input type="checkbox" checked={selectedIngredientKeys.includes(item.key)} onChange={(event) => setIngredientKeys((current) => event.target.checked ? [...new Set([...current, item.key])] : current.filter((key) => key !== item.key))} /><span><strong>{ingredientName(item)}</strong><small>{item.checkOnly ? t("Efter behov") : quantityText(item.amount, item.unit)}</small></span></label>)}
+                        {visibleIngredients.map((item) => <label key={item.key} className="meal-ingredient-picker-row"><input type="checkbox" checked={selectedIngredientKeys.includes(item.key)} onChange={(event) => setIngredientKeys((current) => event.target.checked ? [...new Set([...current, item.key])] : current.filter((key) => key !== item.key))} /><span><strong><IngredientIcon ingredientId={item.ingredientId} />{ingredientName(item)}</strong><small>{item.checkOnly ? t("Efter behov") : quantityText(item.amount, item.unit)}</small></span></label>)}
                         {!visibleIngredients.length && <p>{t("Inga ingredienser matchar sökningen.")}</p>}
                       </div>
                     </div>

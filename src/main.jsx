@@ -1,3 +1,4 @@
+import IngredientIcon from "./IngredientIcon.jsx";
 import { t } from "./language.jsx";
 import React, {
   lazy,
@@ -1486,6 +1487,7 @@ function IngredientEditor({
             <span className="number">
               {String(position + 1).padStart(2, "0")}
             </span>
+            <IngredientIcon ingredientId={line.ingredientId} />
             <select
               aria-label={t("Välj ingrediens")}
               value={line.ingredientId || ""}
