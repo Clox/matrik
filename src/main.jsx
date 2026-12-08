@@ -421,19 +421,30 @@ function Preview({
   };
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
+  const openSide = (side) => {
+    window.history.pushState({ ...window.history.state, matrikCardOverlay: true }, "", window.location.href);
+    setExpandedSide(side);
+  };
+  const closeSide = () => {
+    if (window.history.state?.matrikCardOverlay) window.history.back();
+    else setExpandedSide(null);
+  };
   useEffect(() => {
     if (!expandedSide) return;
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     const closeOnEscape = (event) => {
-      if (event.key === "Escape") setExpandedSide(null);
+      if (event.key === "Escape") closeSide();
     };
+    const back = () => setExpandedSide(null);
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("popstate", back);
     closeRef.current?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("popstate", back);
       previousFocus?.focus?.();
     };
   }, [Boolean(expandedSide)]);
@@ -501,7 +512,7 @@ function Preview({
             type="button"
             className="card-trigger"
             aria-label="Visa framsidan större"
-            onClick={() => setExpandedSide("front")}
+            onClick={() => openSide("front")}
           >
             <CardPreviewImage
               src={cardUrls.front}
@@ -520,7 +531,7 @@ function Preview({
             type="button"
             className="card-trigger"
             aria-label="Visa baksidan större"
-            onClick={() => setExpandedSide("back")}
+            onClick={() => openSide("back")}
           >
             <CardPreviewImage
               src={cardUrls.back}
@@ -537,8 +548,8 @@ function Preview({
         createPortal(
           <div
             className="card-overlay"
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) setExpandedSide(null);
+            onPointerDown={(event) => {
+              if (event.target === event.currentTarget) closeSide();
             }}
           >
             <div
@@ -561,7 +572,7 @@ function Preview({
                   className="card-dialog-close"
                   ref={closeRef}
                   aria-label="Stäng förstoringen"
-                  onClick={() => setExpandedSide(null)}
+                  onClick={closeSide}
                 >
                   <UiIcon name="close" />
                 </button>
@@ -3347,6 +3358,7 @@ function App() {
                         : "Administration"}
                   </h1>
                 </div>
+                {adminView === "home" && <button type="button" className="secondary app-back-button" onClick={() => openSettings("1")}><ArrowLeft size={17} aria-hidden="true" /> Inställningar</button>}
                 {adminView !== "home" && (
                   <button
                     className="secondary"

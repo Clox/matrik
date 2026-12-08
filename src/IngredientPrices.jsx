@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import {
   ingredientCost,
@@ -51,6 +51,27 @@ export default function IngredientPrices({
   const [measureRows, setMeasureRows] = useState([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const initialDraft = useRef(null);
+  const closingEditor = useRef(false);
+  const dirty = () => initialDraft.current && JSON.stringify({ draft, measureDraft, measureRows }) !== JSON.stringify(initialDraft.current);
+  const closeEditor = () => {
+    if (dirty() && !window.confirm("Du har osparade ändringar. Stäng ändå?")) return;
+    if (window.history.state?.matrikPriceEditor) { closingEditor.current = true; window.history.back(); }
+    else setEditing(null);
+  };
+  useEffect(() => {
+    if (!editing) return;
+    const keydown = (event) => { if (event.key === "Escape") closeEditor(); };
+    const back = () => {
+      if (closingEditor.current) { closingEditor.current = false; setEditing(null); return; }
+      if (dirty() && !window.confirm("Du har osparade ändringar. Stäng ändå?")) {
+        window.history.pushState({ matrikPriceEditor: true }, "", window.location.href);
+      } else setEditing(null);
+    };
+    window.addEventListener("keydown", keydown);
+    window.addEventListener("popstate", back);
+    return () => { window.removeEventListener("keydown", keydown); window.removeEventListener("popstate", back); };
+  }, [editing, draft, measureDraft, measureRows]);
   const usage = useMemo(() => {
     const used = new Map();
     for (const recipe of recipes)
@@ -98,27 +119,21 @@ export default function IngredientPrices({
   ).length;
   const selected = ingredients.find((item) => item.id === editing);
   function open(item) {
+    const price = prices[item.id] || {
+      product: "", price: "", amount: "", unit: item.defaultUnit || "g",
+      store: "Manuellt", date: new Date().toISOString().slice(0, 10),
+      url: "", note: "", kind: "estimated",
+    };
+    const measure = priceMeasures[item.id] || { rates: {}, note: "" };
+    const rows = measureRelations(priceMeasures[item.id]?.rates).map((row) => ({
+      ...row, value: String(row.value).replace(".", ","),
+    }));
+    initialDraft.current = { draft: price, measureDraft: measure, measureRows: rows };
+    window.history.pushState({ matrikPriceEditor: true }, "", window.location.href);
     setEditing(item.id);
-    setDraft(
-      prices[item.id] || {
-        product: "",
-        price: "",
-        amount: "",
-        unit: item.defaultUnit || "g",
-        store: "Manuellt",
-        date: new Date().toISOString().slice(0, 10),
-        url: "",
-        note: "",
-        kind: "estimated",
-      },
-    );
-    setMeasureDraft(priceMeasures[item.id] || { rates: {}, note: "" });
-    setMeasureRows(
-      measureRelations(priceMeasures[item.id]?.rates).map((row) => ({
-        ...row,
-        value: String(row.value).replace(".", ","),
-      })),
-    );
+    setDraft(price);
+    setMeasureDraft(measure);
+    setMeasureRows(rows);
     setError("");
   }
   async function savePrice(event) {
@@ -133,6 +148,7 @@ export default function IngredientPrices({
       });
       onSaved(editing, reference);
       setDraft(reference);
+      initialDraft.current = { ...initialDraft.current, draft: reference };
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -164,6 +180,8 @@ export default function IngredientPrices({
           value: String(row.value).replace(".", ","),
         })),
       );
+      initialDraft.current = { ...initialDraft.current, measureDraft: measure,
+        measureRows: measureRelations(measure.rates).map((row) => ({ ...row, value: String(row.value).replace(".", ",") })) };
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -269,7 +287,7 @@ export default function IngredientPrices({
         </table>
       </div>
       {selected && (
-        <div className="price-editor-backdrop" onClick={() => setEditing(null)}>
+        <div className="price-editor-backdrop" onClick={closeEditor}>
           <section
             className="paper price-editor"
             role="dialog"
@@ -284,7 +302,7 @@ export default function IngredientPrices({
               <button
                 type="button"
                 className="secondary"
-                onClick={() => setEditing(null)}
+                onClick={closeEditor}
               >
                 Stäng
               </button>

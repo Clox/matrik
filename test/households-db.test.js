@@ -7,8 +7,34 @@ import { accountFromGoogle, createHousehold, renameHousehold, registerAccount, u
 import { createInvitation, previewInvitation, acceptInvitation, revokeInvitation,
   invitationCode, invitationDigest } from "../server/invites.js";
 import { database } from "../server/db.js";
+import { bulkItems } from "../shared/meal-plan.js";
 
 const databaseAvailable = Boolean(process.env.MATRIK_DATABASE_URL && process.env.MATRIK_INVITE_SECRET);
+test("valda ingredienser går till inventering och skrivs i isolerad PostgreSQL", { skip: !databaseAvailable }, async () => {
+  const suffix = crypto.randomUUID();
+  const owner = await accountFromGoogle(`test-inventory-${suffix}`, "Testinventerare");
+  const household = await createHousehold(owner.id, "Periodtest");
+  const recipes = [{ id: "M001", name: "Testrätt", servings: 4, ingredients: [
+    { ingredientId: "milk", name: "Mjölk", required: true, quantity: 1, unit: "g", scaling: "Proportionell" },
+    { ingredientId: "rice", name: "Ris", required: true, quantity: 2, unit: "g", scaling: "Proportionell" },
+  ] }];
+  let plan = await postgresMealPlanStore.read(owner.id, household.id);
+  const write = async (action) => { plan = await postgresMealPlanStore.update(owner.id, household.id, plan.revision, action, async () => recipes); return plan; };
+  for (const date of ["2027-01-02", "2027-01-03", "2028-01-02"]) await write({ type: "add", recipeId: "M001", date });
+  const ids = plan.entries.map((entry) => entry.id);
+  await write({ type: "generate", mealIds: [ids[2]] });
+  const keys = plan.draft.items.map((item) => item.key);
+  await write({ type: "generate", mealIds: ids.slice(0, 2), reinventoryScope: "ingredient", ingredientKeys: keys, from: "2027-01-02", to: "2027-01-03", today: "2027-01-02" });
+  assert.equal(plan.draft.stage, "inventory");
+  assert.equal(bulkItems(plan.draft, "home").length, 2);
+  assert.ok(plan.draft.meals[ids[2]], "framtida aktivt behov ska ligga kvar");
+  await write({ type: "check", id: plan.draft.id, key: keys[0], field: "home", value: true });
+  await write({ type: "finalizeInventory", id: plan.draft.id });
+  const saved = await postgresMealPlanStore.read(owner.id, household.id);
+  assert.equal(saved.draft.stage, "shopping");
+  assert.equal(saved.draft.checks[keys[0]].home, true);
+  assert.ok(saved.draft.meals[ids[2]]);
+});
 test("hushåll, medlemskap, engångskod och plan isoleras i PostgreSQL", { skip: !databaseAvailable }, async () => {
   const suffix = crypto.randomUUID();
   const owner = await accountFromGoogle(`test-owner-${suffix}`, "Ägare");

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, Ellipsis, HousePlus, MailPlus, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, Ellipsis, HousePlus, LogIn, MailPlus, Pencil, Plus } from "lucide-react";
 import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { preferredHouseholdKey } from "./household-context.js";
 
@@ -131,7 +131,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
       </div>
       <div className="household-settings-actions">
         <button type="button" className="secondary" onClick={() => chooseForm("create")}><HousePlus size={18} /> Skapa hushåll</button>
-        <button type="button" className="secondary" onClick={() => chooseForm("join")}><Plus size={18} /> Gå med via kod</button>
+        <button type="button" className="secondary" onClick={() => chooseForm("join")}><LogIn size={18} /> Gå med i hushåll</button>
       </div>
       {form === "create" && <form className="household-compact-form" onSubmit={(event) => { event.preventDefault(); void action(async () => {
         const created = await api("/api/households", "POST", { name: householdName });

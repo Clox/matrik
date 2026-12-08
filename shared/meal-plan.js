@@ -213,7 +213,9 @@ export function amountToBuy(item, check = {}) {
     round(
       item.amount -
         (check.home ? (check.homeQuantity ?? item.amount) : 0) -
-        (check.bought ? (check.boughtQuantity ?? item.amount) : 0),
+        (check.bought ? (check.boughtQuantity ?? item.amount) : 0) -
+        (check.carriedHomeQuantity || 0) -
+        (check.carriedBoughtQuantity || 0),
     ),
   );
 }
@@ -221,8 +223,15 @@ export const itemReady = (item, check) => amountToBuy(item, check) === 0;
 
 export function bulkItems(draft, phase) {
   if (!draft) return [];
-  if (phase === "home") return draft.inventoryScope === "ingredient" && draft.inventoryIngredientKeys?.length
-    ? draft.items.filter((item) => draft.inventoryIngredientKeys.includes(item.key))
+  if (phase === "home") return draft.inventoryMealIds?.length
+    ? draft.items.flatMap((item) => {
+        if (draft.inventoryIngredientKeys?.length && !draft.inventoryIngredientKeys.includes(item.key)) return [];
+        const sources = item.sources.filter((source) => draft.inventoryMealIds.includes(source.entryId));
+        if (!sources.length) return [];
+        const total = sources.reduce((sum, source) => sum + source.outstandingBase, 0);
+        const ratio = item.total ? item.amount / item.total : 1;
+        return [{ ...item, sources, total, amount: item.checkOnly ? null : round(total * ratio) }];
+      })
     : draft.items;
   if (phase !== "bought") return [];
   return [
@@ -404,6 +413,7 @@ function rebuildDraft(
           inventoryScope: previous.inventoryScope,
           cookedMealIds: previous.cookedMealIds || [],
           ...(previous.inventoryIngredientKeys ? { inventoryIngredientKeys: previous.inventoryIngredientKeys } : {}),
+          ...(previous.inventoryMealIds ? { inventoryMealIds: previous.inventoryMealIds } : {}),
         }
       : {}),
     from: entries.reduce(
@@ -777,6 +787,10 @@ export function applyMealPlanAction(
     const scoped = Boolean(action.reinventoryScope);
     const today = action.today || dateKey(new Date(now));
     requireValue(validDate(today), "Ogiltigt datum för inventeringen.");
+    const from = action.from || today;
+    const to = action.to || "9999-12-31";
+    if (scoped) requireValue(validDate(from) && validDate(to) && from <= to,
+      "Välj en giltig period för inventeringen.");
     const cooked = action.cookedMealIds ?? plan.cookedToday?.[today] ?? [];
     requireValue(
       Array.isArray(cooked) &&
@@ -788,8 +802,9 @@ export function applyMealPlanAction(
     const remaining = scoped
       ? plan.entries.filter(
           (entry) =>
-            entry.date > today ||
-            (entry.date === today && !cooked.includes(entry.id)),
+            entry.date >= from && entry.date <= to &&
+            (entry.date > today ||
+            (entry.date === today && !cooked.includes(entry.id))),
         )
       : plan.entries;
     const scope = action.reinventoryScope || "selected";
@@ -803,8 +818,9 @@ export function applyMealPlanAction(
         : remaining.filter((entry) => requestedIds.includes(entry.id));
     if (scoped)
       requireValue(
-        selected.length > 0,
-        "Inga återstående måltider att inventera.",
+        selected.length > 0 && (!(action.from || action.to) ||
+          requestedIds.every((id) => remaining.some((entry) => entry.id === id))),
+        "Välj återstående måltider inom perioden.",
       );
     const selectedItems = shoppingList(
       recipes,
@@ -836,10 +852,8 @@ export function applyMealPlanAction(
     const ids = scoped ? [...affectedIds] : requestedIds;
     const all = [
       ...new Set([
-        ...(plan.draft && !action.replace && scope !== "all"
-          ? Object.keys(plan.draft.meals).filter(
-              (id) => !scoped || remaining.some((entry) => entry.id === id),
-            )
+        ...(plan.draft && !action.replace
+          ? Object.keys(plan.draft.meals).filter((id) => !scoped || !cooked.includes(id))
           : []),
         ...ids,
       ]),
@@ -894,7 +908,15 @@ export function applyMealPlanAction(
             checks: Object.fromEntries(
               Object.entries(plan.draft.checks).filter(
                 ([key]) => !selectedKeys.has(key),
-              ),
+              ).map(([key, check]) => {
+                const old = plan.draft.items.find((item) => item.key === key);
+                if (!old || old.amount == null) return [key, check];
+                return [key, {
+                  ...check,
+                  ...(check.home && check.homeQuantity == null ? { homeQuantity: old.amount } : {}),
+                  ...(check.bought && check.boughtQuantity == null ? { boughtQuantity: old.amount } : {}),
+                }];
+              }),
             ),
           }
         : plan.draft;
@@ -913,6 +935,27 @@ export function applyMealPlanAction(
           ]
         : null,
     );
+    if (scoped && plan.draft) {
+      const selectedIds = new Set(selected.map((entry) => entry.id));
+      for (const key of selectedKeys) {
+        const old = plan.draft.items.find((item) => item.key === key);
+        const check = plan.draft.checks[key];
+        if (!old || !check || old.amount == null) continue;
+        const outsideBase = old.sources.filter((source) => !selectedIds.has(source.entryId))
+          .reduce((sum, source) => sum + source.outstandingBase, 0);
+        const outsideAmount = round(outsideBase * (old.total ? old.amount / old.total : 1));
+        if (outsideAmount <= 0) continue;
+        const home = Math.min(outsideAmount, (check.carriedHomeQuantity || 0) +
+          (check.home ? (check.homeQuantity ?? old.amount) : 0));
+        const bought = Math.min(Math.max(0, outsideAmount - home), (check.carriedBoughtQuantity || 0) +
+          (check.bought ? (check.boughtQuantity ?? old.amount) : 0));
+        if (home || bought) draft.checks[key] = {
+          ...(draft.checks[key] || {}),
+          carriedHomeQuantity: home,
+          carriedBoughtQuantity: bought,
+        };
+      }
+    }
     if (plan.draft?.stage === "shopping") {
       draft.rollback = structuredClone(plan.draft);
       draft.rollbackCredits = {
@@ -946,6 +989,8 @@ export function applyMealPlanAction(
     }
     if (scope === "ingredient") draft.inventoryIngredientKeys = [...selectedKeys];
     else delete draft.inventoryIngredientKeys;
+    if (scoped) draft.inventoryMealIds = selected.map((entry) => entry.id);
+    else delete draft.inventoryMealIds;
     draft.stage = "inventory";
     requireValue(
       draft.items.length || draft.manual.length,
@@ -1071,6 +1116,10 @@ export function applyMealPlanAction(
               : !before[checkField],
         [quantityField]: null,
       };
+      if (action.phase === "home" && checks[key].home && item.amount != null) {
+        const full = draft.items.find((row) => row.key === key);
+        if (full && full.amount > item.amount + 0.0001) checks[key].homeQuantity = item.amount;
+      }
     }
     return { ...plan, draft: { ...draft, checks } };
   }
@@ -1098,6 +1147,10 @@ export function applyMealPlanAction(
       needsReview: false,
     };
     if (action.field === "home" && !action.value) change.homeQuantity = null;
+    if (action.field === "home" && action.value && change.homeQuantity == null) {
+      const scoped = bulkItems(draft, "home").find((row) => row.key === action.key);
+      if (scoped && item.amount > scoped.amount + 0.0001) change.homeQuantity = scoped.amount;
+    }
     if (action.field === "bought" && !action.value)
       change.boughtQuantity = null;
     return {
@@ -1193,16 +1246,16 @@ export function applyMealPlanAction(
           exact: check.homeQuantity != null,
           confirmedSufficient: check.homeQuantity == null,
         });
-      const home = check.home
+      const home = (check.home
         ? check.homeQuantity == null
           ? item.total
           : Math.min(item.total, quantityInBase(check.homeQuantity, item.unit))
-        : 0;
-      const bought = check.bought
+        : 0) + quantityInBase(check.carriedHomeQuantity || 0, item.unit);
+      const bought = (check.bought
         ? check.boughtQuantity == null
-          ? Math.max(0, item.total - home)
+          ? Math.max(0, item.total - home - quantityInBase(check.carriedBoughtQuantity || 0, item.unit))
           : quantityInBase(check.boughtQuantity, item.unit)
-        : 0;
+        : 0) + quantityInBase(check.carriedBoughtQuantity || 0, item.unit);
       let available = item.checkOnly
         ? check.home || check.bought
           ? 1
@@ -1225,6 +1278,7 @@ export function applyMealPlanAction(
         });
       for (const source of [...item.sources].sort(
         (a, b) =>
+          Number(draft.inventoryMealIds?.includes(a.entryId)) - Number(draft.inventoryMealIds?.includes(b.entryId)) ||
           a.day.localeCompare(b.day) || a.entryId.localeCompare(b.entryId),
       )) {
         if (source.checkOnly && !item.checkOnly) {

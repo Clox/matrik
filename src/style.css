@@ -2295,13 +2295,14 @@ h3 {
 .meal-quick-date input { width: 100%; }
 .meal-quick-existing { background: transparent; padding: 0; border: 0; }
 .meal-quick-card { border: 1px solid #d5ddcf; border-radius: 9px; background: #f7faf4; margin: 7px 0; padding: 9px; }
-.meal-quick-card-main { display: flex; align-items: center; gap: 9px; }
+.meal-quick-card-main { display: flex; align-items: end; gap: 9px; padding-top: 16px; }
 .meal-quick-recipe { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 5px; background: none; border: 0; text-align: left; color: inherit; }
 .meal-quick-recipe strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meal-quick-recipe small { color: #526b55; }
-.meal-quick-servings { display: grid; gap: 2px; font-size: 11px; font-weight: 700; }
-.meal-quick-servings input { width: 68px; min-height: 36px; }
-.meal-quick-menu summary { display: grid; place-items: center; width: 38px; height: 38px; }
+.meal-quick-servings { position: relative; display: block; font-size: 11px; font-weight: 700; }
+.meal-quick-servings span { position: absolute; bottom: calc(100% + 2px); left: 0; white-space: nowrap; }
+.meal-quick-servings input { box-sizing: border-box; width: 68px; height: 40px; min-height: 40px; border: 1px solid #bdcbb9; border-radius: 7px; }
+.meal-quick-menu summary { display: grid; place-items: center; width: 40px; height: 40px; }
 .meal-quick-menu[open] summary { background: #edf4e9; border-color: #42634d; }
 .meal-quick-menu > div button { background: none; border: 0; text-align: left; padding: 8px; border-radius: 6px; white-space: nowrap; }
 .meal-quick-menu > div button:hover, .meal-quick-menu > div button:focus-visible { background: #edf4e9; }
@@ -4641,7 +4642,7 @@ select:not([multiple]) {
 .meal-ingredient-picker-row span { display: grid; gap: 2px; min-width: 0; }
 .meal-ingredient-picker-row small { color: #647563; }
 .meal-ingredient-picker-row input { flex: none; accent-color: #365b3d; }
-.meal-quick-remove { display: grid; place-items: center; flex: none; width: 38px; height: 38px; min-height: 38px; padding: 0; }
+.meal-quick-remove { box-sizing: border-box; display: grid; place-items: center; flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 7px; }
 .meal-quick-remove svg { display: block; }
 .meal-reopen-inventory { display: inline-flex; align-items: center; gap: 7px; }
 .meal-reopen-inventory svg { flex: none; }
@@ -4653,10 +4654,18 @@ select:not([multiple]) {
 .settings-nav-card > svg:first-child { color: #365b3d; }
 .settings-nav-card > svg:last-child { color: #647563; }
 .settings-nav-card span { display: grid; gap: 5px; min-width: 0; }
-.settings-nav-card strong { font-family: "Playfair Display", Georgia, serif; font-size: clamp(22px, 3vw, 32px); line-height: 1.2; }
+.settings-nav-card strong { font-family: "Playfair Display", Georgia, serif; font-size: clamp(20px, 2.4vw, 26px); line-height: 1.2; }
 .settings-nav-card small { color: #647563; font-size: 13px; line-height: 1.5; }
 .settings-nav-card:hover { border-color: #a9bea6; background: #f7faf4; }
 .settings-nav-card:focus-visible { outline: 3px solid #ae6b35; outline-offset: 3px; }
+.meal-inventory-period { margin: 18px 0; padding: 16px; border: 1px solid #d5dfd1; border-radius: 10px; background: #f7faf4; }
+.meal-inventory-period h3 { margin: 0 0 12px; }
+.meal-inventory-period-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.meal-inventory-period-options button { min-height: 40px; padding: 7px 12px; }
+.meal-inventory-period-options button.active { border: 1px solid #365b3d; border-radius: 7px; background: #365b3d; color: white; }
+.meal-inventory-period .meal-period { margin-top: 12px; }
+.meal-inventory-period .meal-selection-detail { margin: 12px 0 0; }
+.meal-manual-selection { max-height: 300px; overflow-y: auto; margin: 12px 0; border: 1px solid #d5dfd1; border-radius: 9px; }
 @media (max-width: 360px) {
   .meal-quick-card-main { gap: 5px; }
   .meal-quick-card { padding: 7px; }

@@ -547,6 +547,43 @@ test("flera valda ingredienser räknas över återstående rätter och bevarar a
   assert.throws(() => apply({ type: "generate", mealIds: [plan.entries[2].id], reinventoryScope: "ingredient", ingredientKeys: ["missing"], today: "2027-01-02" }), /Välj ingredienser/);
 });
 
+test("periodavgränsad ominventering bevarar listan utanför perioden och delar gemensamt behov", () => {
+  const cards = [{ id: "M001", name: "Periodrätt", servings: 4, ingredients: [
+    { ingredientId: "milk", name: "Mjölk", required: true, quantity: 1, unit: "g", scaling: "Proportionell" },
+    { ingredientId: "salt", name: "Salt", required: true, quantity: 2, unit: "g", scaling: "Proportionell" },
+  ] }];
+  let plan = emptyMealPlan();
+  let sequence = 0;
+  const apply = (action) => { plan = applyMealPlanAction(plan, action, cards, () => String(++sequence), "2027-01-02T12:00:00Z"); return plan; };
+  for (const date of ["2027-01-02", "2027-01-09", "2028-01-02"]) apply({ type: "add", recipeId: "M001", date });
+  const [inside, outside, distant] = plan.entries.map((entry) => entry.id);
+  apply({ type: "generate", mealIds: [outside, distant] });
+  const keys = Object.fromEntries(plan.draft.items.map((item) => [item.name, item.key]));
+  apply({ type: "check", id: plan.draft.id, key: keys.Mjölk, field: "home", value: true });
+  apply({ type: "check", id: plan.draft.id, key: keys.Salt, field: "home", value: true });
+  const originalDraft = structuredClone(plan.draft);
+  apply({ type: "generate", mealIds: [inside], reinventoryScope: "ingredient", ingredientKeys: [keys.Mjölk], from: "2027-01-02", to: "2027-01-02", today: "2027-01-02" });
+  assert.deepEqual(bulkItems(plan.draft, "home").map((item) => [item.name, item.amount]), [["Mjölk", 1]]);
+  assert.equal(plan.draft.items.find((item) => item.key === keys.Mjölk).amount, 3);
+  assert.equal(plan.draft.checks[keys.Mjölk].carriedHomeQuantity, 2);
+  assert.equal(plan.draft.checks[keys.Mjölk].home, undefined);
+  assert.equal(plan.draft.checks[keys.Salt].home, true);
+  apply({ type: "check", id: plan.draft.id, key: keys.Mjölk, field: "home", value: true });
+  assert.equal(plan.draft.checks[keys.Mjölk].homeQuantity, 1);
+  assert.equal(amountToBuy(plan.draft.items.find((item) => item.key === keys.Mjölk), plan.draft.checks[keys.Mjölk]), 0);
+  const finalized = applyMealPlanAction(plan, { type: "finalizeInventory", id: plan.draft.id }, cards);
+  const completed = applyMealPlanAction(finalized, { type: "finish", id: plan.draft.id }, cards, () => "finish-id", "2027-01-02T13:00:00Z");
+  assert.ok(completed.coverage[outside]?.[keys.Mjölk]?.amount > 0);
+  assert.ok(completed.coverage[inside]?.[keys.Mjölk]?.amount > 0);
+  apply({ type: "cancelInventory", id: plan.draft.id });
+  assert.deepEqual(plan.draft.meals, originalDraft.meals);
+  assert.equal(plan.draft.checks[keys.Salt].home, true);
+  apply({ type: "generate", mealIds: [inside], reinventoryScope: "all", from: "2027-01-02", to: "2027-01-02", today: "2027-01-02" });
+  assert.deepEqual(bulkItems(plan.draft, "home").map((item) => item.amount), [1, 2]);
+  assert.ok(plan.draft.meals[outside] && plan.draft.meals[distant]);
+  assert.throws(() => apply({ type: "generate", mealIds: [distant], reinventoryScope: "ingredient", ingredientKeys: [keys.Mjölk], from: "2027-01-02", to: "2027-01-02", today: "2027-01-02" }), /perioden/);
+});
+
 test("nytt standardantal ändrar bara nya måltider", () => {
   const f = fixture();
   f.apply({ type: "settings", servings: 6 });
