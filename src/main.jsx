@@ -2260,7 +2260,7 @@ function App() {
         );
       return;
     }
-    if (!state.configured || !state.authenticated) {
+    if (!state.authenticated) {
       if (
         !initialParams.has("login_error") &&
         sessionStorage.getItem("matrik.loginAttempt") === "1"
