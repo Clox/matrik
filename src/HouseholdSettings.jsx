@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { ArrowLeft, Ellipsis, HousePlus, LogIn, MailPlus, Pencil, Plus } from "lucide-react";
 import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { preferredHouseholdKey } from "./household-context.js";
+import MatrikDialog from "./MatrikDialog.jsx";
+import { dialogCopy } from "./dialog-copy.js";
 
 const roleName = { owner: "Ägare", member: "Medlem", limited: "Begränsad medlem" };
 
@@ -22,6 +24,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
   const [joinError, setJoinError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmation, setConfirmation] = useState(null);
   const base = `/api/households/${householdId}`;
 
   async function api(url, method = "GET", body) {
@@ -190,29 +193,20 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
         {people.map((person) => <div className="household-settings-person" key={person.id}>
           <div><strong>{person.name}</strong><small>{person.role ? `${roleName[person.role]} · Eget konto` : person.linkedAccountId ? "Eget konto · Ej aktiv medlem" : "Utan konto"}</small></div>
           <details className="household-action-menu"><summary aria-label={`Åtgärder för ${person.name}`}><Ellipsis size={20} /></summary><div>
-            <button type="button" onClick={() => void action(async () => {
-              const next = prompt("Nytt namn", person.name);
-              if (next && next.trim() !== person.name) await personAction({ operation: "rename", id: person.id, name: next });
-            })}>Redigera person</button>
+            <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.editPerson, inputLabel: dialogCopy.household.name, initialValue: person.name, confirmLabel: dialogCopy.household.save, onConfirm: (next) => { if (next.trim() !== person.name) void action(() => personAction({ operation: "rename", id: person.id, name: next.trim() })); } })}>Redigera person</button>
             <button type="button" onClick={() => void action(() => personAction({ operation: "archive", id: person.id }))}>Ta bort från aktiv lista</button>
             {!person.linkedAccountId && <button type="button" onClick={() => void action(async () => { await api(`${base}/people/${person.id}/link`, "POST", {}); await refresh(); })}>Koppla mitt konto</button>}
             {person.linkedAccountId === status.accountId && <button type="button" onClick={() => void action(async () => { await api(`${base}/people/${person.id}/link`, "DELETE"); await refresh(); })}>Koppla loss mitt konto</button>}
             {isOwner && !person.linkedAccountId && <button type="button" onClick={() => void action(() => createInvite(person.id))}>Bjud in och föreslå koppling</button>}
             {isOwner && person.membershipId && <button type="button" onClick={() => void action(async () => { await api(`${base}/members/${person.membershipId}`, "PATCH", { role: person.role === "owner" ? "member" : "owner" }); window.location.reload(); })}>Ändra behörighet</button>}
-            {isOwner && person.membershipId && person.linkedAccountId !== status.accountId && <button type="button" onClick={() => void action(async () => {
-              if (!confirm(`Avsluta medlemskapet för ${person.accountName || person.name}? Personposten och omdömena bevaras.`)) return;
-              await api(`${base}/members/${person.membershipId}`, "DELETE"); await refresh();
-            })}>Ta bort medlemskap</button>}
+            {isOwner && person.membershipId && person.linkedAccountId !== status.accountId && <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.removeMemberTitle, body: dialogCopy.household.removePersonMember(person.accountName || person.name), confirmLabel: dialogCopy.household.removeMemberConfirm, destructive: true, onConfirm: () => void action(async () => { await api(`${base}/members/${person.membershipId}`, "DELETE"); await refresh(); }) })}>Ta bort medlemskap</button>}
           </div></details>
         </div>)}
         {roster.unlinkedMembers.map((member) => <div className="household-settings-person" key={member.membershipId}>
           <div><strong>{member.name}</strong><small>{roleName[member.role]} · Eget konto · Ingen personpost kopplad</small></div>
           {isOwner && <details className="household-action-menu"><summary aria-label={`Åtgärder för ${member.name}`}><Ellipsis size={20} /></summary><div>
             <button type="button" onClick={() => void action(async () => { await api(`${base}/members/${member.membershipId}`, "PATCH", { role: member.role === "owner" ? "member" : "owner" }); window.location.reload(); })}>Ändra behörighet</button>
-            {member.accountId !== status.accountId && <button type="button" onClick={() => void action(async () => {
-              if (!confirm(`Avsluta medlemskapet för ${member.name}? Personen förlorar åtkomst till planering och historik.`)) return;
-              await api(`${base}/members/${member.membershipId}`, "DELETE"); await refresh();
-            })}>Ta bort medlemskap</button>}
+            {member.accountId !== status.accountId && <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.removeMemberTitle, body: dialogCopy.household.removeUnlinkedMember(member.name), confirmLabel: dialogCopy.household.removeMemberConfirm, destructive: true, onConfirm: () => void action(async () => { await api(`${base}/members/${member.membershipId}`, "DELETE"); await refresh(); }) })}>Ta bort medlemskap</button>}
           </div></details>}
         </div>)}
       </div>
@@ -249,17 +243,11 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
     <section className="household-settings-panel household-danger-zone">
       <h2>Lämna eller avsluta hushåll</h2>
       <div className="household-settings-actions">
-        <button type="button" className="secondary" disabled={busy} onClick={() => void action(async () => {
-          if (!confirm(`Lämna ${membership?.name}? Du förlorar åtkomst till planering och historik. Personposter och omdömen finns kvar.`)) return;
-          await api(`${base}/membership`, "DELETE"); window.location.replace("/?plan=1");
-        })}>Lämna hushållet</button>
-        {isOwner && <button type="button" className="secondary" disabled={busy} onClick={() => void action(async () => {
-          const confirmation = prompt(`Avsluta ${membership?.name}? Alla medlemmar förlorar åtkomst till planering och historik. Skriv hushållets namn exakt för att bekräfta.`);
-          if (!confirmation) return;
-          await api(`${base}/close`, "POST", { confirmation }); window.location.replace("/?plan=1");
-        })}>Avsluta hushållet</button>}
+        <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmation({ title: dialogCopy.household.leaveTitle(membership?.name), body: dialogCopy.household.leaveBody, confirmLabel: dialogCopy.household.leaveConfirm, destructive: true, onConfirm: () => void action(async () => { await api(`${base}/membership`, "DELETE"); window.location.replace("/?plan=1"); }) })}>Lämna hushållet</button>
+        {isOwner && <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmation({ title: dialogCopy.household.closeTitle(membership?.name), body: dialogCopy.household.closeBody, inputLabel: dialogCopy.household.closeInput, matchValue: membership?.name, confirmLabel: dialogCopy.household.closeConfirm, destructive: true, onConfirm: (value) => void action(async () => { await api(`${base}/close`, "POST", { confirmation: value.trim() }); window.location.replace("/?plan=1"); }) })}>Avsluta hushållet</button>}
       </div>
     </section>
     {error && <p className="notice" role="alert">{error}</p>}
+    {confirmation && <MatrikDialog title={confirmation.title} confirmLabel={confirmation.confirmLabel} destructive={confirmation.destructive} inputLabel={confirmation.inputLabel} initialValue={confirmation.initialValue} matchValue={confirmation.matchValue} onCancel={() => setConfirmation(null)} onConfirm={(value) => { setConfirmation(null); confirmation.onConfirm(value); }}>{confirmation.body && <p>{confirmation.body}</p>}</MatrikDialog>}
   </main>;
 }

@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
+import MatrikDialog from "./MatrikDialog.jsx";
+import { dialogCopy } from "./dialog-copy.js";
 import {
   ingredientCost,
   pricePerBase,
@@ -51,27 +53,33 @@ export default function IngredientPrices({
   const [measureRows, setMeasureRows] = useState([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const initialDraft = useRef(null);
   const closingEditor = useRef(false);
   const dirty = () => initialDraft.current && JSON.stringify({ draft, measureDraft, measureRows }) !== JSON.stringify(initialDraft.current);
-  const closeEditor = () => {
-    if (dirty() && !window.confirm("Du har osparade ändringar. Stäng ändå?")) return;
+  const forceCloseEditor = () => {
     if (window.history.state?.matrikPriceEditor) { closingEditor.current = true; window.history.back(); }
     else setEditing(null);
   };
+  const closeEditor = () => {
+    if (dirty()) setConfirmClose(true);
+    else forceCloseEditor();
+  };
   useEffect(() => {
     if (!editing) return;
-    const keydown = (event) => { if (event.key === "Escape") closeEditor(); };
+    const keydown = (event) => { if (event.key === "Escape" && !confirmClose) closeEditor(); };
     const back = () => {
       if (closingEditor.current) { closingEditor.current = false; setEditing(null); return; }
-      if (dirty() && !window.confirm("Du har osparade ändringar. Stäng ändå?")) {
+      if (window.history.state?.matrikPriceEditor) return;
+      if (dirty()) {
         window.history.pushState({ matrikPriceEditor: true }, "", window.location.href);
+        setConfirmClose(true);
       } else setEditing(null);
     };
     window.addEventListener("keydown", keydown);
     window.addEventListener("popstate", back);
     return () => { window.removeEventListener("keydown", keydown); window.removeEventListener("popstate", back); };
-  }, [editing, draft, measureDraft, measureRows]);
+  }, [editing, draft, measureDraft, measureRows, confirmClose]);
   const usage = useMemo(() => {
     const used = new Map();
     for (const recipe of recipes)
@@ -580,6 +588,10 @@ export default function IngredientPrices({
           </section>
         </div>
       )}
+      {confirmClose && <MatrikDialog title={dialogCopy.price.unsavedTitle} confirmLabel={dialogCopy.price.unsavedConfirm} destructive
+        onCancel={() => setConfirmClose(false)} onConfirm={() => { setConfirmClose(false); forceCloseEditor(); }}>
+        <p>{dialogCopy.price.unsavedBody}</p>
+      </MatrikDialog>}
     </section>
   );
 }

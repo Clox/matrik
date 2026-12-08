@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, Coins, Copy, Ellipsis, History, Share2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Coins, Copy, Ellipsis, History, Share2, X } from "lucide-react";
 import {
   applyMealPlanAction,
   allPurchaseChecks,
@@ -42,6 +42,8 @@ import {
 import { currentRecipes } from "../shared/recipe-status.js";
 import MealChoices from "./MealChoices.jsx";
 import MiniCalendar from "./MiniCalendar.jsx";
+import MatrikDialog from "./MatrikDialog.jsx";
+import { dialogCopy } from "./dialog-copy.js";
 import RecipeImageLightbox from "./RecipeImageLightbox.jsx";
 import UiIcon from "./UiIcon.jsx";
 import QrScanButton from "./QrScanButton.jsx";
@@ -71,6 +73,7 @@ const shortDate = new Intl.DateTimeFormat("sv-SE", {
   day: "numeric",
   month: "short",
 });
+const feedbackDate = new Intl.DateTimeFormat("sv-SE", { day: "numeric", month: "long" });
 const fullDate = new Intl.DateTimeFormat("sv-SE", {
   weekday: "long",
   day: "numeric",
@@ -108,6 +111,11 @@ const compactRecipeName = (recipe, fallback) =>
   recipe?.shortName?.trim() || recipe?.name || fallback;
 const sameValue = (left, right) =>
   JSON.stringify(left) === JSON.stringify(right);
+const canUndoRegistration = (plan, registration) => {
+  if (!plan || !registration) return false;
+  const entry = plan.entries.find((item) => item.id === registration.id);
+  return Boolean(entry && entry.date === registration.date && entry.recipeId === registration.recipeId && entry.servings === registration.servings && !entry.comment && sameValue(entry.choices, {}) && !plan.bought?.[entry.id] && !plan.coverage?.[entry.id] && !plan.draft?.meals?.[entry.id]);
+};
 function actionDependency(plan, action) {
   const entry = plan.entries.find((item) => item.id === action.id) || null;
   const draft = plan.draft;
@@ -273,7 +281,7 @@ function SwedishDateInput({ value, onChange, onValidityChange, ...props }) {
   );
 }
 
-function QuickMealCard({ entry, recipe, send, onOpenRecipe, pending }) {
+function QuickMealCard({ entry, recipe, send, onOpenRecipe, onRemove }) {
   const [servings, setServings] = useState(String(entry.servings));
   const [servingError, setServingError] = useState("");
   const [moveDate, setMoveDate] = useState(entry.date);
@@ -350,10 +358,7 @@ function QuickMealCard({ entry, recipe, send, onOpenRecipe, pending }) {
             <button type="button" onClick={() => choose("comment")}>Kommentar</button>
           </div>
         </details>
-        <button type="button" className="secondary meal-quick-remove" aria-label="Ta bort från planeringen" title="Ta bort från planeringen" onClick={() => {
-          if (window.confirm(`Ta bort ${recipe?.name || entry.recipeId} från planeringen?${pending ? " Rätten ingår i en aktiv inventering eller inköpslista." : ""}`))
-            void send({ type: "remove", id: entry.id }, "Rätten togs bort från dagen.");
-        }}><X size={18} aria-hidden="true" /></button>
+        <button type="button" className="secondary meal-quick-remove" aria-label={`Ta bort ${recipe?.name || entry.recipeId} från planeringen`} title="Ta bort från planeringen" onClick={() => onRemove(entry, recipe)}><X size={18} aria-hidden="true" /></button>
       </div>
       {servingError && <small className="notice" role="alert">{servingError}</small>}
       {action === "move" && <form className="meal-quick-action" onSubmit={(event) => { event.preventDefault(); void send({ type: "edit", id: entry.id, change: { date: moveDate } }); closeMenu(); }}>
@@ -384,6 +389,7 @@ function MealEntry({
   experiences,
   recipeNote,
   onReinventory,
+  onRemove,
 }) {
   const [comment, setComment] = useState(entry.comment);
   const [date, setDate] = useState(entry.date);
@@ -537,10 +543,7 @@ function MealEntry({
         <button
           type="button"
           className="secondary"
-          onClick={() => {
-            if (window.confirm("Ta bort det här tillfället?"))
-              send({ type: "remove", id: entry.id });
-          }}
+          onClick={() => onRemove(entry, recipe)}
         >
           Ta bort från dagen
         </button>
@@ -1365,8 +1368,9 @@ export default function MealCalendar({
   }, [plan?.settings?.servings]);
   const codeInput = useRef(null);
   const lastRegisteredScan = useRef(null);
-  function setQuickDate(nextDate) {
+  function setQuickDate(nextDate, preserveFeedback = false) {
     if (!validSwedishDate(nextDate)) return;
+    if (!preserveFeedback) { setMessage(""); setUndoRegistration(null); }
     const url = new URL(window.location.href);
     const hash = new URLSearchParams(url.hash.slice(1));
     if (hash.get("view") === "quick") {
@@ -1376,7 +1380,7 @@ export default function MealCalendar({
     }
     setDate(nextDate);
   }
-  function advanceQuickDate() {
+  function advanceQuickDate(preserveFeedback = false) {
     const nextDate = shiftDate(date, 1);
     if (scan) {
       scannerReturnDate.current = nextDate;
@@ -1386,7 +1390,10 @@ export default function MealCalendar({
       url.hash = hash.toString();
       window.history.replaceState(window.history.state, "", url);
     }
-    setQuickDate(nextDate);
+    setQuickDate(nextDate, preserveFeedback === true);
+  }
+  function retreatQuickDate() {
+    setQuickDate(shiftDate(date, -1));
   }
   useEffect(() => {
     if (!recipeRequest) return;
@@ -1406,7 +1413,8 @@ export default function MealCalendar({
   const [manualComment, setManualComment] = useState("");
   const [manualKey, setManualKey] = useState(null);
   const manualDetailsRef = useRef(null);
-  const [undoId, setUndoId] = useState(null);
+  const [undoRegistration, setUndoRegistration] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -1797,6 +1805,7 @@ export default function MealCalendar({
     }
     setError("");
     setMessage("");
+    setUndoRegistration(null);
     const queued = {
       ...action,
       ...(action.type === "manual" && !action.key && !action.remove
@@ -1918,19 +1927,43 @@ export default function MealCalendar({
       setError("Hittade inget aktivt recept med det kortnumret.");
       return;
     }
+    const registeredDate = date;
     const saved = await send(
       { type: "add", date, recipeId: id, servings: portions },
-      `${recipe.name} lades till ${shortDate.format(asDate(date))}.`,
+      `${recipe.name} tillagd`,
     );
     if (saved) {
       lastRegisteredScan.current = id;
       if (scan) setScanRegistrationCount((count) => count + 1);
       setCode("");
       setAddServings(String(plan.settings?.servings || 4));
-      setUndoId(saved.entries.at(-1)?.id);
-      if (advance) advanceQuickDate();
+      const added = saved.entries.at(-1);
+      if (added) setUndoRegistration({ id: added.id, date: registeredDate, recipeId: id, servings: portions });
+      if (advance) advanceQuickDate(true);
       requestAnimationFrame(() => codeInput.current?.focus());
     }
+  }
+
+  function requestRemoval(entry, recipe) {
+    setConfirmation({
+      title: dialogCopy.meal.removeTitle,
+      body: <><strong>{recipe?.name || entry.recipeId}</strong><br />{fullDate.format(asDate(entry.date))}{plan?.draft?.meals?.[entry.id] && <p>{dialogCopy.meal.activeShopping}</p>}</>,
+      confirmLabel: dialogCopy.meal.removeConfirm,
+      destructive: true,
+      onConfirm: () => void send({ type: "remove", id: entry.id }, "Rätten togs bort från dagen."),
+    });
+  }
+
+  async function undoAddedMeal() {
+    const registration = undoRegistration;
+    if (!registration) return;
+    if (!canUndoRegistration(plan, registration)) {
+      setUndoRegistration(null);
+      setMessage("");
+      setError("Registreringen har ändrats och kan inte längre ångras här.");
+      return;
+    }
+    await send({ type: "remove", id: registration.id }, "Registreringen ångrades.");
   }
 
   function acceptScan(value, { fromPhoto = false } = {}) {
@@ -2045,6 +2078,11 @@ export default function MealCalendar({
         )}
       </section>
     );
+
+  const feedbackPanel = message && <div className="meal-feedback" role="status">
+    <span>{message}</span>
+    {canUndoRegistration(plan, undoRegistration) && <span className="meal-feedback-detail">{feedbackDate.format(asDate(undoRegistration.date))} · <button type="button" onClick={() => void undoAddedMeal()}>Ångra</button></span>}
+  </div>;
 
   const days = Array.from({ length: calendarMonths }, (_, index) =>
     monthDays(shiftMonth(calendarAnchor, index)),
@@ -2432,11 +2470,7 @@ export default function MealCalendar({
           {error || loadError}
         </p>
       )}
-      {message && (
-        <p className="meal-feedback" role="status">
-          {message}
-        </p>
-      )}
+      {message && !(view === "calendar" && calendarMode === "quick") && feedbackPanel}
       {checkError && (
         <div className="notice" role="alert">
           <span>{checkError}</span>{" "}
@@ -2633,18 +2667,7 @@ export default function MealCalendar({
                                       <button
                                         type="button"
                                         className="secondary"
-                                        onClick={() => {
-                                          if (
-                                            !draft?.meals[entry.id] ||
-                                            window.confirm(
-                                              "Rätten ingår i en aktiv inventering eller inköpslista. Ta bort från dagen?",
-                                            )
-                                          )
-                                            void send(
-                                              { type: "remove", id: entry.id },
-                                              "Rätten togs bort från dagen.",
-                                            );
-                                        }}
+                                        onClick={() => requestRemoval(entry, recipe)}
                                       >
                                         Ta bort från dagen
                                       </button>
@@ -2678,21 +2701,24 @@ export default function MealCalendar({
                 {calendarMode === "quick" && (
                   <>
                     <div className="meal-quick-date">
+                      <button type="button" className="secondary meal-quick-date-arrow" aria-label="Föregående dag" title="Föregående dag" onClick={retreatQuickDate}><ChevronLeft size={20} aria-hidden="true" /></button>
                       <label className="field"><span>Datum</span><input type="date" required value={date} onChange={(event) => setQuickDate(event.target.value)} /></label>
-                      <button type="button" className="secondary icon-action" onClick={advanceQuickDate}>Nästa dag <ArrowRight size={18} aria-hidden="true" /></button>
+                      <button type="button" className="secondary meal-quick-date-arrow" aria-label="Nästa dag" title="Nästa dag" onClick={advanceQuickDate}><ChevronRight size={20} aria-hidden="true" /></button>
                     </div>
+                    <small className="meal-quick-weekday">{fullDate.format(asDate(date))}</small>
                     <section
                       className="meal-quick-existing"
                       aria-label="Redan planerat"
                     >
                       <h3>Redan planerat</h3>
                       {entries.length ? (
-                        entries.map((entry) => <QuickMealCard key={entry.id} entry={entry} recipe={recipes.find((item) => item.id === entry.recipeId)} send={send} onOpenRecipe={onOpenRecipe} pending={Boolean(draft?.meals[entry.id])} />)
+                        entries.map((entry) => <QuickMealCard key={entry.id} entry={entry} recipe={recipes.find((item) => item.id === entry.recipeId)} send={send} onOpenRecipe={onOpenRecipe} onRemove={requestRemoval} />)
                       ) : (
                         <p>Inga rätter planerade för dagen.</p>
                       )}
                     </section>
                     <h3>Lägg till rätt</h3>
+                    {feedbackPanel}
                     <form
                       className="meal-actions meal-add"
                       onSubmit={(event) => {
@@ -2700,6 +2726,16 @@ export default function MealCalendar({
                         add(code);
                       }}
                     >
+                      <div className="meal-add-base-row">
+                        <div className="field meal-code-field">
+                          <label htmlFor="meal-card-number">Namn eller kortnummer</label>
+                          <div className="meal-code-input-row">
+                            <input id="meal-card-number" ref={codeInput} value={code} placeholder="M001, tacos…" autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={(event) => setCode(event.target.value)} />
+                            <QrScanButton label="Skanna kortnummer med QR-kamera" onClick={() => { lastRegisteredScan.current = null; navigateCalendar("quick", date, null, { scan: true }); }} />
+                          </div>
+                        </div>
+                        <label className="field meal-add-servings"><span>Portioner</span><input type="text" inputMode="numeric" autoComplete="off" value={addServings} onChange={(event) => setAddServings(event.target.value)} /></label>
+                      </div>
                       {overlappingCode && <fieldset className="meal-category" aria-label="Korttyp">
                         <legend>Korttyp</legend>
                         <label>
@@ -2723,33 +2759,8 @@ export default function MealCalendar({
                           Dessert
                         </label>
                       </fieldset>}
-                      <div className="field meal-code-field">
-                        <label htmlFor="meal-card-number">Namn eller kortnummer</label>
-                        <div className="meal-code-input-row">
-                          <input
-                            id="meal-card-number"
-                            ref={codeInput}
-                            value={code}
-                            placeholder="Namn eller kortnummer…"
-                            autoCapitalize="characters"
-                            autoComplete="off"
-                            spellCheck={false}
-                            onChange={(event) => setCode(event.target.value)}
-                          />
-                          <QrScanButton
-                            label="Skanna kortnummer med QR-kamera"
-                            onClick={() => {
-                              lastRegisteredScan.current = null;
-                              navigateCalendar("quick", date, null, {
-                                scan: true,
-                              });
-                            }}
-                          />
-                        </div>
-                        {nameMatches.length > 0 && <div className="meal-search-results" role="listbox" aria-label="Receptträffar">{nameMatches.map((item) => <button key={item.id} type="button" role="option" aria-selected={code === item.id} onClick={() => { setCode(item.id); setCategory(item.id.startsWith("D") ? "Dessert" : "Maträtt"); }}>{item.id} · {item.name}</button>)}</div>}
-                        {identifiedRecipe && <small className="meal-identified">Vald rätt: <strong>{identifiedRecipe.name}</strong> ({identifiedRecipe.id})</small>}
-                      </div>
-                      <label className="field meal-add-servings"><span>Portioner</span><input type="text" inputMode="numeric" autoComplete="off" value={addServings} onChange={(event) => setAddServings(event.target.value)} /></label>
+                      {nameMatches.length > 0 && <div className="meal-search-results" role="listbox" aria-label="Receptträffar">{nameMatches.map((item) => <button key={item.id} type="button" role="option" aria-selected={code === item.id} onClick={() => { setCode(item.id); setCategory(item.id.startsWith("D") ? "Dessert" : "Maträtt"); }}>{item.id} · {item.name}</button>)}</div>}
+                      {identifiedRecipe && <small className="meal-identified">Vald rätt: <strong>{identifiedRecipe.name}</strong> ({identifiedRecipe.id})</small>}
                       <button
                         className="primary"
                         disabled={!identifiedRecipe || busy || !validServings(addServings)}
@@ -2772,23 +2783,6 @@ export default function MealCalendar({
                         />{" "}
                         Gå automatiskt vidare till nästa dag
                       </label>
-                      {undoId && (
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={async () => {
-                            if (
-                              await send(
-                                { type: "remove", id: undoId },
-                                "Senaste registreringen ångrades.",
-                              )
-                            )
-                              setUndoId(null);
-                          }}
-                        >
-                          Ångra senaste
-                        </button>
-                      )}
                     </div>
                     {scan && (
                       <div
@@ -2807,6 +2801,7 @@ export default function MealCalendar({
                           </button>
                           <strong>{fullDate.format(asDate(date))}</strong>
                         </header>
+                        {feedbackPanel}
                         <p>
                           {entries.length
                             ? entries
@@ -2862,17 +2857,6 @@ export default function MealCalendar({
                         </div>
                       </div>
                     )}
-                    <button
-                      type="button"
-                      className="secondary meal-shopping-link"
-                      onClick={() => {
-                        setScan(false);
-                        setInventoryEnd(shiftDate(today, 6));
-                        onViewChange("shopping");
-                      }}
-                    >
-                      Gå till inköp från valt datum
-                    </button>
                   </>
                 )}
               </>
@@ -3340,14 +3324,7 @@ export default function MealCalendar({
                       </button>
                       <button
                         className="secondary"
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              "Avbryt inköpsplaneringen? Den öppna inköpslistan och dess avbockningar tas bort. Måltidsplaneringen och tidigare bekräftade inköp sparas.",
-                            )
-                          )
-                            send({ type: "discard", id: draft.id });
-                        }}
+                        onClick={() => setConfirmation({ title: dialogCopy.meal.discardTitle, body: dialogCopy.meal.discardBody, confirmLabel: dialogCopy.meal.discardConfirm, destructive: true, onConfirm: () => void send({ type: "discard", id: draft.id }) })}
                       >
                         Avbryt inköpsplaneringen
                       </button>
@@ -3374,6 +3351,10 @@ export default function MealCalendar({
           else setFullImage(null);
         }}
       />
+      {confirmation && <MatrikDialog title={confirmation.title} confirmLabel={confirmation.confirmLabel} destructive={confirmation.destructive}
+        onCancel={() => setConfirmation(null)} onConfirm={() => { setConfirmation(null); confirmation.onConfirm(); }}>
+        {confirmation.body}
+      </MatrikDialog>}
       <dialog
         ref={finishDialogRef}
         className="meal-bulk-dialog meal-finish-dialog"
