@@ -67,6 +67,7 @@ import { localQueueKey, mealPlanUrl } from "./household-context.js";
 import { planCost, roundedKronor } from "../shared/pricing.js";
 import { savedInventoryEnd, inventoryWindow as selectedInventoryWindow, withinInventoryWindow } from "../shared/inventory-period.js";
 import { validServings } from "../shared/portions.js";
+import { quickUndoReturnDate } from "./quick-undo-date.js";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
 const shortDate = new Intl.DateTimeFormat("sv-SE", {
@@ -1198,6 +1199,13 @@ export default function MealCalendar({
 }) {
   const today = dateKey(new Date());
   const [date, setDate] = useState(calendarNavigation.date || today);
+  const currentDate = useRef(date);
+  const manualDateChanges = useRef(0);
+  function recordDateChange(nextDate, automatic = false) {
+    if (nextDate === currentDate.current) return;
+    currentDate.current = nextDate;
+    if (!automatic) manualDateChanges.current += 1;
+  }
   const [calendarAnchor, setCalendarAnchor] = useState(
     calendarNavigation.anchor || monthStart(today),
   );
@@ -1266,6 +1274,7 @@ export default function MealCalendar({
         url,
       );
     }
+    recordDateChange(nextDate);
     setDate(nextDate);
     setEditingEntryId(entryId);
     setCalendarMode(mode);
@@ -1305,6 +1314,7 @@ export default function MealCalendar({
         );
         return;
       }
+      recordDateChange(nextDate);
       setDate(nextDate);
       setCalendarMode(mode);
       setEditingEntryId(hash.get("entry"));
@@ -1368,9 +1378,10 @@ export default function MealCalendar({
   }, [plan?.settings?.servings]);
   const codeInput = useRef(null);
   const lastRegisteredScan = useRef(null);
-  function setQuickDate(nextDate, preserveFeedback = false) {
+  function setQuickDate(nextDate, preserveFeedback = false, automatic = false) {
     if (!validSwedishDate(nextDate)) return;
-    if (!preserveFeedback) { setMessage(""); setUndoRegistration(null); }
+    if (!preserveFeedback && !undoRegistration) { setMessage(""); setUndoRegistration(null); }
+    recordDateChange(nextDate, automatic);
     const url = new URL(window.location.href);
     const hash = new URLSearchParams(url.hash.slice(1));
     if (hash.get("view") === "quick") {
@@ -1380,7 +1391,7 @@ export default function MealCalendar({
     }
     setDate(nextDate);
   }
-  function advanceQuickDate(preserveFeedback = false) {
+  function advanceQuickDate(preserveFeedback = false, automatic = false) {
     const nextDate = shiftDate(date, 1);
     if (scan) {
       scannerReturnDate.current = nextDate;
@@ -1390,13 +1401,14 @@ export default function MealCalendar({
       url.hash = hash.toString();
       window.history.replaceState(window.history.state, "", url);
     }
-    setQuickDate(nextDate, preserveFeedback === true);
+    setQuickDate(nextDate, preserveFeedback === true, automatic);
   }
   function retreatQuickDate() {
     setQuickDate(shiftDate(date, -1));
   }
   useEffect(() => {
     if (!recipeRequest) return;
+    recordDateChange(recipeRequest.date || dateKey(new Date()));
     setDate(recipeRequest.date || dateKey(new Date()));
     setCode(recipeRequest.id);
     setCategory(recipeRequest.type || "Maträtt");
@@ -1928,6 +1940,7 @@ export default function MealCalendar({
       return;
     }
     const registeredDate = date;
+    const navigationVersion = manualDateChanges.current;
     const saved = await send(
       { type: "add", date, recipeId: id, servings: portions },
       `${recipe.name} tillagd`,
@@ -1938,8 +1951,11 @@ export default function MealCalendar({
       setCode("");
       setAddServings(String(plan.settings?.servings || 4));
       const added = saved.entries.at(-1);
-      if (added) setUndoRegistration({ id: added.id, date: registeredDate, recipeId: id, servings: portions });
-      if (advance) advanceQuickDate(true);
+      const autoAdvancedTo = advance && manualDateChanges.current === navigationVersion && currentDate.current === registeredDate
+        ? shiftDate(registeredDate, 1)
+        : null;
+      if (added) setUndoRegistration({ id: added.id, date: registeredDate, recipeId: id, servings: portions, autoAdvancedTo, navigationVersion });
+      if (autoAdvancedTo) advanceQuickDate(true, true);
       requestAnimationFrame(() => codeInput.current?.focus());
     }
   }
@@ -1963,7 +1979,12 @@ export default function MealCalendar({
       setError("Registreringen har ändrats och kan inte längre ångras här.");
       return;
     }
-    await send({ type: "remove", id: registration.id }, "Registreringen ångrades.");
+    const returnDate = quickUndoReturnDate(registration, currentDate.current, manualDateChanges.current);
+    const saved = await send({ type: "remove", id: registration.id }, "Registreringen ångrades.");
+    if (saved && returnDate && quickUndoReturnDate(registration, currentDate.current, manualDateChanges.current)) {
+      if (scan) scannerReturnDate.current = returnDate;
+      setQuickDate(returnDate, true, true);
+    }
   }
 
   function acceptScan(value, { fromPhoto = false } = {}) {
