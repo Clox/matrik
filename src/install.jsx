@@ -3,6 +3,13 @@ import { Download, Share2, X } from "lucide-react";
 import { installedMode, deferRecommendation } from "./install-state.js";
 export { recordInstallVisit, canRecommendInstall } from "./install-state.js";
 
+function previewInstallDevice() {
+  if (!["localhost", "127.0.0.1"].includes(window.location.hostname)) return "";
+  const device = window.matrikInstallPreviewDevice ||
+    new URLSearchParams(window.location.search).get("installPreview");
+  return ["iphone", "ipad"].includes(device) ? device : "";
+}
+
 export function useInstall() {
   const [prompt, setPrompt] = useState(null);
   const [installed, setInstalled] = useState(installedMode);
@@ -18,6 +25,11 @@ export function useInstall() {
   }, []);
   const install = async () => {
     setRecommendation(false);
+    if (previewInstallDevice()) {
+      setHelpLanguage(document.documentElement.lang === "es" ? "es" : "sv");
+      setHelp(true);
+      return;
+    }
     if (prompt) {
       try {
         await prompt.prompt();
@@ -64,8 +76,10 @@ export function InstallControl({ install, language, subtle = false }) {
 
 export function InstallDialogs({ state, language }) {
   const c = copy[language];
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const ipad = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const previewDevice = previewInstallDevice();
+  const touchMac = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  const ios = Boolean(previewDevice) || /iPad|iPhone|iPod/.test(navigator.userAgent) || touchMac;
+  const ipad = previewDevice === "ipad" || (!previewDevice && (/iPad/.test(navigator.userAgent) || touchMac));
   const guide = copy[state.helpLanguage];
   return <>
     {state.recommendation && !state.installed && <div className="install-overlay" role="presentation"><section className="install-dialog" role="dialog" aria-modal="true" aria-label={c.title}>
