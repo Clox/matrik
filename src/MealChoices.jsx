@@ -19,9 +19,9 @@ function selected(entry, recipe, line, index) {
   );
 }
 
-export default function MealChoices({ entry, recipe, updateChoice }) {
+export default function MealChoices({ entry, recipe, updateChoice, defaultOpen = false }) {
   return (
-    <details className="weekly-choices">
+    <details className="weekly-choices" open={defaultOpen}>
       <summary className="meal-summary">
         <span className="meal-summary-heading">
           <span className="meal-summary-title">Ingredienser och val</span>

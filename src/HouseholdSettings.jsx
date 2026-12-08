@@ -145,7 +145,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
       {form === "join" && <form className="household-compact-form" onSubmit={checkJoinCode}>
         <label htmlFor="household-join-code">Inbjudningskod</label>
         <input id="household-join-code" value={code} onChange={(event) => { setCode(event.target.value.toUpperCase()); setJoinPreview(null); setJoinError(""); }} maxLength={6} required autoCapitalize="characters" />
-        <button className="primary" disabled={busy}>Kontrollera kod</button>
+        <button className="primary" disabled={busy}>Gå med</button>
         {joinError && <p className="notice" role="alert">{joinError}</p>}
       </form>}
       {form === "join" && joinPreview && <section className="household-join-confirm" aria-labelledby="household-join-confirm-title">

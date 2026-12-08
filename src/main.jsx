@@ -28,11 +28,15 @@ import QrScanButton from "./QrScanButton.jsx";
 import {
   ArrowLeft,
   Check,
+  ChevronRight,
   Ellipsis,
+  House,
   IceCreamBowl,
   LogOut,
   Pencil,
   Settings as SettingsIcon,
+  Shield,
+  UserRound,
   Utensils,
   X,
 } from "lucide-react";
@@ -1323,26 +1327,25 @@ function Settings({
         </button>
       </div>
       {mode === "household" && (
-        <section className="paper settings-card settings-access">
-          <h2>Mitt konto</h2>
-          <p>Visningsnamn och personliga inställningar.</p>
-          <button type="button" className="secondary" onClick={onAccount}>Öppna Mitt konto →</button>
-        </section>
+        <button type="button" className="paper settings-card settings-nav-card" onClick={onAccount}>
+          <UserRound size={25} aria-hidden="true" />
+          <span><strong>Mitt konto</strong><small>Visningsnamn och personliga inställningar.</small></span>
+          <ChevronRight size={22} aria-hidden="true" />
+        </button>
       )}
       {mode === "household" && (
-        <section className="paper settings-card settings-access">
-          <h2>Hushåll</h2>
-          <p>Hantera personer, medlemmar, inbjudningar och vilka hushåll som visas.</p>
-          <button type="button" className="secondary" onClick={onHousehold}>Öppna hushållsinställningar →</button>
-        </section>
+        <button type="button" className="paper settings-card settings-nav-card" onClick={onHousehold}>
+          <House size={25} aria-hidden="true" />
+          <span><strong>Hushåll</strong><small>Hantera personer, medlemmar och hushåll.</small></span>
+          <ChevronRight size={22} aria-hidden="true" />
+        </button>
       )}
       {mode === "household" && onAdmin && (
-        <section className="paper settings-card settings-access">
-          <h2>Fler funktioner</h2>
-          <button type="button" className="secondary" onClick={onAdmin}>
-            Administration →
-          </button>
-        </section>
+        <button type="button" className="paper settings-card settings-nav-card" onClick={onAdmin}>
+          <Shield size={25} aria-hidden="true" />
+          <span><strong>Administration</strong><small>Hantera Matriks innehåll och systeminställningar.</small></span>
+          <ChevronRight size={22} aria-hidden="true" />
+        </button>
       )}
       {mode === "admin" && (
         <section

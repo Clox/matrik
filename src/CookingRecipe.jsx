@@ -292,11 +292,11 @@ export default function CookingRecipe({
           />
         </button>
         {onSaveImageFocus && !editingImage && <button type="button" className="cooking-image-edit" aria-label="Redigera bildfokus" onClick={() => { setImageFocus(recipe.webImageFocus || defaultImageFocus); setEditingImage(true); }}><Pencil size={17} aria-hidden="true" /></button>}
-        {editingImage && <div className="cooking-image-editor">
-          <label>Zoom · {Math.round(imageFocus.zoom * 100)} %<input type="range" min="1" max={maxImageZoom} step="0.01" value={Math.min(imageFocus.zoom, maxImageZoom)} onChange={(event) => setImageFocus((current) => ({ ...current, zoom: Number(event.target.value) }))} /></label>
-          <div className="meal-actions"><button type="button" className="primary" disabled={imageSaving} onClick={() => void saveImageFocus()}>Spara</button><button type="button" className="secondary" disabled={imageSaving} onClick={() => { setEditingImage(false); setImageFocus(recipe.webImageFocus || defaultImageFocus); }}>Avbryt</button></div>
-        </div>}
       </header>
+      {editingImage && <div className="cooking-image-editor">
+        <label>Zoom · {Math.round(imageFocus.zoom * 100)} %<input type="range" min="1" max={maxImageZoom} step="0.01" value={Math.min(imageFocus.zoom, maxImageZoom)} onChange={(event) => setImageFocus((current) => ({ ...current, zoom: Number(event.target.value) }))} /></label>
+        <div className="meal-actions"><button type="button" className="primary" disabled={imageSaving} onClick={() => void saveImageFocus()}>Spara</button><button type="button" className="secondary" disabled={imageSaving} onClick={() => { setEditingImage(false); setImageFocus(recipe.webImageFocus || defaultImageFocus); }}>Avbryt</button></div>
+      </div>}
       <div className="cooking-recipe-heading">
         <p className="eyebrow">Recept · {recipe.id}</p>
         <div className="cooking-heading-row"><h1>{recipe.name}</h1>{hasHousehold && <button type="button" className="primary cooking-plan-desktop" onClick={onPlan}>+ Lägg till i måltidsplan</button>}</div>

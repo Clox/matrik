@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { ArrowLeft, ChevronDown, ChevronLeft, Coins, Copy, Ellipsis, Share2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, Coins, Copy, Ellipsis, History, Share2, X } from "lucide-react";
 import {
   applyMealPlanAction,
   allPurchaseChecks,
@@ -264,10 +264,11 @@ function SwedishDateInput({ value, onChange, ...props }) {
   );
 }
 
-function QuickMealCard({ entry, recipe, recipes, allEntries, send, onOpenRecipe, pending }) {
+function QuickMealCard({ entry, recipe, send, onOpenRecipe, pending }) {
   const [servings, setServings] = useState(String(entry.servings));
   const [servingError, setServingError] = useState("");
   const [moveDate, setMoveDate] = useState(entry.date);
+  const [copyDate, setCopyDate] = useState(entry.date);
   const [comment, setComment] = useState(entry.comment || "");
   const [action, setAction] = useState("");
   const menu = useRef(null);
@@ -330,35 +331,26 @@ function QuickMealCard({ entry, recipe, recipes, allEntries, send, onOpenRecipe,
           <summary aria-label={`Fler åtgärder för ${recipe?.name || entry.recipeId}`}><Ellipsis size={19} aria-hidden="true" /></summary>
           <div>
             <button type="button" onClick={() => choose("move")}>Flytta till annan dag</button>
-            <button type="button" onClick={() => { void send({ type: "copy", id: entry.id, date: entry.date }, "Rätten kopierades utan inköpsstatus."); closeMenu(); }}>Kopiera</button>
-            <button type="button" onClick={() => choose("swap")}>Byt plats</button>
-            <button type="button" onClick={() => choose("replace")}>Byt recept</button>
-            <button type="button" onClick={() => choose("choices")}>Ingredienser för tillfället</button>
-            <button type="button" onClick={() => choose("comment")}>Kommentar för tillfället</button>
-            <button type="button" onClick={() => {
-              if (!pending || window.confirm("Rätten ingår i en aktiv inventering eller inköpslista. Ta bort från dagen?"))
-                void send({ type: "remove", id: entry.id }, "Rätten togs bort från dagen.");
-              closeMenu();
-            }}>Ta bort från dagen</button>
+            <button type="button" onClick={() => choose("copy")}>Kopiera till annan dag</button>
+            <button type="button" onClick={() => choose("choices")}>Anpassa ingredienser</button>
+            <button type="button" onClick={() => choose("comment")}>Kommentar</button>
           </div>
         </details>
+        <button type="button" className="secondary meal-quick-remove" aria-label="Ta bort från planeringen" title="Ta bort från planeringen" onClick={() => {
+          if (window.confirm(`Ta bort ${recipe?.name || entry.recipeId} från planeringen?${pending ? " Rätten ingår i en aktiv inventering eller inköpslista." : ""}`))
+            void send({ type: "remove", id: entry.id }, "Rätten togs bort från dagen.");
+        }}><X size={18} aria-hidden="true" /></button>
       </div>
       {servingError && <small className="notice" role="alert">{servingError}</small>}
       {action === "move" && <form className="meal-quick-action" onSubmit={(event) => { event.preventDefault(); void send({ type: "edit", id: entry.id, change: { date: moveDate } }); closeMenu(); }}>
         <label>Flytta till <input type="date" required value={moveDate} onChange={(event) => setMoveDate(event.target.value)} /></label>
         <button className="secondary" disabled={moveDate === entry.date}>Flytta</button>
       </form>}
-      {action === "swap" && <label className="meal-quick-action">Byt plats med
-        <select value="" onChange={(event) => { if (event.target.value) void send({ type: "swap", id: entry.id, otherId: event.target.value }); closeMenu(); }}>
-          <option value="">Välj rätt</option>{allEntries.filter((item) => item.id !== entry.id).map((item) => <option key={item.id} value={item.id}>{item.date} · {recipes.find((r) => r.id === item.recipeId)?.name || item.recipeId}</option>)}
-        </select>
-      </label>}
-      {action === "replace" && <label className="meal-quick-action">Byt recept
-        <select value={entry.recipeId} onChange={(event) => { void send({ type: "replace", id: entry.id, recipeId: event.target.value }); closeMenu(); }}>
-          {currentRecipes(recipes).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-      </label>}
-      {action === "choices" && recipe && <div className="meal-quick-action"><MealChoices entry={entry} recipe={recipe} updateChoice={(index, patch) => void send({ type: "edit", id: entry.id, change: { choices: applyIngredientChoice(entry, recipe, index, patch).choices } })} /></div>}
+      {action === "copy" && <form className="meal-quick-action" onSubmit={(event) => { event.preventDefault(); void send({ type: "copy", id: entry.id, date: copyDate }, "Rätten kopierades utan inköpsstatus."); closeMenu(); }}>
+        <label>Kopiera till <input type="date" required value={copyDate} onChange={(event) => setCopyDate(event.target.value)} /></label>
+        <button className="secondary">Kopiera</button>
+      </form>}
+      {action === "choices" && recipe && <div className="meal-quick-action"><MealChoices defaultOpen entry={entry} recipe={recipe} updateChoice={(index, patch) => void send({ type: "edit", id: entry.id, change: { choices: applyIngredientChoice(entry, recipe, index, patch).choices } })} /></div>}
       {action === "comment" && <form className="meal-quick-action" onSubmit={(event) => { event.preventDefault(); void send({ type: "edit", id: entry.id, change: { comment: comment.trim() } }); closeMenu(); }}>
         <label>Kommentar <textarea rows="2" maxLength="2000" value={comment} onChange={(event) => setComment(event.target.value)} /></label>
         <button className="secondary" disabled={comment.trim() === (entry.comment || "")}>Spara kommentar</button>
@@ -833,7 +825,7 @@ function DraftMealEditor({
               submitting || (!selected.length && !reinventorySelected.length)
             }
           >
-            Spara och fortsätt inventera
+            Fortsätt till inventering
           </button>
           <button
             type="button"
@@ -1212,7 +1204,10 @@ export default function MealCalendar({
   const [editingEntryId, setEditingEntryId] = useState(null);
   const [reinventorySelected, setReinventorySelected] = useState([]);
   const [cookedOverride, setCookedOverride] = useState(null);
-  const [ingredientKey, setIngredientKey] = useState("");
+  const [ingredientKeys, setIngredientKeys] = useState([]);
+  const [ingredientSearch, setIngredientSearch] = useState("");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [preserveManualQuantities, setPreserveManualQuantities] = useState(true);
   const [fullImage, setFullImage] = useState(null);
   useEffect(() => {
     const closeMenus = (event) => {
@@ -2136,6 +2131,9 @@ export default function MealCalendar({
     recipes,
     remainingEntries.map((entry) => ({ ...entry, day: entry.date })),
   );
+  const sortedRemainingIngredients = [...remainingIngredients].sort((a, b) => a.name.localeCompare(b.name, "sv"));
+  const visibleIngredients = sortedRemainingIngredients.filter((item) => item.name.toLocaleLowerCase("sv").includes(ingredientSearch.trim().toLocaleLowerCase("sv")));
+  const selectedIngredientKeys = ingredientKeys.filter((key) => remainingIngredients.some((item) => item.key === key));
   const coveredEntries = plan.entries
     .filter(
       (entry) =>
@@ -2190,10 +2188,8 @@ export default function MealCalendar({
       window.scrollTo(0, 0);
   };
   const beginIngredientCheck = async () => {
-    if (!ingredientKey) return;
-    const item = remainingIngredients.find((row) => row.key === ingredientKey);
-    if (!item) return;
-    const ids = [...new Set(item.sources.map((source) => source.entryId))];
+    if (!selectedIngredientKeys.length) return;
+    const ids = [...new Set(remainingIngredients.filter((item) => selectedIngredientKeys.includes(item.key)).flatMap((item) => item.sources.map((source) => source.entryId)))];
     if (
       await send({
         type: "generate",
@@ -2202,7 +2198,7 @@ export default function MealCalendar({
           coveredEntries.some((entry) => entry.id === id),
         ),
         reinventoryScope: "ingredient",
-        ingredientKey,
+        ingredientKeys: selectedIngredientKeys,
         today,
         cookedMealIds: cookedToday,
       })
@@ -2317,6 +2313,7 @@ export default function MealCalendar({
     if (!bulkState.items.length) return;
     if (bulkState.manualCount) {
       setBulkDialog({ mode, count: bulkState.manualCount });
+      setPreserveManualQuantities(true);
     } else bulkAction(mode, true);
   };
   const nextBulkMode = bulkState.checked
@@ -2334,7 +2331,13 @@ export default function MealCalendar({
     >
       <header className="meal-header">
         <h1>{view === "calendar" ? "Planering" : "Inköp"}</h1>
+        {view === "shopping" && <button type="button" className="secondary meal-history-button" aria-expanded={historyOpen} onClick={() => setHistoryOpen((open) => !open)}><History size={17} aria-hidden="true" /> Inköpshistorik</button>}
       </header>
+      {view === "shopping" && historyOpen && <section className="paper meal-history-panel" aria-label="Inköpshistorik">
+        {plan.history.length ? <ul>{plan.history.map((item) => <li key={item.id}>
+          {item.from ? rangeLabel(item.from, item.to) : shortDate.format(new Date(item.finishedAt))} · {item.count || item.mealIds?.length || 0} {(item.count || item.mealIds?.length) === 1 ? "tillfälle" : "tillfällen"} · klart {shortDate.format(new Date(item.finishedAt))}
+        </li>)}</ul> : <p>Inga avslutade inköp ännu.</p>}
+      </section>}
       {view === "calendar" ? (
         <details className="paper cost-summary">
           <summary>
@@ -2704,7 +2707,7 @@ export default function MealCalendar({
                     >
                       <h3>Redan planerat</h3>
                       {entries.length ? (
-                        entries.map((entry) => <QuickMealCard key={entry.id} entry={entry} recipe={recipes.find((item) => item.id === entry.recipeId)} recipes={recipes} allEntries={plan.entries} send={send} onOpenRecipe={onOpenRecipe} pending={Boolean(draft?.meals[entry.id])} />)
+                        entries.map((entry) => <QuickMealCard key={entry.id} entry={entry} recipe={recipes.find((item) => item.id === entry.recipeId)} send={send} onOpenRecipe={onOpenRecipe} pending={Boolean(draft?.meals[entry.id])} />)
                       ) : (
                         <p>Inga rätter planerade för dagen.</p>
                       )}
@@ -2807,20 +2810,6 @@ export default function MealCalendar({
                         </button>
                       )}
                     </div>
-                    <p className="meal-default-servings">
-                      <span>
-                        Standardantal: {plan.settings?.servings || 4} portioner
-                      </span>
-                      <a
-                        href="?settings=standardportioner"
-                        onClick={(event) => {
-                          event.preventDefault();
-                          onOpenPortionSettings();
-                        }}
-                      >
-                        Ändra i inställningar
-                      </a>
-                    </p>
                     {scan && (
                       <div
                         className="meal-scan-view"
@@ -2945,7 +2934,7 @@ export default function MealCalendar({
             {stepIndex === 0 && <div className="meal-selection-options meal-flow-options" role="radiogroup" aria-label="Vad vill du inventera?">
               <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "new"} onChange={() => setInventoryMode("new")} /><span><strong>Inventera nya måltider</strong><small>Ännu inte inventerade måltider</small></span></label>
               <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "all"} onChange={() => setInventoryMode("all")} /><span><strong>Inventera allt på nytt</strong><small>Alla återstående måltider</small></span></label>
-              <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "ingredient"} onChange={() => setInventoryMode("ingredient")} /><span><strong>Kontrollera en ingrediens</strong><small>Samlat behov för en vara</small></span></label>
+              <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "ingredient"} onChange={() => setInventoryMode("ingredient")} /><span><strong>Kontrollera valda ingredienser</strong><small>Samlat behov för de ingredienser du väljer.</small></span></label>
             </div>}
             {stepIndex === 0 && todayEntries.length > 0 && (
               <section className="meal-cooked-today">
@@ -2965,42 +2954,26 @@ export default function MealCalendar({
                   disabled={!remainingEntries.length}
                   onClick={beginFullReinventory}
                 >
-                  Inventera alla återstående måltider på nytt
+                  Fortsätt till inventering
                 </button>
               </div>
             )}
             {stepIndex === 0 && inventoryMode === "ingredient" && (
               <div className="meal-selection">
-                <p>Samlat behov för alla återstående rätter. Bara den valda varans tidigare svar ersätts; genomförda inköp sparas.</p>
+                <p>Välj ingredienser från återstående rätter. Bara de valda ingrediensernas inventeringssvar ersätts; genomförda inköp sparas.</p>
                 {remainingIngredients.length > 0 ? (
-                    <div className="meal-actions">
-                      <label className="field">
-                        <span>Vara</span>
-                        <select
-                          value={ingredientKey}
-                          onChange={(event) =>
-                            setIngredientKey(event.target.value)
-                          }
-                        >
-                          <option value="">Välj vara</option>
-                          {remainingIngredients.map((item) => (
-                            <option key={item.key} value={item.key}>
-                              {item.name} ·{" "}
-                              {item.checkOnly
-                                ? "efter behov"
-                                : `${formatAmount(item.amount)} ${item.unit}`}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <button
-                        type="button"
-                        className="secondary"
-                        disabled={!ingredientKey}
-                        onClick={beginIngredientCheck}
-                      >
-                        Kontrollera vald vara
-                      </button>
+                    <div className="meal-ingredient-picker">
+                      <label className="field"><span>Sök ingredienser</span><input type="search" value={ingredientSearch} onChange={(event) => setIngredientSearch(event.target.value)} placeholder="Sök bland ingredienser…" /></label>
+                      <div className="meal-ingredient-picker-status"><strong>{selectedIngredientKeys.length} valda</strong>{selectedIngredientKeys.length > 0 && <button type="button" className="secondary" onClick={() => setIngredientKeys([])}>Avmarkera alla</button>}</div>
+                      {selectedIngredientKeys.length > 0 && <div className="meal-ingredient-picker-selected" aria-label="Valda ingredienser">{selectedIngredientKeys.map((key) => {
+                        const item = remainingIngredients.find((row) => row.key === key);
+                        return <button type="button" key={key} className="secondary" aria-label={`Avmarkera ${item.name}`} onClick={() => setIngredientKeys((current) => current.filter((value) => value !== key))}>{item.name} <X size={14} aria-hidden="true" /></button>;
+                      })}</div>}
+                      <div className="meal-ingredient-picker-list" role="group" aria-label="Ingredienser att kontrollera">
+                        {visibleIngredients.map((item) => <label key={item.key} className="meal-ingredient-picker-row"><input type="checkbox" checked={selectedIngredientKeys.includes(item.key)} onChange={(event) => setIngredientKeys((current) => event.target.checked ? [...new Set([...current, item.key])] : current.filter((key) => key !== item.key))} /><span><strong>{item.name}</strong><small>{item.checkOnly ? "Efter behov" : `${formatAmount(item.amount)} ${item.unit}`}</small></span></label>)}
+                        {!visibleIngredients.length && <p>Inga ingredienser matchar sökningen.</p>}
+                      </div>
+                      <button type="button" className="primary meal-selection-submit" disabled={!selectedIngredientKeys.length} onClick={beginIngredientCheck}>Fortsätt till inventering</button>
                     </div>
                   ) : <p>Inga ingredienser att kontrollera.</p>}
               </div>
@@ -3189,7 +3162,7 @@ export default function MealCalendar({
                     disabled={!selectedEntries.length}
                     onClick={beginInventory}
                   >
-                    Börja inventera · {mealCount(selectedEntries.length)}
+                    Fortsätt till inventering
                   </button>
                 </div>
               ) : (
@@ -3227,8 +3200,7 @@ export default function MealCalendar({
                       }
                       onClick={beginReinventory}
                     >
-                      Börja inventera på nytt ·{" "}
-                      {mealCount(reinventorySelected.length)}
+                      Fortsätt till inventering
                     </button>
                   </>
                 }
@@ -3321,7 +3293,7 @@ export default function MealCalendar({
                     </span>
                   </div>
                 )}
-                {(phase === "home" ? draft.items : shoppingItems).map(
+                {(phase === "home" ? bulkState.items : shoppingItems).map(
                   (item) => (
                     <ShoppingItem
                       key={`${draft.id}:${item.key}`}
@@ -3626,25 +3598,6 @@ export default function MealCalendar({
                 )}
               </>
             )}
-            {stepIndex === 0 && plan.history.length > 0 && (
-              <details className="meal-history">
-                <summary>Avslutade inköp</summary>
-                <ul>
-                  {plan.history.map((item) => (
-                    <li key={item.id}>
-                      {item.from
-                        ? rangeLabel(item.from, item.to)
-                        : shortDate.format(new Date(item.finishedAt))}{" "}
-                      · {item.count || item.mealIds?.length || 0}{" "}
-                      {(item.count || item.mealIds?.length) === 1
-                        ? "tillfälle"
-                        : "tillfällen"}{" "}
-                      · klart {shortDate.format(new Date(item.finishedAt))}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
           </section>
         )}
       </fieldset>
@@ -3767,45 +3720,22 @@ export default function MealCalendar({
         {bulkDialog && (
           <>
             <h2 id="meal-bulk-dialog-title">Manuellt angivna mängder</h2>
-            <p>
-              Det finns {bulkDialog.count}{" "}
-              {phase === "home"
-                ? bulkDialog.count === 1
-                  ? "ingrediens"
-                  : "ingredienser"
-                : bulkDialog.count === 1
-                  ? "vara"
-                  : "varor"}{" "}
-              med manuellt angiven mängd. Hur vill du hantera dessa?
-            </p>
+            <p>Välj om manuellt angivna mängder och deras markeringar ska bevaras när du markerar eller avmarkerar ingredienserna.</p>
+            <label className="meal-bulk-preserve"><input type="checkbox" checked={preserveManualQuantities} onChange={(event) => setPreserveManualQuantities(event.target.checked)} /> Behåll manuellt angivna mängder</label>
             <div className="meal-bulk-choices">
               <button
                 type="button"
                 className="primary"
-                onClick={() => bulkAction(bulkDialog.mode, true)}
+                onClick={() => bulkAction("all", preserveManualQuantities)}
               >
-                Behåll manuellt angivna mängder
-                <small>
-                  {bulkDialog.mode === "all"
-                    ? `Markera övriga som ${phase === "home" ? "tillräckliga" : "köpta"}. Angivna mängder och deras tillstånd behålls.`
-                    : "Avmarkera övriga. Angivna mängder och deras tillstånd behålls."}
-                </small>
+                {preserveManualQuantities ? "Markera övriga" : "Markera alla"}
               </button>
               <button
                 type="button"
                 className="secondary"
-                onClick={() => bulkAction(bulkDialog.mode, false)}
+                onClick={() => bulkAction("none", preserveManualQuantities)}
               >
-                {bulkDialog.mode === "all"
-                  ? phase === "home"
-                    ? "Markera alla som tillräckliga"
-                    : "Markera alla som köpta"
-                  : "Avmarkera och återställ alla"}
-                <small>
-                  {bulkDialog.mode === "all"
-                    ? "Markera även dessa och töm mängdfälten. Platshållaren Minst X visas."
-                    : "Avmarkera samtliga och ta bort alla angivna mängder."}
-                </small>
+                {preserveManualQuantities ? "Avmarkera övriga" : "Avmarkera alla"}
               </button>
               <button
                 type="button"
