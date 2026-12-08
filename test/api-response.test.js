@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readApiResponse } from "../src/api-response.js";
+import {
+  readApiResponse,
+  validateMealPlanUpdate,
+} from "../src/api-response.js";
 
 test("HTML och felaktigt JSON från API blir begripligt fel utan rå HTML", async () => {
   for (const response of [
@@ -36,5 +39,20 @@ test("giltigt API-fel behåller status och användbar text", async () => {
   await assert.rejects(
     readApiResponse(response),
     (error) => error.status === 409 && error.message === "Listan har ändrats.",
+  );
+});
+
+test("inköp kvitteras först när servern skickar en ny planrevision", () => {
+  assert.throws(
+    () => validateMealPlanUpdate({ revision: 4, entries: [] }, 4),
+    /bekräftade inte/,
+  );
+  assert.throws(
+    () => validateMealPlanUpdate({ revision: 5 }, 4),
+    /bekräftade inte/,
+  );
+  assert.equal(
+    validateMealPlanUpdate({ revision: 5, entries: [] }, 4).revision,
+    5,
   );
 });

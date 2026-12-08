@@ -52,3 +52,18 @@ export function apiResponseError(response, data, endpoint = "API") {
     });
   return error;
 }
+
+export function validateMealPlanUpdate(result, previousRevision) {
+  if (
+    !Number.isInteger(result?.revision) ||
+    !Array.isArray(result.entries) ||
+    result.revision <= previousRevision
+  ) {
+    console.error("Invalid meal plan update response", {
+      receivedRevision: result?.revision,
+      previousRevision,
+    });
+    throw new Error("Servern bekräftade inte ändringen. Försök igen.");
+  }
+  return result;
+}

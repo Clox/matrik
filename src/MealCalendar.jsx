@@ -65,7 +65,7 @@ import {
 import { newestPendingQueue } from "./pending-queue.js";
 import { supportsTextShare } from "./share-capability.js";
 import { publishMealPlan } from "./meal-plan-actions.js";
-import { apiResponseError, readApiJson } from "./api-response.js";
+import { apiResponseError, readApiJson, validateMealPlanUpdate } from "./api-response.js";
 import { localQueueKey, mealPlanUrl } from "./household-context.js";
 import { planCost, roundedKronor } from "../shared/pricing.js";
 import { calendarDays } from "../shared/calendar-window.js";
@@ -1614,13 +1614,9 @@ export default function MealCalendar({
         }
         if (!response.ok)
           throw apiResponseError(response, result, "/api/meal-plan");
-        if (!Number.isInteger(result.revision) || !Array.isArray(result.entries)) {
-          console.error("Invalid meal plan update response", { status: response.status });
-          throw new Error("Servern bekräftade inte ändringen. Försök igen.");
-        }
+        validateMealPlanUpdate(result, confirmedPlan.current.revision);
         conflicts = 0;
-        if (result.revision >= confirmedPlan.current.revision)
-          confirmedPlan.current = result;
+        confirmedPlan.current = result;
         pendingChecks.current.shift();
         showOptimistic();
         await saveOfflineData(mealPlanUrl(), confirmedPlan.current);
