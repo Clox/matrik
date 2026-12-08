@@ -37,8 +37,8 @@ export default function MiniCalendar({ today, end, mealDates = [], mealEntries =
         const selected = end !== null && day === end;
         const inRange = day >= today && (end === null || day <= end);
         const status = plan && needs ? inventoryDateStatus(day, today, mealEntries, plan, needs, draft) : mealSet.has(day) ? "planned" : null;
-        return <button key={day} type="button" className={`mini-calendar-day${inRange ? " is-in-range" : ""}${selected ? " is-end" : ""}${day === today ? " is-today" : ""}`} disabled={past} aria-label={`${label} ${dayFormat.format(asDate(day))}${status ? `, ${statusNames[status]}` : ", inga relevanta planerade måltider"}`} title={status ? statusNames[status] : undefined} aria-current={day === today ? "date" : undefined} aria-pressed={selected} onClick={() => onSelect(day)}>
-          <span>{index + 1}</span>{status === "done" ? <span className="mini-calendar-check" aria-hidden="true">✓</span> : status ? <span className={`mini-calendar-dot is-${status}`} aria-hidden="true" /> : null}
+        return <button key={day} type="button" className={`mini-calendar-day${inRange ? " is-in-range" : ""}${selected ? " is-end" : ""}${day === today ? " is-today" : ""}`} disabled={past} aria-label={`${label} ${dayFormat.format(asDate(day))}${!past && status ? `, ${statusNames[status]}` : past ? "" : ", inga relevanta planerade måltider"}`} title={!past && status ? statusNames[status] : undefined} aria-current={day === today ? "date" : undefined} aria-pressed={selected} onClick={() => onSelect(day)}>
+          <span>{index + 1}</span>{!past && (status === "done" ? <span className="mini-calendar-check" aria-hidden="true">✓</span> : status ? <span className={`mini-calendar-dot is-${status}`} aria-hidden="true" /> : null)}
         </button>;
       })}
     </div>

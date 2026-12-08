@@ -101,6 +101,18 @@ const costDate = new Intl.DateTimeFormat("sv-SE", {
   year: "numeric",
 });
 const costMonth = new Intl.DateTimeFormat("sv-SE", { month: "long" });
+const compactCostMonth = new Intl.DateTimeFormat("sv-SE", { month: "short" });
+function compactCostRangeLabel(from, to, today) {
+  const first = asDate(from);
+  const last = asDate(to);
+  const month = (date) => compactCostMonth.format(date);
+  const year = last.getFullYear() !== asDate(today).getFullYear()
+    ? ` ${last.getFullYear()}`
+    : "";
+  if (first.getFullYear() === last.getFullYear() && first.getMonth() === last.getMonth())
+    return `${first.getDate()}–${last.getDate()} ${month(last)}${year}`;
+  return `${first.getDate()} ${month(first)} – ${last.getDate()} ${month(last)}${year}`;
+}
 function costRangeLabel(from, to) {
   const first = asDate(from),
     last = asDate(to);
@@ -1036,10 +1048,9 @@ function CalendarOverview({
   return (
     <>
       <div className="meal-calendar-toolbar">
-        <p className="eyebrow">Måltidskalender</p>
         <div className="meal-actions">
-          <button type="button" className="secondary" onClick={onEarlier}>
-            <ArrowUp size={18} aria-hidden="true" /> Visa tidigare dagar
+          <button type="button" className="secondary icon-action" onClick={onEarlier}>
+            <ArrowUp size={18} aria-hidden="true" /> Tidigare
           </button>
           <button type="button" className="secondary" onClick={onToday}>
             Idag
@@ -1121,13 +1132,13 @@ function CalendarOverview({
                     return (
                       <span
                         key={entry.id}
-                        className={`meal-calendar-meal is-${status}`}
-                        title={`${compactRecipeName(recipe, entry.recipeId)} · ${statusText[status]}`}
+                        className={`meal-calendar-meal${day < today ? "" : ` is-${status}`}`}
+                        title={day < today ? compactRecipeName(recipe, entry.recipeId) : `${compactRecipeName(recipe, entry.recipeId)} · ${statusText[status]}`}
                       >
                         <span className="meal-calendar-meal-name">
                           {compactRecipeName(recipe, entry.recipeId)}
                         </span>
-                        {status !== "planned" && (
+                        {day >= today && status !== "planned" && (
                           <span
                             className="meal-calendar-meal-status"
                             aria-label={statusText[status]}
@@ -1152,7 +1163,7 @@ function CalendarOverview({
       </div>
       <div className="meal-actions meal-calendar-bottom">
         <button type="button" className="secondary icon-action" onClick={onMore}>
-          <ArrowDown size={18} aria-hidden="true" /> Visa fler dagar
+          <ArrowDown size={18} aria-hidden="true" /> Senare
         </button>
       </div>
     </>
@@ -2286,7 +2297,7 @@ export default function MealCalendar({
             .format(asDate(costFrom))
             .replace(/^./, (letter) => letter.toLocaleUpperCase("sv-SE"))
         : costPeriod === "visible"
-          ? `Visade dagar: ${costRangeLabel(costFrom, costTo)}`
+          ? compactCostRangeLabel(costFrom, costTo, today)
         : costPeriod === "upcoming"
           ? `Från ${costDate.format(asDate(costFrom))}`
           : costRangeLabel(costFrom, costTo);
@@ -2534,6 +2545,7 @@ export default function MealCalendar({
                   setCalendarDayCount((count) => count + 30);
                 }}
                 onToday={() => {
+                  prependScroll.current = null;
                   setCalendarAnchor(today);
                   setCalendarDayCount(30);
                   window.scrollTo(0, 0);
@@ -2907,8 +2919,8 @@ export default function MealCalendar({
             {stepIndex === 0 && <div className="meal-inventory-choice">
               <h3 id="meal-inventory-choice-title">Vad vill du inventera?</h3>
               <div className="meal-selection-options meal-flow-options" role="radiogroup" aria-labelledby="meal-inventory-choice-title">
-                <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "new"} onChange={() => setInventoryMode("new")} /><span><strong>Inventera nya måltider</strong><small>Endast nya, ännu inte inventerade måltider. Tidigare inköpsbehov ligger kvar.</small></span></label>
-                <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "all"} onChange={() => setInventoryMode("all")} /><span><strong>Inventera allt på nytt</strong><small>Alla återstående måltider inom perioden</small></span></label>
+                <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "new"} onChange={() => setInventoryMode("new")} /><span><strong>Inventera nya måltider</strong><small>Nya måltider; tidigare behov kvarstår. Färdighandlade behöver inte inventeras igen.</small></span></label>
+                <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "all"} onChange={() => setInventoryMode("all")} /><span><strong>Inventera allt på nytt</strong><small>Även tidigare färdighandlade måltider inom perioden.</small></span></label>
                 <label className="meal-selection-option"><input type="radio" name="inventory-flow" checked={inventoryMode === "ingredient"} onChange={() => setInventoryMode("ingredient")} /><span><strong>Kontrollera specifika ingredienser</strong><small>Välj vilka ingredienser du vill kontrollera.</small></span></label>
               </div>
             </div>}
@@ -3340,7 +3352,7 @@ export default function MealCalendar({
         aria-labelledby="meal-finish-dialog-title"
         onCancel={() => setFinishDialog(null)}
         onClose={() => setFinishDialog(null)}
-        onPointerDown={(event) => closeDialogOnBackdrop(event, () => setFinishDialog(null))}
+        onClick={(event) => closeDialogOnBackdrop(event, () => setFinishDialog(null))}
       >
         {finishDialog && (
           <>
@@ -3434,7 +3446,7 @@ export default function MealCalendar({
         aria-labelledby="meal-bulk-dialog-title"
         onCancel={() => setBulkDialog(null)}
         onClose={() => setBulkDialog(null)}
-        onPointerDown={(event) => closeDialogOnBackdrop(event, () => setBulkDialog(null))}
+        onClick={(event) => closeDialogOnBackdrop(event, () => setBulkDialog(null))}
       >
         {bulkDialog && (
           <>

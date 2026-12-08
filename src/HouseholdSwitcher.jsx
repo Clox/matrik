@@ -48,7 +48,8 @@ export default function HouseholdSwitcher({
           onClick={(event) => {
             if (window.matchMedia("(max-width: 800px)").matches) {
               event.preventDefault();
-              openSheet();
+              if (sheetOpen) closeSheet();
+              else openSheet();
             }
           }}
         >
@@ -79,8 +80,11 @@ export default function HouseholdSwitcher({
         createPortal(
           <div
             className="household-sheet-backdrop"
-            onPointerDown={(event) => {
-              if (event.target === event.currentTarget) closeSheet();
+            onClick={(event) => {
+              if (event.target === event.currentTarget) {
+                event.stopPropagation();
+                closeSheet();
+              }
             }}
           >
             <section

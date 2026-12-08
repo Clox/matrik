@@ -1548,6 +1548,17 @@ test("en offlinekö med inventering och delinköp ger samma resultat efter synkr
     assert.ok(local.draft, "delinköpet ska lämna en aktiv lista");
     enqueue({ type: "bulk", id: draftId, phase: "bought", mode: "all" });
     enqueue({ type: "finish", id: draftId });
+    enqueue({
+      type: "generate",
+      mealIds: [entryId],
+      reinventoryMealIds: [entryId],
+      reinventoryScope: "selected",
+      today: "2027-01-02",
+      cookedMealIds: [],
+    });
+    assert.equal(local.draft.stage, "inventory");
+    assert.deepEqual(Object.keys(local.draft.meals), [entryId]);
+    assert.equal(local.history.length, 2);
 
     let revision = 0;
     for (const [index, item] of queue.entries()) {
@@ -1581,7 +1592,7 @@ test("en offlinekö med inventering och delinköp ger samma resultat efter synkr
     } = await store.read();
     const { revision: localRevision, ...offline } = local;
     assert.deepEqual(synced, offline);
-    assert.equal(local.draft, null);
+    assert.equal(local.draft.stage, "inventory");
     assert.equal(local.history.length, 2);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });

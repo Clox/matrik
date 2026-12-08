@@ -545,7 +545,7 @@ function Preview({
         createPortal(
           <div
             className="card-overlay"
-            onPointerDown={(event) => {
+            onClick={(event) => {
               if (event.target === event.currentTarget) closeSide();
             }}
           >

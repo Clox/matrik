@@ -407,6 +407,7 @@ h3 {
 .cost-summary-label small {
   color: var(--catalog-muted);
   font-weight: 400;
+  white-space: nowrap;
 }
 .cost-summary-chevron {
   margin-left: auto;
@@ -2944,6 +2945,9 @@ h3 {
   gap: 12px;
   margin-bottom: 15px;
 }
+.meal-calendar-toolbar .meal-actions { flex-wrap: nowrap; }
+.meal-calendar-toolbar .meal-actions button,
+.meal-calendar-bottom button { min-height: 44px; white-space: nowrap; }
 .meal-calendar-toolbar .eyebrow {
   margin-bottom: 3px;
 }
@@ -3141,7 +3145,7 @@ h3 {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: 44px;
 }
 @media (min-width: 801px) {
   .app.catalog-detail .cooking-recipe-back-to-catalog {
