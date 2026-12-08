@@ -2604,15 +2604,15 @@ function App() {
       setMessage(`${result.recipes} recept och ${result.images} bilder publicerade.`);
     } catch (error) { setMessage(error.message); }
   };
-  const openSettings = (target = "1") => {
-    if (section !== "settings") setSettingsReturnTo(section);
+  const openSettings = (target = "1", { replace = false, preserveReturnTo = false } = {}) => {
+    if (section !== "settings" && !preserveReturnTo) setSettingsReturnTo(section);
     const url = new URL(window.location.href);
     for (const key of ["plan", "shopping", "recipes", "recipe", "admin"])
       url.searchParams.delete(key);
     url.searchParams.set("settings", target);
     if (url.href !== window.location.href)
       window.history[
-        window.history.state?.matrikShareMenu ? "replaceState" : "pushState"
+        replace || window.history.state?.matrikShareMenu ? "replaceState" : "pushState"
       ]({ matrikSettings: true }, "", url);
     setSettingsSection(target);
     setSection("settings");
@@ -3358,7 +3358,7 @@ function App() {
                         : "Administration"}
                   </h1>
                 </div>
-                {adminView === "home" && <button type="button" className="secondary app-back-button" onClick={() => openSettings("1")}><ArrowLeft size={17} aria-hidden="true" /> Inställningar</button>}
+                {adminView === "home" && <button type="button" className="secondary app-back-button" onClick={() => openSettings("1", { replace: true, preserveReturnTo: true })}><ArrowLeft size={17} aria-hidden="true" /> Inställningar</button>}
                 {adminView !== "home" && (
                   <button
                     className="secondary"
