@@ -14,7 +14,7 @@ function moveMonth(day, amount) {
 
 // Selects an inclusive end date. A null end date means every upcoming day.
 export default function MiniCalendar({ today, end, mealDates = [], onSelect, label = "Slutdatum" }) {
-  const [month, setMonth] = useState(monthKey(today));
+  const [month, setMonth] = useState(monthKey(end ?? today));
   const first = asDate(month);
   const offset = (first.getDay() + 6) % 7;
   const daysInMonth = asDate(shiftDate(moveMonth(month, 1), -1)).getDate();

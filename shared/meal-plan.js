@@ -853,7 +853,7 @@ export function applyMealPlanAction(
     const all = [
       ...new Set([
         ...(plan.draft && !action.replace
-          ? Object.keys(plan.draft.meals).filter((id) => !scoped || !cooked.includes(id))
+          ? Object.keys(plan.draft.meals).filter((id) => !cooked.includes(id))
           : []),
         ...ids,
       ]),
@@ -998,7 +998,7 @@ export function applyMealPlanAction(
     );
     return {
       ...next,
-      ...(scoped
+      ...(scoped || action.cookedMealIds != null
         ? { cookedToday: { ...(plan.cookedToday || {}), [today]: cooked } }
         : {}),
       draft,

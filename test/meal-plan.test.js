@@ -1259,6 +1259,18 @@ test("fullständig ominventering använder dagens val och förflutna rätter ute
   assert.equal(f.plan.draft.items[0].amount, 800);
 });
 
+test("ny inventering tar bort dagens lagade rätt från aktivt utkast utan att tappa senare behov", () => {
+  const f = fixture();
+  for (const date of ["2027-01-02", "2027-01-03"])
+    f.apply({ type: "add", recipeId: "M001", date });
+  f.apply({ type: "generate", mealIds: ["1", "2"] });
+  f.apply({
+    type: "generate", mealIds: ["2"], today: "2027-01-02", cookedMealIds: ["1"],
+  });
+  assert.deepEqual(Object.keys(f.plan.draft.meals), ["2"]);
+  assert.deepEqual(f.plan.cookedToday["2027-01-02"], ["1"]);
+});
+
 test("fullständig ominventering avbruten från aktiv lista återställer tidigare kryss", () => {
   const f = fixture();
   f.apply({ type: "add", recipeId: "M001", date: "2027-01-03" });
