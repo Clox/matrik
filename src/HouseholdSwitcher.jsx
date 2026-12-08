@@ -82,6 +82,7 @@ export default function HouseholdSwitcher({
             className="household-sheet-backdrop"
             onClick={(event) => {
               if (event.target === event.currentTarget) {
+                event.preventDefault();
                 event.stopPropagation();
                 closeSheet();
               }
