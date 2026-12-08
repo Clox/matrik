@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { X } from "lucide-react";
+import { t } from "./language.jsx";
 
 export default function RecipeImageLightbox({ image, onClose }) {
   useEffect(() => {
@@ -28,7 +29,7 @@ export default function RecipeImageLightbox({ image, onClose }) {
         type="button"
         className="recipe-image-lightbox-close"
         onClick={(event) => { event.stopPropagation(); onClose(); }}
-        aria-label="Stäng bild"
+      aria-label={t("Stäng bild")}
       >
         <X size={22} aria-hidden="true" />
       </button>

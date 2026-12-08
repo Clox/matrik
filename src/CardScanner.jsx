@@ -31,7 +31,7 @@ export default function CardScanner({
   const initialRegistrationCount = useRef(registrationCount);
   useEffect(() => {
     if (registrationCount !== initialRegistrationCount.current)
-      setMessage("Rätten lades till. Visa nästa kort.");
+      setMessage(t("Rätten lades till. Visa nästa kort."));
   }, [registrationCount]);
   useEffect(() => {
     acceptRef.current = accept;
@@ -76,8 +76,8 @@ export default function CardScanner({
                 if (accepted !== null) {
                   setMessage(
                     accepted
-                      ? successMessage
-                      : "Koden matchar inget aktivt Matrik-kort.",
+                      ? t(successMessage)
+                      : t("Koden matchar inget aktivt Matrik-kort."),
                   );
                 }
               }
@@ -93,7 +93,7 @@ export default function CardScanner({
         if (!closed) {
           setCameraFailed(true);
           setMessage(
-            "Kameran kunde inte öppnas. Ta ett foto eller välj en bild.",
+            t("Kameran kunde inte öppnas. Ta ett foto eller välj en bild."),
           );
         }
       }
@@ -120,13 +120,13 @@ export default function CardScanner({
           image.height,
         );
         if (!code || !acceptRef.current(code, { fromPhoto: true }))
-          setMessage("Ingen giltig Matrik-kod hittades i bilden.");
-        else setMessage(successMessage);
+          setMessage(t("Ingen giltig Matrik-kod hittades i bilden."));
+        else setMessage(t(successMessage));
       } finally {
         image.close();
       }
     } catch {
-      setMessage("Bilden kunde inte läsas.");
+      setMessage(t("Bilden kunde inte läsas."));
     }
   }
 
@@ -157,11 +157,11 @@ export default function CardScanner({
                 });
                 setTorch(next);
               } catch {
-                setMessage("Ficklampan kunde inte användas.");
+                setMessage(t("Ficklampan kunde inte användas."));
               }
             }}
           >
-            {torch ? "Släck lampa" : "Ficklampa"}
+            {torch ? t("Släck lampa") : t("Ficklampa")}
           </button>
         )}
       </div>

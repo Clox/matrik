@@ -38,7 +38,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
     });
-    const value = await readApiResponse(response, url);
+    const value = await readApiResponse(response, url, t);
     return value;
   }
   const refresh = async () => {
@@ -70,7 +70,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
   }
   async function personAction(value) {
     const saved = await sendMealAction({ type: "person", ...value });
-    if (!saved) throw new Error("Personändringen kunde inte sparas lokalt.");
+    if (!saved) throw new Error(t("Personändringen kunde inte sparas lokalt."));
     setPlan(saved); setName(""); setForm(null);
     setTimeout(() => void refresh().catch(() => {}), 1000);
   }
@@ -91,7 +91,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
     setBusy(true); setJoinError(""); setJoinPreview(null);
     try {
       setJoinPreview(await api(`/api/invitations/preview/${encodeURIComponent(code.trim().toUpperCase())}`));
-    } catch (failure) { setJoinError(failure instanceof TypeError ? "Kunde inte kontrollera koden. Kontrollera anslutningen och försök igen." : failure.message); }
+    } catch (failure) { setJoinError(failure instanceof TypeError ? t("Kunde inte kontrollera koden. Kontrollera anslutningen och försök igen.") : failure.message); }
     finally { setBusy(false); }
   }
   async function acceptJoin() {
@@ -100,7 +100,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
       const joined = await api("/api/invitations/accept", "POST", { code: code.trim().toUpperCase(), showPrevious: true, linkPersonConfirmed: false });
       localStorage.setItem(preferredHouseholdKey(status.accountId), joined.householdId);
       window.location.replace("/?plan=1");
-    } catch (failure) { setJoinError(failure instanceof TypeError ? "Kunde inte slutföra inbjudan. Kontrollera anslutningen och försök igen." : failure.message); }
+    } catch (failure) { setJoinError(failure instanceof TypeError ? t("Kunde inte slutföra inbjudan. Kontrollera anslutningen och försök igen.") : failure.message); }
     finally { setBusy(false); }
   }
   function switchHousehold(id) {
@@ -179,7 +179,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
       </form>}
       <form className="household-servings-form" onSubmit={(event) => { event.preventDefault(); void action(async () => {
         const saved = await sendMealAction({ type: "settings", servings: Number(servings) });
-        if (!saved) throw new Error("Portionsantalet kunde inte sparas lokalt.");
+        if (!saved) throw new Error(t("Portionsantalet kunde inte sparas lokalt."));
         setPlan(saved);
       }); }}>
         <label htmlFor="household-servings">{t("Standardportioner")}</label>
@@ -232,7 +232,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
         <div className="household-settings-actions">
           <button type="button" className="secondary" onClick={() => void copy(newInvite.code)}>{t("Kopiera kod")}</button>
           <button type="button" className="secondary" onClick={() => void copy(newInvite.link)}>{t("Kopiera länk")}</button>
-          {navigator.share && <button type="button" className="secondary" onClick={() => void navigator.share({ url: newInvite.link, text: `Inbjudan till ${newInvite.householdName}` })}>{t("Dela")}</button>}
+          {navigator.share && <button type="button" className="secondary" onClick={() => void navigator.share({ url: newInvite.link, text: `${t("Inbjudan till")} ${newInvite.householdName}` })}>{t("Dela")}</button>}
         </div>
       </div>}
       {isOwner && invites.length > 0 && <details className="household-active-invites"><summary>{t("Aktiva inbjudningar (")}{invites.length})</summary>

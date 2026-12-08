@@ -1,4 +1,5 @@
 import { t } from "./language.jsx";
+import { displayLanguage, ingredientName } from "./catalog-language.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import MatrikDialog from "./MatrikDialog.jsx";
@@ -25,15 +26,15 @@ const families = {
   kit: "kit",
 };
 const money = (value) =>
-  new Intl.NumberFormat("sv-SE", {
+  new Intl.NumberFormat(displayLanguage() === "es" ? "es-CO" : "sv-SE", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);
 const comparison = (reference) => {
   const per = pricePerBase(reference);
   const family = unitMeasure(reference?.unit)?.family;
-  if (per === null || !family) return "Ogiltigt pris";
-  return `${money(per * (["mass", "volume"].includes(family) ? 1000 : 1))} kr/${family === "mass" ? "kg" : family === "volume" ? "l" : families[family]}`;
+  if (per === null || !family) return t("Ogiltigt pris");
+  return `${money(per * (["mass", "volume"].includes(family) ? 1000 : 1))} kr/${family === "mass" ? "kg" : family === "volume" ? "l" : t(families[family])}`;
 };
 export default function IngredientPrices({
   ingredients,
@@ -111,7 +112,7 @@ export default function IngredientPrices({
   const rows = ingredients.filter((ingredient) => {
     const id = ingredient.id;
     if (
-      !`${id} ${ingredient.name}`
+      !`${id} ${ingredient.name} ${ingredientName({ ...ingredient, ingredientId: id })}`
         .toLocaleLowerCase("sv")
         .includes(query.toLocaleLowerCase("sv"))
     )
@@ -245,13 +246,13 @@ export default function IngredientPrices({
               return (
                 <tr key={item.id}>
                   <td data-label="ID">#{item.id}</td>
-                  <td data-label="Ingrediens">
-                    <strong>{item.name}</strong>
+                  <td data-label={t("Ingrediens")}>
+                    <strong>{ingredientName({ ...item, ingredientId: item.id })}</strong>
                   </td>
-                  <td data-label="Jämförpris">
+                  <td data-label={t("Jämförpris")}>
                     {reference ? comparison(reference) : "—"}
                   </td>
-                  <td data-label="Status">
+                  <td data-label={t("Status")}>
                     <span
                       className={
                         !reference ||
@@ -263,16 +264,16 @@ export default function IngredientPrices({
                       }
                     >
                       {!usage.has(item.id)
-                        ? "Oanvänd"
+                        ? t("Oanvänd")
                         : !reference
-                          ? "Saknar pris"
+                          ? t("Saknar pris")
                           : conversion
-                            ? "Omräkning saknas"
+                            ? t("Omräkning saknas")
                             : reference.kind === "estimated"
-                              ? "Uppskattat pris"
+                              ? t("Uppskattat pris")
                               : usesEstimate(item.id)
-                                ? "Uppskattad omräkning"
-                                : "Verifierat pris"}
+                                ? t("Uppskattad omräkning")
+                                : t("Verifierat pris")}
                     </span>
                   </td>
                   <td>
@@ -353,7 +354,7 @@ export default function IngredientPrices({
                   ["note", "Kommentar"],
                 ].map(([key, label]) => (
                   <label key={key} className="field">
-                    {label}
+                    {t(label)}
                     <input
                       required={["price", "amount", "unit"].includes(key)}
                       type={

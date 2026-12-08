@@ -146,7 +146,7 @@ async function json(url, options = {}) {
       signal:
         options.signal || (cacheKey ? AbortSignal.timeout(4500) : undefined),
     });
-    const data = await readApiResponse(response, url);
+    const data = await readApiResponse(response, url, t);
     if (cacheKey) await saveOfflineData(cacheKey, data);
     else if (url.includes("/meal-plan?") && options.method === "POST")
       await saveOfflineData(url, data);
@@ -215,7 +215,7 @@ async function variantDataUrl(recipeId, variantId, thumbnail) {
   const response = await fetch(
     `/api/recipes/${encodeURIComponent(recipeId)}/images/${encodeURIComponent(variantId)}`,
   );
-  if (!response.ok) throw new Error("Bilden kunde inte läsas. Försök igen.");
+  if (!response.ok) throw new Error(t("Bilden kunde inte läsas. Försök igen."));
   return toDataUrl(await response.blob());
 }
 function recipeImageKey(recipe) {
@@ -368,7 +368,7 @@ function Preview({
   const copyCard = async () => {
     if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
       setCopyMessage(
-        "Bildkopiering stöds inte i den här webbläsaren. Använd PNG-knappen under Tryckfiler.",
+        t("Bildkopiering stöds inte i den här webbläsaren. Använd PNG-knappen under Tryckfiler."),
       );
       return;
     }
@@ -389,7 +389,7 @@ function Preview({
   };
   const copyBackText = async () => {
     if (!navigator.clipboard?.write && !navigator.clipboard?.writeText) {
-      setCopyMessage("Textkopiering stöds inte i den här webbläsaren.");
+      setCopyMessage(t("Textkopiering stöds inte i den här webbläsaren."));
       return;
     }
     try {
@@ -409,7 +409,7 @@ function Preview({
       } else {
         await navigator.clipboard.writeText(markdown);
         setCopyMessage(
-          "Formaterad kopiering stöds inte här. Markdown har kopierats.",
+          t("Formaterad kopiering stöds inte här. Markdown har kopierats."),
         );
       }
     } catch (error) {
@@ -801,7 +801,7 @@ function ImageVariants({
                   <small>
                     {variant.width && variant.height
                       ? `${variant.width} × ${variant.height} px`
-                      : "Originalmått läses in"}
+                      : t("Originalmått läses in")}
                   </small>
                   {knownSize && (
                     <small>
@@ -890,7 +890,7 @@ function ImageVariants({
                   tabIndex="0"
                   role="slider"
                   aria-label={t("Flytta bildutsnitt")}
-                  aria-valuetext="Använd piltangenterna"
+                  aria-valuetext={t("Använd piltangenterna")}
                   onPointerDown={startDrag}
                   onPointerMove={drag}
                   onPointerUp={stopDrag}
@@ -985,7 +985,7 @@ function WebImageFocus({ recipe, onSave }) {
     setFeedback("");
     try {
       await onSave(focus);
-      setFeedback("Bildfokus sparat för kalender, dagvy och recept.");
+      setFeedback(t("Bildfokus sparat för kalender, dagvy och recept."));
     } catch (error) {
       setFeedback(`Kunde inte spara bildfokus: ${error.message}`);
     } finally {
@@ -1003,7 +1003,7 @@ function WebImageFocus({ recipe, onSave }) {
           ["Dagvy och recept", "day"],
         ].map(([label, kind]) => (
           <div key={kind}>
-            <span>{label}</span>
+            <span>{t(label)}</span>
             <div className={`web-focus-preview is-${kind}`}>
               <img
                 src={recipeImageUrl(recipe, "thumb")}
@@ -1055,7 +1055,7 @@ function WebImageFocus({ recipe, onSave }) {
           }
           onClick={save}
         >
-          {busy ? "Sparar…" : "Spara bildfokus"}
+          {busy ? t("Sparar…") : t("Spara bildfokus")}
         </button>
         <button
           type="button"
@@ -1154,7 +1154,7 @@ function Settings({
       const saved = await sendMealAction({ type: "settings", servings });
       if (!saved)
         throw new Error(
-          "Inställningen kunde inte sparas lokalt. Kontrollera synkroniseringsstatus.",
+          t("Inställningen kunde inte sparas lokalt. Kontrollera synkroniseringsstatus."),
         );
       setMealPlan(saved);
       setServingsDraft(saved.settings.servings);
@@ -1170,7 +1170,7 @@ function Settings({
     setPersonError("");
     try {
       const saved = await sendMealAction({ type: "person", ...action });
-      if (!saved) throw new Error("Ändringen kunde inte sparas lokalt.");
+      if (!saved) throw new Error(t("Ändringen kunde inte sparas lokalt."));
       setMealPlan(saved);
       if (action.operation === "add") setPersonName("");
       if (action.operation === "rename")
@@ -1379,9 +1379,9 @@ function Settings({
               ["trimWidthMm", "Trim width (mm)", "0.001"],
               ["trimHeightMm", "Trim height (mm)", "0.001"],
               ["bleedMm", "Bleed per sida (mm)", "0.001"],
-              ["safeMm", "Safe area innanför trim (mm)", "0.001"],
-              ["dpi", "Exportupplösning (ppi)", "1"],
-              ["minPhotoPpi", "Minsta effektiva fotoupplösning (ppi)", "1"],
+              ["safeMm", t("Safe area innanför trim (mm)"), "0.001"],
+              ["dpi", t("Exportupplösning (ppi)"), "1"],
+              ["minPhotoPpi", t("Minsta effektiva fotoupplösning (ppi)"), "1"],
               ["exportWidthPx", "Export width (px)", "1"],
               ["exportHeightPx", "Export height (px)", "1"],
             ].map(([key, label, step]) => (
@@ -1420,7 +1420,7 @@ function Field({
 }) {
   return (
     <label className="field">
-      <span>{label}</span>
+      <span>{t(label)}</span>
       {multiline ? (
         <textarea
           rows={rows}
@@ -1509,7 +1509,7 @@ function IngredientEditor({
               <option value="">{t("Ny ingrediens…")}</option>
               {options.map((option) => (
                 <option key={option.id} value={option.id}>
-                  {option.name}
+                  {ingredientName({ ...option, ingredientId: option.id })}
                 </option>
               ))}
             </select>
@@ -1534,7 +1534,7 @@ function IngredientEditor({
             </p>
           )}
           <Field
-            label="Visningsnamn på kort"
+            label={t("Visningsnamn på kort")}
             value={line.displayName || ""}
             onChange={(v) => change(i, "displayName", v)}
           />
@@ -1549,10 +1549,10 @@ function IngredientEditor({
             <div className="ingredient-fields">
               {[
                 ["cardVisibility", "Kortvisning", ["Visa", "Dölj"]],
-                ["quantityMode", "Mängdläge", ["Exakt", "Ungefärlig", "Ingen"]],
+                ["quantityMode", t("Mängdläge"), ["Exakt", "Ungefärlig", "Ingen"]],
                 [
                   "purchaseMode",
-                  "Inköpsläge",
+                  t("Inköpsläge"),
                   ["Beräkna", "Kontrollera hemma", "Utelämna"],
                 ],
               ].map(([key, label, values]) => (
@@ -1563,7 +1563,7 @@ function IngredientEditor({
                     onChange={(event) => change(i, key, event.target.value)}
                   >
                     {values.map((value) => (
-                      <option key={value}>{value}</option>
+                      <option key={value} value={value}>{t(value)}</option>
                     ))}
                   </select>
                 </label>
@@ -1572,7 +1572,7 @@ function IngredientEditor({
           )}
           <div className="ingredient-fields">
             <Field
-              label="Basmängd"
+              label={t("Basmängd")}
               value={line.quantity}
               onChange={(v) => change(i, "quantity", v)}
             />
@@ -1603,22 +1603,22 @@ function IngredientEditor({
               onChange={(v) => change(i, "rounding", v)}
             />
             <Field
-              label="Förberedelse / anmärkning"
+              label={t("Förberedelse / anmärkning")}
               value={line.note}
               onChange={(v) => change(i, "note", v)}
             />
             <Field
-              label="Inköpsenhet"
+              label={t("Inköpsenhet")}
               value={line.purchaseUnit}
               onChange={(v) => change(i, "purchaseUnit", v)}
             />
             <Field
-              label="Förpackningsstorlek"
+              label={t("Förpackningsstorlek")}
               value={line.packageSize}
               onChange={(v) => change(i, "packageSize", v)}
             />
             <Field
-              label="Inköpsnotering"
+              label={t("Inköpsnotering")}
               value={line.purchaseNote}
               onChange={(v) => change(i, "purchaseNote", v)}
             />
@@ -1916,7 +1916,7 @@ function App() {
         configured: true,
         authenticated: false,
       }));
-      setMessage("Sessionen har upphört. Logga in igen för att fortsätta.");
+      setMessage(t("Sessionen har upphört. Logga in igen för att fortsätta."));
     };
     window.addEventListener("matrik:auth-required", requireLogin);
     return () =>
@@ -1930,7 +1930,7 @@ function App() {
         sessionStorage.getItem("matrik.loginAttempt") === "1"
       ) {
         sessionStorage.removeItem("matrik.loginAttempt");
-        setMessage("Inloggningen slutfördes inte. Försök igen.");
+        setMessage(t("Inloggningen slutfördes inte. Försök igen."));
       }
     };
     document.addEventListener("visibilitychange", showUnfinishedLogin);
@@ -1940,7 +1940,7 @@ function App() {
   useEffect(() => {
     const problem = !syncState.online || Boolean(syncState.error);
     if (previousProblem.current && !problem && !syncState.localPending) {
-      setConnectionToast("Matrik är synkroniserad igen.");
+      setConnectionToast(t("Matrik är synkroniserad igen."));
     }
     previousProblem.current =
       problem || (previousProblem.current && syncState.localPending > 0);
@@ -2124,11 +2124,11 @@ function App() {
   const load = async () => {
     try {
       if (await inspectLegacyPendingChanges()) {
-        setStatusError("Osynkroniserade ändringar från föregående Matrik-version finns på den här enheten. Öppna den tidigare versionen och synkronisera dem innan migreringen slutförs. Kontakta den som sköter Matrik om den inte längre går att öppna.");
+        setStatusError(t("Osynkroniserade ändringar från föregående Matrik-version finns på den här enheten. Öppna den tidigare versionen och synkronisera dem innan migreringen slutförs. Kontakta den som sköter Matrik om den inte längre går att öppna."));
         return;
       }
     } catch {
-      setStatusError("Det gick inte att kontrollera äldre lokala ändringar. Kontakta den som sköter Matrik innan migreringen slutförs.");
+      setStatusError(t("Det gick inte att kontrollera äldre lokala ändringar. Kontakta den som sköter Matrik innan migreringen slutförs."));
       return;
     }
     setStatusError(null);
@@ -2177,7 +2177,7 @@ function App() {
             } catch {}
             if (pending?.actions?.length || pendingChecks) {
           setStatusError(
-                "Lokala ändringar från ett annat konto väntar fortfarande. Logga in med det tidigare kontot och synkronisera dem först.",
+                t("Lokala ändringar från ett annat konto väntar fortfarande. Logga in med det tidigare kontot och synkronisera dem först."),
               );
               return;
             }
@@ -2195,7 +2195,7 @@ function App() {
           for (const key of Object.keys(localStorage).filter((item) => item.startsWith("matrik.pendingMealChecks:")))
             pendingChecks += JSON.parse(localStorage.getItem(key) || "null")?.actions?.length || 0;
           if (pending?.actions?.length || pendingChecks) {
-            setStatusError("Lokala ändringar från ett annat konto väntar fortfarande. Logga in med det tidigare kontot och synkronisera dem först.");
+            setStatusError(t("Lokala ändringar från ett annat konto väntar fortfarande. Logga in med det tidigare kontot och synkronisera dem först."));
             return;
           }
           await clearOfflineData();
@@ -2208,13 +2208,13 @@ function App() {
         setStatus({ configured: true, authenticated: false });
         setCatalogRequest({ phase: "success", data: null, error: null });
         setMessage(
-          "Inloggning kräver kontakt med servern. Anslut och försök igen.",
+          t("Inloggning kräver kontakt med servern. Anslut och försök igen."),
         );
         return;
       }
       if (!savedStatus?.authenticated || !Array.isArray(savedCatalog?.recipes))
         setStatusError(
-          "Matrik saknar sparade recept för offline-start. Anslut till servern och öppna appen igen.",
+          t("Matrik saknar sparade recept för offline-start. Anslut till servern och öppna appen igen."),
         );
       return;
     }
@@ -2224,7 +2224,7 @@ function App() {
         sessionStorage.getItem("matrik.loginAttempt") === "1"
       ) {
         sessionStorage.removeItem("matrik.loginAttempt");
-        setMessage("Inloggningen slutfördes inte. Försök igen.");
+        setMessage(t("Inloggningen slutfördes inte. Försök igen."));
       }
       setCatalogRequest({ phase: "success", data: null, error: null });
       return;
@@ -2500,7 +2500,7 @@ function App() {
       storedActions = await inspectPendingActionsForLogout();
     } catch {
       setMessage(
-        "Det gick inte att kontrollera väntande ändringar. Försök igen senare.",
+        t("Det gick inte att kontrollera väntande ändringar. Försök igen senare."),
       );
       return;
     }
@@ -2511,7 +2511,7 @@ function App() {
         .reduce((sum, key) => sum + (JSON.parse(localStorage.getItem(key) || "null")?.actions?.length || 0), 0);
     } catch {
       setMessage(
-        "Det gick inte att kontrollera väntande ändringar. Försök igen senare.",
+        t("Det gick inte att kontrollera väntande ändringar. Försök igen senare."),
       );
       return;
     }
@@ -2521,7 +2521,7 @@ function App() {
       storedActions?.actions?.length
     ) {
       setShowSyncDetails(true);
-      setMessage("Synkronisera de lokala ändringarna innan du loggar ut.");
+      setMessage(t("Synkronisera de lokala ändringarna innan du loggar ut."));
       return;
     }
     localStorage.setItem("matrik.authLocked", "1");
@@ -2540,7 +2540,7 @@ function App() {
       location.reload();
     } catch {
       setMessage(
-        "Du är utloggad, men lokalt innehåll kunde inte rensas. Stäng Matrik och kontakta den som sköter appen.",
+        t("Du är utloggad, men lokalt innehåll kunde inte rensas. Stäng Matrik och kontakta den som sköter appen."),
       );
       setStatus({ configured: true, authenticated: false });
     }
@@ -2552,7 +2552,7 @@ function App() {
     setAdminView(view);
   };
   const syncGoogle = async () => {
-    setMessage("Publicerar recept och bilder från Google…");
+    setMessage(t("Publicerar recept och bilder från Google…"));
     try {
       const result = await json("/api/admin/publish", {
         method:"POST", headers:{"x-matrik-csrf":status.csrf},
@@ -2645,7 +2645,7 @@ function App() {
         ...current,
         [draft.id]: (current[draft.id] || 0) + 1,
       }));
-      setMessage("Bildvarianten är sparad i Drive och Google Sheets.");
+      setMessage(t("Bildvarianten är sparad i Drive och Google Sheets."));
     } catch (error) {
       setMessage(error.message);
     }
@@ -2657,7 +2657,7 @@ function App() {
       printProfile,
     ).selectedImageVariantId;
     if (variant.id === activeVariantId) {
-      setImageFeedback("Den här bilden är redan vald.");
+      setImageFeedback(t("Den här bilden är redan vald."));
       return;
     }
     const recipeId = draft.id;
@@ -2704,7 +2704,7 @@ function App() {
           ),
         },
       }));
-      setImageFeedback("Bildvalet är sparat.");
+      setImageFeedback(t("Bildvalet är sparat."));
     } catch (error) {
       setImageFeedback(error.message);
     } finally {
@@ -2755,7 +2755,7 @@ function App() {
               ),
             },
           }));
-          setMessage("Beskärningen är sparad.");
+          setMessage(t("Beskärningen är sparad."));
         }
       } catch (error) {
         setMessage(error.message);
@@ -2810,7 +2810,7 @@ function App() {
           {statusError}
         </div>
         <button className="secondary" onClick={load}>{t("Försök igen")}</button>
-        {statusError.startsWith("Lokala ändringar från ett annat konto") && (
+        {statusError.startsWith(t("Lokala ändringar från ett annat konto")) && (
           <a
             className="primary welcome-login"
             href={location.pathname.startsWith("/join/") ? `/auth/login?return=${encodeURIComponent(location.pathname)}` : "/auth/login"}
@@ -2839,12 +2839,12 @@ function App() {
         {initialParams.has("login_error") && initialParams.get("login_error") !== "link_required" && (
           <div className="notice" role="alert">
             {initialParams.get("login_error") === "cancelled"
-              ? "Inloggningen avbröts. Försök igen när du vill."
+              ? t("Inloggningen avbröts. Försök igen när du vill.")
               : initialParams.get("login_error") === "not_allowed"
-                ? "Det här Google-kontot är ännu inte godkänt för Matrik. Be systemadministratören lägga till det."
+                ? t("Det här Google-kontot är ännu inte godkänt för Matrik. Be systemadministratören lägga till det.")
               : initialParams.get("login_error") === "expired"
-                ? "Inloggningen tog för lång tid. Försök igen."
-                : "Inloggningen kunde inte slutföras. Försök igen eller kontakta den som sköter Matrik."}
+                ? t("Inloggningen tog för lång tid. Försök igen.")
+                : t("Inloggningen kunde inte slutföras. Försök igen eller kontakta den som sköter Matrik.")}
           </div>
         )}
         {message && <div className="notice">{message}</div>}
@@ -2942,7 +2942,7 @@ function App() {
               type="button"
               className="global-sync-pending"
               onClick={toggleSyncDetails}
-              aria-label={`${syncState.localPending} lokala ändringar väntar, visa detaljer`}
+              aria-label={`${syncState.localPending} ${t("lokala ändringar väntar, visa detaljer")}`}
             >
               {syncState.localPending}
             </button>
@@ -2968,16 +2968,16 @@ function App() {
               </button>
               <p>
                 {syncState.online
-                  ? "Servern är tillgänglig."
-                  : "Matrik arbetar offline."}
+                  ? t("Servern är tillgänglig.")
+                  : t("Matrik arbetar offline.")}
               </p>
               <p>{t("Senast bekräftad synkronisering:")}{" "}
                 {syncState.lastSuccess
-                  ? new Intl.DateTimeFormat("sv-SE", {
+                  ? new Intl.DateTimeFormat(language === "es" ? "es-CO" : "sv-SE", {
                       dateStyle: "short",
                       timeStyle: "short",
                     }).format(new Date(syncState.lastSuccess))
-                  : "Ingen ännu"}
+                  : t("Ingen ännu")}
               </p>
               <p>{t("Lokala ändringar som väntar:")} {syncState.localPending}</p>
               {syncState.error && <p role="alert">{syncState.error}</p>}
@@ -3058,10 +3058,10 @@ function App() {
           <div className="list-header">
             <h2>
               {recipeTypeFilter === "Maträtt"
-                ? "Maträtter"
+                ? t("Maträtter")
                 : recipeTypeFilter === "Dessert"
-                  ? "Desserter"
-                  : "Recept"}{" "}
+                  ? t("Desserter")
+                  : t("Recept")}{" "}
               <em>{recipes.length}</em>
             </h2>
           </div>
@@ -3081,7 +3081,7 @@ function App() {
             />
             {section === "recipes" && (
               <QrScanButton
-                label="Skanna receptkort med QR-kamera"
+                label={t("Skanna receptkort med QR-kamera")}
                 onClick={openCatalogScanner}
               />
             )}
@@ -3108,8 +3108,8 @@ function App() {
             {!recipes.length && (
               <p className="recipe-list-empty">
                 {recipeTypeFilter === "Dessert"
-                  ? "Inga desserter importerade ännu."
-                  : "Inga recept matchar filtret."}
+                  ? t("Inga desserter importerade ännu.")
+                  : t("Inga recept matchar filtret.")}
               </p>
             )}
             {recipes.map((r) => (
@@ -3142,7 +3142,7 @@ function App() {
                     ) : (
                       <Utensils size={16} aria-hidden="true" />
                     )}{" "}
-                    <span className="sr-only">{recipeType(r)} </span>
+                    <span className="sr-only">{t(recipeType(r))} </span>
                     {r.id}
                     {(() => {
                       const cost = recipeCost(
@@ -3153,7 +3153,7 @@ function App() {
                         catalog.priceMeasures,
                       );
                       return cost?.complete
-                        ? ` · ca ${roundedKronor(cost.perPortion)} kr/portion`
+                        ? ` · ${t("ca")} ${roundedKronor(cost.perPortion)} ${t("kr/portion")}`
                         : "";
                     })()}
                   </span>
@@ -3180,7 +3180,7 @@ function App() {
             <Suspense fallback={<p role="status">{t("Startar QR-läsaren…")}</p>}>
               <CardScanner
                 accept={openScannedRecipe}
-                successMessage="Öppnar receptet…"
+                successMessage={t("Öppnar receptet…")}
               />
             </Suspense>
           </div>
@@ -3386,13 +3386,13 @@ function App() {
           <div className="empty">
             <h1>
               {recipeTypeFilter === "Dessert"
-                ? "Inga desserter ännu"
-                : "Välj en rätt"}
+                ? t("Inga desserter ännu")
+                : t("Välj en rätt")}
             </h1>
             <p>
               {recipeTypeFilter === "Dessert"
-                ? "När dessertrecept har importerats visas de här med sina rosa kort."
-                : "Välj en rätt i listan för att läsa receptet."}
+                ? t("När dessertrecept har importerats visas de här med sina rosa kort.")
+                : t("Välj en rätt i listan för att läsa receptet.")}
             </p>
             {recipeTypeFilter !== "Dessert" && (
               <button
@@ -3406,7 +3406,7 @@ function App() {
               >{t("Öppna")}{" "}
                 {catalog.recipes.some((x) => x.id === "M007")
                   ? "M007 Tacos"
-                  : "första rätten"}{" "}
+                  : t("första rätten")}{" "}
                 <ArrowRight size={18} aria-hidden="true" />
               </button>
             )}
@@ -3456,7 +3456,7 @@ function App() {
               <div>
                 <BackNavigation onClick={() => openAdminView("recipes")}>{t("Receptadministration")}</BackNavigation>
                 <p className="eyebrow">{t("Recept /")} {draft.id}</p>
-                <h1>{draft.name || "Namnlös rätt"}</h1>
+                <h1>{draft.name || t("Namnlös rätt")}</h1>
               </div>
               <div className="top-actions">
                 <label className="format-choice">{t("Kortformat")}<select
@@ -3549,7 +3549,7 @@ function App() {
                     }
                   />
                   <Field
-                    label="Fullständigt recept"
+                    label={t("Fullständigt recept")}
                     value={draft.recipe}
                     onChange={(v) => edit("recipe", v)}
                     multiline
@@ -3557,7 +3557,7 @@ function App() {
                   />
                   {catalog.schema.dishes.cardRecipe >= 0 && (
                     <Field
-                      label="Kortrecept för baksidan"
+                      label={t("Kortrecept för baksidan")}
                       value={draft.cardRecipe}
                       onChange={(v) => edit("cardRecipe", v)}
                       multiline

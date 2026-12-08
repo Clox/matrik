@@ -37,11 +37,11 @@ export default function AuthPanel({ status, startLogin }) {
       }
       if (view === "register") {
         const result = await send("/auth/email/register", { email, password, returnTo });
-        setMessage(result.message); setPassword(""); return;
+        setMessage(t(result.message)); setPassword(""); return;
       }
       if (view === "forgot") {
         const result = await send("/auth/email/forgot", { email, returnTo });
-        setMessage(result.message); return;
+        setMessage(t(result.message)); return;
       }
       if (view === "verify") {
         await send("/auth/email/verify", { token });

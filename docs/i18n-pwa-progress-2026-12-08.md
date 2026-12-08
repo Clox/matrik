@@ -1,25 +1,33 @@
-# Språk och PWA: pågående arbete 2026-12-08
+# Språk och PWA: leveranskontroll 2026-12-08
 
-Arbetet ligger i den isolerade grenen `codex/matrik-i18n-pwa`, som utgår från godkända produktionsrevisionen `4c89be9`. Äldre arbetskatalog och ocommittade ändringar har lämnats orörda. Ingenting har driftsatts.
+Arbetet utfördes i den isolerade grenen `codex/matrik-i18n-pwa` baserad på produktionsrevision `4c89be9`. Äldre arbetskataloger och deras ocommittade ändringar har lämnats orörda.
 
-## Genomfört i arbetsgrenen
+## Språk och data
 
-- Personlig språkpreferens i PostgreSQL-kontot, kontoautentiserat API och lokal kopia för snabb start. Språk kan väljas före inloggning och i Inställningar. Tidigare filbaserade `.local/preferences.json` har inte återinförts.
-- Svensk och spansk UI-katalog med svensk fallback och utvecklingsvarning vid saknade texter. Många vanliga vyer är översatta, men en fullständig genomgång återstår.
-- Samma recept- och ingrediens-ID används på båda språken. Spanska namn finns för 76 av 76 publicerade recept och 190 av 190 ingrediensalternativ. Sökning täcker namn på båda språk, ID och kortnummer. Inköpslistans kopiering, delning och CSV/text-export kan nu formateras på valt språk; manuella varunamn lämnas orörda.
-- Gemensamt redigerbart ISO-datumfält med kalenderplockare, måndag först och lokaliserade månads- och veckodagsnamn i måltidsplanens datumdialoger.
-- Manuell PWA-installationskontroll på inloggning och i Inställningar, direktprompt i webbläsare där den finns, inbyggd iPhone/iPad-hjälp på båda språk och automatisk rekommendation efter tredje separata besöket. Den fysiska Android-enhetens riktiga installationsprompt har öppnats och avbrutits utan att installera testappen.
-- Befintlig officiell Google-symbol, e-postinloggning, kontoarkitektur och hushållsisolering är kvar.
+- Personlig språkpreferens lagras i PostgreSQL på kontot och nås via kontoautentiserat API. En lokal kopia ger rätt språk vid snabb start och före inloggning. Tidigare `.local/preferences.json` används inte.
+- Svenska och colombiansk spanska delar samma recept- och ingrediens-ID. Samtliga 76 publicerade recept har spanska namn, långa och korta instruktioner. Samtliga 190 ingrediensalternativ och 162 unika anmärkningar och beredningsinstruktioner är översatta. `node scripts/check-i18n-catalog.js` rapporterar inga luckor.
+- `node scripts/check-i18n-ui.js` rapporterar inga saknade bokstavliga UI-nycklar. Svensk fallback och varning under utveckling finns kvar som skydd för framtida katalogändringar. Användarskrivna varunamn och kommentarer översätts inte automatiskt.
+- Recept- och ingredienssökning täcker båda språk, ID och kortnummer. Datumväljare, inköpslista, mängder, priser, kopiering, delning och export följer det valda språket. Spanskt gränssnitt visar milliliter i stället för deciliter/centiliter; inmatning sparas omräknad utan att ändra grunddata.
+- Administrativa och redaktionella verktyg utanför ordinarie hushållsflöde kan fortfarande ha svenska texter.
 
-## Verifierat
+## PWA
 
-Produktionsbygget lyckas. Den fullständiga testsviten körs mot en separat PostgreSQL-testdatabas och har **169 godkända, 0 överhoppade** tester. Den tidigare produktionsbaslinjen var 166/166; den rapporterade baslinjen innan denna omgång var 167/167. Spansk inloggning har granskats vid 320 CSS-px och inloggningslänkarna har kortats för att rymmas på samma rad. Spansk hushållsvy, konto, inställningar och kalender har kontrollerats i testmiljön. Den fysiska Android-enheten har visat direktprompt och avbruten installation.
+- Installationskontroll finns före inloggning och i Inställningar. Direktprompt används där webbläsaren erbjuder den. Avbrytning behåller installationsmöjligheten.
+- Inbyggd iPhone/iPad-guide finns på båda språken. Officiella Apple-källor finns i `docs/pwa-install-sources.md`.
+- Automatisk rekommendation visas efter tredje separata besöket. Valen ”Inte nu” och ”Fråga inte igen” sparas lokalt. Installerat läge undertrycker rekommendationen.
+- Direktprompt och avbrytning verifierades på fysisk Android. Fysisk iPhone/iPad fanns inte tillgänglig; installationsflödet där återstår att kontrollera praktiskt.
 
-## Kvar före leverans
+## Praktisk kontroll i isolerad QA-miljö
 
-- **Receptinstruktionerna är ofullständiga:** av 76 fullständiga instruktioner finns bara 3 spanska översättningar; 0 av 76 korta instruktioner finns på spanska. Tillagningsanmärkningar och alternativ måste också granskas. Därför visas svensk fallback i spanskt läge. Detta hindrar driftsättning av #27.
-- Resterande svenska texter i ordinarie flöden och felmeddelanden behöver inventeras och översättas, följt av språklig granskning.
-- PostgreSQL-testet bekräftar två konton i samma hushåll med olika språk; verifiera även detta i gränssnittet. Offline/synk, QR, priser, mängder och export behöver praktisk granskning.
-- Full visuell granskning på 320, 354, 360, 390 CSS-px, landskap och desktop för båda språk, inklusive inventering och inköp.
-- Fysisk iPhone/iPad finns inte tillgänglig för praktisk kontroll av Apples installationsflöde; officiella guider och datum är dokumenterade i `docs/pwa-install-sources.md`.
-- Färsk komplett produktionsbackup, verifierad återställning, slutlig testning, commit/push och driftsättning återstår. Inga Quire-statusar har ändrats.
+- Två konton med spanska respektive svenska i samma hushåll behöll separata språkpreferenser. Samma planerade recept-ID, ingrediensbehov och pris visades med rätt språk på respektive konto.
+- Datumfältet och kalenderplockaren kontrollerades vid månads- och årsskifte; `2027-01-01` sparades korrekt oberoende av visningsspråk.
+- Inventering med 250 ml lagrade 2,5 dl i det gemensamma dokumentet; resterande mängd, inköpslista och pris stämde på båda språken. Kopiering av inköpslistan gav rätt namn och enheter.
+- Ett QR-kort med publicerat recept-ID identifierades via bilduppladdning. Offlineändring köades medan QA-servern var avstängd och synkroniserades när den kom tillbaka.
+- Svenska och spanska vyer granskades vid 320, 354, 360 och 390 CSS-px, liggande mobil och desktop. Kompakta stegtexter och länkar justerades utan horisontell överströmning.
+- Den fullständiga PostgreSQL-baserade testsviten gav 169 godkända och 0 överhoppade tester; produktionsbygget lyckades. Kör dessa kontroller på nytt inför drift enligt leveranslogg.
+
+## Backup
+
+`scripts/backup-instance.js` inkluderar nu `data/i18n` i filarkivet och i listan över filer som måste finnas vid återställningskontroll. Komplett backup omfattar även PostgreSQL-dump, lokala konfigurations- och publikationsfiler samt redaktionella arbetsböcker med `--include-editorial`. Backupskriptet verifierar kontrollsummor och provåterställer både databas och filer.
+
+Google-inloggningens officiella symbol, tidigare e-postmetoder, PostgreSQL-kontoarkitektur och hushållsisolering har bevarats. Inga Quire-statusar har ändrats.

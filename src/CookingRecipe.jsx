@@ -100,7 +100,7 @@ export default function CookingRecipe({
       }
       setFullImage(
         hash.get("image") === recipe.id
-          ? { src: recipeImageUrl(recipe, "original"), name: recipe.name }
+          ? { src: recipeImageUrl(recipe, "original"), name: recipeName(recipe) }
           : null,
       );
     };
@@ -117,7 +117,7 @@ export default function CookingRecipe({
       window.history.pushState({ matrikImage: true, matrikImageScroll: imageScroll.current }, "", url);
     setFullImage({
       src: recipeImageUrl(recipe, "original"),
-      name: recipe.name,
+      name: recipeName(recipe),
     });
   };
   const closeImage = () => {
@@ -246,7 +246,7 @@ export default function CookingRecipe({
       const saved = await sendMealAction(action);
       if (!saved)
         throw new Error(
-          "Ändringen kunde inte sparas lokalt. Kontrollera synkroniseringsstatus.",
+          t("Ändringen kunde inte sparas lokalt. Kontrollera synkroniseringsstatus."),
         );
       setPlan(saved);
       if (action.type === "experience") setExperience("");
@@ -261,14 +261,14 @@ export default function CookingRecipe({
   return (
     <article className="cooking-recipe">
       <div className="cooking-recipe-actions">
-        <BackNavigation className={`cooking-recipe-back ${backToCatalog ? "cooking-recipe-back-to-catalog" : ""}`} onClick={onBack}>{backLabel}</BackNavigation>
+        <BackNavigation className={`cooking-recipe-back ${backToCatalog ? "cooking-recipe-back-to-catalog" : ""}`} onClick={onBack}>{t(backLabel)}</BackNavigation>
         {hasHousehold && <button type="button" className="primary cooking-plan-mobile" onClick={onPlan}>{t("+ Lägg till i måltidsplan")}</button>}
       </div>
       <header className={`cooking-recipe-hero${editingImage ? " is-editing" : ""}`} ref={imageFrame}>
         <button
           type="button"
           className="cooking-hero-photo"
-          aria-label={`Visa bild för ${recipe.name} i helskärm`}
+          aria-label={`${t("Visa bild för")} ${recipeName(recipe)} ${t("i helskärm")}`}
           onClick={() => { if (!editingImage) openImage(); }}
           onPointerDown={(event) => { if (!editingImage) return; event.preventDefault(); drag.current = { x: event.clientX, y: event.clientY, focus: imageFocus }; event.currentTarget.setPointerCapture(event.pointerId); }}
           onPointerMove={(event) => { if (!drag.current || !editingImage) return; const rect = imageFrame.current?.getBoundingClientRect(); if (!rect) return; setImageFocus({ ...drag.current.focus, x: Math.max(0, Math.min(100, drag.current.focus.x - (event.clientX - drag.current.x) * 100 / rect.width)), y: Math.max(0, Math.min(100, drag.current.focus.y - (event.clientY - drag.current.y) * 100 / rect.height)) }); }}
@@ -322,10 +322,10 @@ export default function CookingRecipe({
           <strong>{t("Omdömen")}</strong>
           {averageRating ? (
             <span
-              aria-label={`${averageRating} av 5 stjärnor från ${activeRatings.length} personer`}
+              aria-label={`${averageRating} ${t("av 5 stjärnor från")} ${activeRatings.length} ${t("personer")}`}
             >
               ★ {averageRating} · {activeRatings.length}{" "}
-              {activeRatings.length === 1 ? "person" : "personer"}
+              {activeRatings.length === 1 ? t("person") : t("personer")}
             </span>
           ) : (
             <span>{t("Inga omdömen ännu")}</span>
@@ -372,12 +372,12 @@ export default function CookingRecipe({
             <div className="recipe-cost" aria-live="polite">
               {cost.complete ? (
                 <>
-                  <strong>{t("Ca")}{roundedKronor(cost.perPortion)}{t("kr/portion")}</strong>
-                  <span>{t("Ca")}{roundedKronor(cost.known)} {t("kr för")} {cost.servings}{" "}{t("portioner")}</span>
+                  <strong>{t("Ca")} {roundedKronor(cost.perPortion)} {t("kr/portion")}</strong>
+                  <span>{t("Ca")} {roundedKronor(cost.known)} {t("kr för")} {cost.servings}{" "}{t("portioner")}</span>
                 </>
               ) : (
                 <>
-                  <strong>{t("Känt delbelopp: ca")}{roundedKronor(cost.known)}{t("kr")}</strong>
+                  <strong>{t("Känt delbelopp: ca")} {roundedKronor(cost.known)} {t("kr")}</strong>
                   <span>{t("Fullständig kostnad saknas för")}{cost.gaps.length}{" "}{t("ingredienser.")}</span>
                 </>
               )}
@@ -435,7 +435,7 @@ export default function CookingRecipe({
                           localStorage.setItem("matrik.cookingVersion", value);
                         }}
                       >
-                        {label}
+                        {t(label)}
                       </button>
                     ))}
                   </div>
@@ -468,7 +468,7 @@ export default function CookingRecipe({
                   {recipe.preparations
                     .filter((item) => item.active !== false && item.instruction)
                     .map((item, index) => (
-                      <li key={item.id || index}>{item.instruction}</li>
+                      <li key={item.id || index}>{catalogText(item.instruction)}</li>
                     ))}
                 </ul>
               </>
@@ -609,7 +609,7 @@ export default function CookingRecipe({
                           <div
                             className="personal-rating-stars"
                             role="group"
-                            aria-label={`Betyg för ${person.name}`}
+                            aria-label={`${t("Betyg för")} ${person.name}`}
                           >
                             {[1, 2, 3, 4, 5].map((stars) => (
                               <button
@@ -619,7 +619,7 @@ export default function CookingRecipe({
                                   rating?.stars >= stars ? "selected" : ""
                                 }
                                 disabled={saving}
-                                aria-label={`${stars} av 5 stjärnor för ${person.name}`}
+                                aria-label={`${stars} ${t("av 5 stjärnor för")} ${person.name}`}
                                 aria-pressed={rating?.stars === stars}
                                 onClick={() =>
                                   void save({
@@ -664,8 +664,8 @@ export default function CookingRecipe({
                         <details className="personal-rating-comment">
                           <summary>
                             {rating?.comment
-                              ? "Redigera kommentar"
-                              : "Lägg till kommentar"}
+                              ? t("Redigera kommentar")
+                              : t("Lägg till kommentar")}
                           </summary>
                           <label className="field">
                             <span>{t("Kommentar från")} {person.name}</span>
@@ -712,7 +712,7 @@ export default function CookingRecipe({
                         <strong>
                           {(plan.people || []).find(
                             (person) => person.id === rating.personId,
-                          )?.name || "Okänd person"}
+                          )?.name || t("Okänd person")}
                         </strong>{" "}
                         · {"★".repeat(rating.stars)}
                         {"☆".repeat(5 - rating.stars)}

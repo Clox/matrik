@@ -45,7 +45,7 @@ export default function HouseholdSwitcher({
     <>
       <details className="household-switcher">
         <summary
-          aria-label={`Aktivt hushåll: ${current?.name || "Välj hushåll"}`}
+          aria-label={`${t("Aktivt hushåll:")} ${current?.name || t("Välj hushåll")}`}
           onClick={(event) => {
             if (window.matchMedia("(max-width: 800px)").matches) {
               event.preventDefault();
@@ -55,7 +55,7 @@ export default function HouseholdSwitcher({
           }}
         >
           <House size={20} aria-hidden="true" />
-          <span title={current?.name}>{current?.name || "Välj hushåll"}</span>
+          <span title={current?.name}>{current?.name || t("Välj hushåll")}</span>
           <ChevronDown size={17} aria-hidden="true" />
         </summary>
         <div className="household-switcher-menu">

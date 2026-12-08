@@ -11,6 +11,7 @@ import {
 } from "../shared/shopping-list.js";
 import { grammaticalUnit } from "../shared/ingredient-label.js";
 import { displayIngredientEntries } from "../shared/ingredient-order.js";
+import { catalogText, displayLanguage, displayMeasure, ingredientName } from "./catalog-language.js";
 
 function selected(entry, recipe, line, index) {
   const choice = entry.choices?.[lineKey(line, index)];
@@ -38,6 +39,8 @@ export default function MealChoices({ entry, recipe, updateChoice, defaultOpen =
             included = selected(entry, recipe, line, index),
             chosen = selectedIngredient(line, choice);
           const canToggle = canToggleIngredient(recipe, line);
+          const amount = scaledAmount(chosen, Number(entry.servings), recipe.servings);
+          const measure = displayMeasure(amount, chosen.unit);
           return (
             <div className="weekly-ingredient" key={key}>
               <label className="weekly-ingredient-main">
@@ -52,35 +55,22 @@ export default function MealChoices({ entry, recipe, updateChoice, defaultOpen =
                   }
                 />
                 <span>
-                  <strong>{chosen.name}</strong>
+                  <strong>{ingredientName(chosen)}</strong>
                   <small>
                     {effectivePurchaseMode(line) === "Kontrollera hemma" ? (
-                      "Kontrollera hemma · mängd efter behov"
+                      t("Kontrollera hemma · mängd efter behov")
                     ) : effectivePurchaseMode(line) === "Utelämna" ? (
-                      "Ej på inköpslistan"
+                      t("Ej på inköpslistan")
                     ) : (
                       <>
-                        {formatAmount(
-                          scaledAmount(
-                            chosen,
-                            Number(entry.servings),
-                            recipe.servings,
-                          ),
-                        )}{" "}
-                        {grammaticalUnit(
-                          chosen.unit,
-                          scaledAmount(
-                            chosen,
-                            Number(entry.servings),
-                            recipe.servings,
-                          ),
-                        )}
+                        {formatAmount(measure.amount)}{" "}
+                        {displayLanguage() === "es" ? measure.unit : grammaticalUnit(chosen.unit, amount)}
                       </>
                     )}
                     {!line.required
-                      ? " · valfri"
+                      ? t(" · valfri")
                       : line.canExclude
-                        ? " · kan väljas bort"
+                        ? t(" · kan väljas bort")
                         : ""}
                   </small>
                 </span>
@@ -102,17 +92,17 @@ export default function MealChoices({ entry, recipe, updateChoice, defaultOpen =
                         key={option.ingredientId}
                         value={option.ingredientId}
                       >
-                        {option.name}
+                        {ingredientName(option)}
                       </option>
                     ))}
                   </select>
                 </label>
               )}
               {chosen.preparation && (
-                <small className="weekly-hint">{chosen.preparation}</small>
+                <small className="weekly-hint">{catalogText(chosen.preparation)}</small>
               )}
               {line.purchaseNote && (
-                <small className="weekly-hint">{line.purchaseNote}</small>
+                <small className="weekly-hint">{catalogText(line.purchaseNote)}</small>
               )}
             </div>
           );

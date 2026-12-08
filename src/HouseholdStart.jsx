@@ -38,7 +38,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
     let active = true;
     loadInvitation(linkCode)
       .then((body) => { if (active) setPreview(body); })
-      .catch((failure) => { if (active) setError(failure.message); });
+      .catch((failure) => { if (active) setError(t(failure.message)); });
     return () => { active = false; };
   }, [linkCode, status.authenticated, status.needsRegistration]);
 
@@ -66,7 +66,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
       if (linkCode) sessionStorage.setItem(registrationJoinKey, `${status.accountId}:${linkCode}`);
       window.location.reload();
     }
-    catch (failure) { setError(failure.message); }
+    catch (failure) { setError(t(failure.message)); }
   }
   async function create(event) {
     event.preventDefault();
@@ -75,14 +75,14 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
       localStorage.setItem(preferredHouseholdKey(status.accountId), created.id);
       window.location.replace("/?plan=1");
     }
-    catch (failure) { setError(failure.message); }
+    catch (failure) { setError(t(failure.message)); }
   }
   async function checkCode(event) {
     event.preventDefault();
     setBusy(true); setError(""); setPreview(null);
     try {
       setPreview(await loadInvitation(code.trim().toUpperCase()));
-    } catch (failure) { setError(failure.message); }
+    } catch (failure) { setError(t(failure.message)); }
     finally { setBusy(false); }
   }
   async function accept() {
@@ -103,7 +103,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
           }
         } catch { /* Keep the original error. */ }
       }
-      setError(failure.message);
+      setError(t(failure.message));
     }
   }
   function openHousehold() {
@@ -133,7 +133,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
       </form>
     </> : <>
       {registrationStep && preview && <p className="eyebrow">{t("Steg 2 av 2 · Hushåll")}</p>}
-      {!preview && <h1>{linkCode && error ? "Inbjudan kunde inte öppnas" : view === "account" ? "Mitt konto" : "Välkommen till Matrik!"}</h1>}
+      {!preview && <h1>{linkCode && error ? t("Inbjudan kunde inte öppnas") : view === "account" ? t("Mitt konto") : t("Välkommen till Matrik!")}</h1>}
       {!linkCode && !preview && view === "choices" && <>
         <p>{t("Välj hur du vill börja.")}</p>
         <div className="household-start-options">
@@ -183,7 +183,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
             </div>
           </> : <>
             <h2 id="household-join-title">{t("Gå med i")} {preview.householdName}?</h2>
-            <p>{t("Du blir")} {roleName[preview.role] || preview.role}.</p>
+            <p>{t("Du blir")} {t(roleName[preview.role]) || preview.role}.</p>
             {preview.preparedPersonId && <label className="household-join-choice">
               <input type="checkbox" checked={linkPersonConfirmed} onChange={(event) => setLinkPersonConfirmed(event.target.checked)} />
               <span>{t("Koppla mitt konto till den föreslagna personposten och behåll dess omdömen.")}</span>

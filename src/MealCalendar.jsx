@@ -1,4 +1,4 @@
-import { t } from "./language.jsx";
+import { t, translate } from "./language.jsx";
 import React, {
   lazy,
   Suspense,
@@ -47,7 +47,7 @@ import BackNavigation from "./BackNavigation.jsx";
 import MiniCalendar from "./MiniCalendar.jsx";
 import DateField from "./DateField.jsx";
 import { localeDate } from "./locale-date.js";
-import { displayLanguage, displayMeasure, ingredientName, recipeMatchesSearch, recipeName } from "./catalog-language.js";
+import { catalogText, displayLanguage, displayMeasure, ingredientName, recipeMatchesSearch, recipeName } from "./catalog-language.js";
 import MatrikDialog from "./MatrikDialog.jsx";
 import { dialogCopy } from "./dialog-copy.js";
 import RecipeImageLightbox from "./RecipeImageLightbox.jsx";
@@ -248,14 +248,16 @@ function StatusIcon({ status }) {
 }
 const rangeLabel = (from, to) =>
   experienceDate.formatRange(asDate(from), asDate(to));
-const mealCount = (count) => `${count} ${count === 1 ? "rätt" : "rätter"}`;
+const mealCount = (count) => `${count} ${count === 1 ? t("rätt") : t("rätter")}`;
 const selectionPeriod = (entries) => {
   if (!entries.length) return "";
   const dates = entries.map((entry) => entry.date).sort();
   return experienceDate.formatRange(asDate(dates[0]), asDate(dates.at(-1)));
 };
-const quantityText = (amount, unit) =>
-  `${formatAmount(amount)} ${grammaticalUnit(unit, amount)}`.trim();
+const quantityText = (amount, unit) => {
+  const shown = displayMeasure(amount, unit);
+  return `${formatAmount(shown.amount)} ${displayLanguage() === "es" ? shown.unit : grammaticalUnit(unit, amount)}`.trim();
+};
 const validSwedishDate = (value) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && dateKey(asDate(value)) === value;
 function closeDialogOnBackdrop(event, close) {
@@ -296,7 +298,7 @@ function QuickMealCard({ entry, recipe, send, onOpenRecipe, onRemove }) {
     const value = Number(servings);
     if (!validServings(servings)) {
       setServings(String(entry.servings));
-      setServingError(servings ? "Ange ett heltal mellan 1 och 100." : "Föregående portionsantal återställdes.");
+      setServingError(servings ? t("Ange ett heltal mellan 1 och 100.") : t("Föregående portionsantal återställdes."));
       return;
     }
     setServingError("");
@@ -318,7 +320,7 @@ function QuickMealCard({ entry, recipe, send, onOpenRecipe, onRemove }) {
           <button type="button" className="meal-quick-recipe" onClick={() => onOpenRecipe(entry)}><small>{entry.recipeId}</small><span>{t("Visa recept")}</span></button>
         </div>
         <label className="meal-quick-servings"><span>{t("Portioner")}</span>
-          <input type="text" inputMode="numeric" autoComplete="off" aria-label={`Portioner för ${recipe?.name || entry.recipeId}`} value={servings}
+          <input type="text" inputMode="numeric" autoComplete="off" aria-label={`${t("Portioner för")} ${recipeName(recipe) || entry.recipeId}`} value={servings}
             onChange={(event) => { setServings(event.target.value); setServingError(""); }} onBlur={saveServings}
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }} />
         </label>
@@ -333,7 +335,7 @@ function QuickMealCard({ entry, recipe, send, onOpenRecipe, onRemove }) {
           const spaceAbove = current.getBoundingClientRect().top;
           current.classList.toggle("meal-menu-up", popup && spaceBelow < popup.offsetHeight && spaceAbove > spaceBelow);
         }}>
-          <summary aria-label={`Fler åtgärder för ${recipe?.name || entry.recipeId}`}><Ellipsis size={19} aria-hidden="true" /></summary>
+          <summary aria-label={`${t("Fler åtgärder för")} ${recipeName(recipe) || entry.recipeId}`}><Ellipsis size={19} aria-hidden="true" /></summary>
           <div>
             <button type="button" onClick={() => choose("move")}>{t("Flytta till annan dag")}</button>
             <button type="button" onClick={() => choose("copy")}>{t("Kopiera till annan dag")}</button>
@@ -341,14 +343,14 @@ function QuickMealCard({ entry, recipe, send, onOpenRecipe, onRemove }) {
             <button type="button" onClick={() => choose("comment")}>{t("Kommentar")}</button>
           </div>
         </details>
-        <button type="button" className="secondary meal-quick-remove" aria-label={`Ta bort ${recipe?.name || entry.recipeId} från planeringen`} title={t("Ta bort från planeringen")} onClick={() => onRemove(entry, recipe)}><X size={18} aria-hidden="true" /></button>
+        <button type="button" className="secondary meal-quick-remove" aria-label={`${t("Ta bort")} ${recipeName(recipe) || entry.recipeId} ${t("från planeringen")}`} title={t("Ta bort från planeringen")} onClick={() => onRemove(entry, recipe)}><X size={18} aria-hidden="true" /></button>
       </div>
       {servingError && <small className="notice" role="alert">{servingError}</small>}
       {action === "move" && <form className="meal-quick-action" onSubmit={(event) => { event.preventDefault(); void send({ type: "edit", id: entry.id, change: { date: moveDate } }); closeMenu(); }}>
         <label>{t("Flytta till")} <DateField required value={moveDate} onChange={(event) => setMoveDate(event.target.value)} /></label>
         <button className="secondary" disabled={moveDate === entry.date}>{t("Flytta")}</button>
       </form>}
-      {action === "copy" && <form className="meal-quick-action" onSubmit={(event) => { event.preventDefault(); void send({ type: "copy", id: entry.id, date: copyDate }, "Rätten kopierades utan inköpsstatus."); closeMenu(); }}>
+      {action === "copy" && <form className="meal-quick-action" onSubmit={(event) => { event.preventDefault(); void send({ type: "copy", id: entry.id, date: copyDate }, t("Rätten kopierades utan inköpsstatus.")); closeMenu(); }}>
         <label>{t("Kopiera till")} <DateField required value={copyDate} onChange={(event) => setCopyDate(event.target.value)} /></label>
         <button className="secondary" disabled={copyDate === entry.date}>{t("Kopiera")}</button>
       </form>}
@@ -396,10 +398,10 @@ function MealEntry({
           <span>
             {entry.recipeId} · {entry.servings} {t("port. ·")}{" "}
             {covered
-              ? "Färdighandlad"
+              ? t("Färdighandlad")
               : pending
-                ? "Inköp väntar"
-                : "Planerad, inte färdighandlad"}
+                ? t("Inköp väntar")
+                : t("Planerad, inte färdighandlad")}
           </span>
         </div>
       </div>
@@ -474,7 +476,7 @@ function MealEntry({
           onClick={() =>
             send(
               { type: "copy", id: entry.id, date },
-              "Rätten kopierades utan inköpsstatus.",
+              t("Rätten kopierades utan inköpsstatus."),
             )
           }
         >{t("Kopiera")}</button>
@@ -663,7 +665,7 @@ function DraftMealEditor({
   async function save(event) {
     event.preventDefault();
     if (!selected.length && !reinventorySelected.length) {
-      setError("Välj minst en måltid, eller avbryt inventeringen.");
+      setError(t("Välj minst en måltid, eller avbryt inventeringen."));
       return;
     }
     setError("");
@@ -712,7 +714,7 @@ function DraftMealEditor({
           <p>{mealCount(pending.length)} {t("till kan läggas till.")}</p>
           <div>
             {[
-              { id: "all", label: "Alla planerade rätter", entries: pending },
+              { id: "all", label: t("Alla planerade rätter"), entries: pending },
               ...shortcuts,
             ].map((option) => (
               <button
@@ -779,7 +781,7 @@ function DraftMealEditor({
                   min="1"
                   max="100"
                   step="1"
-                  aria-label={`Portioner för ${recipes.find((recipe) => recipe.id === entry.recipeId)?.name || entry.recipeId}`}
+                  aria-label={`${t("Portioner för")} ${recipeName(recipes.find((recipe) => recipe.id === entry.recipeId)) || entry.recipeId}`}
                   disabled={submitting || !selected.includes(entry.id)}
                   value={servings[entry.id] ?? entry.servings}
                   onChange={(event) =>
@@ -822,15 +824,17 @@ function DraftMealEditor({
 function ShoppingItem({ item, check, setCheck, phase }) {
   const field = phase === "home" ? "homeQuantity" : "boughtQuantity";
   const checked = Boolean(check[phase]);
-  const [quantity, setQuantity] = useState(check[field] ?? "");
+  const shownQuantity = (value) => value == null ? "" : String(displayMeasure(value, item.unit).amount);
+  const storedQuantity = (value) => displayLanguage() === "es" && item.unit === "dl" ? value / 100 : displayLanguage() === "es" && item.unit === "cl" ? value / 10 : value;
+  const [quantity, setQuantity] = useState(() => shownQuantity(check[field]));
   const [quantityFocused, setQuantityFocused] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   useEffect(() => {
-    if (!quantityFocused) setQuantity(check[field] ?? "");
-  }, [check[field], quantityFocused]);
+    if (!quantityFocused) setQuantity(shownQuantity(check[field]));
+  }, [check[field], quantityFocused, item.unit, displayLanguage()]);
   const rawQuantity = String(quantity).trim();
   const exactQuantity = /^\d+(?:[,.]\d+)?$/.test(rawQuantity)
-    ? Number(rawQuantity.replace(",", "."))
+    ? storedQuantity(Number(rawQuantity.replace(",", ".")))
     : null;
   const previewCheck =
     checked && (!rawQuantity || exactQuantity !== null)
@@ -860,7 +864,7 @@ function ShoppingItem({ item, check, setCheck, phase }) {
   const packages = remaining > 0 ? packagesToBuy(item, remaining) : null;
   const targetAmount = phase === "home" ? item.amount : purchaseNeed;
   const targetText = quantityText(targetAmount, item.unit);
-  const quantityPlaceholder = `${t("Minst")} ${formatAmount(targetAmount)}`;
+  const quantityPlaceholder = `${t("Minst")} ${formatAmount(displayMeasure(targetAmount, item.unit).amount)}`;
   const commitQuantity = () => {
     if (!rawQuantity) {
       if (check[field] != null) setCheck(field, null);
@@ -868,7 +872,7 @@ function ShoppingItem({ item, check, setCheck, phase }) {
     }
     if (exactQuantity !== null) {
       if (exactQuantity !== check[field]) setCheck(field, exactQuantity);
-    } else setQuantity(check[field] ?? "");
+    } else setQuantity(shownQuantity(check[field]));
   };
   return (
     <article className="weekly-shopping-item meal-shopping-item">
@@ -894,7 +898,7 @@ function ShoppingItem({ item, check, setCheck, phase }) {
         <div className="meal-item-amount">
           {checked && !item.checkOnly ? (
             <label className="meal-inline-quantity">
-              <span className="sr-only">{t("Exakt mängd")}{phase === "home" ? t("hemma") : t("köpt")}
+              <span className="sr-only">{t("Exakt mängd")} {phase === "home" ? t("hemma") : t("köpt")}
               </span>
               <input
                 inputMode="decimal"
@@ -913,9 +917,9 @@ function ShoppingItem({ item, check, setCheck, phase }) {
               />
               <span
                 className="meal-inline-suffix"
-                title={rawQuantity ? `/ ${targetText}` : item.unit}
+                title={rawQuantity ? `/ ${targetText}` : displayMeasure(1, item.unit).unit}
               >
-                {rawQuantity ? `/ ${targetText}` : item.unit}
+                {rawQuantity ? `/ ${targetText}` : displayMeasure(1, item.unit).unit}
               </span>
             </label>
           ) : (
@@ -948,15 +952,15 @@ function ShoppingItem({ item, check, setCheck, phase }) {
           {phase === "bought" && (
             <p>
               {remaining === 0
-                ? "Klart"
+                ? t("Klart")
                 : remaining === null
-                  ? "Kontrollera"
-                  : `${quantityText(remaining, item.unit)} kvar${packages ? ` · ${packages.count} × ${packages.size}` : ""}`}
+                  ? t("Kontrollera")
+                  : `${quantityText(remaining, item.unit)} ${t("kvar")}${packages ? ` · ${packages.count} × ${packages.size}` : ""}`}
             </p>
           )}
           <strong>{t("Totalt behov:")}{" "}
             {item.checkOnly
-              ? "efter behov"
+              ? t("efter behov")
               : quantityText(item.amount, item.unit)}
           </strong>
           {item.checkSources?.length > 0 && (
@@ -967,12 +971,12 @@ function ShoppingItem({ item, check, setCheck, phase }) {
               <li key={index}>
                 {recipeName({ id: source.recipeId, name: source.recipeName }) || source.recipeName} · {shortDate.format(asDate(source.day))} ·{" "}
                 {source.checkOnly
-                  ? "efter behov"
+                  ? t("efter behov")
                   : quantityText(source.amount, source.unit)}
               </li>
             ))}
           </ul>
-          {item.notes.length > 0 && <p>{item.notes.join(" · ")}</p>}
+          {item.notes.length > 0 && <p>{item.notes.map(catalogText).join(" · ")}</p>}
         </div>
       )}
     </article>
@@ -1075,7 +1079,7 @@ function CalendarOverview({
                       <span
                         key={entry.id}
                         className={`meal-calendar-meal${day < today ? "" : ` is-${status}`}`}
-                        title={day < today ? compactRecipeName(recipe, entry.recipeId) : `${compactRecipeName(recipe, entry.recipeId)} · ${statusText[status]}`}
+                        title={day < today ? compactRecipeName(recipe, entry.recipeId) : `${compactRecipeName(recipe, entry.recipeId)} · ${t(statusText[status])}`}
                       >
                         <span className="meal-calendar-meal-name">
                           {compactRecipeName(recipe, entry.recipeId)}
@@ -1083,7 +1087,7 @@ function CalendarOverview({
                         {day >= today && status !== "planned" && (
                           <span
                             className="meal-calendar-meal-status"
-                            aria-label={statusText[status]}
+                            aria-label={t(statusText[status])}
                           >
                             <StatusIcon status={status} />
                           </span>
@@ -1094,7 +1098,7 @@ function CalendarOverview({
                   {meals.length > 2 && (
                     <span className="meal-calendar-extra">
                       +{meals.length - 2}{" "}
-                      {meals.length === 3 ? "rätt" : "rätter"}
+                      {meals.length === 3 ? t("rätt") : t("rätter")}
                     </span>
                   )}
                 </span>
@@ -1444,7 +1448,7 @@ export default function MealCalendar({
         recipes,
         () => {
           const id = action.generatedIds?.[nextId++];
-          if (!id) throw new Error("En väntande åtgärd saknar beständigt ID.");
+          if (!id) throw new Error(t("En väntande åtgärd saknar beständigt ID."));
           return id;
         },
         action.occurredAt,
@@ -1467,7 +1471,7 @@ export default function MealCalendar({
     } catch (failure) {
       setPlan(base);
       setCheckError(
-        `Osparade ändringar kunde inte tillämpas: ${failure.message}`,
+        `${t("Osparade ändringar kunde inte tillämpas:")} ${failure.message}`,
       );
     }
   }
@@ -1502,12 +1506,12 @@ export default function MealCalendar({
           setCheckConflict(checkConflictRef.current);
           const subject =
             action.type === "person"
-              ? "Personen"
+              ? t("Personen")
               : action.type === "rating"
-                ? "Omdömet"
-                : "Samma uppgifter";
+                ? t("Omdömet")
+                : t("Samma uppgifter");
           throw new Error(
-            `${subject} ändrades på en annan enhet. Granska den väntande ändringen i Planering och välj vilken version som ska gälla.`,
+            `${subject} ${t("ändrades på en annan enhet. Granska den väntande ändringen i Planering och välj vilken version som ska gälla.")}`,
           );
         }
         const currentValue =
@@ -1525,7 +1529,7 @@ export default function MealCalendar({
           setCheckConflict(checkConflictRef.current);
           showOptimistic();
           throw new Error(
-            "Samma vara ändrades på en annan enhet. Den lokala ändringen finns kvar; granska den innan du försöker igen.",
+            t("Samma vara ändrades på en annan enhet. Den lokala ändringen finns kvar; granska den innan du försöker igen."),
           );
         }
         if (
@@ -1534,7 +1538,7 @@ export default function MealCalendar({
             confirmedPlan.current.draft.id !== action.id)
         )
           throw new Error(
-            "Den aktiva listan har ändrats. Osparade kryssningar finns kvar för återförsök.",
+            t("Den aktiva listan har ändrats. Osparade kryssningar finns kvar för återförsök."),
           );
         const response = await fetch(mealPlanUrl(), {
           method: "POST",
@@ -1558,15 +1562,15 @@ export default function MealCalendar({
             generatedIds: action.generatedIds || [],
           }),
         });
-        const result = await readApiJson(response, "/api/meal-plan");
+        const result = await readApiJson(response, "/api/meal-plan", t);
         if (response.status === 409 && result.plan) {
           confirmedPlan.current = result.plan;
           showOptimistic();
           if (++conflicts < 5) continue;
         }
         if (!response.ok)
-          throw apiResponseError(response, result, "/api/meal-plan");
-        validateMealPlanUpdate(result, confirmedPlan.current.revision);
+          throw apiResponseError(response, result, "/api/meal-plan", t);
+        validateMealPlanUpdate(result, confirmedPlan.current.revision, t);
         conflicts = 0;
         confirmedPlan.current = result;
         pendingChecks.current.shift();
@@ -1587,7 +1591,7 @@ export default function MealCalendar({
           setCheckError("");
         } else {
           finishSync(failure);
-          setCheckError(`Ändringarna är inte sparade: ${failure.message}`);
+          setCheckError(`${t("Ändringarna är inte sparade:")} ${failure.message}`);
         }
         return false;
       })
@@ -1741,10 +1745,10 @@ export default function MealCalendar({
       checkConflictRef.current
     ) {
       if (!nonBlocking) setError(!confirmedPlan.current
-        ? "Planeringen är inte inläst ännu. Försök igen om en stund."
+        ? t("Planeringen är inte inläst ännu. Försök igen om en stund.")
         : checkConflictRef.current
-          ? "Lös synkroniseringskonflikten innan du fortsätter."
-          : "En ändring sparas redan. Försök igen om en stund.");
+          ? t("Lös synkroniseringskonflikten innan du fortsätter.")
+          : t("En ändring sparas redan. Försök igen om en stund."));
       return false;
     }
     if (!nonBlocking) {
@@ -1779,7 +1783,7 @@ export default function MealCalendar({
         queued.occurredAt,
       );
       if (queued.generatedIds.length > 16)
-        throw new Error("För många nya poster i en åtgärd.");
+        throw new Error(t("För många nya poster i en åtgärd."));
       pendingChecks.current.push(queued);
       enqueued = true;
       showOptimistic();
@@ -1787,16 +1791,16 @@ export default function MealCalendar({
       if (nonBlocking) void flushChecks();
       else {
         const synced = await flushChecks();
-        setMessage(synced ? success : "Ändringen sparades lokalt och väntar på synkronisering.");
+        setMessage(synced ? success : t("Ändringen sparades lokalt och väntar på synkronisering."));
       }
       return projected;
     } catch (failure) {
       if (enqueued) {
         setCheckError(
-          `Ändringen visas lokalt men kön kunde inte sparas: ${failure.message}`,
+          `${t("Ändringen visas lokalt men kön kunde inte sparas:")} ${failure.message}`,
         );
       } else {
-        setError(`Ändringen kunde inte sparas lokalt: ${failure.message}`);
+        setError(`${t("Ändringen kunde inte sparas lokalt:")} ${failure.message}`);
       }
       return false;
     } finally {
@@ -1902,10 +1906,10 @@ export default function MealCalendar({
   function requestRemoval(entry, recipe) {
     setConfirmation({
       title: dialogCopy.meal.removeTitle,
-      body: <><strong>{recipe?.name || entry.recipeId}</strong><br />{fullDate.format(asDate(entry.date))}{plan?.draft?.meals?.[entry.id] && <p>{dialogCopy.meal.activeShopping}</p>}</>,
+      body: <><strong>{recipeName(recipe) || entry.recipeId}</strong><br />{fullDate.format(asDate(entry.date))}{plan?.draft?.meals?.[entry.id] && <p>{dialogCopy.meal.activeShopping}</p>}</>,
       confirmLabel: dialogCopy.meal.removeConfirm,
       destructive: true,
-      onConfirm: () => void send({ type: "remove", id: entry.id }, "Rätten togs bort från dagen."),
+      onConfirm: () => void send({ type: "remove", id: entry.id }, t("Rätten togs bort från dagen.")),
     });
   }
 
@@ -1915,11 +1919,11 @@ export default function MealCalendar({
     if (!canUndoRegistration(plan, registration)) {
       setUndoRegistration(null);
       setMessage("");
-      setError("Registreringen har ändrats och kan inte längre ångras här.");
+      setError(t("Registreringen har ändrats och kan inte längre ångras här."));
       return;
     }
     const returnDate = quickUndoReturnDate(registration, currentDate.current, manualDateChanges.current);
-    const saved = await send({ type: "remove", id: registration.id }, "Registreringen ångrades.");
+    const saved = await send({ type: "remove", id: registration.id }, t("Registreringen ångrades."));
     if (saved && returnDate && quickUndoReturnDate(registration, currentDate.current, manualDateChanges.current)) {
       if (scan) scannerReturnDate.current = returnDate;
       setQuickDate(returnDate, true, true);
@@ -2073,7 +2077,7 @@ export default function MealCalendar({
     } else if (index === 2 && phase === "home" && !editingDraft && !stale) {
       void changeStage(
         { type: "finalizeInventory", id: draft.id },
-        "Inventeringen är slutförd. Inköpslistan visar det som återstår att köpa.",
+        t("Inventeringen är slutförd. Inköpslistan visar det som återstår att köpa."),
       );
     }
   };
@@ -2094,8 +2098,8 @@ export default function MealCalendar({
         ...(checks ? { confirmationChecks: checks } : {}),
       },
       all || purchaseState === "all"
-        ? "Inköpet registrerades. Alla varor är inköpta."
-        : "Inköpet registrerades. Kvarstående varor ligger kvar på listan.",
+        ? t("Inköpet registrerades. Alla varor är inköpta.")
+        : t("Inköpet registrerades. Kvarstående varor ligger kvar på listan."),
     );
     if (!saved) setFinishDialog(true);
   };
@@ -2230,15 +2234,15 @@ export default function MealCalendar({
           : "9999-12-31";
   const costPeriodLabel =
     !costFrom || (costPeriod === "custom" && !costTo)
-      ? "Välj datumintervall"
+      ? t("Välj datumintervall")
       : costPeriod === "month"
         ? monthTitle
             .format(asDate(costFrom))
-            .replace(/^./, (letter) => letter.toLocaleUpperCase("sv-SE"))
+            .replace(/^./, (letter) => letter.toLocaleUpperCase(displayLanguage() === "es" ? "es-CO" : "sv-SE"))
         : costPeriod === "visible"
           ? compactCostRangeLabel(costFrom, costTo, today)
         : costPeriod === "upcoming"
-          ? `Från ${costDate.format(asDate(costFrom))}`
+          ? `${t("Från")} ${costDate.format(asDate(costFrom))}`
           : costRangeLabel(costFrom, costTo);
   const calendarCost = planCost(
     plan.entries.filter(
@@ -2284,10 +2288,10 @@ export default function MealCalendar({
   const copyShoppingList = async () => {
     try {
       await navigator.clipboard.writeText(exportText);
-      setMessage("Inköpslistan kopierades.");
+      setMessage(t("Inköpslistan kopierades."));
       setError("");
     } catch {
-      setError("Kunde inte kopiera inköpslistan.");
+      setError(t("Kunde inte kopiera inköpslistan."));
     }
   };
   const shareShoppingList = async () => {
@@ -2295,7 +2299,7 @@ export default function MealCalendar({
       await navigator.share({ text: shareText });
     } catch (failure) {
       if (failure.name !== "AbortError")
-        setError("Kunde inte dela inköpslistan.");
+        setError(t("Kunde inte dela inköpslistan."));
     }
   };
   const bulkAction = (mode, preserveQuantities) => {
@@ -2335,7 +2339,7 @@ export default function MealCalendar({
       </header>
       {view === "shopping" && historyOpen && <section className="paper meal-history-panel" aria-label={t("Inköpshistorik")}>
         {plan.history.length ? <ul>{plan.history.map((item) => <li key={item.id}>
-          {item.from ? rangeLabel(item.from, item.to) : shortDate.format(new Date(item.finishedAt))} · {item.count || item.mealIds?.length || 0} {(item.count || item.mealIds?.length) === 1 ? "tillfälle" : "tillfällen"} {t("· klart")} {shortDate.format(new Date(item.finishedAt))}
+          {item.from ? rangeLabel(item.from, item.to) : shortDate.format(new Date(item.finishedAt))} · {item.count || item.mealIds?.length || 0} {(item.count || item.mealIds?.length) === 1 ? t("tillfälle") : t("tillfällen")} {t("· klart")} {shortDate.format(new Date(item.finishedAt))}
         </li>)}</ul> : <p>{t("Inga avslutade inköp ännu.")}</p>}
       </section>}
       {view === "calendar" ? (
@@ -2347,8 +2351,8 @@ export default function MealCalendar({
               <small>
                 {costPeriodLabel} ·{" "}
                 {calendarCost.complete
-                  ? `ca ${roundedKronor(calendarCost.known)} kr`
-                  : `känt delbelopp ca ${roundedKronor(calendarCost.known)} kr`}
+                  ? `${t("ca")} ${roundedKronor(calendarCost.known)} kr`
+                  : `${t("känt delbelopp ca")} ${roundedKronor(calendarCost.known)} kr`}
               </small>
             </span>
             <ChevronDown
@@ -2392,23 +2396,23 @@ export default function MealCalendar({
             )}
           </div>
           <p>
-            {costFrom}–{costPeriod === "upcoming" ? "framåt" : costTo} ·{" "}
+            {costFrom}–{costPeriod === "upcoming" ? t("framåt") : costTo} ·{" "}
             {calendarCost.meals} {t("måltider ·")} {calendarCost.portions}{t("portioner.")}</p>
           {calendarCost.complete ? (
-            <p>{t("Ca")}{roundedKronor(calendarCost.known)} {t("kr totalt · ca")}{" "}
-              {roundedKronor(calendarCost.perPortion || 0)}{t("kr/portion.")}</p>
+            <p>{t("Ca")} {roundedKronor(calendarCost.known)} {t("kr totalt · ca")}{" "}
+              {roundedKronor(calendarCost.perPortion || 0)} {t("kr/portion.")}</p>
           ) : (
-            <p>{t("Känt delbelopp: ca")}{roundedKronor(calendarCost.known)}{t("kr. Fullständig kostnad saknas för")}{calendarCost.gaps.length}{" "}{t("ingrediensrader.")}</p>
+            <p>{t("Känt delbelopp: ca")} {roundedKronor(calendarCost.known)} {t("kr. Fullständig kostnad saknas för")} {calendarCost.gaps.length}{" "}{t("ingrediensrader.")}</p>
           )}
         </details>
       ) : (
         <details className="paper cost-summary">
           <summary>
             <Coins size={18} aria-hidden="true" />
-            <span className="cost-summary-label"><strong>{t("Planeringskostnad")}</strong><small>{shoppingCost.meals} {shoppingCost.meals === 1 ? "måltid" : "måltider"} · {shoppingCost.complete ? `ca ${roundedKronor(shoppingCost.known)} kr` : `känt delbelopp ca ${roundedKronor(shoppingCost.known)} kr`}</small></span>
+            <span className="cost-summary-label"><strong>{t("Planeringskostnad")}</strong><small>{shoppingCost.meals} {shoppingCost.meals === 1 ? t("måltid") : t("måltider")} · {shoppingCost.complete ? `${t("ca")} ${roundedKronor(shoppingCost.known)} kr` : `${t("känt delbelopp ca")} ${roundedKronor(shoppingCost.known)} kr`}</small></span>
             <ChevronDown size={17} className="cost-summary-chevron" aria-hidden="true" />
           </summary>
-          <p>{t("Uppskattat värde av ingredienserna i")} {draft ? "den pågående listans" : "de valda"} {t("måltider, inte vad du behöver betala i butiken.")}</p>
+          <p>{t("Uppskattat värde av ingredienserna i")} {draft ? t("den pågående listans") : t("de valda")} {t("måltider, inte vad du behöver betala i butiken.")}</p>
           {!shoppingCost.complete && <p>{t("Fullständig kostnad saknas för")} {shoppingCost.gaps.length} {t("ingrediensrader.")}</p>}
           {draft && (draft.inventoryMealIds?.length ?? remainingEntries.length) !== shoppingCost.meals && <p>{t("Inventeringen omfattar")} {draft.inventoryMealIds?.length ?? remainingEntries.length} {t("återstående rätter; kostnaden ovan avser måltiderna i den pågående listan.")}</p>}
         </details>
@@ -2489,7 +2493,7 @@ export default function MealCalendar({
                     );
                   }}
                 >{t("Kalenderöversikt")}</BackNavigation>
-                <h2 className="meal-date-heading">{calendarMode === "quick" ? "Planera måltider" : fullDate.format(asDate(date))}</h2>
+                <h2 className="meal-date-heading">{calendarMode === "quick" ? t("Planera måltider") : fullDate.format(asDate(date))}</h2>
                 {calendarMode === "day" && (
                   <div className="meal-day-view">
                     {!entries.length ? (
@@ -2498,14 +2502,14 @@ export default function MealCalendar({
                       <>
                         <p className="meal-day-summary">
                           {entries.length}{" "}
-                          {entries.length === 1 ? "rätt" : "rätter"} ·{" "}
+                          {entries.length === 1 ? t("rätt") : t("rätter")} ·{" "}
                           {entries.every((entry) =>
                             isCovered(plan, needs, entry),
                           )
-                            ? "Allt färdighandlat"
+                            ? t("Allt färdighandlat")
                             : entries.some((entry) => draft?.meals[entry.id])
-                              ? "Inköp pågår"
-                              : "Ännu inte inventerat"}
+                              ? t("Inköp pågår")
+                              : t("Ännu inte inventerat")}
                         </p>
                         {entries.map((entry) => {
                           const recipe = recipes.find(
@@ -2517,7 +2521,7 @@ export default function MealCalendar({
                               <button
                                 type="button"
                                 className="meal-day-image"
-                                aria-label={`Visa bild för ${recipe?.name || entry.recipeId} i helskärm`}
+                                aria-label={`${t("Visa bild för")} ${recipeName(recipe) || entry.recipeId} ${t("i helskärm")}`}
                                 onClick={() => {
                                   navigateCalendar("day", date, null, {
                                     image: entry.recipeId,
@@ -2527,7 +2531,7 @@ export default function MealCalendar({
                                       recipe || entry.recipeId,
                                       "original",
                                     ),
-                                    name: recipe?.name || entry.recipeId,
+                                    name: recipeName(recipe) || entry.recipeId,
                                   });
                                 }}
                               >
@@ -2545,10 +2549,10 @@ export default function MealCalendar({
                               <div>
                                 <h3>{recipeName(recipe) || entry.recipeId}</h3>
                                 <p>
-                                  {entry.recipeId} · {entry.servings}{t("portioner")}</p>
+                                  {entry.recipeId} · {entry.servings} {t("portioner")}</p>
                                 <p className={`meal-day-status is-${status}`}>
                                   <StatusIcon status={status} />{" "}
-                                  {statusText[status]}
+                                  {t(statusText[status])}
                                 </p>
                                 {entry.comment && (
                                   <p className="meal-day-comment">
@@ -2570,7 +2574,7 @@ export default function MealCalendar({
                                   >{t("Ändra planering")}</button>
                                   <details className="meal-day-menu meal-day-action-menu" onToggle={(event) => { if (event.currentTarget.open) document.querySelectorAll(".meal-day-menu[open]").forEach((other) => { if (other !== event.currentTarget) other.removeAttribute("open"); }); }}>
                                     <summary
-                                      aria-label={`Fler åtgärder för ${recipe?.name || entry.recipeId}`}
+                                      aria-label={`${t("Fler åtgärder för")} ${recipeName(recipe) || entry.recipeId}`}
                                     >
                                       <Ellipsis size={19} aria-hidden="true" />
                                     </summary>
@@ -2645,7 +2649,7 @@ export default function MealCalendar({
                           <label htmlFor="meal-card-number">{t("Namn eller kortnummer")}</label>
                           <div className="meal-code-input-row">
                             <input id="meal-card-number" ref={codeInput} value={code} placeholder={t("M001, tacos…")} autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={(event) => setCode(event.target.value)} />
-                            <QrScanButton label="Skanna kortnummer med QR-kamera" onClick={() => { lastRegisteredScan.current = null; navigateCalendar("quick", date, null, { scan: true }); }} />
+                            <QrScanButton label={t("Skanna kortnummer med QR-kamera")} onClick={() => { lastRegisteredScan.current = null; navigateCalendar("quick", date, null, { scan: true }); }} />
                           </div>
                         </div>
                         <label className="field meal-add-servings"><span>{t("Portioner")}</span><input type="text" inputMode="numeric" autoComplete="off" value={addServings} onChange={(event) => setAddServings(event.target.value)} /></label>
@@ -2670,7 +2674,7 @@ export default function MealCalendar({
                           />{t("Dessert")}</label>
                       </fieldset>}
                       {nameMatches.length > 0 && <div className="meal-search-results" role="listbox" aria-label={t("Receptträffar")}>{nameMatches.map((item) => <button key={item.id} type="button" role="option" aria-selected={code === item.id} onClick={() => { setCode(item.id); setCategory(item.id.startsWith("D") ? "Dessert" : "Maträtt"); }}>{item.id} · {recipeName(item)}</button>)}</div>}
-                      {identifiedRecipe && <small className="meal-identified">{t("Vald rätt:")} <strong>{identifiedRecipe.name}</strong> ({identifiedRecipe.id})</small>}
+                      {identifiedRecipe && <small className="meal-identified">{t("Vald rätt:")} <strong>{recipeName(identifiedRecipe)}</strong> ({identifiedRecipe.id})</small>}
                       <button
                         className="primary"
                         disabled={!identifiedRecipe || busy || !validServings(addServings)}
@@ -2714,7 +2718,7 @@ export default function MealCalendar({
                                   ),
                                 )
                                 .join(" · ")
-                            : "Inga rätter planerade ännu"}
+                            : t("Inga rätter planerade ännu")}
                         </p>
                         <Suspense
                           fallback={<p role="status">{t("Startar QR-läsaren…")}</p>}
@@ -2734,9 +2738,9 @@ export default function MealCalendar({
                                   active.find(
                                     (item) => item.id === cardRecipeId(code),
                                   ),
-                                  "Okänd rätt",
+                                  t("Okänd rätt"),
                                 )}`
-                              : "Rikta kameran mot ett kort"}
+                              : t("Rikta kameran mot ett kort")}
                           </strong>
                           <label className="field"><span>{t("Portioner")}</span><input type="text" inputMode="numeric" autoComplete="off" value={addServings} onChange={(event) => setAddServings(event.target.value)} /></label>
                           <button
@@ -2762,9 +2766,9 @@ export default function MealCalendar({
         ) : (
           <section className="paper meal-shopping-panel">
             <nav className="meal-steps" aria-label={t("Steg i inköpsflödet")}>
-              {["Urval", "Inventering", "Inköpslista"].map((label, index) => (
+              {["shoppingSelectStep", "shoppingInventoryStep", "shoppingListStep"].map((key, index) => (
                 <button
-                  key={label}
+                  key={key}
                   type="button"
                   className={index === stepIndex ? "is-current" : ""}
                   aria-current={index === stepIndex ? "step" : undefined}
@@ -2778,16 +2782,16 @@ export default function MealCalendar({
                       index + 1
                     )}
                   </span>
-                  {label}
+                  {translate(displayLanguage(), key)}
                 </button>
               ))}
             </nav>
             <h2>
               {!draft || editingDraft
-                ? "Urval"
+                ? t("Urval")
                 : phase === "home"
-                  ? "Inventering"
-                  : "Inköpslista"}
+                  ? t("Inventering")
+                  : t("Inköpslista")}
             </h2>
             {stepIndex === 0 && <div className="meal-selection-common">
               <section className="meal-inventory-period" aria-labelledby="meal-inventory-period-title">
@@ -2798,8 +2802,8 @@ export default function MealCalendar({
                 window.localStorage.setItem("matrik-inventory-period-type", `custom:${end}`);
               }} />
               <p className="meal-period-summary" role="status"><span>{validInventoryWindow
-                ? inventoryEnd === null ? "Idag och alla kommande datum" : rangeLabel(today, inventoryEnd)
-                : "Välj ett slutdatum från och med idag."}</span>
+                ? inventoryEnd === null ? t("Idag och alla kommande datum") : rangeLabel(today, inventoryEnd)
+                : t("Välj ett slutdatum från och med idag.")}</span>
                 {inventoryEnd !== null && <button type="button" className="meal-period-all" onClick={() => {
                   setInventoryEnd(null);
                   window.localStorage.setItem("matrik-inventory-period-type", "all");
@@ -2840,7 +2844,7 @@ export default function MealCalendar({
                         return <button type="button" key={key} className="secondary" aria-label={`${t("Avmarkera")} ${ingredientName(item)}`} onClick={() => setIngredientKeys((current) => current.filter((value) => value !== key))}>{ingredientName(item)} <X size={14} aria-hidden="true" /></button>;
                       })}</div>}
                       <div className="meal-ingredient-picker-list" role="group" aria-label={t("Ingredienser att kontrollera")}>
-                        {visibleIngredients.map((item) => <label key={item.key} className="meal-ingredient-picker-row"><input type="checkbox" checked={selectedIngredientKeys.includes(item.key)} onChange={(event) => setIngredientKeys((current) => event.target.checked ? [...new Set([...current, item.key])] : current.filter((key) => key !== item.key))} /><span><strong>{ingredientName(item)}</strong><small>{item.checkOnly ? t("Efter behov") : `${formatAmount(item.amount)} ${item.unit}`}</small></span></label>)}
+                        {visibleIngredients.map((item) => <label key={item.key} className="meal-ingredient-picker-row"><input type="checkbox" checked={selectedIngredientKeys.includes(item.key)} onChange={(event) => setIngredientKeys((current) => event.target.checked ? [...new Set([...current, item.key])] : current.filter((key) => key !== item.key))} /><span><strong>{ingredientName(item)}</strong><small>{item.checkOnly ? t("Efter behov") : quantityText(item.amount, item.unit)}</small></span></label>)}
                         {!visibleIngredients.length && <p>{t("Inga ingredienser matchar sökningen.")}</p>}
                       </div>
                     </div>
@@ -2859,11 +2863,11 @@ export default function MealCalendar({
                   <summary>
                     {draft.from
                       ? rangeLabel(draft.from, draft.to)
-                      : "Manuella varor"}{" "}
+                      : t("Manuella varor")}{" "}
                     · {Object.keys(draft.meals).length}{" "}
                     {Object.keys(draft.meals).length === 1
-                      ? "tillfälle"
-                      : "tillfällen"}
+                      ? t("tillfälle")
+                      : t("tillfällen")}
                   </summary>
                   <ul>
                     {plan.entries
@@ -2901,8 +2905,8 @@ export default function MealCalendar({
                 ) : (
                   <p>
                     {phase === "home"
-                      ? "Bocka av det som finns hemma. Ange mängden om du har mindre än vad som behövs."
-                      : "Bocka av det du har köpt. Du kan bekräfta även ett delvis genomfört inköp."}
+                      ? t("Bocka av det som finns hemma. Ange mängden om du har mindre än vad som behövs.")
+                      : t("Bocka av det du har köpt. Du kan bekräfta även ett delvis genomfört inköp.")}
                   </p>
                 )}
                 {bulkState.items.length > 0 && (
@@ -2910,7 +2914,7 @@ export default function MealCalendar({
                     <label className="meal-bulk-toggle">
                       <input
                         type="checkbox"
-                        aria-label={phase === "home" ? "Markera alla ingredienser" : "Markera alla varor"}
+                        aria-label={phase === "home" ? t("Markera alla ingredienser") : t("Markera alla varor")}
                         checked={bulkState.checked}
                         ref={(node) => {
                           if (node)
@@ -2956,7 +2960,7 @@ export default function MealCalendar({
                       onClick={() =>
                         changeStage(
                           { type: "finalizeInventory", id: draft.id },
-                          "Inventeringen är slutförd. Inköpslistan visar det som återstår att köpa.",
+                          t("Inventeringen är slutförd. Inköpslistan visar det som återstår att köpa."),
                         )
                       }
                     >{t("Slutför inventering och visa inköpslista")}</button>
@@ -3073,7 +3077,7 @@ export default function MealCalendar({
                             }
                           />
                           <button className="secondary">
-                            {manualKey ? "Spara vara" : "Lägg till"}
+                            {manualKey ? t("Spara vara") : t("Lägg till")}
                           </button>
                         </form>
                       </details>
@@ -3091,7 +3095,7 @@ export default function MealCalendar({
                         ) : (
                           <Copy size={17} aria-hidden="true" />
                         )}
-                        {canShareText ? "Dela" : "Kopiera"}
+                        {canShareText ? t("Dela") : t("Kopiera")}
                       </button>
                       <details
                         ref={shareMenuRef}
@@ -3196,8 +3200,8 @@ export default function MealCalendar({
                         <small>
                           {unchecked}{" "}
                           {unchecked === 1
-                            ? "vara är ännu inte täckt."
-                            : "varor är ännu inte täckta."}
+                            ? t("vara är ännu inte täckt.")
+                            : t("varor är ännu inte täckta.")}
                         </small>
                       )}
                     </div>
@@ -3244,9 +3248,9 @@ export default function MealCalendar({
               ) : purchaseState === "all" ? (
                 <>
                   <p>
-                    {purchaseProgress.total === 1
-                      ? "Den enda varan är helt inköpt."
-                      : `Samtliga ${purchaseProgress.total} varor är helt inköpta.`}{t("Inköpet kommer att avslutas.")}</p>
+            {purchaseProgress.total === 1
+                      ? t("Den enda varan är helt inköpt.")
+                      : `${t("Samtliga")} ${purchaseProgress.total} ${t("varor är helt inköpta.")}`} {t("Inköpet kommer att avslutas.")}</p>
                   <button
                     type="button"
                     className="primary"
@@ -3256,14 +3260,14 @@ export default function MealCalendar({
               ) : (
                 <>
                   <p>
-                    {purchaseProgress.complete} {t("av")} {purchaseProgress.total}{" "}{t("varor helt inköpta.")}{purchaseRemaining}{" "}
-                    {purchaseRemaining === 1 ? "vara" : "varor"}{t("återstår att köpa.")}{purchasePartial > 0 && (
+                    {purchaseProgress.complete} {t("av")} {purchaseProgress.total} {t("varor helt inköpta.")} {purchaseRemaining}{" "}
+                    {purchaseRemaining === 1 ? t("vara") : t("varor")} {t("återstår att köpa.")}{purchasePartial > 0 && (
                       <>
                         {" "}
                         {purchasePartial}{" "}
                         {purchasePartial === 1
-                          ? "vara är delvis inköpt"
-                          : "varor är delvis inköpta"}
+                          ? t("vara är delvis inköpt")
+                          : t("varor är delvis inköpta")}
                         .
                       </>
                     )}
@@ -3309,14 +3313,14 @@ export default function MealCalendar({
                 className="primary"
                 onClick={() => bulkAction("all", preserveManualQuantities)}
               >
-                {preserveManualQuantities ? "Markera övriga" : "Markera alla"}
+                {preserveManualQuantities ? t("Markera övriga") : t("Markera alla")}
               </button>
               <button
                 type="button"
                 className="secondary"
                 onClick={() => bulkAction("none", preserveManualQuantities)}
               >
-                {preserveManualQuantities ? "Avmarkera övriga" : "Avmarkera alla"}
+                {preserveManualQuantities ? t("Avmarkera övriga") : t("Avmarkera alla")}
               </button>
               <button
                 type="button"

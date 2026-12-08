@@ -38,6 +38,7 @@ const messages = {
     loginUnavailable: "Inloggningen är inte tillgänglig just nu. Kontakta den som sköter Matrik.",
     welcomeTagline: "Familjens måltidsplanering",
     plan: "Planering", shopping: "Inköp", recipes: "Recept", dishes: "Maträtter", desserts: "Desserter", admin: "Administration", logout: "Logga ut", searchRecipes: "Sök namn eller kortnummer…",
+    shoppingSelectStep: "Urval", shoppingInventoryStep: "Inventering", shoppingListStep: "Inköpslista",
   },
   es: {
     language: "Idioma",
@@ -49,6 +50,7 @@ const messages = {
     loginUnavailable: "El inicio de sesión no está disponible en este momento. Comunícate con quien administra Matrik.",
     welcomeTagline: "Planifica las comidas en familia",
     plan: "Planear", shopping: "Compras", recipes: "Recetas", dishes: "Platos", desserts: "Postres", admin: "Administración", logout: "Cerrar sesión", searchRecipes: "Buscar por nombre o número…",
+    shoppingSelectStep: "Elegir", shoppingInventoryStep: "Revisar", shoppingListStep: "Lista",
   },
 };
 
