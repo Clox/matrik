@@ -3116,6 +3116,7 @@ h3 {
 .meal-day-card .meal-day-menu summary { min-height: 38px; }
 .meal-day-card .meal-day-menu summary { display: grid; place-items: center; background: var(--surface-card); }
 .meal-day-card .meal-day-menu summary svg { display: block; }
+.meal-day-action-menu > div { top: auto; bottom: calc(100% + 4px); }
 .meal-entry {
   scroll-margin-top: 16px;
 }
