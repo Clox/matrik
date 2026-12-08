@@ -2590,8 +2590,10 @@ function App() {
       setStatus({ configured: true, authenticated: false });
     }
   };
-  const openAdminView = (view) => {
+  const openAdminView = (view, fromSettings = false) => {
     openSection("admin");
+    if (fromSettings)
+      window.history.replaceState({ ...window.history.state, matrikAdminFromSettings: true }, "", window.location.href);
     setAdminView(view);
   };
   const syncGoogle = async () => {
@@ -3328,7 +3330,7 @@ function App() {
             }
             csrf={status.csrf}
             settingsSection={settingsSection}
-            onAdmin={status.systemAdmin ? () => openAdminView("home") : undefined}
+            onAdmin={status.systemAdmin ? () => openAdminView("home", true) : undefined}
             onHousehold={() => openSettings("hushall")}
             onAccount={() => openSettings("konto")}
           />
@@ -3358,7 +3360,7 @@ function App() {
                         : "Administration"}
                   </h1>
                 </div>
-                {adminView === "home" && <button type="button" className="secondary app-back-button" onClick={() => openSettings("1", { replace: true, preserveReturnTo: true })}><ArrowLeft size={17} aria-hidden="true" /> Inställningar</button>}
+                {adminView === "home" && <button type="button" className="secondary app-back-button" onClick={() => window.history.state?.matrikAdminFromSettings ? window.history.back() : openSettings("1", { replace: true, preserveReturnTo: true })}><ArrowLeft size={17} aria-hidden="true" /> Inställningar</button>}
                 {adminView !== "home" && (
                   <button
                     className="secondary"
