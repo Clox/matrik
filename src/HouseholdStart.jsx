@@ -1,3 +1,4 @@
+import { t } from "./language.jsx";
 import React, { useEffect, useState } from "react";
 import { BookOpen, House, HousePlus, LogOut, UserRound } from "lucide-react";
 import BackNavigation from "./BackNavigation.jsx";
@@ -123,81 +124,81 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
   return <main className="household-start">
     <img className="household-start-logo" src="/brand-mark.svg" alt="" />
     {status.needsRegistration ? <>
-      <h1>Välkommen till Matrik!</h1>
-      <p>Välj ett visningsnamn för ditt konto.</p>
+      <h1>{t("Välkommen till Matrik!")}</h1>
+      <p>{t("Välj ett visningsnamn för ditt konto.")}</p>
       <form className="household-start-form" onSubmit={register}>
-        <label htmlFor="account-name">Visningsnamn</label>
+        <label htmlFor="account-name">{t("Visningsnamn")}</label>
         <input id="account-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required />
-        <button className="primary" disabled={busy}>Fortsätt</button>
+        <button className="primary" disabled={busy}>{t("Fortsätt")}</button>
       </form>
     </> : <>
-      {registrationStep && preview && <p className="eyebrow">Steg 2 av 2 · Hushåll</p>}
+      {registrationStep && preview && <p className="eyebrow">{t("Steg 2 av 2 · Hushåll")}</p>}
       {!preview && <h1>{linkCode && error ? "Inbjudan kunde inte öppnas" : view === "account" ? "Mitt konto" : "Välkommen till Matrik!"}</h1>}
       {!linkCode && !preview && view === "choices" && <>
-        <p>Välj hur du vill börja.</p>
+        <p>{t("Välj hur du vill börja.")}</p>
         <div className="household-start-options">
-          <button type="button" className="household-start-option" onClick={() => chooseView("create")}><HousePlus size={25} />Skapa hushåll</button>
-          <button type="button" className="household-start-option" onClick={() => chooseView("join")}><House size={25} />Gå med i ett hushåll</button>
+          <button type="button" className="household-start-option" onClick={() => chooseView("create")}><HousePlus size={25} />{t("Skapa hushåll")}</button>
+          <button type="button" className="household-start-option" onClick={() => chooseView("join")}><House size={25} />{t("Gå med i ett hushåll")}</button>
         </div>
         <div className="household-start-links">
-          {onRecipes && <button className="secondary" onClick={onRecipes}><BookOpen size={18} /> Visa recept</button>}
-          <button className="secondary" onClick={() => chooseView("account")}><UserRound size={18} /> Mitt konto</button>
-          {onLogout && <button className="secondary" onClick={onLogout}><LogOut size={18} /> Logga ut</button>}
+          {onRecipes && <button className="secondary" onClick={onRecipes}><BookOpen size={18} /> {t("Visa recept")}</button>}
+          <button className="secondary" onClick={() => chooseView("account")}><UserRound size={18} /> {t("Mitt konto")}</button>
+          {onLogout && <button className="secondary" onClick={onLogout}><LogOut size={18} /> {t("Logga ut")}</button>}
         </div>
       </>}
       {!linkCode && !preview && view === "create" && <>
-        <BackNavigation onClick={() => chooseView("choices")}>Tillbaka</BackNavigation>
+        <BackNavigation onClick={() => chooseView("choices")}>{t("Tillbaka")}</BackNavigation>
         <form className="household-start-form" onSubmit={create}>
-          <h2>Skapa hushåll</h2>
-          <label htmlFor="household-name">Hushållets namn</label>
+          <h2>{t("Skapa hushåll")}</h2>
+          <label htmlFor="household-name">{t("Hushållets namn")}</label>
           <input id="household-name" value={householdName} onChange={(event) => setHouseholdName(event.target.value)} maxLength={80} required />
-          <button className="primary" disabled={busy}>Skapa hushåll</button>
+          <button className="primary" disabled={busy}>{t("Skapa hushåll")}</button>
         </form>
       </>}
       {!linkCode && !preview && view === "join" && <>
-        <BackNavigation onClick={() => chooseView("choices")}>Tillbaka</BackNavigation>
+        <BackNavigation onClick={() => chooseView("choices")}>{t("Tillbaka")}</BackNavigation>
         <form className="household-start-form" onSubmit={checkCode}>
-          <h2>Gå med i ett hushåll</h2>
-          <label htmlFor="invite-code">Inbjudningskod</label>
+          <h2>{t("Gå med i ett hushåll")}</h2>
+          <label htmlFor="invite-code">{t("Inbjudningskod")}</label>
           <input id="invite-code" value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} maxLength={6} autoCapitalize="characters" required />
-          <button className="primary" disabled={busy}>Kontrollera kod</button>
+          <button className="primary" disabled={busy}>{t("Kontrollera kod")}</button>
         </form>
       </>}
       {!linkCode && !preview && view === "account" && <>
-        <BackNavigation onClick={() => chooseView("choices")}>Tillbaka</BackNavigation>
+        <BackNavigation onClick={() => chooseView("choices")}>{t("Tillbaka")}</BackNavigation>
         <AccountSettings status={status} showHeading={false} />
       </>}
-      {linkCode && !preview && !error && <p role="status">Kontrollerar inbjudan…</p>}
-      {linkCode && error && <button className="secondary" onClick={closeInvitation}>Till Matrik</button>}
+      {linkCode && !preview && !error && <p role="status">{t("Kontrollerar inbjudan…")}</p>}
+      {linkCode && error && <button className="secondary" onClick={closeInvitation}>{t("Till Matrik")}</button>}
       {preview && <div className={registrationStep ? "household-join-step" : "household-join-overlay"}>
         <section className="household-join-dialog" role={registrationStep ? undefined : "dialog"} aria-modal={registrationStep ? undefined : "true"} aria-labelledby="household-join-title"
           onKeyDown={(event) => { if (event.key === "Escape") closeInvitation(); }}>
-          {!registrationStep && <p className="eyebrow">Inbjudan</p>}
+          {!registrationStep && <p className="eyebrow">{t("Inbjudan")}</p>}
           {preview.alreadyMember ? <>
-            <h2 id="household-join-title">Du är redan medlem i {preview.householdName}</h2>
-            <p>Din roll ändras inte och inbjudan finns kvar för någon annan.</p>
+            <h2 id="household-join-title">{t("Du är redan medlem i")} {preview.householdName}</h2>
+            <p>{t("Din roll ändras inte och inbjudan finns kvar för någon annan.")}</p>
             <div className="household-join-actions">
-              <button type="button" className="primary" autoFocus onClick={openHousehold}>Öppna hushållet</button>
-              <button type="button" className="secondary" onClick={closeInvitation}>Stäng</button>
+              <button type="button" className="primary" autoFocus onClick={openHousehold}>{t("Öppna hushållet")}</button>
+              <button type="button" className="secondary" onClick={closeInvitation}>{t("Stäng")}</button>
             </div>
           </> : <>
-            <h2 id="household-join-title">Gå med i {preview.householdName}?</h2>
-            <p>Du blir {roleName[preview.role] || preview.role}.</p>
+            <h2 id="household-join-title">{t("Gå med i")} {preview.householdName}?</h2>
+            <p>{t("Du blir")} {roleName[preview.role] || preview.role}.</p>
             {preview.preparedPersonId && <label className="household-join-choice">
               <input type="checkbox" checked={linkPersonConfirmed} onChange={(event) => setLinkPersonConfirmed(event.target.checked)} />
-              <span>Koppla mitt konto till den föreslagna personposten och behåll dess omdömen.</span>
+              <span>{t("Koppla mitt konto till den föreslagna personposten och behåll dess omdömen.")}</span>
             </label>}
             {hasVisiblePrevious && <div className="household-join-visibility">
               <label className="household-join-choice">
                 <input type="checkbox" checked={showPrevious} onChange={(event) => setShowPrevious(event.target.checked)} />
-                <span>Visa även mina tidigare hushåll i växlaren.</span>
+                <span>{t("Visa även mina tidigare hushåll i växlaren.")}</span>
               </label>
-              <p>Valet påverkar bara vad du själv ser.</p>
+              <p>{t("Valet påverkar bara vad du själv ser.")}</p>
             </div>}
             {error && <p className="notice" role="alert">{error}</p>}
             <div className="household-join-actions">
-              <button type="button" className="primary" disabled={busy} autoFocus onClick={accept}>Bekräfta och gå med</button>
-              <button type="button" className="secondary" onClick={closeInvitation}>Avbryt</button>
+              <button type="button" className="primary" disabled={busy} autoFocus onClick={accept}>{t("Bekräfta och gå med")}</button>
+              <button type="button" className="secondary" onClick={closeInvitation}>{t("Avbryt")}</button>
             </div>
           </>}
         </section>

@@ -1,3 +1,4 @@
+import { t } from "./language.jsx";
 import React, { useState } from "react";
 import LoginMethods from "./LoginMethods.jsx";
 
@@ -21,15 +22,15 @@ export default function AccountSettings({ status, showHeading = true }) {
     finally { setBusy(false); }
   }
   return <section className="account-settings">
-    {showHeading && <h2>Mitt konto</h2>}
+    {showHeading && <h2>{t("Mitt konto")}</h2>}
     <form onSubmit={submit}>
-      <label htmlFor="my-account-name">Visningsnamn</label>
+      <label htmlFor="my-account-name">{t("Visningsnamn")}</label>
       <input id="my-account-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required />
-      <button className="secondary" disabled={busy}>Spara visningsnamn</button>
+      <button className="secondary" disabled={busy}>{t("Spara visningsnamn")}</button>
     </form>
-    {saved && <p role="status">Visningsnamnet är sparat.</p>}
+    {saved && <p role="status">{t("Visningsnamnet är sparat.")}</p>}
     {error && <p className="notice" role="alert">{error}</p>}
     <LoginMethods status={status} />
-    <p><a href="/integritet/">Integritetspolicy</a></p>
+    <p><a href="/integritet/">{t("Integritetspolicy")}</a></p>
   </section>;
 }

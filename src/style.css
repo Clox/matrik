@@ -2968,6 +2968,7 @@ h3 {
   font-size: 15px;
   text-transform: capitalize;
 }
+html[lang="es"] .meal-calendar-month-heading { text-transform: none; }
 .meal-calendar-day {
   position: relative;
   min-width: 0;
@@ -4768,3 +4769,34 @@ select:not([multiple]) {
   .meal-quick-card-main { gap: 5px; }
   .meal-quick-card { padding: 7px; }
 }
+.language-select { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+.language-select select { margin-left: auto; min-width: 7rem; }
+.welcome .language-select { justify-content: center; margin: 0 auto 1rem; max-width: 18rem; }
+.welcome .language-select select { margin-left: .3rem; }
+.settings-language { margin-bottom: .75rem; }
+.settings-language h2 { margin: 0 0 .65rem; }
+.install-link { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .25rem; border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; }
+.welcome .install-link { margin: 1rem auto 0; }
+.install-overlay { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 1rem; background: rgb(20 30 23 / .5); }
+.install-dialog { position: relative; width: min(100%, 28rem); max-height: 90dvh; overflow-y: auto; padding: 1.25rem; border-radius: 1rem; background: #f6f4ea; color: #233526; box-shadow: 0 1rem 3rem rgb(0 0 0 / .2); text-align: left; font-size: 1rem; }
+.install-dialog h2 { margin: .25rem 0 .5rem; font: 700 1.4rem/1.2 system-ui, sans-serif; }
+.install-dialog p, .install-dialog li { font-size: 1rem; line-height: 1.4; }
+.install-dialog li { margin: .35rem 0; }
+.install-mark { width: 3rem; height: 3rem; }
+.install-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.install-close { position: absolute; right: .75rem; top: .75rem; border: 0; background: transparent; cursor: pointer; }
+.install-help-languages { display: flex; gap: .5rem; margin: .75rem 0; }
+.install-help-languages button { padding: .35rem .65rem; border: 1px solid currentColor; border-radius: .4rem; background: transparent; cursor: pointer; font-size: .9rem; }
+.language-select select { border: 1px solid #bac9b6; border-radius: .4rem; background: #fffdf6; padding: .3rem .5rem; font: inherit; }
+.install-help-languages button[aria-pressed="true"] { background: #dce8d8; }
+.install-source { font-size: .85rem; }
+.date-field { display: inline-flex; position: relative; align-items: center; max-width: 100%; }
+.date-field input { width: 10.5rem; padding-right: 2rem; font-variant-numeric: tabular-nums; }
+.date-field-toggle { position: absolute; right: .15rem; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.date-field-popover { position: absolute; left: 0; top: calc(100% + .25rem); z-index: 100; width: min(18rem, 90vw); padding: .65rem; border: 1px solid #ccd5c9; border-radius: .6rem; background: #f6f4ea; box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .15); }
+.date-field-month { display: flex; align-items: center; justify-content: space-between; gap: .35rem; text-transform: capitalize; }
+.date-field-month button, .date-field-grid button { min-width: 2rem; min-height: 2rem; border: 0; border-radius: .3rem; background: transparent; color: inherit; cursor: pointer; }
+.date-field-month button:hover, .date-field-grid button:hover { background: #dce8d8; }
+.date-field-grid { display: grid; grid-template-columns: repeat(7, 1fr); align-items: center; text-align: center; }
+.date-field-grid button[aria-current="date"] { background: #36503c; color: white; }
+.date-field-weekday { font-size: .8rem; text-transform: capitalize; }

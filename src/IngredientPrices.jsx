@@ -1,3 +1,4 @@
+import { t } from "./language.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import MatrikDialog from "./MatrikDialog.jsx";
@@ -198,46 +199,42 @@ export default function IngredientPrices({
   }
   return (
     <section className="ingredient-prices">
-      <p>
-        Referenspriset gäller använd ingrediensmängd. Ungefärliga omräkningar
-        används bara för priset.
-      </p>
+      <p>{t("Referenspriset gäller använd ingrediensmängd. Ungefärliga omräkningar används bara för priset.")}</p>
       <div className="price-summary">
         <span>
-          {priced} av {usedIds.length} använda med pris
-        </span>
-        <span>{conversionGaps} med omräkningslucka</span>
-        <span>{ingredients.length - usedIds.length} oanvända</span>
+          {priced} {t("av")} {usedIds.length}{t("använda med pris")}</span>
+        <span>{conversionGaps} {t("med omräkningslucka")}</span>
+        <span>{ingredients.length - usedIds.length} {t("oanvända")}</span>
       </div>
       <div className="price-filters">
         <input
-          aria-label="Sök ingrediens"
-          placeholder="Sök namn eller ID"
+          aria-label={t("Sök ingrediens")}
+          placeholder={t("Sök namn eller ID")}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
         <select
-          aria-label="Filtrera ingredienser"
+          aria-label={t("Filtrera ingredienser")}
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
         >
-          <option value="all">Alla</option>
-          <option value="missing">Saknar pris</option>
-          <option value="conversion">Saknar omräkning</option>
-          <option value="unused">Används inte</option>
+          <option value="all">{t("Alla")}</option>
+          <option value="missing">{t("Saknar pris")}</option>
+          <option value="conversion">{t("Saknar omräkning")}</option>
+          <option value="unused">{t("Används inte")}</option>
         </select>
-        <small>{rows.length} visas</small>
+        <small>{rows.length} {t("visas")}</small>
       </div>
       <div className="price-table-wrap">
         <table className="price-table">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Ingrediens</th>
-              <th>Jämförpris</th>
-              <th>Status</th>
+              <th>{t("ID")}</th>
+              <th>{t("Ingrediens")}</th>
+              <th>{t("Jämförpris")}</th>
+              <th>{t("Status")}</th>
               <th>
-                <span className="sr-only">Redigera</span>
+                <span className="sr-only">{t("Redigera")}</span>
               </th>
             </tr>
           </thead>
@@ -311,27 +308,25 @@ export default function IngredientPrices({
                 type="button"
                 className="secondary"
                 onClick={closeEditor}
-              >
-                Stäng
-              </button>
+              >{t("Stäng")}</button>
             </div>
             <section>
-              <h3>Grunduppgifter</h3>
+              <h3>{t("Grunduppgifter")}</h3>
               <dl>
                 <div>
-                  <dt>ID</dt>
+                  <dt>{t("ID")}</dt>
                   <dd>{selected.id}</dd>
                 </div>
                 <div>
-                  <dt>Kanoniskt namn</dt>
+                  <dt>{t("Kanoniskt namn")}</dt>
                   <dd>{selected.name}</dd>
                 </div>
                 <div>
-                  <dt>Standardenhet</dt>
+                  <dt>{t("Standardenhet")}</dt>
                   <dd>{selected.defaultUnit || "—"}</dd>
                 </div>
                 <div>
-                  <dt>Andra namn i recept</dt>
+                  <dt>{t("Andra namn i recept")}</dt>
                   <dd>
                     {[
                       ...new Set(
@@ -345,7 +340,7 @@ export default function IngredientPrices({
               </dl>
             </section>
             <form onSubmit={savePrice}>
-              <h3>Referenspris</h3>
+              <h3>{t("Referenspris")}</h3>
               <div className="price-editor-grid">
                 {[
                   ["product", "Produkt"],
@@ -386,39 +381,28 @@ export default function IngredientPrices({
                     />
                   </label>
                 ))}
-                <label className="field">
-                  Underlag
-                  <select
+                <label className="field">{t("Underlag")}<select
                     value={draft.kind || "verified"}
                     onChange={(event) =>
                       setDraft({ ...draft, kind: event.target.value })
                     }
                   >
-                    <option value="verified">Verifierat produktpris</option>
-                    <option value="estimated">
-                      Uppskattat pris eller proxy
-                    </option>
+                    <option value="verified">{t("Verifierat produktpris")}</option>
+                    <option value="estimated">{t("Uppskattat pris eller proxy")}</option>
                   </select>
                 </label>
               </div>
-              <p>Jämförpris: {comparison(draft)}</p>
+              <p>{t("Jämförpris:")} {comparison(draft)}</p>
               {draft.url && (
-                <a href={draft.url} target="_blank" rel="noreferrer">
-                  Öppna produktkälla ↗
-                </a>
+                <a href={draft.url} target="_blank" rel="noreferrer">{t("Öppna produktkälla ↗")}</a>
               )}
               <p>
-                <button className="primary" disabled={saving}>
-                  Spara referenspris
-                </button>
+                <button className="primary" disabled={saving}>{t("Spara referenspris")}</button>
               </p>
             </form>
             <form onSubmit={saveMeasure}>
-              <h3>Prisrelaterade omräkningar</h3>
-              <p>
-                Ungefärliga mått används bara för receptets pris. De ändrar inte
-                inventering eller inköpsmängder.
-              </p>
+              <h3>{t("Prisrelaterade omräkningar")}</h3>
+              <p>{t("Ungefärliga mått används bara för receptets pris. De ändrar inte inventering eller inköpsmängder.")}</p>
               <div className="price-measure-list">
                 {measureRows.map((row, index) => (
                   <div className="price-measure-row" key={index}>
@@ -488,12 +472,10 @@ export default function IngredientPrices({
                           ),
                         )
                       }
-                    >
-                      Ta bort
-                    </button>
+                    >{t("Ta bort")}</button>
                   </div>
                 ))}
-                {!measureRows.length && <p>Ingen prisomräkning registrerad.</p>}
+                {!measureRows.length && <p>{t("Ingen prisomräkning registrerad.")}</p>}
               </div>
               <button
                 className="secondary"
@@ -519,12 +501,8 @@ export default function IngredientPrices({
                     { sourceUnit, targetUnit, value: "" },
                   ]);
                 }}
-              >
-                Lägg till omräkning
-              </button>
-              <label className="field">
-                Underlag eller kommentar
-                <textarea
+              >{t("Lägg till omräkning")}</button>
+              <label className="field">{t("Underlag eller kommentar")}<textarea
                   value={measureDraft.note || ""}
                   onChange={(event) =>
                     setMeasureDraft({
@@ -535,15 +513,11 @@ export default function IngredientPrices({
                 />
               </label>
               <p>
-                <button className="primary" disabled={saving}>
-                  Spara omräkningar
-                </button>
+                <button className="primary" disabled={saving}>{t("Spara omräkningar")}</button>
               </p>
             </form>
             <details className="price-usage">
-              <summary>
-                Används i recept (
-                {
+              <summary>{t("Används i recept (")}{
                   new Set(
                     (usage.get(selected.id) || []).map(
                       ({ recipe }) => recipe.id,
@@ -553,7 +527,7 @@ export default function IngredientPrices({
                 )
               </summary>
               {!usage.has(selected.id) ? (
-                <p>Används inte i något recept.</p>
+                <p>{t("Används inte i något recept.")}</p>
               ) : (
                 <ul>
                   {[
@@ -574,7 +548,7 @@ export default function IngredientPrices({
                       >
                         {recipe.id} · {recipe.name}
                       </button>
-                      {alternative && <small> · även som alternativ</small>}
+                      {alternative && <small> {t("· även som alternativ")}</small>}
                     </li>
                   ))}
                 </ul>

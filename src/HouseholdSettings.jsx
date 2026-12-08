@@ -1,3 +1,4 @@
+import { t } from "./language.jsx";
 import React, { useEffect, useState } from "react";
 import { Ellipsis, HousePlus, LogIn, MailPlus, Pencil, Plus } from "lucide-react";
 import BackNavigation from "./BackNavigation.jsx";
@@ -113,139 +114,139 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
   const copy = (value) => navigator.clipboard.writeText(value).catch(() => setError("Kunde inte kopiera."));
 
   return <main className="household-settings">
-    <BackNavigation onClick={onBack}>Inställningar</BackNavigation>
-    <h1>Hushåll</h1>
+    <BackNavigation onClick={onBack}>{t("Inställningar")}</BackNavigation>
+    <h1>{t("Hushåll")}</h1>
 
     <section className="household-settings-panel">
-      <h2>Mina hushåll</h2>
+      <h2>{t("Mina hushåll")}</h2>
       <div className="household-memberships">
         {(status.memberships || []).map((item) => <div className={`household-membership ${item.householdId === householdId ? "active" : ""}`} key={item.householdId}>
           <button type="button" className="household-membership-select" aria-current={item.householdId === householdId ? "true" : undefined}
             onClick={() => switchHousehold(item.householdId)}>
-            <strong>{item.name}</strong><small>{roleName[item.role]}{item.householdId === householdId ? " · Aktivt" : ""}{!item.visible ? " · Dolt i växlaren" : ""}</small>
+            <strong>{item.name}</strong><small>{t(roleName[item.role])}{item.householdId === householdId ? t(" · Aktivt") : ""}{!item.visible ? t(" · Dolt i växlaren") : ""}</small>
           </button>
           <details className="household-action-menu">
-            <summary aria-label={`Åtgärder för ${item.name}`}><Ellipsis size={20} /></summary>
+            <summary aria-label={`${t("Åtgärder för")} ${item.name}`}><Ellipsis size={20} /></summary>
             <div><button type="button" disabled={busy} onClick={() => void action(async () => {
               await api(`/api/households/${item.householdId}/visibility`, "PATCH", { visible: !item.visible });
               window.location.reload();
-            })}>{item.visible ? "Dölj i växlaren" : "Visa i växlaren"}</button></div>
+            })}>{item.visible ? t("Dölj i växlaren") : t("Visa i växlaren")}</button></div>
           </details>
         </div>)}
       </div>
       <div className="household-settings-actions">
-        <button type="button" className="secondary" onClick={() => chooseForm("create")}><HousePlus size={18} /> Skapa hushåll</button>
-        <button type="button" className="secondary" onClick={() => chooseForm("join")}><LogIn size={18} /> Gå med i hushåll</button>
+        <button type="button" className="secondary" onClick={() => chooseForm("create")}><HousePlus size={18} /> {t("Skapa hushåll")}</button>
+        <button type="button" className="secondary" onClick={() => chooseForm("join")}><LogIn size={18} /> {t("Gå med i hushåll")}</button>
       </div>
       {form === "create" && <form className="household-compact-form" onSubmit={(event) => { event.preventDefault(); void action(async () => {
         const created = await api("/api/households", "POST", { name: householdName });
         localStorage.setItem(preferredHouseholdKey(status.accountId), created.id);
         window.location.reload();
       }); }}>
-        <label htmlFor="new-household-name">Nytt hushållsnamn</label>
+        <label htmlFor="new-household-name">{t("Nytt hushållsnamn")}</label>
         <input id="new-household-name" value={householdName} onChange={(event) => setHouseholdName(event.target.value)} maxLength={80} required />
-        <button className="primary" disabled={busy}>Skapa</button>
+        <button className="primary" disabled={busy}>{t("Skapa")}</button>
       </form>}
       {form === "join" && <form className="household-compact-form" onSubmit={checkJoinCode}>
-        <label htmlFor="household-join-code">Inbjudningskod</label>
+        <label htmlFor="household-join-code">{t("Inbjudningskod")}</label>
         <input id="household-join-code" value={code} onChange={(event) => { setCode(event.target.value.toUpperCase()); setJoinPreview(null); setJoinError(""); }} maxLength={6} required autoCapitalize="characters" />
-        <button className="primary" disabled={busy}>Gå med</button>
+        <button className="primary" disabled={busy}>{t("Gå med")}</button>
         {joinError && <p className="notice" role="alert">{joinError}</p>}
       </form>}
       {form === "join" && joinPreview && <section className="household-join-confirm" aria-labelledby="household-join-confirm-title">
-        {joinPreview.alreadyMember ? <><h3 id="household-join-confirm-title">Du är redan medlem i {joinPreview.householdName}</h3><p>Inget medlemskap ändrades.</p></> : <>
-          <h3 id="household-join-confirm-title">Gå med i {joinPreview.householdName}?</h3>
-          <p>Du blir {roleName[joinPreview.role]?.toLowerCase() || joinPreview.role}. Bekräfta för att skapa medlemskapet.</p>
-          {joinPreview.preparedPersonId && <p>Inbjudan föreslår en befintlig personpost. Den kopplas inte automatiskt.</p>}
-          <button type="button" className="primary" disabled={busy} onClick={() => void acceptJoin()}>Bekräfta och gå med</button>
+        {joinPreview.alreadyMember ? <><h3 id="household-join-confirm-title">{t("Du är redan medlem i")} {joinPreview.householdName}</h3><p>{t("Inget medlemskap ändrades.")}</p></> : <>
+          <h3 id="household-join-confirm-title">{t("Gå med i")} {joinPreview.householdName}?</h3>
+          <p>{t("Du blir")} {t(roleName[joinPreview.role])?.toLowerCase() || joinPreview.role}{t(". Bekräfta för att skapa medlemskapet.")}</p>
+          {joinPreview.preparedPersonId && <p>{t("Inbjudan föreslår en befintlig personpost. Den kopplas inte automatiskt.")}</p>}
+          <button type="button" className="primary" disabled={busy} onClick={() => void acceptJoin()}>{t("Bekräfta och gå med")}</button>
         </>}
-        <button type="button" className="secondary" onClick={() => setJoinPreview(null)}>Avbryt</button>
+        <button type="button" className="secondary" onClick={() => setJoinPreview(null)}>{t("Avbryt")}</button>
         {joinError && <p className="notice" role="alert">{joinError}</p>}
       </section>}
     </section>
 
     <section className="household-settings-panel">
       <div className="household-section-heading">
-        <div><p className="eyebrow">Aktuellt hushåll</p><h2>{membership?.name}</h2></div>
-        {isOwner && <button type="button" className="icon-button" aria-label="Ändra hushållets namn" onClick={() => { setHouseholdName(membership.name); chooseForm("rename"); }}><Pencil size={17} /></button>}
+        <div><p className="eyebrow">{t("Aktuellt hushåll")}</p><h2>{membership?.name}</h2></div>
+        {isOwner && <button type="button" className="icon-button" aria-label={t("Ändra hushållets namn")} onClick={() => { setHouseholdName(membership.name); chooseForm("rename"); }}><Pencil size={17} /></button>}
       </div>
       {form === "rename" && <form className="household-compact-form" onSubmit={(event) => { event.preventDefault(); void action(async () => {
         await api(base, "PATCH", { name: householdName }); window.location.reload();
       }); }}>
-        <label htmlFor="rename-household-name">Hushållets namn</label>
+        <label htmlFor="rename-household-name">{t("Hushållets namn")}</label>
         <input id="rename-household-name" value={householdName} onChange={(event) => setHouseholdName(event.target.value)} maxLength={80} required />
-        <button className="primary" disabled={busy}>Spara namn</button>
+        <button className="primary" disabled={busy}>{t("Spara namn")}</button>
       </form>}
       <form className="household-servings-form" onSubmit={(event) => { event.preventDefault(); void action(async () => {
         const saved = await sendMealAction({ type: "settings", servings: Number(servings) });
         if (!saved) throw new Error("Portionsantalet kunde inte sparas lokalt.");
         setPlan(saved);
       }); }}>
-        <label htmlFor="household-servings">Standardportioner</label>
+        <label htmlFor="household-servings">{t("Standardportioner")}</label>
         <input id="household-servings" type="number" min="1" max="100" value={servings} onChange={(event) => setServings(event.target.value)} disabled={!plan} required />
-        <button className="secondary" disabled={busy || !plan || Number(servings) === plan.settings?.servings}>Spara</button>
+        <button className="secondary" disabled={busy || !plan || Number(servings) === plan.settings?.servings}>{t("Spara")}</button>
       </form>
-      <p className="household-settings-hint">Gäller nya måltider och påverkas inte av antalet personer.</p>
+      <p className="household-settings-hint">{t("Gäller nya måltider och påverkas inte av antalet personer.")}</p>
     </section>
 
     <section className="household-settings-panel">
-      <h2>Personer i hushållet</h2>
+      <h2>{t("Personer i hushållet")}</h2>
       <div className="household-settings-list">
         {people.map((person) => <div className="household-settings-person" key={person.id}>
-          <div><strong>{person.name}</strong><small>{person.role ? `${roleName[person.role]} · Eget konto` : person.linkedAccountId ? "Eget konto · Ej aktiv medlem" : "Utan konto"}</small></div>
-          <details className="household-action-menu"><summary aria-label={`Åtgärder för ${person.name}`}><Ellipsis size={20} /></summary><div>
-            <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.editPerson, inputLabel: dialogCopy.household.name, initialValue: person.name, confirmLabel: dialogCopy.household.save, onConfirm: (next) => { if (next.trim() !== person.name) void action(() => personAction({ operation: "rename", id: person.id, name: next.trim() })); } })}>Redigera person</button>
-            <button type="button" onClick={() => void action(() => personAction({ operation: "archive", id: person.id }))}>Ta bort från aktiv lista</button>
-            {!person.linkedAccountId && <button type="button" onClick={() => void action(async () => { await api(`${base}/people/${person.id}/link`, "POST", {}); await refresh(); })}>Koppla mitt konto</button>}
-            {person.linkedAccountId === status.accountId && <button type="button" onClick={() => void action(async () => { await api(`${base}/people/${person.id}/link`, "DELETE"); await refresh(); })}>Koppla loss mitt konto</button>}
-            {isOwner && !person.linkedAccountId && <button type="button" onClick={() => void action(() => createInvite(person.id))}>Bjud in och föreslå koppling</button>}
-            {isOwner && person.membershipId && <button type="button" onClick={() => void action(async () => { await api(`${base}/members/${person.membershipId}`, "PATCH", { role: person.role === "owner" ? "member" : "owner" }); window.location.reload(); })}>Ändra behörighet</button>}
-            {isOwner && person.membershipId && person.linkedAccountId !== status.accountId && <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.removeMemberTitle, body: dialogCopy.household.removePersonMember(person.accountName || person.name), confirmLabel: dialogCopy.household.removeMemberConfirm, destructive: true, onConfirm: () => void action(async () => { await api(`${base}/members/${person.membershipId}`, "DELETE"); await refresh(); }) })}>Ta bort medlemskap</button>}
+          <div><strong>{person.name}</strong><small>{person.role ? `${t(roleName[person.role])}${t(" · Eget konto")}` : person.linkedAccountId ? t("Eget konto · Ej aktiv medlem") : t("Utan konto")}</small></div>
+          <details className="household-action-menu"><summary aria-label={`${t("Åtgärder för")} ${person.name}`}><Ellipsis size={20} /></summary><div>
+            <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.editPerson, inputLabel: dialogCopy.household.name, initialValue: person.name, confirmLabel: dialogCopy.household.save, onConfirm: (next) => { if (next.trim() !== person.name) void action(() => personAction({ operation: "rename", id: person.id, name: next.trim() })); } })}>{t("Redigera person")}</button>
+            <button type="button" onClick={() => void action(() => personAction({ operation: "archive", id: person.id }))}>{t("Ta bort från aktiv lista")}</button>
+            {!person.linkedAccountId && <button type="button" onClick={() => void action(async () => { await api(`${base}/people/${person.id}/link`, "POST", {}); await refresh(); })}>{t("Koppla mitt konto")}</button>}
+            {person.linkedAccountId === status.accountId && <button type="button" onClick={() => void action(async () => { await api(`${base}/people/${person.id}/link`, "DELETE"); await refresh(); })}>{t("Koppla loss mitt konto")}</button>}
+            {isOwner && !person.linkedAccountId && <button type="button" onClick={() => void action(() => createInvite(person.id))}>{t("Bjud in och föreslå koppling")}</button>}
+            {isOwner && person.membershipId && <button type="button" onClick={() => void action(async () => { await api(`${base}/members/${person.membershipId}`, "PATCH", { role: person.role === "owner" ? "member" : "owner" }); window.location.reload(); })}>{t("Ändra behörighet")}</button>}
+            {isOwner && person.membershipId && person.linkedAccountId !== status.accountId && <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.removeMemberTitle, body: dialogCopy.household.removePersonMember(person.accountName || person.name), confirmLabel: dialogCopy.household.removeMemberConfirm, destructive: true, onConfirm: () => void action(async () => { await api(`${base}/members/${person.membershipId}`, "DELETE"); await refresh(); }) })}>{t("Ta bort medlemskap")}</button>}
           </div></details>
         </div>)}
         {roster.unlinkedMembers.map((member) => <div className="household-settings-person" key={member.membershipId}>
-          <div><strong>{member.name}</strong><small>{roleName[member.role]} · Eget konto · Ingen personpost kopplad</small></div>
-          {isOwner && <details className="household-action-menu"><summary aria-label={`Åtgärder för ${member.name}`}><Ellipsis size={20} /></summary><div>
-            <button type="button" onClick={() => void action(async () => { await api(`${base}/members/${member.membershipId}`, "PATCH", { role: member.role === "owner" ? "member" : "owner" }); window.location.reload(); })}>Ändra behörighet</button>
-            {member.accountId !== status.accountId && <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.removeMemberTitle, body: dialogCopy.household.removeUnlinkedMember(member.name), confirmLabel: dialogCopy.household.removeMemberConfirm, destructive: true, onConfirm: () => void action(async () => { await api(`${base}/members/${member.membershipId}`, "DELETE"); await refresh(); }) })}>Ta bort medlemskap</button>}
+          <div><strong>{member.name}</strong><small>{t(roleName[member.role])} {t("· Eget konto · Ingen personpost kopplad")}</small></div>
+          {isOwner && <details className="household-action-menu"><summary aria-label={`${t("Åtgärder för")} ${member.name}`}><Ellipsis size={20} /></summary><div>
+            <button type="button" onClick={() => void action(async () => { await api(`${base}/members/${member.membershipId}`, "PATCH", { role: member.role === "owner" ? "member" : "owner" }); window.location.reload(); })}>{t("Ändra behörighet")}</button>
+            {member.accountId !== status.accountId && <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.removeMemberTitle, body: dialogCopy.household.removeUnlinkedMember(member.name), confirmLabel: dialogCopy.household.removeMemberConfirm, destructive: true, onConfirm: () => void action(async () => { await api(`${base}/members/${member.membershipId}`, "DELETE"); await refresh(); }) })}>{t("Ta bort medlemskap")}</button>}
           </div></details>}
         </div>)}
       </div>
       <div className="household-settings-actions">
-        <button type="button" className="secondary" onClick={() => chooseForm("person")}><Plus size={18} /> Lägg till person</button>
-        {isOwner && <button type="button" className="primary" onClick={() => chooseForm("invite")}><MailPlus size={18} /> Bjud in</button>}
+        <button type="button" className="secondary" onClick={() => chooseForm("person")}><Plus size={18} /> {t("Lägg till person")}</button>
+        {isOwner && <button type="button" className="primary" onClick={() => chooseForm("invite")}><MailPlus size={18} /> {t("Bjud in")}</button>}
       </div>
       {form === "person" && <form className="household-compact-form" onSubmit={(event) => { event.preventDefault(); void action(() => personAction({ operation: "add", name })); }}>
-        <label htmlFor="person-add-name">Personens namn</label>
+        <label htmlFor="person-add-name">{t("Personens namn")}</label>
         <input id="person-add-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required />
-        <button className="primary" disabled={busy}>Lägg till</button>
+        <button className="primary" disabled={busy}>{t("Lägg till")}</button>
       </form>}
       {form === "invite" && isOwner && <form className="household-compact-form" onSubmit={(event) => { event.preventDefault(); void action(() => createInvite()); }}>
-        <label htmlFor="invite-role">Avsedd medlemsroll</label>
-        <select id="invite-role" value={inviteRole} onChange={(event) => setInviteRole(event.target.value)}><option value="member">Medlem</option><option value="owner">Ägare</option></select>
-        <button className="primary" disabled={busy}>Skapa inbjudan</button>
+        <label htmlFor="invite-role">{t("Avsedd medlemsroll")}</label>
+        <select id="invite-role" value={inviteRole} onChange={(event) => setInviteRole(event.target.value)}><option value="member">{t("Medlem")}</option><option value="owner">{t("Ägare")}</option></select>
+        <button className="primary" disabled={busy}>{t("Skapa inbjudan")}</button>
       </form>}
       {newInvite && <div className="household-invite-result">
-        <p>Inbjudan till <strong>{newInvite.householdName}</strong> gäller i 24 timmar och kan användas en gång.</p>
+        <p>{t("Inbjudan till")} <strong>{newInvite.householdName}</strong> {t("gäller i 24 timmar och kan användas en gång.")}</p>
         <code>{newInvite.code}</code>
         <div className="household-settings-actions">
-          <button type="button" className="secondary" onClick={() => void copy(newInvite.code)}>Kopiera kod</button>
-          <button type="button" className="secondary" onClick={() => void copy(newInvite.link)}>Kopiera länk</button>
-          {navigator.share && <button type="button" className="secondary" onClick={() => void navigator.share({ url: newInvite.link, text: `Inbjudan till ${newInvite.householdName}` })}>Dela</button>}
+          <button type="button" className="secondary" onClick={() => void copy(newInvite.code)}>{t("Kopiera kod")}</button>
+          <button type="button" className="secondary" onClick={() => void copy(newInvite.link)}>{t("Kopiera länk")}</button>
+          {navigator.share && <button type="button" className="secondary" onClick={() => void navigator.share({ url: newInvite.link, text: `Inbjudan till ${newInvite.householdName}` })}>{t("Dela")}</button>}
         </div>
       </div>}
-      {isOwner && invites.length > 0 && <details className="household-active-invites"><summary>Aktiva inbjudningar ({invites.length})</summary>
-        {invites.map((item) => <div key={item.id}>{roleName[item.role]} · giltig till {new Date(item.expiresAt).toLocaleString("sv-SE")}
-          <button type="button" className="text-button" onClick={() => void action(async () => { await api(`${base}/invitations/${item.id}`, "DELETE"); await refresh(); })}>Återkalla</button>
+      {isOwner && invites.length > 0 && <details className="household-active-invites"><summary>{t("Aktiva inbjudningar (")}{invites.length})</summary>
+        {invites.map((item) => <div key={item.id}>{t(roleName[item.role])} {t("· giltig till")} {new Date(item.expiresAt).toLocaleString(document.documentElement.lang === "es" ? "es-CO" : "sv-SE")}
+          <button type="button" className="text-button" onClick={() => void action(async () => { await api(`${base}/invitations/${item.id}`, "DELETE"); await refresh(); })}>{t("Återkalla")}</button>
         </div>)}
       </details>}
     </section>
 
     <section className="household-settings-panel household-danger-zone">
-      <h2>Lämna eller avsluta hushåll</h2>
+      <h2>{t("Lämna eller avsluta hushåll")}</h2>
       <div className="household-settings-actions">
-        <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmation({ title: dialogCopy.household.leaveTitle(membership?.name), body: dialogCopy.household.leaveBody, confirmLabel: dialogCopy.household.leaveConfirm, destructive: true, onConfirm: () => void action(async () => { await api(`${base}/membership`, "DELETE"); window.location.replace("/?plan=1"); }) })}>Lämna hushållet</button>
-        {isOwner && <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmation({ title: dialogCopy.household.closeTitle(membership?.name), body: dialogCopy.household.closeBody, inputLabel: dialogCopy.household.closeInput, matchValue: membership?.name, confirmLabel: dialogCopy.household.closeConfirm, destructive: true, onConfirm: (value) => void action(async () => { await api(`${base}/close`, "POST", { confirmation: value.trim() }); window.location.replace("/?plan=1"); }) })}>Avsluta hushållet</button>}
+        <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmation({ title: dialogCopy.household.leaveTitle(membership?.name), body: dialogCopy.household.leaveBody, confirmLabel: dialogCopy.household.leaveConfirm, destructive: true, onConfirm: () => void action(async () => { await api(`${base}/membership`, "DELETE"); window.location.replace("/?plan=1"); }) })}>{t("Lämna hushållet")}</button>
+        {isOwner && <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmation({ title: dialogCopy.household.closeTitle(membership?.name), body: dialogCopy.household.closeBody, inputLabel: dialogCopy.household.closeInput, matchValue: membership?.name, confirmLabel: dialogCopy.household.closeConfirm, destructive: true, onConfirm: (value) => void action(async () => { await api(`${base}/close`, "POST", { confirmation: value.trim() }); window.location.replace("/?plan=1"); }) })}>{t("Avsluta hushållet")}</button>}
       </div>
     </section>
     {error && <p className="notice" role="alert">{error}</p>}

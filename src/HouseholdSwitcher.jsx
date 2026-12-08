@@ -1,3 +1,4 @@
+import { t } from "./language.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, House, X } from "lucide-react";
@@ -98,11 +99,11 @@ export default function HouseholdSwitcher({
               }}
             >
               <header>
-                <h2 id="household-sheet-title">Byt hushåll</h2>
+                <h2 id="household-sheet-title">{t("Byt hushåll")}</h2>
                 <button
                   ref={closeRef}
                   type="button"
-                  aria-label="Stäng"
+                  aria-label={t("Stäng")}
                   onClick={closeSheet}
                 >
                   <X size={22} />
@@ -123,7 +124,7 @@ export default function HouseholdSwitcher({
                   >
                     <span>{item.name}</span>
                     {item.householdId === activeHouseholdId && (
-                      <Check size={22} aria-label="Aktuellt hushåll" />
+                      <Check size={22} aria-label={t("Aktuellt hushåll")} />
                     )}
                   </button>
                 ))}

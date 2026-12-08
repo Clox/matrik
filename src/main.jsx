@@ -1,3 +1,4 @@
+import { t } from "./language.jsx";
 import React, {
   lazy,
   Suspense,
@@ -20,6 +21,9 @@ import {
 } from "../shared/print-profile.js";
 import { previewPng, printLinesUrl } from "./preview-image.js";
 import MealCalendar from "./MealCalendar.jsx";
+import { LanguageSelect, initialLanguage, translate, useLanguage } from "./language.jsx";
+import { recipeMatchesSearch, recipeName } from "./catalog-language.js";
+import { InstallControl, InstallDialogs, canRecommendInstall, recordInstallVisit, useInstall } from "./install.jsx";
 import BackNavigation from "./BackNavigation.jsx";
 import { readApiResponse } from "./api-response.js";
 import CookingRecipe from "./CookingRecipe.jsx";
@@ -300,14 +304,10 @@ function CardPreviewImage({
         )}
         {loading && (
           <span className="card-image-loading" role="status">
-            <span className="card-image-spinner" aria-hidden="true" />
-            Byter bild…
-          </span>
+            <span className="card-image-spinner" aria-hidden="true" />{t("Byter bild…")}</span>
         )}
         {saving && (
-          <span className="card-image-saving" role="status">
-            Sparar bildval…
-          </span>
+          <span className="card-image-saving" role="status">{t("Sparar bildval…")}</span>
         )}
       </span>
     </span>
@@ -462,45 +462,36 @@ function Preview({
     <div className="preview-panel">
       <div className="preview-heading">
         <div>
-          <p className="eyebrow">Live-preview</p>
-          <h2>Kortet som det trycks</h2>
+          <p className="eyebrow">{t("Live-preview")}</p>
+          <h2>{t("Kortet som det trycks")}</h2>
         </div>
         <div className="preview-controls">
           <span className="format">
-            {profile.trimWidthMm} × {profile.trimHeightMm} mm +{" "}
-            {profile.bleedMm} mm utfall
-          </span>
+            {profile.trimWidthMm} × {profile.trimHeightMm} {t("mm +")}{" "}
+            {profile.bleedMm}{t("mm utfall")}</span>
           <label className="trim-toggle">
             <input
               type="checkbox"
               checked={showBleed}
               onChange={(event) => setShowBleed(event.target.checked)}
-            />
-            Visa bleed
-          </label>
+            />{t("Visa bleed")}</label>
           <label className="trim-toggle">
             <input
               type="checkbox"
               checked={showPrintLines}
               onChange={(event) => setShowPrintLines(event.target.checked)}
-            />
-            Visa trycklinjer
-          </label>
+            />{t("Visa trycklinjer")}</label>
           <label className="trim-toggle">
             <input
               type="checkbox"
               checked={showCardGraphics}
               onChange={(event) => setShowCardGraphics(event.target.checked)}
-            />
-            Visa kortgrafik
-          </label>
+            />{t("Visa kortgrafik")}</label>
           <span
             className="print-zone-key"
             style={{ visibility: showPrintLines ? "visible" : "hidden" }}
             aria-hidden={!showPrintLines}
-          >
-            Streck: trim · Prickar: safe area
-          </span>
+          >{t("Streck: trim · Prickar: safe area")}</span>
         </div>
       </div>
       <div className="cards">
@@ -508,12 +499,12 @@ function Preview({
           <button
             type="button"
             className="card-trigger"
-            aria-label="Visa framsidan större"
+            aria-label={t("Visa framsidan större")}
             onClick={() => openSide("front")}
           >
             <CardPreviewImage
               src={cardUrls.front}
-              alt="Kortets framsida"
+              alt={t("Kortets framsida")}
               profile={profile}
               showBleed={showBleed}
               showPrintLines={showPrintLines}
@@ -521,24 +512,24 @@ function Preview({
               saving={imageSaving}
             />
           </button>
-          <p>Framsida</p>
+          <p>{t("Framsida")}</p>
         </div>
         <div>
           <button
             type="button"
             className="card-trigger"
-            aria-label="Visa baksidan större"
+            aria-label={t("Visa baksidan större")}
             onClick={() => openSide("back")}
           >
             <CardPreviewImage
               src={cardUrls.back}
-              alt="Kortets baksida"
+              alt={t("Kortets baksida")}
               profile={profile}
               showBleed={showBleed}
               showPrintLines={showPrintLines}
             />
           </button>
-          <p>Baksida · 4 / 6 / 8 portioner</p>
+          <p>{t("Baksida · 4 / 6 / 8 portioner")}</p>
         </div>
       </div>
       {expandedSide &&
@@ -559,7 +550,7 @@ function Preview({
             >
               <div className="card-dialog-header">
                 <div>
-                  <p className="eyebrow">Live-preview · {recipe.id}</p>
+                  <p className="eyebrow">{t("Live-preview ·")} {recipe.id}</p>
                   <h2 id="card-dialog-title">
                     {expandedSide === "front" ? "Framsida" : "Baksida"}
                   </h2>
@@ -568,13 +559,13 @@ function Preview({
                   type="button"
                   className="card-dialog-close"
                   ref={closeRef}
-                  aria-label="Stäng förstoringen"
+                  aria-label={t("Stäng förstoringen")}
                   onClick={closeSide}
                 >
                   <UiIcon name="close" />
                 </button>
               </div>
-              <div className="card-dialog-switch" aria-label="Välj kortsida">
+              <div className="card-dialog-switch" aria-label={t("Välj kortsida")}>
                 <button
                   type="button"
                   className={expandedSide === "front" ? "selected" : ""}
@@ -583,9 +574,7 @@ function Preview({
                     setExpandedSide("front");
                     setCopyMessage("");
                   }}
-                >
-                  Framsida
-                </button>
+                >{t("Framsida")}</button>
                 <button
                   type="button"
                   className={expandedSide === "back" ? "selected" : ""}
@@ -594,26 +583,20 @@ function Preview({
                     setExpandedSide("back");
                     setCopyMessage("");
                   }}
-                >
-                  Baksida
-                </button>
+                >{t("Baksida")}</button>
               </div>
               <label className="trim-toggle">
                 <input
                   type="checkbox"
                   checked={showBleed}
                   onChange={(event) => setShowBleed(event.target.checked)}
-                />
-                Visa bleed
-              </label>
+                />{t("Visa bleed")}</label>
               <label className="trim-toggle">
                 <input
                   type="checkbox"
                   checked={showPrintLines}
                   onChange={(event) => setShowPrintLines(event.target.checked)}
-                />
-                Visa trycklinjer
-              </label>
+                />{t("Visa trycklinjer")}</label>
               <label className="trim-toggle">
                 <input
                   type="checkbox"
@@ -621,16 +604,12 @@ function Preview({
                   onChange={(event) =>
                     setShowCardGraphics(event.target.checked)
                   }
-                />
-                Visa kortgrafik
-              </label>
+                />{t("Visa kortgrafik")}</label>
               <span
                 className="print-zone-key"
                 style={{ visibility: showPrintLines ? "visible" : "hidden" }}
                 aria-hidden={!showPrintLines}
-              >
-                Streck: trim · Prickar: safe area
-              </span>
+              >{t("Streck: trim · Prickar: safe area")}</span>
               <CardPreviewImage
                 src={cardUrls[expandedSide]}
                 alt={`Kortets ${expandedSide === "front" ? "framsida" : "baksida"}`}
@@ -646,26 +625,17 @@ function Preview({
                   type="button"
                   onClick={saveCard}
                   disabled={imageLoading || imageSaving}
-                >
-                  Spara bild som PNG
-                </button>
+                >{t("Spara bild som PNG")}</button>
                 <button
                   type="button"
                   onClick={copyCard}
                   disabled={imageLoading || imageSaving}
-                >
-                  Kopiera bild som PNG
-                </button>
+                >{t("Kopiera bild som PNG")}</button>
                 {expandedSide === "back" && (
-                  <button type="button" onClick={copyBackText}>
-                    Kopiera formaterad text
-                  </button>
+                  <button type="button" onClick={copyBackText}>{t("Kopiera formaterad text")}</button>
                 )}
               </div>
-              <p className="print-zone-key">
-                Preview-PNG följer valen ovan. Tryckfiler innehåller alltid
-                bleed men inga trycklinjer.
-              </p>
+              <p className="print-zone-key">{t("Preview-PNG följer valen ovan. Tryckfiler innehåller alltid bleed men inga trycklinjer.")}</p>
               {copyMessage && (
                 <p className="card-copy-message" role="status">
                   {copyMessage}
@@ -676,7 +646,7 @@ function Preview({
           document.body,
         )}
       <div className="validation">
-        <strong>Layoutkontroll</strong>
+        <strong>{t("Layoutkontroll")}</strong>
         {issues.length ? (
           issues.map((issue, i) => (
             <p key={i} className={issue.level}>
@@ -684,7 +654,7 @@ function Preview({
             </p>
           ))
         ) : (
-          <p className="ok">● Kortet ryms i mallen.</p>
+          <p className="ok">{t("● Kortet ryms i mallen.")}</p>
         )}
       </div>
     </div>
@@ -790,10 +760,10 @@ function ImageVariants({
       <section className="paper image-variants-panel">
         <div className="section-head">
           <div>
-            <p className="eyebrow">Fotografier</p>
-            <h3>Bildvarianter · {tarot ? "Tarot" : "Poker"}</h3>
+            <p className="eyebrow">{t("Fotografier")}</p>
+            <h3>{t("Bildvarianter ·")} {tarot ? "Tarot" : "Poker"}</h3>
           </div>
-          <span>{variants.length} st</span>
+          <span>{variants.length} {t("st")}</span>
         </div>
         <div className="image-variant-grid">
           {variants.map((variant) => {
@@ -835,8 +805,7 @@ function ImageVariants({
                   </small>
                   {knownSize && (
                     <small>
-                      {Math.floor(ppi)} foto-ppi
-                      {!selectable
+                      {Math.floor(ppi)}{t("foto-ppi")}{!selectable
                         ? ` · Kan inte väljas för ${tarot ? "tarot" : "poker"} (minst ${profile.minPhotoPpi} krävs)`
                         : ""}
                       {variant.selected ? " · Poker vald" : ""}
@@ -848,21 +817,19 @@ function ImageVariants({
                   type="button"
                   className="text-button"
                   onClick={() => setLargeImage(variant)}
-                >
-                  Visa större
-                </button>
+                >{t("Visa större")}</button>
               </div>
             );
           })}
         </div>
         {tarot && !recipe.selectedImageVariantIdTarot && (
-          <p>Tarot använder pokerbilden tills du väljer en egen tarotbild.</p>
+          <p>{t("Tarot använder pokerbilden tills du väljer en egen tarotbild.")}</p>
         )}
         <p className="image-variant-feedback" role="status" aria-live="polite">
           {feedback || "\u00a0"}
         </p>
         <label className="field">
-          <span>Lägg till en ny bildvariant</span>
+          <span>{t("Lägg till en ny bildvariant")}</span>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -882,51 +849,39 @@ function ImageVariants({
                 aria-modal="true"
                 onClick={(event) => event.stopPropagation()}
               >
-                <button type="button" onClick={() => setLargeImage(null)}>
-                  Stäng
-                </button>
+                <button type="button" onClick={() => setLargeImage(null)}>{t("Stäng")}</button>
                 <img
                   src={`/api/recipes/${encodeURIComponent(recipe.id)}/images/${encodeURIComponent(largeImage.id)}`}
                   alt={largeImage.description || "Originalbild"}
                 />
                 <p>
-                  {largeImage.width} × {largeImage.height} px
-                </p>
+                  {largeImage.width} × {largeImage.height}{t("px")}</p>
               </div>
             </div>,
             document.body,
           )}
       </section>
       <section className="paper crop-panel">
-        <p className="eyebrow">Bildutsnitt</p>
-        <h3>Beskärning för kortet</h3>
+        <p className="eyebrow">{t("Bildutsnitt")}</p>
+        <h3>{t("Beskärning för kortet")}</h3>
         {pendingVariantId ? (
-          <p>Byter bild… Beskärningen visas när bildvalet har sparats.</p>
+          <p>{t("Byter bild… Beskärningen visas när bildvalet har sparats.")}</p>
         ) : !current ? (
-          <p>Lägg till en bild för att justera utsnittet.</p>
+          <p>{t("Lägg till en bild för att justera utsnittet.")}</p>
         ) : !limits ? (
-          <p className="notice">
-            Bildens originalmått saknas i registret. Beskärning kan användas när
-            måtten har lästs in.
-          </p>
+          <p className="notice">{t("Bildens originalmått saknas i registret. Beskärning kan användas när måtten har lästs in.")}</p>
         ) : !limits.possible ? (
-          <p className="notice">
-            Originalbilden är för liten för vald tryckprofil. Välj en bild med
-            högre upplösning.
-          </p>
+          <p className="notice">{t("Originalbilden är för liten för vald tryckprofil. Välj en bild med högre upplösning.")}</p>
         ) : (
           <>
-            <p>
-              Hela originalet visas. Dra den heldragna ramen. Den inre ramen är
-              kortet efter bleed.
-            </p>
+            <p>{t("Hela originalet visas. Dra den heldragna ramen. Den inre ramen är kortet efter bleed.")}</p>
             <div className="crop-original" ref={imageRef}>
               <img
                 src={
                   recipe.imageDataUrl ||
                   `/api/recipes/${encodeURIComponent(recipe.id)}/images/${encodeURIComponent(current.id)}`
                 }
-                alt="Hela originalbilden"
+                alt={t("Hela originalbilden")}
                 draggable="false"
               />
               {crop && (
@@ -934,7 +889,7 @@ function ImageVariants({
                   className="crop-frame"
                   tabIndex="0"
                   role="slider"
-                  aria-label="Flytta bildutsnitt"
+                  aria-label={t("Flytta bildutsnitt")}
                   aria-valuetext="Använd piltangenterna"
                   onPointerDown={startDrag}
                   onPointerMove={drag}
@@ -958,32 +913,24 @@ function ImageVariants({
               )}
             </div>
             <div className="crop-actions">
-              <button type="button" onClick={() => zoom(1.08, true)}>
-                − Zoom
-              </button>
-              <button type="button" onClick={() => zoom(1 / 1.08, true)}>
-                + Zoom
-              </button>
+              <button type="button" onClick={() => zoom(1.08, true)}>{t("− Zoom")}</button>
+              <button type="button" onClick={() => zoom(1 / 1.08, true)}>{t("+ Zoom")}</button>
               <button
                 type="button"
                 onClick={() =>
                   update(centeredCrop(width, height, profile), true)
                 }
-              >
-                Centrera
-              </button>
+              >{t("Centrera")}</button>
               <button
                 type="button"
                 onClick={() => {
                   onCropChange(null);
                   onCropCommit(null);
                 }}
-              >
-                Återställ
-              </button>
+              >{t("Återställ")}</button>
             </div>
             <label className="field">
-              <span>Zoom</span>
+              <span>{t("Zoom")}</span>
               <input
                 type="range"
                 min="0"
@@ -1015,10 +962,7 @@ function ImageVariants({
                 onKeyUp={() => onCropCommit(recipe.imageCrop)}
               />
             </label>
-            <p className="crop-dpi">
-              Effektiv fotoupplösning: {dpi} ppi (minst {quality.minimumPpi}{" "}
-              ppi) · original {width} × {height} px
-            </p>
+            <p className="crop-dpi">{t("Effektiv fotoupplösning:")}{dpi} {t("ppi (minst")} {quality.minimumPpi}{" "}{t("ppi) · original")}{width} × {height}{t("px")}</p>
           </>
         )}
       </section>
@@ -1050,12 +994,9 @@ function WebImageFocus({ recipe, onSave }) {
   };
   return (
     <section className="paper web-image-focus">
-      <p className="eyebrow">Bilder i Matrik</p>
-      <h3>Gemensamt bildfokus</h3>
-      <p>
-        Samma fokus och zoom används i kalendern, dagvyn och receptets banner.
-        Tryckkortens beskärning styrs separat ovan.
-      </p>
+      <p className="eyebrow">{t("Bilder i Matrik")}</p>
+      <h3>{t("Gemensamt bildfokus")}</h3>
+      <p>{t("Samma fokus och zoom används i kalendern, dagvyn och receptets banner. Tryckkortens beskärning styrs separat ovan.")}</p>
       <div className="web-focus-previews">
         {[
           ["Kalender", "calendar"],
@@ -1074,8 +1015,7 @@ function WebImageFocus({ recipe, onSave }) {
         ))}
       </div>
       <div className="web-focus-controls">
-        <label>
-          Fokus vågrätt · {focus.x}%
+        <label>{t("Fokus vågrätt ·")}{focus.x}%
           <input
             type="range"
             min="0"
@@ -1084,8 +1024,7 @@ function WebImageFocus({ recipe, onSave }) {
             onChange={(event) => change("x", event.target.value)}
           />
         </label>
-        <label>
-          Fokus lodrätt · {focus.y}%
+        <label>{t("Fokus lodrätt ·")}{focus.y}%
           <input
             type="range"
             min="0"
@@ -1094,8 +1033,7 @@ function WebImageFocus({ recipe, onSave }) {
             onChange={(event) => change("y", event.target.value)}
           />
         </label>
-        <label>
-          Zoom · {Math.round(focus.zoom * 100)}%
+        <label>{t("Zoom ·")}{Math.round(focus.zoom * 100)}%
           <input
             type="range"
             min="1"
@@ -1124,9 +1062,7 @@ function WebImageFocus({ recipe, onSave }) {
           className="secondary"
           disabled={busy}
           onClick={() => setFocus(defaultImageFocus)}
-        >
-          Återställ fokus
-        </button>
+        >{t("Återställ fokus")}</button>
       </div>
       {feedback && (
         <p role={feedback.startsWith("Kunde") ? "alert" : "status"}>
@@ -1150,6 +1086,9 @@ function Settings({
   onAdmin,
   onHousehold,
   onAccount,
+  language,
+  onLanguageChange,
+  installState,
 }) {
   const [loadedImage, setLoadedImage] = useState(null);
   const [mealPlan, setMealPlan] = useState(null);
@@ -1327,29 +1266,30 @@ function Settings({
     <div className="settings-view">
       <div className="settings-heading">
         <div>
-          <p className="eyebrow">Matrik</p>
-          <h1>{mode === "admin" ? "Kortdesign och tryck" : "Inställningar"}</h1>
+          <p className="eyebrow">{t("Matrik")}</p>
+          <h1>{mode === "admin" ? t("Kortdesign och tryck") : t("Inställningar")}</h1>
         </div>
-        <BackNavigation onClick={onBack}>{backLabel}</BackNavigation>
+        <BackNavigation onClick={onBack}>{t(backLabel)}</BackNavigation>
       </div>
+      {mode === "household" && <section className="paper settings-card"><LanguageSelect language={language} onChange={onLanguageChange} />{!installState.installed && <InstallControl install={installState.install} language={language} />}</section>}
       {mode === "household" && (
         <button type="button" className="paper settings-card settings-nav-card" onClick={onAccount}>
           <UserRound size={25} aria-hidden="true" />
-          <span><strong>Mitt konto</strong><small>Visningsnamn och personliga inställningar.</small></span>
+          <span><strong>{t("Mitt konto")}</strong><small>{t("Visningsnamn och personliga inställningar.")}</small></span>
           <ChevronRight size={22} aria-hidden="true" />
         </button>
       )}
       {mode === "household" && (
         <button type="button" className="paper settings-card settings-nav-card" onClick={onHousehold}>
           <House size={25} aria-hidden="true" />
-          <span><strong>Hushåll</strong><small>Hantera personer, medlemmar och hushåll.</small></span>
+          <span><strong>{t("Hushåll")}</strong><small>{t("Hantera personer, medlemmar och hushåll.")}</small></span>
           <ChevronRight size={22} aria-hidden="true" />
         </button>
       )}
       {mode === "household" && onAdmin && (
         <button type="button" className="paper settings-card settings-nav-card" onClick={onAdmin}>
           <Shield size={25} aria-hidden="true" />
-          <span><strong>Administration</strong><small>Hantera Matriks innehåll och systeminställningar.</small></span>
+          <span><strong>{t("Administration")}</strong><small>{t("Hantera Matriks innehåll och systeminställningar.")}</small></span>
           <ChevronRight size={22} aria-hidden="true" />
         </button>
       )}
@@ -1358,16 +1298,13 @@ function Settings({
           className="paper settings-card"
           aria-labelledby="front-style-heading"
         >
-          <p className="eyebrow">Kortdesign</p>
-          <h2 id="front-style-heading">Framsidans utseende</h2>
-          <p>
-            Gäller alla recept och används både i förhandsvisningen och i PNG-
-            och PDF-exporten. Valet sparas i den här webbläsaren.
-          </p>
+          <p className="eyebrow">{t("Kortdesign")}</p>
+          <h2 id="front-style-heading">{t("Framsidans utseende")}</h2>
+          <p>{t("Gäller alla recept och används både i förhandsvisningen och i PNG- och PDF-exporten. Valet sparas i den här webbläsaren.")}</p>
           <div
             className="front-compare-options"
             role="group"
-            aria-label="Välj framsidesvariant"
+            aria-label={t("Välj framsidesvariant")}
           >
             {FRONT_STYLES.map((style) => (
               <button
@@ -1398,17 +1335,11 @@ function Settings({
           className="paper settings-card"
           aria-labelledby="print-profile-heading"
         >
-          <p className="eyebrow">Tryck</p>
-          <h2 id="print-profile-heading">Tryckprofil</h2>
-          <p>
-            Profilen gäller alla kort och används i förhandsvisning, sparade
-            bilder, PNG och PDF. Ändrade standardmått sparas som Egen profil i
-            den här webbläsaren.
-          </p>
+          <p className="eyebrow">{t("Tryck")}</p>
+          <h2 id="print-profile-heading">{t("Tryckprofil")}</h2>
+          <p>{t("Profilen gäller alla kort och används i förhandsvisning, sparade bilder, PNG och PDF. Ändrade standardmått sparas som Egen profil i den här webbläsaren.")}</p>
           <div className="profile-fields">
-            <label>
-              Profil
-              <select
+            <label>{t("Profil")}<select
                 value={
                   PRINT_PROFILES.some((item) => item.id === profileDraft.id)
                     ? profileDraft.id
@@ -1434,12 +1365,10 @@ function Settings({
                     {preset.name}
                   </option>
                 ))}
-                <option value="custom">Egen profil</option>
+                <option value="custom">{t("Egen profil")}</option>
               </select>
             </label>
-            <label>
-              Profilnamn
-              <input
+            <label>{t("Profilnamn")}<input
                 value={profileDraft.name}
                 onChange={(event) =>
                   setProfileField("name", event.target.value)
@@ -1469,21 +1398,13 @@ function Settings({
               </label>
             ))}
           </div>
-          <p className="profile-note">
-            Poker exporteras i 2192 × 2992 px och tarot i 2400 × 4000 px, båda
-            vid 800 ppi. MPC:s dokumenterade uppladdningsminimum är 822 × 1122
-            respektive 897 × 1497 px. Källfotots effektiva upplösning
-            kontrolleras separat mot 300 ppi eller ett uttryckligt dokumenterat
-            undantag för en vald tarotbild.
-          </p>
+          <p className="profile-note">{t("Poker exporteras i 2192 × 2992 px och tarot i 2400 × 4000 px, båda vid 800 ppi. MPC:s dokumenterade uppladdningsminimum är 822 × 1122 respektive 897 × 1497 px. Källfotots effektiva upplösning kontrolleras separat mot 300 ppi eller ett uttryckligt dokumenterat undantag för en vald tarotbild.")}</p>
           {profileError && (
             <p className="profile-error" role="alert">
               {profileError}
             </p>
           )}
-          <button type="button" className="primary" onClick={applyProfile}>
-            Använd tryckprofil
-          </button>
+          <button type="button" className="primary" onClick={applyProfile}>{t("Använd tryckprofil")}</button>
         </section>
       )}
     </div>
@@ -1551,15 +1472,13 @@ function IngredientEditor({
     <section className="ingredients">
       <div className="section-head">
         <div>
-          <p className="eyebrow">Relationer i Sheet</p>
-          <h3>Ingredienser</h3>
+          <p className="eyebrow">{t("Relationer i Sheet")}</p>
+          <h3>{t("Ingredienser")}</h3>
         </div>
         <button
           className="secondary"
           onClick={() => update([...lines, { ...blankLine }])}
-        >
-          + Lägg till
-        </button>
+        >{t("+ Lägg till")}</button>
       </div>
       {displayIngredientEntries(lines).map(({ line, index: i }, position) => (
         <div className="ingredient" key={`${line.ingredientId}-${i}`}>
@@ -1568,7 +1487,7 @@ function IngredientEditor({
               {String(position + 1).padStart(2, "0")}
             </span>
             <select
-              aria-label="Välj ingrediens"
+              aria-label={t("Välj ingrediens")}
               value={line.ingredientId || ""}
               onChange={(e) => {
                 const option = options.find((x) => x.id === e.target.value);
@@ -1587,7 +1506,7 @@ function IngredientEditor({
                 );
               }}
             >
-              <option value="">Ny ingrediens…</option>
+              <option value="">{t("Ny ingrediens…")}</option>
               {options.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.name}
@@ -1595,15 +1514,15 @@ function IngredientEditor({
               ))}
             </select>
             <input
-              aria-label="Ingrediensnamn"
-              placeholder="Namn på ny ingrediens"
+              aria-label={t("Ingrediensnamn")}
+              placeholder={t("Namn på ny ingrediens")}
               value={line.name}
               onChange={(e) => change(i, "name", e.target.value)}
               disabled={Boolean(line.ingredientId)}
             />
             <button
               className="icon"
-              title="Ta bort"
+              title={t("Ta bort")}
               onClick={() => update(lines.filter((_, n) => n !== i))}
             >
               <UiIcon name="close" />
@@ -1663,7 +1582,7 @@ function IngredientEditor({
               onChange={(v) => change(i, "unit", v)}
             />
             <label className="field">
-              <span>Skalning</span>
+              <span>{t("Skalning")}</span>
               <select
                 value={line.scaling}
                 onChange={(e) => change(i, "scaling", e.target.value)}
@@ -1708,18 +1627,14 @@ function IngredientEditor({
                 type="checkbox"
                 checked={Boolean(line.required)}
                 onChange={(e) => change(i, "required", e.target.checked)}
-              />{" "}
-              Obligatorisk
-            </label>
+              />{" "}{t("Obligatorisk")}</label>
             {canExcludeAvailable && line.required && (
               <label className="check">
                 <input
                   type="checkbox"
                   checked={Boolean(line.canExclude)}
                   onChange={(e) => change(i, "canExclude", e.target.checked)}
-                />{" "}
-                Förvald men kan väljas bort
-              </label>
+                />{" "}{t("Förvald men kan väljas bort")}</label>
             )}
           </div>
         </div>
@@ -1762,7 +1677,7 @@ function PreparationEditor({ preparations, options, hasPreparations, update }) {
           value={preparations[index][key] || ""}
           onChange={(event) => change(index, key, event.target.value)}
         >
-          {!values.length && <option value="">Inga val i Sheet</option>}
+          {!values.length && <option value="">{t("Inga val i Sheet")}</option>}
           {values.map((value) => (
             <option key={value} value={value}>
               {value}
@@ -1776,22 +1691,15 @@ function PreparationEditor({ preparations, options, hasPreparations, update }) {
     <section className="preparations">
       <div className="section-head">
         <div>
-          <p className="eyebrow">Rätt-förberedelser i Sheet</p>
-          <h3>Förberedelser</h3>
+          <p className="eyebrow">{t("Rätt-förberedelser i Sheet")}</p>
+          <h3>{t("Förberedelser")}</h3>
         </div>
-        <button className="secondary" onClick={add}>
-          + Lägg till
-        </button>
+        <button className="secondary" onClick={add}>{t("+ Lägg till")}</button>
       </div>
-      <p className="sheet-indicator">
-        Har förberedelser i Sheet:{" "}
-        <strong>{hasPreparations ? "Ja" : "Nej"}</strong> · beräknas av Sheet
-        efter sparning
-      </p>
+      <p className="sheet-indicator">{t("Har förberedelser i Sheet:")}{" "}
+        <strong>{hasPreparations ? "Ja" : "Nej"}</strong>{t("· beräknas av Sheet efter sparning")}</p>
       {!preparations.length && (
-        <p className="empty-preparations">
-          Inga förberedelser för den här rätten.
-        </p>
+        <p className="empty-preparations">{t("Inga förberedelser för den här rätten.")}</p>
       )}
       {preparations.map((preparation, i) => (
         <div className="preparation" key={preparation.id || `new-${i}`}>
@@ -1799,8 +1707,8 @@ function PreparationEditor({ preparations, options, hasPreparations, update }) {
             <span className="number">{preparation.id || `Ny ${i + 1}`}</span>
             <button
               className="icon"
-              title="Ta bort förberedelse"
-              aria-label="Ta bort förberedelse"
+              title={t("Ta bort förberedelse")}
+              aria-label={t("Ta bort förberedelse")}
               onClick={() => update(preparations.filter((_, n) => n !== i))}
             >
               <UiIcon name="close" />
@@ -1810,7 +1718,7 @@ function PreparationEditor({ preparations, options, hasPreparations, update }) {
             {select(i, "type", "Typ")}
             {select(i, "timingType", "Tidpunktstyp")}
             <label className="field">
-              <span>Ledtid (min)</span>
+              <span>{t("Ledtid (min)")}</span>
               <input
                 type="number"
                 min="0"
@@ -1846,9 +1754,7 @@ function PreparationEditor({ preparations, options, hasPreparations, update }) {
                 type="checkbox"
                 checked={Boolean(preparation.active)}
                 onChange={(event) => change(i, "active", event.target.checked)}
-              />{" "}
-              Aktiv
-            </label>
+              />{" "}{t("Aktiv")}</label>
           </div>
         </div>
       ))}
@@ -1856,6 +1762,8 @@ function PreparationEditor({ preparations, options, hasPreparations, update }) {
   );
 }
 function App() {
+  const [language, setLanguage] = useLanguage();
+  const installState = useInstall();
   const startLogin = () => {
     localStorage.setItem("matrik.authLocked", "1");
     sessionStorage.setItem("matrik.loginAttempt", "1");
@@ -1918,6 +1826,45 @@ function App() {
     () => window.history.state?.matrikRecipeMeal || null,
   );
   const [activeHouseholdId, setActiveHouseholdId] = useState(null);
+  useEffect(() => {
+    if (!status?.accountId) return;
+    const pendingKey = `matrik.language.pending.${status.accountId}`;
+    const localKey = `matrik.language.account.${status.accountId}`;
+    const saved = localStorage.getItem(localKey);
+    let pending = localStorage.getItem(pendingKey);
+    if (!pending && !saved && !status.language && localStorage.getItem("matrik.language.prelogin.explicit") === "1") {
+      pending = initialLanguage();
+      localStorage.setItem(pendingKey, pending);
+    }
+    if (pending) setLanguage(pending);
+    if (pending && pending === status.language) {
+      localStorage.removeItem(pendingKey);
+      localStorage.setItem(localKey, pending);
+    }
+    if (pending && pending !== status.language) {
+      fetch("/api/account/language", { method: "PATCH", headers: { "Content-Type": "application/json", "x-matrik-csrf": status.csrf }, body: JSON.stringify({ language: pending }) })
+        .then((response) => { if (!response.ok) throw new Error("language save failed"); if (localStorage.getItem(pendingKey) === pending) localStorage.removeItem(pendingKey); localStorage.setItem(localKey, pending); setStatus((current) => current?.accountId === status.accountId ? { ...current, language: pending } : current); })
+        .catch(() => {});
+    } else if (status.language) { localStorage.setItem(localKey, status.language); localStorage.setItem("matrik.language.prelogin", status.language); setLanguage(status.language); }
+    else if (saved) setLanguage(saved);
+    else setLanguage(initialLanguage());
+  }, [status?.accountId, status?.language, status?.csrf]);
+  const changeLanguage = (next) => {
+    setLanguage(next);
+    localStorage.setItem("matrik.language.prelogin", next);
+    if (!status?.accountId) { localStorage.setItem("matrik.language.prelogin.explicit", "1"); return; }
+    localStorage.setItem(`matrik.language.account.${status.accountId}`, next);
+    localStorage.setItem(`matrik.language.pending.${status.accountId}`, next);
+    fetch("/api/account/language", { method: "PATCH", headers: { "Content-Type": "application/json", "x-matrik-csrf": status.csrf }, body: JSON.stringify({ language: next }) })
+      .then((response) => { if (!response.ok) throw new Error("language save failed"); const pendingKey = `matrik.language.pending.${status.accountId}`; if (localStorage.getItem(pendingKey) === next) localStorage.removeItem(pendingKey); setStatus((current) => current?.accountId === status.accountId ? { ...current, language: next } : current); })
+      .catch(() => {});
+  };
+  useEffect(() => { if (status?.authenticated) recordInstallVisit(); }, [status?.authenticated]);
+  useEffect(() => {
+    if (!status?.authenticated || !activeHouseholdId || section !== "recipes" || showCatalogScanner || installState.installed || !canRecommendInstall()) return;
+    const timer = setTimeout(() => installState.setRecommendation(true), 15_000);
+    return () => clearTimeout(timer);
+  }, [status?.authenticated, activeHouseholdId, section, showCatalogScanner, installState.installed]);
   const applyStatus = (next) => {
     const memberships = next?.memberships || [];
     const previous = householdContext();
@@ -2409,11 +2356,7 @@ function App() {
       : currentRecipes(catalog?.recipes || []),
     recipeTypeFilter,
   );
-  const recipes = typedRecipes.filter((r) =>
-    `${r.id} ${r.name} ${r.shortName}`
-      .toLowerCase()
-      .includes(search.toLowerCase()),
-  );
+  const recipes = typedRecipes.filter((r) => recipeMatchesSearch(r, search));
   const edit = (key, value) => setDraft((d) => ({ ...d, [key]: value }));
   const selectRecipe = (id, destination = "recipe", meal = null) => {
     if (destination === "recipe") {
@@ -2845,29 +2788,23 @@ function App() {
   if (statusError)
     return (
       <main className="welcome">
-        <h1>Kunde inte ansluta till Matrik</h1>
+        <h1>{t("Kunde inte ansluta till Matrik")}</h1>
         <div className="notice" role="alert">
           {statusError}
         </div>
-        <button className="secondary" onClick={load}>
-          Försök igen
-        </button>
+        <button className="secondary" onClick={load}>{t("Försök igen")}</button>
         {statusError.startsWith("Lokala ändringar från ett annat konto") && (
           <a
             className="primary welcome-login"
             href={location.pathname.startsWith("/join/") ? `/auth/login?return=${encodeURIComponent(location.pathname)}` : "/auth/login"}
             onClick={startLogin}
-          >
-            Logga in med tidigare konto
-          </a>
+          >{t("Logga in med tidigare konto")}</a>
         )}
       </main>
     );
   if (!status)
     return (
-      <main className="loading" role="status">
-        Startar Matrik…
-      </main>
+      <main className="loading" role="status">{t("Startar Matrik…")}</main>
     );
   if (!status.authenticated)
     return (
@@ -2875,10 +2812,13 @@ function App() {
         <div className="brand">
           <img src="/brand-mark.svg" alt="" />
         </div>
-        <p className="eyebrow">Familjens måltidsplanering</p>
-        <h1>Matrik</h1>
-        <p className="welcome-intro">Logga in för att fortsätta.</p>
+        <p className="eyebrow">{translate(language, "welcomeTagline")}</p>
+        <h1>{t("Matrik")}</h1>
+        <p className="welcome-intro">{translate(language, "loginPrompt")}</p>
+        <LanguageSelect language={language} onChange={changeLanguage} />
         <AuthPanel status={status} startLogin={startLogin} />
+        {!installState.installed && <InstallControl install={installState.install} language={language} subtle />}
+        <InstallDialogs state={installState} language={language} />
         {initialParams.has("login_error") && initialParams.get("login_error") !== "link_required" && (
           <div className="notice" role="alert">
             {initialParams.get("login_error") === "cancelled"
@@ -2891,46 +2831,41 @@ function App() {
           </div>
         )}
         {message && <div className="notice">{message}</div>}
-        <p className="welcome-info-links"><a href="/om/">Om Matrik</a> · <a href="/integritet/">Integritetspolicy</a></p>
+        <p className="welcome-info-links"><a href="/om/">{t("Om Matrik")}</a> · <a href="/integritet/">{t("Integritetspolicy")}</a></p>
       </div>
     );
   if (status.needsRegistration || location.pathname.startsWith("/join/"))
     return <HouseholdStart status={status} onLogout={logout} />;
   if (catalogRequest.phase === "loading")
     return (
-      <main className="loading" role="status">
-        Startar Matrik…
-      </main>
+      <main className="loading" role="status">{t("Startar Matrik…")}</main>
     );
   if (catalogRequest.phase === "error")
     return (
       <main className="welcome">
-        <h1>Kunde inte läsa receptregistret</h1>
+        <h1>{t("Kunde inte läsa receptregistret")}</h1>
         <div className="notice" role="alert">
           {catalogRequest.error}
         </div>
-        <button className="secondary" onClick={load}>
-          Försök igen
-        </button>{" "}
-        <a className="primary" href="/auth/login" onClick={startLogin}>
-          Logga in igen
-        </a>
+        <button className="secondary" onClick={load}>{t("Försök igen")}</button>{" "}
+        <a className="primary" href="/auth/login" onClick={startLogin}>{t("Logga in igen")}</a>
       </main>
     );
   if (!activeHouseholdId && ["plan", "shopping", "settings"].includes(section))
     return <HouseholdStart status={status} onRecipes={() => openSection("recipes")} onLogout={logout} />;
   if (section === "admin" && !status.systemAdmin)
-    return <main className="welcome"><h1>Åtkomst saknas</h1><p>Systemadministratör krävs.</p><button className="secondary" onClick={() => openSection("recipes")}>Visa recept</button></main>;
+    return <main className="welcome"><h1>{t("Åtkomst saknas")}</h1><p>{t("Systemadministratör krävs.")}</p><button className="secondary" onClick={() => openSection("recipes")}>{t("Visa recept")}</button></main>;
   return (
     <div
       className={`app ${showWeekPlan ? "week-open" : ""} ${showSettings ? "settings-open" : ""} ${section === "recipes" ? "catalog-list-view" : ""} ${["recipes", "recipe"].includes(section) || (section === "admin" && adminView === "recipes") ? "catalog-visible" : ""} ${section === "recipe" || (section === "admin" && adminView === "editor") ? "catalog-detail" : ""} ${section === "admin" && adminView === "editor" ? "recipe-open" : ""}`}
     >
+      <InstallDialogs state={installState} language={language} />
       <aside className="sidebar">
         <div className="sidebar-header">
           <a
             className="logo"
             href="?plan=1"
-            aria-label="Matrik - Startsida"
+            aria-label={t("Matrik - Startsida")}
             onClick={(event) => {
               event.preventDefault();
               setPlanOverviewSignal((value) => value + 1);
@@ -2938,7 +2873,7 @@ function App() {
             }}
           >
             <img src="/brand-mark.svg" alt="" />
-            <span aria-hidden="true">atrik</span>
+            <span aria-hidden="true">{t("atrik")}</span>
           </a>
           {visibleMemberships.length >= 2 && <HouseholdSwitcher memberships={visibleMemberships}
             activeHouseholdId={activeHouseholdId} onSelect={(householdId) => {
@@ -2947,13 +2882,13 @@ function App() {
             }} />}
           <button
             className="mobile-settings"
-            aria-label="Inställningar"
+            aria-label={t("Inställningar")}
             onClick={() => openSettings()}
           >
             <NavIcon name="settings" />
           </button>
-          <button type="button" className="topbar-logout" aria-label="Logga ut" onClick={logout}>
-            <LogOut aria-hidden="true" size={17} /> <span>Logga ut</span>
+          <button type="button" className="topbar-logout" aria-label={t("Logga ut")} onClick={logout}>
+            <LogOut aria-hidden="true" size={17} /> <span>{t("Logga ut")}</span>
           </button>
         </div>
         <div className="global-sync" aria-live="polite">
@@ -2961,7 +2896,7 @@ function App() {
             <button
               type="button"
               className="global-sync-error"
-              aria-label="Synkroniseringsfel, visa detaljer"
+              aria-label={t("Synkroniseringsfel, visa detaljer")}
               onClick={toggleSyncDetails}
             >
               !
@@ -2970,7 +2905,7 @@ function App() {
             <button
               type="button"
               className="global-sync-offline"
-              aria-label="Matrik arbetar offline, visa synkroniseringsstatus"
+              aria-label={t("Matrik arbetar offline, visa synkroniseringsstatus")}
               onClick={toggleSyncDetails}
             >
               <svg
@@ -2999,7 +2934,7 @@ function App() {
               type="button"
               className="global-sync-idle"
               onClick={toggleSyncDetails}
-              aria-label="Synkroniserar, visa detaljer"
+              aria-label={t("Synkroniserar, visa detaljer")}
             >
               <span className="global-sync-spinner" />
             </button>
@@ -3009,7 +2944,7 @@ function App() {
               <button
                 type="button"
                 className="global-sync-close"
-                aria-label="Stäng synkroniseringsstatus"
+                aria-label={t("Stäng synkroniseringsstatus")}
                 onClick={toggleSyncDetails}
               >
                 ×
@@ -3019,8 +2954,7 @@ function App() {
                   ? "Servern är tillgänglig."
                   : "Matrik arbetar offline."}
               </p>
-              <p>
-                Senast bekräftad synkronisering:{" "}
+              <p>{t("Senast bekräftad synkronisering:")}{" "}
                 {syncState.lastSuccess
                   ? new Intl.DateTimeFormat("sv-SE", {
                       dateStyle: "short",
@@ -3028,7 +2962,7 @@ function App() {
                     }).format(new Date(syncState.lastSuccess))
                   : "Ingen ännu"}
               </p>
-              <p>Lokala ändringar som väntar: {syncState.localPending}</p>
+              <p>{t("Lokala ändringar som väntar:")} {syncState.localPending}</p>
               {syncState.error && <p role="alert">{syncState.error}</p>}
               {syncConflict ? (
                 <button
@@ -3047,9 +2981,7 @@ function App() {
                       openSection("plan");
                     }
                   }}
-                >
-                  Visa och lös konflikt
-                </button>
+                >{t("Visa och lös konflikt")}</button>
               ) : (
                 (syncState.retryable ||
                   syncState.localPending > 0 ||
@@ -3062,9 +2994,7 @@ function App() {
                       if (syncState.retryable) retrySync();
                       else window.dispatchEvent(new Event("matrik:retry-save"));
                     }}
-                  >
-                    Försök synkronisera
-                  </button>
+                  >{t("Försök synkronisera")}</button>
                 )
               )}
             </div>
@@ -3075,7 +3005,7 @@ function App() {
             {connectionToast}
           </div>
         )}
-        <nav className="primary-nav" aria-label="Huvudnavigation">
+        <nav className="primary-nav" aria-label={t("Huvudnavigation")}>
           <button
             className={section === "plan" ? "active" : ""}
             aria-current={section === "plan" ? "page" : undefined}
@@ -3086,7 +3016,7 @@ function App() {
             }}
           >
             <NavIcon name="calendar" />
-            <span>Planering</span>
+            <span>{t("Planering")}</span>
           </button>
           <button
             className={section === "shopping" ? "active" : ""}
@@ -3094,7 +3024,7 @@ function App() {
             onClick={() => openSection("shopping")}
           >
             <NavIcon name="cart" />
-            <span>Inköp</span>
+            <span>{t("Inköp")}</span>
           </button>
           <button
             className={["recipes", "recipe"].includes(section) ? "active" : ""}
@@ -3104,7 +3034,7 @@ function App() {
             onClick={() => openSection("recipes")}
           >
             <NavIcon name="utensils" />
-            <span>Recept</span>
+            <span>{t("Recept")}</span>
           </button>
         </nav>
         <div className="catalog-panel">
@@ -3121,8 +3051,8 @@ function App() {
           <div className="recipe-search-row">
             <input
               className="search"
-              aria-label="Sök recept"
-              placeholder="Sök namn eller kortnummer…"
+              aria-label={t("Sök recept")}
+              placeholder={t("Sök namn eller kortnummer…")}
               value={search}
               onChange={(event) => {
                 const value = event.target.value;
@@ -3141,15 +3071,15 @@ function App() {
           </div>
           <select
             className="type-filter"
-            aria-label="Filtrera recepttyp"
+            aria-label={t("Filtrera recepttyp")}
             value={recipeTypeFilter}
             onChange={(event) => {
               setRecipeTypeFilter(event.target.value);
             }}
           >
-            <option value="Maträtt">Maträtter</option>
-            <option value="Dessert">Desserter</option>
-            <option value="Alla">Alla recept</option>
+            <option value="Maträtt">{t("Maträtter")}</option>
+            <option value="Dessert">{t("Desserter")}</option>
+            <option value="Alla">{t("Alla recept")}</option>
           </select>
           <div
             className="recipe-list"
@@ -3188,7 +3118,7 @@ function App() {
                   />
                 </div>
                 <div className="recipe-item-copy">
-                  <strong>{r.name}</strong>
+                  <strong>{recipeName(r)}</strong>
                   <span>
                     {recipeType(r) === "Dessert" ? (
                       <IceCreamBowl size={16} aria-hidden="true" />
@@ -3223,14 +3153,14 @@ function App() {
             className="meal-scan-view catalog-scan-view"
             role="dialog"
             aria-modal="true"
-            aria-label="Skanna receptkort"
+            aria-label={t("Skanna receptkort")}
           >
             <header>
-              <BackNavigation onClick={closeCatalogScanner}>Till recept</BackNavigation>
-              <strong>Skanna receptkort</strong>
+              <BackNavigation onClick={closeCatalogScanner}>{t("Till recept")}</BackNavigation>
+              <strong>{t("Skanna receptkort")}</strong>
             </header>
-            <p>Visa kortets QR-kod för kameran. Receptet öppnas direkt.</p>
-            <Suspense fallback={<p role="status">Startar QR-läsaren…</p>}>
+            <p>{t("Visa kortets QR-kod för kameran. Receptet öppnas direkt.")}</p>
+            <Suspense fallback={<p role="status">{t("Startar QR-läsaren…")}</p>}>
               <CardScanner
                 accept={openScannedRecipe}
                 successMessage="Öppnar receptet…"
@@ -3244,14 +3174,11 @@ function App() {
             aria-current={showSettings ? "page" : undefined}
             onClick={() => openSettings()}
           >
-            <NavIcon name="settings" /> Inställningar
-          </button>
+            <NavIcon name="settings" />{t("Inställningar")}</button>
           {status.systemAdmin && <button
             className={`settings-link ${section === "admin" ? "active" : ""}`}
             onClick={() => openSection("admin")}
-          >
-            Administration
-          </button>}
+          >{t("Administration")}</button>}
         </div>
       </aside>
       <main className="main">
@@ -3286,8 +3213,8 @@ function App() {
           <HouseholdSettings status={status} householdId={activeHouseholdId} onBack={() => window.history.state?.matrikSettings ? window.history.back() : openSettings("1")} />
         ) : showSettings && settingsSection === "konto" ? (
           <main className="household-settings">
-            <BackNavigation onClick={() => window.history.state?.matrikSettings ? window.history.back() : openSettings("1")}>Inställningar</BackNavigation>
-            <h1>Mitt konto</h1>
+            <BackNavigation onClick={() => window.history.state?.matrikSettings ? window.history.back() : openSettings("1")}>{t("Inställningar")}</BackNavigation>
+            <h1>{t("Mitt konto")}</h1>
             <AccountSettings status={status} showHeading={false} />
           </main>
         ) : showSettings ? (
@@ -3322,6 +3249,9 @@ function App() {
             onAdmin={status.systemAdmin ? () => openAdminView("home", true) : undefined}
             onHousehold={() => openSettings("hushall")}
             onAccount={() => openSettings("konto")}
+            language={language}
+            onLanguageChange={changeLanguage}
+            installState={installState}
           />
         ) : section === "admin" && adminView !== "editor" ? (
           adminView === "cards" ? (
@@ -3340,7 +3270,7 @@ function App() {
             <div className="admin-home">
               <div className="settings-heading">
                 <div>
-                  <p className="eyebrow">Matrik</p>
+                  <p className="eyebrow">{t("Matrik")}</p>
                   <h1>
                     {adminView === "recipes"
                       ? "Receptadministration"
@@ -3349,9 +3279,9 @@ function App() {
                         : "Administration"}
                   </h1>
                 </div>
-                {adminView === "home" && <BackNavigation onClick={() => window.history.state?.matrikAdminFromSettings ? window.history.back() : openSettings("1", { replace: true, preserveReturnTo: true })}>Inställningar</BackNavigation>}
+                {adminView === "home" && <BackNavigation onClick={() => window.history.state?.matrikAdminFromSettings ? window.history.back() : openSettings("1", { replace: true, preserveReturnTo: true })}>{t("Inställningar")}</BackNavigation>}
                 {adminView !== "home" && (
-                  <BackNavigation onClick={() => openAdminView("home")}>Administration</BackNavigation>
+                  <BackNavigation onClick={() => openAdminView("home")}>{t("Administration")}</BackNavigation>
                 )}
               </div>
               {adminView === "prices" ? (
@@ -3392,54 +3322,43 @@ function App() {
                   onOpenRecipe={(id) => selectRecipe(id)}
                 />
               ) : adminView === "recipes" ? (
-                <p>
-                  Välj ett recept i listan för att öppna den fullständiga
-                  redigeraren. Sök och filtrera direkt i listan.
-                </p>
+                <p>{t("Välj ett recept i listan för att öppna den fullständiga redigeraren. Sök och filtrera direkt i listan.")}</p>
               ) : (
                 <div className="admin-home-grid">
                   <button
                     className="paper"
                     onClick={() => openAdminView("recipes")}
                   >
-                    <strong>Receptadministration</strong>
-                    <span>Sök, filtrera och redigera recept.</span>
+                    <strong>{t("Receptadministration")}</strong>
+                    <span>{t("Sök, filtrera och redigera recept.")}</span>
                   </button>
                   <button
                     className="paper"
                     onClick={() => openAdminView("cards")}
                   >
-                    <strong>Kortdesign och tryck</strong>
-                    <span>Framsidans utseende och tryckprofil.</span>
+                    <strong>{t("Kortdesign och tryck")}</strong>
+                    <span>{t("Framsidans utseende och tryckprofil.")}</span>
                   </button>
                   <button
                     className="paper"
                     onClick={() => openAdminView("prices")}
                   >
-                    <strong>Ingredienser</strong>
-                    <span>Granska referenspriser och saknade omräkningar.</span>
+                    <strong>{t("Ingredienser")}</strong>
+                    <span>{t("Granska referenspriser och saknade omräkningar.")}</span>
                   </button>
                   <section className="paper">
-                    <h2>Google-synkronisering</h2>
-                    <p>
-                      Hämta aktuella recept och ingredienser från Google Sheets.
-                    </p>
-                    <a className="secondary" href="/auth/editorial/login">Anslut redaktionellt Google-konto</a>
-                    <button className="secondary" onClick={() => void syncGoogle()}>
-                      ↻ Synka från Google
-                    </button>
+                    <h2>{t("Google-synkronisering")}</h2>
+                    <p>{t("Hämta aktuella recept och ingredienser från Google Sheets.")}</p>
+                    <a className="secondary" href="/auth/editorial/login">{t("Anslut redaktionellt Google-konto")}</a>
+                    <button className="secondary" onClick={() => void syncGoogle()}>{t("↻ Synka från Google")}</button>
                   </section>
                   <section className="paper">
-                    <h2>Import och export</h2>
-                    <p>
-                      Kortbilder, proof-PDF och kortleksexport finns i
-                      respektive recepts redigerare.
-                    </p>
+                    <h2>{t("Import och export")}</h2>
+                    <p>{t("Kortbilder, proof-PDF och kortleksexport finns i respektive recepts redigerare.")}</p>
                     <button
                       className="secondary icon-action"
                       onClick={() => openAdminView("recipes")}
-                    >
-                      Välj recept <ArrowRight size={18} aria-hidden="true" />
+                    >{t("Välj recept")}<ArrowRight size={18} aria-hidden="true" />
                     </button>
                   </section>
                 </div>
@@ -3467,8 +3386,7 @@ function App() {
                       catalog.recipes[0]?.id,
                   )
                 }
-              >
-                Öppna{" "}
+              >{t("Öppna")}{" "}
                 {catalog.recipes.some((x) => x.id === "M007")
                   ? "M007 Tacos"
                   : "första rätten"}{" "}
@@ -3519,15 +3437,13 @@ function App() {
           <>
             <header className="topbar">
               <div>
-                <BackNavigation onClick={() => openAdminView("recipes")}>Receptadministration</BackNavigation>
-                <p className="eyebrow">Recept / {draft.id}</p>
+                <BackNavigation onClick={() => openAdminView("recipes")}>{t("Receptadministration")}</BackNavigation>
+                <p className="eyebrow">{t("Recept /")} {draft.id}</p>
                 <h1>{draft.name || "Namnlös rätt"}</h1>
               </div>
               <div className="top-actions">
-                <label className="format-choice">
-                  Kortformat
-                  <select
-                    aria-label="Kortformat"
+                <label className="format-choice">{t("Kortformat")}<select
+                    aria-label={t("Kortformat")}
                     value={printProfile.id}
                     onChange={(event) =>
                       setPrintProfile(
@@ -3537,12 +3453,10 @@ function App() {
                       )
                     }
                   >
-                    <option value="mpc-poker">Poker · 63 × 88 mm</option>
-                    <option value="mpc-tarot">Tarot · 69,85 × 120,65 mm</option>
+                    <option value="mpc-poker">{t("Poker · 63 × 88 mm")}</option>
+                    <option value="mpc-tarot">{t("Tarot · 69,85 × 120,65 mm")}</option>
                     {printProfile.id === "custom" && (
-                      <option value="custom" disabled>
-                        Egen profil
-                      </option>
+                      <option value="custom" disabled>{t("Egen profil")}</option>
                     )}
                   </select>
                 </label>
@@ -3559,17 +3473,15 @@ function App() {
             )}
             {isArchived(draft) && (
               <div className="notice archived-notice" role="status">
-                <strong>Arkiverat recept.</strong> Receptet visas inte i den
-                vanliga bläddringen eller i nya måltidsplaner.
-              </div>
+                <strong>{t("Arkiverat recept.")}</strong>{t("Receptet visas inte i den vanliga bläddringen eller i nya måltidsplaner.")}</div>
             )}
             <div className="workspace">
               <div className="editor" ref={editorScrollRef}>
                 <section className="paper">
                   <div className="section-head">
                     <div>
-                      <p className="eyebrow">Grunduppgifter</p>
-                      <h3>Om rätten</h3>
+                      <p className="eyebrow">{t("Grunduppgifter")}</p>
+                      <h3>{t("Om rätten")}</h3>
                     </div>
                     <span className="id-tag">{draft.id}</span>
                   </div>
@@ -3751,28 +3663,20 @@ function App() {
                   }}
                 />
                 <div className="export-panel">
-                  <p className="eyebrow">Exportera vid behov</p>
-                  <h3>Tryckfiler</h3>
+                  <p className="eyebrow">{t("Exportera vid behov")}</p>
+                  <h3>{t("Tryckfiler")}</h3>
                   <p>
-                    {resolvePrintProfile(printProfile).name}: PNG i{" "}
-                    {resolvePrintProfile(printProfile).dpi} ppi export,{" "}
+                    {resolvePrintProfile(printProfile).name}{t(": PNG i")}{" "}
+                    {resolvePrintProfile(printProfile).dpi} {t("ppi export,")}{" "}
                     {resolvePrintProfile(printProfile).widthPx} ×{" "}
-                    {resolvePrintProfile(printProfile).heightPx} px inklusive
-                    utfall. PDF i faktisk storlek på A4.
-                  </p>
+                    {resolvePrintProfile(printProfile).heightPx}{t("px inklusive utfall. PDF i faktisk storlek på A4.")}</p>
                   <div className="export-buttons">
                     <button
                       disabled={Boolean(pendingVariantId)}
                       onClick={() => exportFile("/api/export/png/front")}
-                    >
-                      ↓ Framsida PNG
-                    </button>
-                    <button onClick={() => exportFile("/api/export/png/back")}>
-                      ↓ Baksida PNG
-                    </button>
-                    <button onClick={() => exportFile("/api/export/proof")}>
-                      ↓ A4 proof PDF
-                    </button>
+                    >{t("↓ Framsida PNG")}</button>
+                    <button onClick={() => exportFile("/api/export/png/back")}>{t("↓ Baksida PNG")}</button>
+                    <button onClick={() => exportFile("/api/export/proof")}>{t("↓ A4 proof PDF")}</button>
                     <button
                       onClick={exportDeck}
                       disabled={
@@ -3781,28 +3685,20 @@ function App() {
                           (item) => item.id === printProfile.id,
                         )
                       }
-                    >
-                      ↓ Hela kortleken (
-                      {printProfile.id === "mpc-tarot" ? "Tarot" : "Poker"})
+                    >{t("↓ Hela kortleken (")}{printProfile.id === "mpc-tarot" ? "Tarot" : "Poker"})
                     </button>
                   </div>
                   {deckJob?.status === "running" && (
-                    <p role="status">
-                      Exporterar {deckJob.format}: {deckJob.progress}
+                    <p role="status">{t("Exporterar")}{deckJob.format}: {deckJob.progress}
                     </p>
                   )}
                   {deckJob?.status === "error" && (
-                    <p className="notice" role="alert">
-                      Kortleksexport misslyckades: {deckJob.error}
+                    <p className="notice" role="alert">{t("Kortleksexport misslyckades:")}{deckJob.error}
                     </p>
                   )}
                   {deckJob?.status === "done" && (
-                    <p role="status">
-                      Kortleken är klar:{" "}
-                      <a href={`/api/export/deck/${deckJob.id}/zip`}>
-                        Hämta ZIP
-                      </a>
-                      . Sparad privat i {deckJob.out}.
+                    <p role="status">{t("Kortleken är klar:")}{" "}
+                      <a href={`/api/export/deck/${deckJob.id}/zip`}>{t("Hämta ZIP")}</a>{t(". Sparad privat i")}{deckJob.out}.
                     </p>
                   )}
                 </div>
@@ -3830,11 +3726,9 @@ class AppErrorBoundary extends React.Component {
         <main
           style={{ margin: "15vh auto", padding: "2rem", maxWidth: "36rem" }}
         >
-          <h1>Matrik kunde inte visa sidan</h1>
+          <h1>{t("Matrik kunde inte visa sidan")}</h1>
           <p>{this.state.error.message}</p>
-          <button type="button" onClick={() => window.location.reload()}>
-            Ladda om sidan
-          </button>
+          <button type="button" onClick={() => window.location.reload()}>{t("Ladda om sidan")}</button>
         </main>
       );
     return this.props.children;

@@ -1,3 +1,4 @@
+import { t } from "./language.jsx";
 import React, { useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
@@ -48,29 +49,29 @@ export default function AuthPanel({ status, startLogin }) {
       }
       if (view === "reset") {
         await send("/auth/email/reset", { token, password });
-        setPassword(""); setView("login"); setMessage("Lösenordet är ändrat. Logga in igen."); return;
+        setPassword(""); setView("login"); setMessage(t("Lösenordet är ändrat. Logga in igen.")); return;
       }
-    } catch (failure) { setError(failure.message); }
+    } catch (failure) { setError(t(failure.message)); }
     finally { setBusy(false); }
   }
   function changeView(next) { setView(next); setError(""); setMessage(""); setPassword(""); }
   const needsEmail = ["login", "register", "forgot"].includes(view);
   const needsPassword = ["login", "register", "link", "reset"].includes(view);
-  const labels = { login: "Logga in", register: "Skapa konto", forgot: "Återställ lösenord", verify: "Bekräfta e-postadress", reset: "Spara nytt lösenord", link: "Koppla Google till ditt konto" };
+  const labels = { login: t("Logga in"), register: t("Skapa konto"), forgot: t("Återställ lösenord"), verify: t("Bekräfta e-postadress"), reset: t("Spara nytt lösenord"), link: t("Koppla Google till ditt konto") };
   return <section className="auth-panel">
-    {view !== "verify" && status.configured && <><a className="google-login" href={`/auth/login?return=${encodeURIComponent(returnTo)}`} onClick={startLogin}><img src="/google-g.png" alt="" />Fortsätt med Google</a><div className="auth-divider"><span>eller</span></div></>}
-    {view === "link" && <p>Google-adressen tillhör redan ett Matrik-konto. Bekräfta kontots lösenord för att koppla Google.</p>}
-    {view === "register" && !status.emailRegistrationReady && <p className="notice">Registrering med e-post öppnar när e-postverifieringen är klar. Be administratören om ett testkonto under tiden.</p>}
+    {view !== "verify" && status.configured && <><a className="google-login" href={`/auth/login?return=${encodeURIComponent(returnTo)}`} onClick={startLogin}><img src="/google-g.png" alt="" />{t("Fortsätt med Google")}</a><div className="auth-divider"><span>{t("eller")}</span></div></>}
+    {view === "link" && <p>{t("Google-adressen tillhör redan ett Matrik-konto. Bekräfta kontots lösenord för att koppla Google.")}</p>}
+    {view === "register" && !status.emailRegistrationReady && <p className="notice">{t("Registrering med e-post öppnar när e-postverifieringen är klar. Be administratören om ett testkonto under tiden.")}</p>}
     <form onSubmit={submit}>
-      {needsEmail && <><label htmlFor="auth-email">E-postadress</label><input id="auth-email" type="email" name="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></>}
-      {needsPassword && <><label htmlFor="auth-password">{view === "reset" ? "Nytt lösenord" : "Lösenord"}</label><div className="auth-password"><input id="auth-password" type={showPassword ? "text" : "password"} name={view === "register" ? "new-password" : "password"} autoComplete={view === "register" || view === "reset" ? "new-password" : "current-password"} minLength={view === "register" || view === "reset" ? 12 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} required /><button type="button" className="auth-show-password" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Dölj lösenord" : "Visa lösenord"}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></>}
+      {needsEmail && <><label htmlFor="auth-email">{t("E-postadress")}</label><input id="auth-email" type="email" name="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></>}
+      {needsPassword && <><label htmlFor="auth-password">{view === "reset" ? t("Nytt lösenord") : t("Lösenord")}</label><div className="auth-password"><input id="auth-password" type={showPassword ? "text" : "password"} name={view === "register" ? "new-password" : "password"} autoComplete={view === "register" || view === "reset" ? "new-password" : "current-password"} minLength={view === "register" || view === "reset" ? 12 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} required /><button type="button" className="auth-show-password" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? t("Dölj lösenord") : t("Visa lösenord")}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></>}
       <button className="primary" disabled={busy || (view === "register" && !status.emailRegistrationReady)}>{labels[view]}</button>
     </form>
     {message && <p role="status">{message}</p>}
     {error && <p className="notice" role="alert">{error}</p>}
     <div className="auth-links">
-      {view !== "login" && <button type="button" onClick={() => changeView("login")}>Logga in</button>}
-      {view === "login" && <><button type="button" onClick={() => changeView("forgot")}>Glömt lösenordet?</button><button type="button" onClick={() => changeView("register")}>Skapa konto</button></>}
+      {view !== "login" && <button type="button" onClick={() => changeView("login")}>{t("Logga in")}</button>}
+      {view === "login" && <><button type="button" onClick={() => changeView("forgot")}>{t("Glömt lösenordet?")}</button><button type="button" onClick={() => changeView("register")}>{t("Registrera dig")}</button></>}
     </div>
   </section>;
 }

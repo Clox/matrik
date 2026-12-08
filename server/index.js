@@ -142,7 +142,7 @@ app.get("/api/status", asyncRoute(async (req, res) => {
   const account = await currentAccount(req);
   res.set("Cache-Control", "no-store").json({
     configured: isConfigured(), authenticated: Boolean(account),
-    accountId: account?.id || null, displayName: account?.displayName || "",
+    accountId: account?.id || null, displayName: account?.displayName || "", language: account?.language || null,
     needsRegistration: Boolean(account && !account.registeredAt),
     systemAdmin: Boolean(account?.systemAdmin),
     memberships: account ? await membershipsFor(account.id) : [],
@@ -298,7 +298,7 @@ app.use("/api", asyncRoute(async (req, res, next) => {
   const account = await currentAccount(req);
   if (!account) return res.status(401).set("Cache-Control", "no-store").json({ error: "Logga in igen för att fortsätta." });
   req.account = account;
-  if (!account.registeredAt && req.path !== "/account/register")
+  if (!account.registeredAt && !["/account/register", "/account/language"].includes(req.path))
     return res.status(403).json({ error: "Slutför registreringen först." });
   next();
 }));
@@ -311,6 +311,16 @@ app.post("/api/account/register", sameOrigin, asyncRoute(async (req,res) => {
 }));
 app.patch("/api/account", sameOrigin, asyncRoute(async (req,res) => {
   res.json(await updateAccountName(req.account.id, req.body.displayName));
+}));
+app.patch("/api/account/language", sameOrigin, asyncRoute(async (req,res) => {
+  const language = req.body?.language;
+  if (!["sv", "es"].includes(language))
+    return res.status(422).json({ error: "Ogiltigt språk." });
+  const { rows } = await database().query(
+    "UPDATE accounts SET language=$2 WHERE id=$1 RETURNING language",
+    [req.account.id, language],
+  );
+  res.set("Cache-Control", "no-store").json(rows[0]);
 }));
 app.get("/api/account/login-methods", asyncRoute(async (req,res) => {
   const account = await accountById(req.account.id);

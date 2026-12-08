@@ -1,3 +1,4 @@
+import { t } from "./language.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 
@@ -137,14 +138,12 @@ export default function CardScanner({
           autoPlay
           muted
           playsInline
-          aria-label="Kamerabild för QR-skanning"
+          aria-label={t("Kamerabild för QR-skanning")}
         />
       )}
       {message && <p role="status">{message}</p>}
       <div className="meal-actions">
-        <label className="secondary meal-photo">
-          Läs QR från foto
-          <input type="file" accept="image/*" onChange={readPhoto} />
+        <label className="secondary meal-photo">{t("Läs QR från foto")}<input type="file" accept="image/*" onChange={readPhoto} />
         </label>
         {supportsTorch && (
           <button

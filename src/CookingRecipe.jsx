@@ -1,8 +1,8 @@
+import { t } from "./language.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, Pencil } from "lucide-react";
 import BackNavigation from "./BackNavigation.jsx";
 import { displayIngredientEntries } from "../shared/ingredient-order.js";
-import { ingredientListLine } from "../shared/ingredient-label.js";
 import { scaledQuantity } from "../shared/cards.js";
 import {
   canToggleIngredient,
@@ -15,8 +15,10 @@ import { defaultImageFocus, displayImageStyle, recipeImageUrl } from "./recipe-d
 import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { recipeCost, roundedKronor } from "../shared/pricing.js";
 import { householdContext, mealPlanUrl } from "./household-context.js";
+import { localeDate } from "./locale-date.js";
+import { catalogText, cookingIngredientLine, recipeName } from "./catalog-language.js";
 
-const swedishDate = new Intl.DateTimeFormat("sv-SE", {
+const swedishDate = localeDate({
   day: "numeric",
   month: "short",
   year: "numeric",
@@ -78,8 +80,8 @@ export default function CookingRecipe({
   }, [recipe.id, plannedMeal?.id, plannedMeal?.servings]);
   const instructions =
     version === "short" && recipe.cardRecipe
-      ? recipe.cardRecipe
-      : recipe.recipe;
+      ? catalogText(recipe.cardRecipe)
+      : catalogText(recipe.recipe);
   const cost = recipeCost(
     recipe,
     Number(portions),
@@ -260,9 +262,7 @@ export default function CookingRecipe({
     <article className="cooking-recipe">
       <div className="cooking-recipe-actions">
         <BackNavigation className={`cooking-recipe-back ${backToCatalog ? "cooking-recipe-back-to-catalog" : ""}`} onClick={onBack}>{backLabel}</BackNavigation>
-        {hasHousehold && <button type="button" className="primary cooking-plan-mobile" onClick={onPlan}>
-          + Lägg till i måltidsplan
-        </button>}
+        {hasHousehold && <button type="button" className="primary cooking-plan-mobile" onClick={onPlan}>{t("+ Lägg till i måltidsplan")}</button>}
       </div>
       <header className={`cooking-recipe-hero${editingImage ? " is-editing" : ""}`} ref={imageFrame}>
         <button
@@ -285,16 +285,16 @@ export default function CookingRecipe({
             }}
           />
         </button>
-        {onSaveImageFocus && !editingImage && <button type="button" className="cooking-image-edit" aria-label="Redigera bildfokus" onClick={() => { setImageFocus(recipe.webImageFocus || defaultImageFocus); setEditingImage(true); }}><Pencil size={17} aria-hidden="true" /></button>}
+        {onSaveImageFocus && !editingImage && <button type="button" className="cooking-image-edit" aria-label={t("Redigera bildfokus")} onClick={() => { setImageFocus(recipe.webImageFocus || defaultImageFocus); setEditingImage(true); }}><Pencil size={17} aria-hidden="true" /></button>}
       </header>
       {editingImage && <div className="cooking-image-editor">
-        <label>Zoom · {Math.round(imageFocus.zoom * 100)} %<input type="range" min="1" max={maxImageZoom} step="0.01" value={Math.min(imageFocus.zoom, maxImageZoom)} onChange={(event) => setImageFocus((current) => ({ ...current, zoom: Number(event.target.value) }))} /></label>
-        <div className="meal-actions"><button type="button" className="primary" disabled={imageSaving} onClick={() => void saveImageFocus()}>Spara</button><button type="button" className="secondary" disabled={imageSaving} onClick={() => { setEditingImage(false); setImageFocus(recipe.webImageFocus || defaultImageFocus); }}>Avbryt</button></div>
+        <label>{t("Zoom ·")} {Math.round(imageFocus.zoom * 100)} %<input type="range" min="1" max={maxImageZoom} step="0.01" value={Math.min(imageFocus.zoom, maxImageZoom)} onChange={(event) => setImageFocus((current) => ({ ...current, zoom: Number(event.target.value) }))} /></label>
+        <div className="meal-actions"><button type="button" className="primary" disabled={imageSaving} onClick={() => void saveImageFocus()}>{t("Spara")}</button><button type="button" className="secondary" disabled={imageSaving} onClick={() => { setEditingImage(false); setImageFocus(recipe.webImageFocus || defaultImageFocus); }}>{t("Avbryt")}</button></div>
       </div>}
       <div className="cooking-recipe-heading">
-        <p className="eyebrow">Recept · {recipe.id}</p>
-        <div className="cooking-heading-row"><h1>{recipe.name}</h1>{hasHousehold && <button type="button" className="primary cooking-plan-desktop" onClick={onPlan}>+ Lägg till i måltidsplan</button>}</div>
-        {recipe.totalTime ? <p>{recipe.totalTime} min</p> : null}
+        <p className="eyebrow">{t("Recept ·")} {recipe.id}</p>
+        <div className="cooking-heading-row"><h1>{recipeName(recipe)}</h1>{hasHousehold && <button type="button" className="primary cooking-plan-desktop" onClick={onPlan}>{t("+ Lägg till i måltidsplan")}</button>}</div>
+        {recipe.totalTime ? <p>{recipe.totalTime} {t("min")}</p> : null}
       </div>
       {hasHousehold && <div className="cooking-recipe-shortcuts">
         <button
@@ -302,16 +302,16 @@ export default function CookingRecipe({
           className="paper"
           onClick={() => openDetailPanel("notes")}
         >
-          <strong>Anteckningar</strong>
+          <strong>{t("Anteckningar")}</strong>
           {notePreview.length ? (
             <>
               <span className="cooking-shortcut-preview">{notePreview[0]}</span>
               {notePreview.length > 1 && (
-                <small>Även erfarenheter av rätten</small>
+                <small>{t("Även erfarenheter av rätten")}</small>
               )}
             </>
           ) : (
-            <span>Lägg till anteckning</span>
+            <span>{t("Lägg till anteckning")}</span>
           )}
         </button>
         <button
@@ -319,7 +319,7 @@ export default function CookingRecipe({
           className="paper"
           onClick={() => openDetailPanel("ratings")}
         >
-          <strong>Omdömen</strong>
+          <strong>{t("Omdömen")}</strong>
           {averageRating ? (
             <span
               aria-label={`${averageRating} av 5 stjärnor från ${activeRatings.length} personer`}
@@ -328,14 +328,14 @@ export default function CookingRecipe({
               {activeRatings.length === 1 ? "person" : "personer"}
             </span>
           ) : (
-            <span>Inga omdömen ännu</span>
+            <span>{t("Inga omdömen ännu")}</span>
           )}
         </button>
       </div>}
       <div className="cooking-recipe-content">
         <section className="paper">
-          <h2>Ingredienser</h2>
-          <div className="cooking-portions" aria-label="Antal portioner">
+          <h2>{t("Ingredienser")}</h2>
+          <div className="cooking-portions" aria-label={t("Antal portioner")}>
             <button
               type="button"
               className="secondary"
@@ -345,7 +345,7 @@ export default function CookingRecipe({
               −
             </button>
             <input
-              aria-label="Portioner"
+              aria-label={t("Portioner")}
               type="number"
               min="1"
               max="100"
@@ -361,34 +361,24 @@ export default function CookingRecipe({
             >
               +
             </button>
-            <span>portioner</span>
+            <span>{t("portioner")}</span>
           </div>
           {(!Number.isInteger(Number(portions)) ||
             Number(portions) < 1 ||
             Number(portions) > 100) && (
-            <p role="alert">Ange 1–100 hela portioner.</p>
+            <p role="alert">{t("Ange 1–100 hela portioner.")}</p>
           )}
           {cost && (
             <div className="recipe-cost" aria-live="polite">
               {cost.complete ? (
                 <>
-                  <strong>
-                    Ca {roundedKronor(cost.perPortion)} kr/portion
-                  </strong>
-                  <span>
-                    Ca {roundedKronor(cost.known)} kr för {cost.servings}{" "}
-                    portioner
-                  </span>
+                  <strong>{t("Ca")}{roundedKronor(cost.perPortion)}{t("kr/portion")}</strong>
+                  <span>{t("Ca")}{roundedKronor(cost.known)} {t("kr för")} {cost.servings}{" "}{t("portioner")}</span>
                 </>
               ) : (
                 <>
-                  <strong>
-                    Känt delbelopp: ca {roundedKronor(cost.known)} kr
-                  </strong>
-                  <span>
-                    Fullständig kostnad saknas för {cost.gaps.length}{" "}
-                    ingredienser.
-                  </span>
+                  <strong>{t("Känt delbelopp: ca")}{roundedKronor(cost.known)}{t("kr")}</strong>
+                  <span>{t("Fullständig kostnad saknas för")}{cost.gaps.length}{" "}{t("ingredienser.")}</span>
                 </>
               )}
             </div>
@@ -407,7 +397,7 @@ export default function CookingRecipe({
                   : line;
                 return (
                   <li key={`${line.ingredientId}-${index}`}>
-                    {ingredientListLine({
+                    {cookingIngredientLine({
                       ...selected,
                       quantity: scaledQuantity(
                         selected,
@@ -424,13 +414,13 @@ export default function CookingRecipe({
         <div className="cooking-recipe-instructions">
           <section className="paper">
             <div className="cooking-instruction-heading">
-              <h2>Tillagning</h2>
+              <h2>{t("Tillagning")}</h2>
               {recipe.cardRecipe &&
                 recipe.cardRecipe.trim() !== recipe.recipe?.trim() && (
                   <div
                     className="cooking-version"
                     role="group"
-                    aria-label="Receptversion"
+                    aria-label={t("Receptversion")}
                   >
                     {[
                       ["full", "Utförlig"],
@@ -452,10 +442,7 @@ export default function CookingRecipe({
                 )}
             </div>
             {Number(portions) !== Number(recipe.servings || 4) && (
-              <p className="cooking-base-note">
-                Mängder i tillagningstexten utgår från {recipe.servings || 4}{" "}
-                portioner.
-              </p>
+              <p className="cooking-base-note">{t("Mängder i tillagningstexten utgår från")}{recipe.servings || 4}{" "}{t("portioner.")}</p>
             )}
             {before.map((paragraph, index) => (
               <p key={`before-${index}`}>{paragraph}</p>
@@ -469,14 +456,14 @@ export default function CookingRecipe({
             ) : steps.length === 1 ? (
               <p className="cooking-single-step">{steps[0]}</p>
             ) : (
-              <p>Inga tillagningsinstruktioner finns ännu.</p>
+              <p>{t("Inga tillagningsinstruktioner finns ännu.")}</p>
             )}
             {after.map((paragraph, index) => (
               <p key={`after-${index}`}>{paragraph}</p>
             ))}
             {recipe.preparations?.length > 0 && (
               <>
-                <h3>Förberedelser</h3>
+                <h3>{t("Förberedelser")}</h3>
                 <ul>
                   {recipe.preparations
                     .filter((item) => item.active !== false && item.instruction)
@@ -493,7 +480,7 @@ export default function CookingRecipe({
                 className="paper cooking-detail-panel"
                 role="dialog"
                 aria-modal="true"
-                aria-label="Anteckningar"
+                aria-label={t("Anteckningar")}
                 onClick={(event) => event.stopPropagation()}
               >
                 <button
@@ -501,17 +488,15 @@ export default function CookingRecipe({
                   type="button"
                   className="secondary cooking-detail-close"
                   onClick={closeDetailPanel}
-                >
-                  Stäng
-                </button>
-                <h2>Egna anteckningar</h2>
+                >{t("Stäng")}</button>
+                <h2>{t("Egna anteckningar")}</h2>
                 {error && (
                   <p className="notice" role="alert">
                     {error}
                   </p>
                 )}
                 <label className="field">
-                  <span>Permanent receptanteckning</span>
+                  <span>{t("Permanent receptanteckning")}</span>
                   <textarea
                     rows="3"
                     maxLength="2000"
@@ -534,12 +519,10 @@ export default function CookingRecipe({
                       text: note,
                     })
                   }
-                >
-                  Spara anteckning
-                </button>
+                >{t("Spara anteckning")}</button>
                 {entries.filter((entry) => entry.comment).length > 0 && (
                   <>
-                    <h3>Kommentarer till måltider</h3>
+                    <h3>{t("Kommentarer till måltider")}</h3>
                     <ul>
                       {entries
                         .filter((entry) => entry.comment)
@@ -554,7 +537,7 @@ export default function CookingRecipe({
                     </ul>
                   </>
                 )}
-                <h3>Erfarenheter av rätten</h3>
+                <h3>{t("Erfarenheter av rätten")}</h3>
                 {experiences.length ? (
                   <ul>
                     {experiences.map((item) => (
@@ -565,7 +548,7 @@ export default function CookingRecipe({
                     ))}
                   </ul>
                 ) : (
-                  <p>Inga erfarenheter registrerade ännu.</p>
+                  <p>{t("Inga erfarenheter registrerade ännu.")}</p>
                 )}
                 {entries.length > 0 && (
                   <form
@@ -580,7 +563,7 @@ export default function CookingRecipe({
                     }}
                   >
                     <label className="field">
-                      <span>Ny erfarenhet</span>
+                      <span>{t("Ny erfarenhet")}</span>
                       <textarea
                         rows="2"
                         maxLength="2000"
@@ -591,9 +574,7 @@ export default function CookingRecipe({
                     <button
                       className="secondary"
                       disabled={saving || !experience.trim()}
-                    >
-                      Spara erfarenhet
-                    </button>
+                    >{t("Spara erfarenhet")}</button>
                   </form>
                 )}
               </section>
@@ -605,7 +586,7 @@ export default function CookingRecipe({
                 className="paper personal-ratings cooking-detail-panel"
                 role="dialog"
                 aria-modal="true"
-                aria-label="Omdömen"
+                aria-label={t("Omdömen")}
                 onClick={(event) => event.stopPropagation()}
                 aria-labelledby="personal-ratings-heading"
               >
@@ -614,10 +595,8 @@ export default function CookingRecipe({
                   type="button"
                   className="secondary cooking-detail-close"
                   onClick={closeDetailPanel}
-                >
-                  Stäng
-                </button>
-                <h2 id="personal-ratings-heading">Personliga omdömen</h2>
+                >{t("Stäng")}</button>
+                <h2 id="personal-ratings-heading">{t("Personliga omdömen")}</h2>
                 {activePeople.length ? (
                   activePeople.map((person) => {
                     const rating = ratingFor(person.id);
@@ -663,7 +642,7 @@ export default function CookingRecipe({
                               {swedishDate.format(new Date(rating.updatedAt))}
                             </span>
                           ) : (
-                            <span>Ej betygsatt</span>
+                            <span>{t("Ej betygsatt")}</span>
                           )}
                           {rating && (
                             <button
@@ -679,9 +658,7 @@ export default function CookingRecipe({
                                   comment: "",
                                 })
                               }
-                            >
-                              Ta bort omdöme
-                            </button>
+                            >{t("Ta bort omdöme")}</button>
                           )}
                         </div>
                         <details className="personal-rating-comment">
@@ -691,7 +668,7 @@ export default function CookingRecipe({
                               : "Lägg till kommentar"}
                           </summary>
                           <label className="field">
-                            <span>Kommentar från {person.name}</span>
+                            <span>{t("Kommentar från")} {person.name}</span>
                             <textarea
                               rows="2"
                               maxLength="2000"
@@ -719,21 +696,17 @@ export default function CookingRecipe({
                                 comment,
                               })
                             }
-                          >
-                            Spara kommentar
-                          </button>
+                          >{t("Spara kommentar")}</button>
                         </details>
                       </div>
                     );
                   })
                 ) : (
-                  <p>
-                    Lägg till personer under Inställningar för att ge omdömen.
-                  </p>
+                  <p>{t("Lägg till personer under Inställningar för att ge omdömen.")}</p>
                 )}
                 {archivedRatings.length > 0 && (
                   <details className="personal-rating-archived">
-                    <summary>Arkiverade personers omdömen</summary>
+                    <summary>{t("Arkiverade personers omdömen")}</summary>
                     {archivedRatings.map((rating) => (
                       <p key={rating.personId}>
                         <strong>
@@ -755,8 +728,7 @@ export default function CookingRecipe({
             type="button"
             className="cooking-admin-link icon-action"
             onClick={onAdmin}
-          >
-            Redigera grundrecept och kort i administration <ArrowRight size={18} aria-hidden="true" />
+          >{t("Redigera grundrecept och kort i administration")}<ArrowRight size={18} aria-hidden="true" />
           </button>}
         </div>
       </div>

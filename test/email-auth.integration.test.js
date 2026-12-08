@@ -102,6 +102,13 @@ test("isolated HTTP: password session, CSRF, registration step and household iso
       return {cookie,csrf:value.csrf};
     }
     const first=await login(0);
+    const languageHeaders={Cookie:first.cookie,Origin:origin,"Content-Type":"application/json","x-matrik-csrf":first.csrf};
+    const invalidLanguage=await fetch(`${origin}/api/account/language`,{method:"PATCH",headers:languageHeaders,body:JSON.stringify({language:"de"})});
+    assert.equal(invalidLanguage.status,422);
+    const savedLanguage=await fetch(`${origin}/api/account/language`,{method:"PATCH",headers:languageHeaders,body:JSON.stringify({language:"es"})});
+    assert.equal(savedLanguage.status,200);
+    assert.equal((await savedLanguage.json()).language,"es");
+    assert.equal((await (await fetch(`${origin}/api/status`,{headers:{Cookie:first.cookie}})).json()).language,"es");
     const wrongCsrf=await fetch(`${origin}/api/account/register`,{method:"POST",headers:{Cookie:first.cookie,Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({displayName:"Test A"})});
     assert.equal(wrongCsrf.status,403);
     const registered=await fetch(`${origin}/api/account/register`,{method:"POST",headers:{Cookie:first.cookie,Origin:origin,"Content-Type":"application/json","x-matrik-csrf":first.csrf},body:JSON.stringify({displayName:"Test A"})});
@@ -126,6 +133,7 @@ test("isolated HTTP: password session, CSRF, registration step and household iso
     assert.equal(created.status,201);
     householdId=(await created.json()).id;
     const second=await login(1);
+    assert.equal((await (await fetch(`${origin}/api/status`,{headers:{Cookie:second.cookie}})).json()).language,null);
     const secondRegister=await fetch(`${origin}/api/account/register`,{method:"POST",headers:{Cookie:second.cookie,Origin:origin,"Content-Type":"application/json","x-matrik-csrf":second.csrf},body:JSON.stringify({displayName:"Test B"})});
     assert.equal(secondRegister.status,200);
     const denied=await fetch(`${origin}/api/households/${householdId}/people`,{headers:{Cookie:second.cookie}});

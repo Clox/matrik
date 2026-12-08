@@ -1064,6 +1064,14 @@ test("kopiering och export innehåller bara kvarvarande inköp", () => {
     shoppingListText(f.plan.draft),
     "Ris: 300 g\nDiskmedel: 1 flaska",
   );
+  const spanishExport = {
+    name: (row) => row.name === "Ris" ? "Arroz" : row.name,
+    measure: (amount, unit) => `${amount} ${unit}`,
+    csvMeasure: (amount, unit) => ({ amount: String(amount), unit }),
+    headers: ["Producto", "Falta", "Unidad", "Comentario"],
+  };
+  assert.equal(shoppingListText(f.plan.draft, spanishExport), "Arroz: 300 g\nDiskmedel: 1 flaska");
+  assert.match(shoppingListCsv(f.plan.draft, spanishExport), /^"Producto","Falta","Unidad","Comentario"\r\n"Arroz","300","g",""/);
   f.apply({ type: "check", id, key: item.key, field: "bought", value: true });
   assert.equal(shoppingListText(f.plan.draft), "Diskmedel: 1 flaska");
   assert.match(

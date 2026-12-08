@@ -11,7 +11,7 @@ export async function accountFromGoogle(googleSub, suggestedName = "", email = "
      VALUES($1,$2,$3,$4,CASE WHEN $5 THEN now() ELSE NULL END)
      ON CONFLICT(google_sub) DO UPDATE SET google_sub=EXCLUDED.google_sub
      RETURNING id, google_sub AS "googleSub", display_name AS "displayName",
-       registered_at AS "registeredAt", system_admin AS "systemAdmin"`,
+      registered_at AS "registeredAt", system_admin AS "systemAdmin", language`,
     [crypto.randomUUID(), googleSub, String(suggestedName).slice(0, 80), emailVerified ? email : null, emailVerified],
   );
   return rows[0];
@@ -20,7 +20,7 @@ export async function accountFromGoogle(googleSub, suggestedName = "", email = "
 export async function accountByGoogle(googleSub) {
   const { rows } = await database().query(
     `SELECT id, google_sub AS "googleSub", display_name AS "displayName",
-      registered_at AS "registeredAt", system_admin AS "systemAdmin",
+      registered_at AS "registeredAt", system_admin AS "systemAdmin", language,
       email, email_verified_at AS "emailVerifiedAt", password_hash AS "passwordHash",
       test_account AS "testAccount", disabled_at AS "disabledAt"
      FROM accounts WHERE google_sub=$1`, [googleSub]);
@@ -30,7 +30,7 @@ export async function accountByGoogle(googleSub) {
 export async function accountById(id) {
   const { rows } = await database().query(
     `SELECT id, google_sub AS "googleSub", display_name AS "displayName",
-      registered_at AS "registeredAt", system_admin AS "systemAdmin",
+      registered_at AS "registeredAt", system_admin AS "systemAdmin", language,
       email, email_verified_at AS "emailVerifiedAt", password_hash AS "passwordHash",
       test_account AS "testAccount", disabled_at AS "disabledAt"
      FROM accounts WHERE id=$1`, [id]);

@@ -1,3 +1,4 @@
+import { t } from "./language.jsx";
 import React from "react";
 import {
   canToggleIngredient,
@@ -24,10 +25,9 @@ export default function MealChoices({ entry, recipe, updateChoice, defaultOpen =
     <details className="weekly-choices" open={defaultOpen}>
       <summary className="meal-summary">
         <span className="meal-summary-heading">
-          <span className="meal-summary-title">Ingredienser och val</span>
+          <span className="meal-summary-title">{t("Ingredienser och val")}</span>
           <span className="meal-summary-count">
-            {recipe.ingredients.length} rader
-          </span>
+            {recipe.ingredients.length}{t("rader")}</span>
         </span>
       </summary>
       <div className="weekly-ingredient-list">
@@ -87,7 +87,7 @@ export default function MealChoices({ entry, recipe, updateChoice, defaultOpen =
               </label>
               {options.length > 1 && (
                 <label className="weekly-option">
-                  <span>Välj vara</span>
+                  <span>{t("Välj vara")}</span>
                   <select
                     value={chosen.ingredientId}
                     disabled={!included}
