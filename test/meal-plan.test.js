@@ -15,6 +15,7 @@ import {
   allPurchaseChecks,
   amountToBuy,
   bulkSelection,
+  bulkItems,
   cardRecipeId,
   checkValueConflict,
   enteredCardRecipeId,
@@ -510,6 +511,9 @@ test("snabb registrering, standardportioner, flytt, byte och kopia", () => {
   assert.equal(f.plan.entries[1].date, "2027-01-03");
   f.apply({ type: "copy", id: "1", date: "2027-01-04" });
   assert.equal(f.plan.entries[2].comment, "Extra");
+  assert.equal(f.plan.entries[2].servings, 6);
+  assert.equal(f.plan.entries[2].date, "2027-01-04");
+  assert.equal(f.plan.bought[f.plan.entries[2].id], undefined);
   assert.notEqual(f.plan.entries[2].id, f.plan.entries[0].id);
   assert.equal(shiftDate("2027-01-01", 1), "2027-01-02");
   assert.equal(cardRecipeId("m051"), "M051");
@@ -517,6 +521,30 @@ test("snabb registrering, standardportioner, flytt, byte och kopia", () => {
     () => f.apply({ type: "add", recipeId: "ZZ01", date: "2027-01-05" }),
     /Kortet/,
   );
+});
+
+test("flera valda ingredienser räknas över återstående rätter och bevarar andra svar", () => {
+  const cards = [{ id: "M001", name: "Tre varor", servings: 4, ingredients: [
+    ...["Mjölk", "Ris", "Salt"].map((name, index) => ({ ingredientId: `item-${index}`, name, required: true, quantity: index + 1, unit: "g", scaling: "Proportionell" })),
+  ] }];
+  let plan = emptyMealPlan();
+  let sequence = 0;
+  const apply = (action) => { plan = applyMealPlanAction(plan, action, cards, () => String(++sequence), "2027-01-02T12:00:00Z"); };
+  apply({ type: "add", recipeId: "M001", date: "2027-01-02" });
+  apply({ type: "add", recipeId: "M001", date: "2027-01-02" });
+  apply({ type: "add", recipeId: "M001", date: "2027-01-03" });
+  apply({ type: "generate", mealIds: plan.entries.map((entry) => entry.id) });
+  const keys = Object.fromEntries(plan.draft.items.map((item) => [item.name, item.key]));
+  apply({ type: "check", id: plan.draft.id, key: keys.Salt, field: "home", value: true });
+  apply({ type: "check", id: plan.draft.id, key: keys.Salt, field: "homeQuantity", value: 2 });
+  apply({ type: "generate", mealIds: [plan.entries[2].id], reinventoryScope: "ingredient", ingredientKeys: [keys.Mjölk, keys.Ris], today: "2027-01-02", cookedMealIds: [plan.entries[0].id] });
+  assert.deepEqual(bulkItems(plan.draft, "home").map((item) => item.key).sort(), [keys.Mjölk, keys.Ris].sort());
+  assert.equal(plan.draft.items.find((item) => item.key === keys.Mjölk).amount, 2);
+  assert.equal(plan.draft.items.find((item) => item.key === keys.Ris).amount, 4);
+  assert.equal(plan.draft.checks[keys.Salt].home, true);
+  assert.equal(plan.draft.checks[keys.Salt].homeQuantity, 2);
+  assert.deepEqual(plan.cookedToday["2027-01-02"], [plan.entries[0].id]);
+  assert.throws(() => apply({ type: "generate", mealIds: [plan.entries[2].id], reinventoryScope: "ingredient", ingredientKeys: ["missing"], today: "2027-01-02" }), /Välj ingredienser/);
 });
 
 test("nytt standardantal ändrar bara nya måltider", () => {

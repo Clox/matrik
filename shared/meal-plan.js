@@ -221,7 +221,9 @@ export const itemReady = (item, check) => amountToBuy(item, check) === 0;
 
 export function bulkItems(draft, phase) {
   if (!draft) return [];
-  if (phase === "home") return draft.items;
+  if (phase === "home") return draft.inventoryScope === "ingredient" && draft.inventoryIngredientKeys?.length
+    ? draft.items.filter((item) => draft.inventoryIngredientKeys.includes(item.key))
+    : draft.items;
   if (phase !== "bought") return [];
   return [
     ...draft.items.filter(
@@ -401,6 +403,7 @@ function rebuildDraft(
           inventoryToday: previous.inventoryToday,
           inventoryScope: previous.inventoryScope,
           cookedMealIds: previous.cookedMealIds || [],
+          ...(previous.inventoryIngredientKeys ? { inventoryIngredientKeys: previous.inventoryIngredientKeys } : {}),
         }
       : {}),
     from: entries.reduce(
@@ -809,13 +812,14 @@ export function applyMealPlanAction(
     );
     const selectedKeys = new Set(selectedItems.map((item) => item.key));
     if (scope === "ingredient") {
+      const ingredientKeys = action.ingredientKeys ?? (action.ingredientKey ? [action.ingredientKey] : []);
       requireValue(
-        typeof action.ingredientKey === "string" &&
-          selectedKeys.has(action.ingredientKey),
-        "Välj en ingrediens i de återstående måltiderna.",
+        Array.isArray(ingredientKeys) && ingredientKeys.length > 0 &&
+          ingredientKeys.every((key) => typeof key === "string" && selectedKeys.has(key)),
+        "Välj ingredienser i de återstående måltiderna.",
       );
       selectedKeys.clear();
-      selectedKeys.add(action.ingredientKey);
+      for (const key of ingredientKeys) selectedKeys.add(key);
     }
     const allRemainingItems = shoppingList(
       recipes,
@@ -940,6 +944,8 @@ export function applyMealPlanAction(
       draft.inventoryToday = today;
       draft.cookedMealIds = cooked;
     }
+    if (scope === "ingredient") draft.inventoryIngredientKeys = [...selectedKeys];
+    else delete draft.inventoryIngredientKeys;
     draft.stage = "inventory";
     requireValue(
       draft.items.length || draft.manual.length,
