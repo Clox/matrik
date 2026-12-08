@@ -27,6 +27,7 @@ import UiIcon from "./UiIcon.jsx";
 import QrScanButton from "./QrScanButton.jsx";
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   ChevronRight,
   Ellipsis,
@@ -3452,10 +3453,10 @@ function App() {
                       respektive recepts redigerare.
                     </p>
                     <button
-                      className="secondary"
+                      className="secondary icon-action"
                       onClick={() => openAdminView("recipes")}
                     >
-                      Välj recept →
+                      Välj recept <ArrowRight size={18} aria-hidden="true" />
                     </button>
                   </section>
                 </div>
@@ -3476,7 +3477,7 @@ function App() {
             </p>
             {recipeTypeFilter !== "Dessert" && (
               <button
-                className="primary"
+                className="primary icon-action"
                 onClick={() =>
                   selectRecipe(
                     catalog.recipes.find((x) => x.id === "M007")?.id ||
@@ -3488,7 +3489,7 @@ function App() {
                 {catalog.recipes.some((x) => x.id === "M007")
                   ? "M007 Tacos"
                   : "första rätten"}{" "}
-                →
+                <ArrowRight size={18} aria-hidden="true" />
               </button>
             )}
           </div>

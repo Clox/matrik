@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pencil } from "lucide-react";
 import { displayIngredientEntries } from "../shared/ingredient-order.js";
 import { ingredientListLine } from "../shared/ingredient-label.js";
 import { scaledQuantity } from "../shared/cards.js";
@@ -759,10 +759,10 @@ export default function CookingRecipe({
           )}
           {onAdmin && <button
             type="button"
-            className="cooking-admin-link"
+            className="cooking-admin-link icon-action"
             onClick={onAdmin}
           >
-            Redigera grundrecept och kort i administration →
+            Redigera grundrecept och kort i administration <ArrowRight size={18} aria-hidden="true" />
           </button>}
         </div>
       </div>
