@@ -1859,6 +1859,23 @@ function App() {
       .then((response) => { if (!response.ok) throw new Error("language save failed"); const pendingKey = `matrik.language.pending.${status.accountId}`; if (localStorage.getItem(pendingKey) === next) localStorage.removeItem(pendingKey); setStatus((current) => current?.accountId === status.accountId ? { ...current, language: next } : current); })
       .catch(() => {});
   };
+  useEffect(() => {
+    if (!status?.accountId || !status.csrf) return;
+    const retryPendingLanguage = () => {
+      const pendingKey = `matrik.language.pending.${status.accountId}`;
+      const pending = localStorage.getItem(pendingKey);
+      if (!pending || !["sv", "es"].includes(pending)) return;
+      fetch("/api/account/language", { method: "PATCH", headers: { "Content-Type": "application/json", "x-matrik-csrf": status.csrf }, body: JSON.stringify({ language: pending }) })
+        .then((response) => {
+          if (!response.ok) throw new Error("language save failed");
+          if (localStorage.getItem(pendingKey) === pending) localStorage.removeItem(pendingKey);
+          setStatus((current) => current?.accountId === status.accountId ? { ...current, language: pending } : current);
+        })
+        .catch(() => {});
+    };
+    window.addEventListener("online", retryPendingLanguage);
+    return () => window.removeEventListener("online", retryPendingLanguage);
+  }, [status?.accountId, status?.csrf]);
   useEffect(() => { if (status?.authenticated) recordInstallVisit(); }, [status?.authenticated]);
   useEffect(() => {
     if (!status?.authenticated || !activeHouseholdId || section !== "recipes" || showCatalogScanner || installState.installed || !canRecommendInstall()) return;
