@@ -11,6 +11,10 @@ Innan ett nytt utvecklingsuppdrag påbörjas ska Codex:
 
 Om arbetsversionen är äldre eller avviker från produktionen ska skillnaden redas ut innan implementationen fortsätter. Använd aldrig en äldre lokal checkout som utgångspunkt enbart för att den råkar vara den öppnade arbetskatalogen.
 
+## Android-testning
+
+Det finns i regel en fysisk Android-enhet ansluten till utvecklingsdatorn. Kontrollera `adb devices` och använd enheten för relevanta tester, särskilt PWA-installation, Chrome-omdirigeringar och mobil layout. Enheten är avsedd för Codex tester och får användas självständigt med normalt omdöme. Undvik att ändra privata konton, radera användardata eller störa andra appar när det inte behövs för testet.
+
 Inför driftsättning ska Codex på nytt kontrollera att inga senare produktionsändringar skrivs över eller förloras. Bevara produktionsdata och verifiera komplett backup och återställning enligt driftinstruktionerna.
 
 ## Granskningsunderlag vid leverans

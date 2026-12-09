@@ -29,7 +29,7 @@ import {
   uploadImage,
   withRevisions,
 } from "./google.js";
-import { endSession, sessionAccount, sessionIdentity, sessionCsrf, startSession, revokeAccountSessions, grantGoogleReauth, consumeGoogleReauth, hasGoogleReauth } from "./session.js";
+import { endSession, sessionAccount, sessionIdentity, sessionCsrf, startSession, revokeAccountSessions, activeSessionDigest } from "./session.js";
 import { requestOrigin, publicOrigin, clientIp } from "./origins.js";
 import { setStateCookie, takeStateCookie } from "./oauth-state.js";
 import { mayUseAccount } from "./family-access.js";
@@ -48,8 +48,9 @@ import {
 import { renderSvgPng } from "./render-card-png.js";
 import { emailRegistrationReady, registerEmail, verifyEmail, passwordAccount, requestReset, resetPassword, accountWithEmail, linkGoogle, notifySecurityChange } from "./email-auth.js";
 import argon2 from "argon2";
-import { database } from "./db.js";
+import { database, transaction } from "./db.js";
 import { googleReauthResult } from "./google-reauth.js";
+import { requestChallenge, verifyChallenge, consumeChallenge } from "./account-challenge.js";
 
 import { imageDisplayStore } from "./image-display.js";
 import {
@@ -62,6 +63,7 @@ import {
 const app = express();
 const port = Number(process.env.PORT || 4173);
 const states = new Map();
+const completedStates = new Map();
 const pendingGoogleLinks = new Map();
 const deckJobs = new Map();
 const mealPlan = postgresMealPlanStore;
@@ -155,21 +157,25 @@ app.get("/api/invitations/preview/:code", asyncRoute(async (req,res) => {
   const account = await currentAccount(req);
   res.set("Cache-Control", "no-store").json(await previewInvitation(req.params.code, account?.id, clientIp(req)));
 }));
-app.get("/auth/login", (req, res, next) => {
+app.get("/auth/login", asyncRoute(async (req, res) => {
   try {
     limitLogin(req);
     const state = crypto.randomBytes(24).toString("hex");
     const origin = requestOrigin(req);
     const redirectUri = `${origin}/auth/callback`;
     const returnTo = returnPath(req.query.return);
-    states.set(state, { origin, redirectUri, returnTo, editorial: false, linkAccountId: req.query.link === "1" ? sessionAccount(req) : null });
+    const linkAccountId = req.query.link === "1" ? sessionAccount(req) : null;
+    if (req.query.link === "1") {
+      if (!linkAccountId) return res.status(401).redirect(`${origin}/?login_error=expired`);
+      await transaction((client) => consumeChallenge(client, req, linkAccountId, "link-google"));
+    }
+    states.set(state, { origin, redirectUri, returnTo, editorial: false, linkAccountId,
+      linkSessionDigest: linkAccountId ? activeSessionDigest(req, linkAccountId) : null });
     setTimeout(() => states.delete(state), 10 * 60_000).unref();
     setStateCookie(res, state, origin.startsWith("https:"));
     res.set("Cache-Control", "no-store").redirect(authUrl(state, redirectUri));
-  } catch (error) {
-    next(error);
-  }
-});
+  } catch (error) { throw error; }
+}));
 app.get("/auth/reauth", asyncRoute(async (req, res) => {
   limitLogin(req);
   const account = await currentAccount(req);
@@ -200,13 +206,22 @@ app.get("/auth/editorial/login", asyncRoute(async (req,res) => {
 app.get(
   "/auth/callback",
   asyncRoute(async (req, res) => {
-    const login = states.get(String(req.query.state || ""));
+    const state = String(req.query.state || "");
+    const login = states.get(state);
     const origin = requestOrigin(req);
-    if (!login || login.origin !== origin || !takeStateCookie(req, res, String(req.query.state || ""), origin.startsWith("https:")))
+    const cookiePresent = req.get("cookie")?.includes("matrik_oauth_state=") || false;
+    const cookieMatches = takeStateCookie(req, res, state, origin.startsWith("https:"));
+    if (!login || login.origin !== origin || !cookieMatches) {
+      const completed = completedStates.get(state);
+      const account = completed && await currentAccount(req);
+      if (completed && completed.expires > Date.now() && completed.origin === origin && account?.id === completed.accountId)
+        return res.set("Cache-Control", "no-store").redirect(`${origin}${completed.returnTo}`);
+      console.warn("OAuth callback rejected", { reason: !login ? "missing_or_consumed_state" : login.origin !== origin ? "origin_mismatch" : cookiePresent ? "cookie_mismatch" : "cookie_missing", duplicate: Boolean(completed), authenticated: Boolean(account) });
       return res
         .set("Cache-Control", "no-store")
         .redirect(`${origin}/?login_error=expired`);
-    states.delete(String(req.query.state));
+    }
+    states.delete(state);
     if (req.query.error)
       return res
         .set("Cache-Control", "no-store")
@@ -219,9 +234,7 @@ app.get(
       if (login.reauthAccountId) {
         const account = await currentAccount(req);
         const result = googleReauthResult(login, account, identity);
-        if (result !== "success" || !grantGoogleReauth(req, account.id))
-          return res.set("Cache-Control", "no-store").redirect(`${origin}${login.reauthReturnTo}&reauth=${result === "success" ? "failed" : result}`);
-        return res.set("Cache-Control", "no-store").redirect(`${origin}${login.reauthReturnTo}&reauth=success`);
+        return res.set("Cache-Control", "no-store").redirect(`${origin}${login.reauthReturnTo}&reauth=${result}`);
       }
       if (login.editorial) {
         const account = await currentAccount(req);
@@ -230,14 +243,16 @@ app.get(
         return res.set("Cache-Control", "no-store").redirect(`${origin}/?admin=1`);
       }
       const current = login.linkAccountId ? await currentAccount(req) : null;
-      if (login.linkAccountId && (!current || (current.id !== login.linkAccountId && current.googleSub !== login.linkAccountId) ||
-        Date.now() - (sessionIdentity(req)?.authAt || 0) > 5 * 60_000))
+      if (login.linkAccountId && (!current || current.id !== login.linkAccountId ||
+        activeSessionDigest(req, current.id) !== login.linkSessionDigest))
         return res.status(403).redirect(`${origin}/?login_error=expired`);
       if (current && login.linkAccountId) {
         await linkGoogle(current.id, identity.sub, identity.email, identity.emailVerified);
         revokeAccountSessions(current.id,req,current.googleSub ? [current.googleSub] : []);
         endSession(req, res, origin.startsWith("https:"));
         startSession(res, current.id, origin.startsWith("https:"), current.email || identity.email, true);
+        completedStates.set(state, { origin, accountId: current.id, returnTo: "/?settings=konto", expires: Date.now() + 60_000 });
+        setTimeout(() => completedStates.delete(state), 60_000).unref();
         await notifySecurityChange(current.email || identity.email,"Google-konto har kopplats till ditt Matrik-konto").catch(() => {});
         return res.redirect(`${origin}/?settings=konto`);
       }
@@ -262,12 +277,14 @@ app.get(
         return res.redirect(`${origin}/?login_error=not_allowed`);
       endSession(req, res, origin.startsWith("https:"));
       startSession(res, account.id, origin.startsWith("https:"), identity.email, identity.emailVerified);
+      completedStates.set(state, { origin, accountId: account.id, returnTo: login.returnTo, expires: Date.now() + 60_000 });
+      setTimeout(() => completedStates.delete(state), 60_000).unref();
       res.set("Cache-Control", "no-store").redirect(`${origin}${login.returnTo}`);
     } catch (error) {
       console.error("Google-inloggning misslyckades:", error?.code || error?.status || error?.name || "unknown");
       res
         .set("Cache-Control", "no-store")
-        .redirect(login.reauthAccountId ? `${origin}${login.reauthReturnTo}&reauth=failed` : `${origin}/?login_error=exchange`);
+        .redirect(login.reauthAccountId ? `${origin}${login.reauthReturnTo}&reauth=failed` : `${origin}/?login_error=${error?.status === 409 ? "identity_conflict" : "exchange"}`);
     }
   }),
 );
@@ -348,8 +365,14 @@ app.patch("/api/account/language", sameOrigin, asyncRoute(async (req,res) => {
 app.get("/api/account/login-methods", asyncRoute(async (req,res) => {
   const account = await accountById(req.account.id);
   res.json({ google: Boolean(account.googleSub), password: Boolean(account.passwordHash),
-    email: account.email || sessionIdentity(req)?.email || "", testAccount: account.testAccount,
-    googleReauthRequired: Boolean(account.googleSub && !account.passwordHash && !hasGoogleReauth(req, account.id)) });
+    email: account.email || "", googleEmail: account.googleEmail || "", testAccount: account.testAccount });
+}));
+app.post("/api/account/challenge", sameOrigin, asyncRoute(async (req,res) =>
+  res.json(await requestChallenge(req, req.account, req.body?.action, clientIp(req)))));
+app.post("/api/account/challenge/verify", sameOrigin, asyncRoute(async (req,res) => {
+  const result = await verifyChallenge(req, req.account.id, req.body?.action, req.body?.code, clientIp(req));
+  if (!result.ok) return res.status(400).json({error:"Fel kod. Försök igen."});
+  res.json(result);
 }));
 app.post("/api/account/reauth", sameOrigin, asyncRoute(async (req,res) => {
   limitLogin(req);
@@ -363,24 +386,21 @@ app.post("/api/account/reauth", sameOrigin, asyncRoute(async (req,res) => {
 app.post("/api/account/password", sameOrigin, asyncRoute(async (req,res) => {
   limitLogin(req);
   const account = await accountById(req.account.id);
-  const identity = sessionIdentity(req);
   const password = req.body.password;
   if (typeof password !== "string" || password.length < 12 || Buffer.byteLength(password) > 1024)
     return res.status(422).json({error:"Använd minst 12 tecken (högst 1024 byte)."});
-  if (account.passwordHash) {
-    if (!await argon2.verify(account.passwordHash,String(req.body.currentPassword || "")))
-      return res.status(401).json({error:"Fel nuvarande lösenord."});
-  } else if (!account.googleSub || !identity?.emailVerified || identity.sub !== account.id ||
-    !consumeGoogleReauth(req, account.id))
-    return res.status(403).json({error:"Bekräfta din identitet med Google för att lägga till lösenord.", code:"GOOGLE_REAUTH_REQUIRED"});
-  const email = account.email || identity.email;
-  if (!email || (!account.emailVerifiedAt && !identity.emailVerified))
+  const email = account.email;
+  if (!email || !account.emailVerifiedAt)
     return res.status(403).json({error:"En verifierad e-postadress krävs."});
   const existing = await accountWithEmail(email);
   if (existing && existing.id !== account.id)
     return res.status(409).json({error:"E-postadressen används redan av ett annat konto."});
   const hash = await argon2.hash(password,{type:argon2.argon2id});
-  await database().query("UPDATE accounts SET password_hash=$2,email=COALESCE(email,$3),email_verified_at=COALESCE(email_verified_at,now()) WHERE id=$1",[account.id,hash,email]);
+  await transaction(async (client) => {
+    await client.query("SELECT id FROM accounts WHERE id=$1 FOR UPDATE", [account.id]);
+    await consumeChallenge(client, req, account.id, "password");
+    await client.query("UPDATE accounts SET password_hash=$2 WHERE id=$1",[account.id,hash]);
+  });
   revokeAccountSessions(account.id,req,account.googleSub ? [account.googleSub] : []);
   await notifySecurityChange(email,account.passwordHash ? "Ditt Matrik-lösenord har ändrats" : "Lösenord har lagts till på ditt Matrik-konto").catch(() => {});
   res.json({ok:true});
@@ -392,10 +412,12 @@ app.delete("/api/account/login-methods/:method", sameOrigin, asyncRoute(async (r
   const account = await accountById(req.account.id);
   if (!account.googleSub || !account.passwordHash)
     return res.status(409).json({error:"Den sista inloggningsmetoden kan inte tas bort."});
-  if (!await argon2.verify(account.passwordHash,String(req.body?.currentPassword || "")))
-    return res.status(401).json({error:"Bekräfta med ditt nuvarande lösenord."});
-  const column = method === 'google' ? 'google_sub' : 'password_hash';
-  const changed = await database().query(`UPDATE accounts SET ${column}=NULL WHERE id=$1 AND google_sub IS NOT NULL AND password_hash IS NOT NULL`,[account.id]);
+  const assignment = method === 'google' ? 'google_sub=NULL, google_email=NULL' : 'password_hash=NULL';
+  const changed = await transaction(async (client) => {
+    await client.query("SELECT id FROM accounts WHERE id=$1 FOR UPDATE", [account.id]);
+    await consumeChallenge(client, req, account.id, `remove-${method}`);
+    return client.query(`UPDATE accounts SET ${assignment} WHERE id=$1 AND google_sub IS NOT NULL AND password_hash IS NOT NULL`,[account.id]);
+  });
   if (!changed.rowCount) return res.status(409).json({error:"Den sista inloggningsmetoden kan inte tas bort."});
   revokeAccountSessions(account.id,req,account.googleSub ? [account.googleSub] : []);
   await notifySecurityChange(account.email,`Inloggningsmetoden ${method === 'google' ? 'Google' : 'lösenord'} har tagits bort från ditt Matrik-konto`).catch(() => {});

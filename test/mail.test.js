@@ -14,6 +14,13 @@ test("mail template keeps Swedish and Spanish text readable without external ima
   const action = renderMail("verify", { url: "https://matrik.se/#verify=a&b" });
   assert.match(action.html, /#verify=a&amp;b/);
   assert.match(action.text, /#verify=a&b/);
+  for (const language of ["sv", "es"]) {
+    const code = renderMail("code", { language, code: "024681" });
+    assert.match(code.html, /024681/);
+    assert.match(code.text, /024681/);
+    assert.match(code.html, new RegExp(`<html lang="${language}">`));
+    assert.doesNotMatch(code.html, /<img|url\(/i);
+  }
 });
 
 test("Brevo adapter sends both bodies, avoids tracking pixel, and classifies quota errors", async () => {

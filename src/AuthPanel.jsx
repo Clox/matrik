@@ -36,7 +36,7 @@ export default function AuthPanel({ status, startLogin }) {
         window.location.replace(result.returnTo || "/"); return;
       }
       if (view === "register") {
-        const result = await send("/auth/email/register", { email, password, returnTo });
+        const result = await send("/auth/email/register", { email, password, returnTo, language: document.documentElement.lang });
         setMessage(t(result.message)); setPassword(""); return;
       }
       if (view === "forgot") {

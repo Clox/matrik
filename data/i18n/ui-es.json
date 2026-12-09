@@ -861,5 +861,21 @@
   "En medlem": "Una persona",
   "Du valde ett annat Google-konto än det som är kopplat till Matrik. Försök igen.": "Elegiste una cuenta de Google distinta de la vinculada a Matrik. Inténtalo de nuevo.",
   "Google kunde inte bekräfta en ny inloggning. Försök igen eller kontakta den som sköter Matrik.": "Google no pudo confirmar un inicio de sesión reciente. Inténtalo de nuevo o comunícate con quien administra Matrik.",
-  "E-post och lösenord": "Correo y contraseña"
+  "E-post och lösenord": "Correo y contraseña",
+  "Bekräfta först din identitet med en kod till din verifierade e-postadress.": "Confirma primero tu identidad con un código enviado a tu correo verificado.",
+  "För att skydda ditt konto har vi skickat en sexsiffrig kod till": "Para proteger tu cuenta, enviamos un código de seis dígitos a",
+  "Engångskod": "Código de un solo uso",
+  "Skicka ny kod": "Enviar otro código",
+  "Bekräfta": "Confirmar",
+  "Google-inloggningen kunde inte slutföras. Försök igen.": "No se pudo completar el inicio de sesión con Google. Inténtalo de nuevo.",
+  "Google-inloggningen avbröts.": "Se canceló el inicio de sesión con Google.",
+  "Google-inloggningen misslyckades. Försök igen.": "Falló el inicio de sesión con Google. Inténtalo de nuevo.",
+  "Google-kontot är redan kopplat till ett annat Matrik-konto.": "La cuenta de Google ya está vinculada a otra cuenta de Matrik.",
+  "Fel kod. Försök igen.": "Código incorrecto. Inténtalo de nuevo.",
+  "Koden har gått ut. Begär en ny kod.": "El código ha caducado. Solicita otro.",
+  "För många felaktiga försök. Begär en ny kod.": "Demasiados intentos incorrectos. Solicita otro código.",
+  "Bekräfta din identitet med e-postkoden.": "Confirma tu identidad con el código enviado por correo.",
+  "Vänta en minut innan du begär en ny kod.": "Espera un minuto antes de solicitar otro código.",
+  "För många koder har skickats. Försök igen senare.": "Se han enviado demasiados códigos. Inténtalo más tarde.",
+  "Koden kunde inte skickas. Försök igen senare.": "No se pudo enviar el código. Inténtalo más tarde."
 }

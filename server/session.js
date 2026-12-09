@@ -35,6 +35,11 @@ function sessionHash(request) {
     ? crypto.createHash("sha256").update(value).digest("hex")
     : null;
 }
+export function activeSessionDigest(request, accountId) {
+  const hash = sessionHash(request);
+  const session = hash && readSessions()[hash];
+  return session?.accountId === accountId && session.expires > Date.now() ? hash : null;
+}
 
 export function sessionIdentity(request) {
   const hash = sessionHash(request);

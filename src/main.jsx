@@ -2837,6 +2837,8 @@ function App() {
               ? t("Inloggningen avbröts. Försök igen när du vill.")
               : initialParams.get("login_error") === "not_allowed"
                 ? t("Det här Google-kontot är ännu inte godkänt för Matrik. Be systemadministratören lägga till det.")
+              : initialParams.get("login_error") === "identity_conflict"
+                ? t("Google-kontot är redan kopplat till ett annat Matrik-konto.")
               : initialParams.get("login_error") === "expired"
                 ? t("Inloggningen tog för lång tid. Försök igen.")
                 : t("Inloggningen kunde inte slutföras. Försök igen eller kontakta den som sköter Matrik.")}
@@ -2872,6 +2874,15 @@ function App() {
       className={`app ${showWeekPlan ? "week-open" : ""} ${showSettings ? "settings-open" : ""} ${section === "recipes" ? "catalog-list-view" : ""} ${["recipes", "recipe"].includes(section) || (section === "admin" && adminView === "recipes") ? "catalog-visible" : ""} ${section === "recipe" || (section === "admin" && adminView === "editor") ? "catalog-detail" : ""} ${section === "admin" && adminView === "editor" ? "recipe-open" : ""}`}
     >
       <InvitationMonitor accountId={status.accountId} inHouseholdView={showSettings && settingsSection === "hushall"} />
+      {initialParams.has("login_error") && <div className="oauth-return-notice notice" role="alert">
+        {initialParams.get("login_error") === "expired"
+          ? t("Google-inloggningen kunde inte slutföras. Försök igen.")
+          : initialParams.get("login_error") === "identity_conflict"
+            ? t("Google-kontot är redan kopplat till ett annat Matrik-konto.")
+          : initialParams.get("login_error") === "cancelled"
+            ? t("Google-inloggningen avbröts.")
+            : t("Google-inloggningen misslyckades. Försök igen.")}
+      </div>}
       <InstallDialogs state={installState} language={language} />
       <aside className="sidebar">
         <div className="sidebar-header">

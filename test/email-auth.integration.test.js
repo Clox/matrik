@@ -126,8 +126,12 @@ test("isolated HTTP: password session, CSRF, registration step and household iso
     fs.writeFileSync(sessionFile,JSON.stringify(sessions),{mode:0o600});
     const legacyStatus=await fetch(`${origin}/api/status`,{headers:{Cookie:`matrik_session=${legacyCookie}`}});
     assert.equal((await legacyStatus.json()).accountId,ids[0]);
-    const wrongRemoval=await fetch(`${origin}/api/account/login-methods/google`,{method:"DELETE",headers:{Cookie:first.cookie,Origin:origin,"Content-Type":"application/json","x-matrik-csrf":first.csrf},body:JSON.stringify({currentPassword:"incorrect"})});
-    assert.equal(wrongRemoval.status,401);
+    const wrongRemoval=await fetch(`${origin}/api/account/login-methods/google`,{method:"DELETE",headers:{Cookie:first.cookie,Origin:origin,"Content-Type":"application/json","x-matrik-csrf":first.csrf},body:JSON.stringify({})});
+    assert.equal(wrongRemoval.status,403);
+    const firstDigest=crypto.createHash("sha256").update(first.cookie.split("=")[1]).digest("hex");
+    for (const method of ["google","password"])
+      await database().query("INSERT INTO account_challenges(id,account_id,session_digest,action,code_digest,email,expires_at,verified_at) VALUES($1,$2,$3,$4,'test',$5,now()+interval '10 minutes',now())",
+        [crypto.randomUUID(),ids[0],firstDigest,`remove-${method}`,emails[0]]);
     const removals=await Promise.all(["google","password"].map(method=>fetch(`${origin}/api/account/login-methods/${method}`,{method:"DELETE",headers:{Cookie:first.cookie,Origin:origin,"Content-Type":"application/json","x-matrik-csrf":first.csrf},body:JSON.stringify({currentPassword:passwords[0]})})));
     assert.deepEqual(removals.map(result=>result.status).sort(),[200,409]);
     const remaining=(await database().query("SELECT google_sub,password_hash FROM accounts WHERE id=$1",[ids[0]])).rows[0];
@@ -170,15 +174,33 @@ test("isolated HTTP: password session, CSRF, registration step and household iso
     const addPassword=()=>fetch(`${origin}/api/account/password`,{method:"POST",headers:secondHeaders,body:JSON.stringify({password:passwords[1]})});
     const withoutProof=await addPassword();
     assert.equal(withoutProof.status,403);
-    assert.equal((await withoutProof.json()).code,"GOOGLE_REAUTH_REQUIRED");
+    assert.match((await withoutProof.json()).error,/e-postkoden/);
     const sessionId=second.cookie.split("=")[1];
     const sessionHash=crypto.createHash("sha256").update(sessionId).digest("hex");
-    const freshSessions=JSON.parse(fs.readFileSync(sessionFile,"utf8"));
-    freshSessions[sessionHash].googleReauthAt=Date.now();
-    fs.writeFileSync(sessionFile,JSON.stringify(freshSessions),{mode:0o600});
+    const challengeId=crypto.randomUUID();
+    const code="024681";
+    const codeDigest=crypto.createHmac("sha256","isolated-test-secret-that-is-long-enough-123456").update(`${challengeId}:${code}`).digest("hex");
+    await database().query("INSERT INTO account_challenges(id,account_id,session_digest,action,code_digest,email,expires_at) VALUES($1,$2,$3,'password',$4,$5,now()+interval '10 minutes')",
+      [challengeId,ids[1],sessionHash,codeDigest,emails[1]]);
+    const checkCode=(headers,action,value)=>fetch(`${origin}/api/account/challenge/verify`,{method:"POST",headers,body:JSON.stringify({action,code:value})});
+    assert.equal((await checkCode(firstHeaders,"password",code)).status,400,"annan kontosession får inte använda koden");
+    assert.equal((await checkCode(secondHeaders,"remove-google",code)).status,400,"annan åtgärd får inte använda koden");
+    assert.equal((await checkCode(secondHeaders,"password","999999")).status,400);
+    assert.equal((await checkCode(secondHeaders,"password",code)).status,200);
     assert.equal((await addPassword()).status,200);
     await database().query("UPDATE accounts SET password_hash=NULL WHERE id=$1",[ids[1]]);
-    assert.equal((await addPassword()).status,403);
+    assert.equal((await addPassword()).status,403,"förbrukad kod får inte återanvändas");
+    const expiredId=crypto.randomUUID();
+    await database().query("INSERT INTO account_challenges(id,account_id,session_digest,action,code_digest,email,expires_at) VALUES($1,$2,$3,'password','expired',$4,now()-interval '1 second')",
+      [expiredId,ids[1],sessionHash,emails[1]]);
+    assert.equal((await checkCode(secondHeaders,"password",code)).status,400,"utgången kod avvisas");
+    await database().query("UPDATE account_challenges SET consumed_at=now() WHERE id=$1",[expiredId]);
+    const lockedId=crypto.randomUUID();
+    const lockedDigest=crypto.createHmac("sha256","isolated-test-secret-that-is-long-enough-123456").update(`${lockedId}:222222`).digest("hex");
+    await database().query("INSERT INTO account_challenges(id,account_id,session_digest,action,code_digest,email,expires_at) VALUES($1,$2,$3,'password',$4,$5,now()+interval '10 minutes')",
+      [lockedId,ids[1],sessionHash,lockedDigest,emails[1]]);
+    for(let i=0;i<5;i++) assert.equal((await checkCode(secondHeaders,"password","111111")).status,400);
+    assert.equal((await checkCode(secondHeaders,"password","111111")).status,429,"försöksgränsen gäller även efter fem fel");
   } finally {
     child?.kill();
     await transaction(async client=>{
@@ -188,6 +210,7 @@ test("isolated HTTP: password session, CSRF, registration step and household iso
         await client.query("DELETE FROM memberships WHERE household_id=$1",[householdId]);
         await client.query("DELETE FROM households WHERE id=$1",[householdId]);
       }
+      await client.query("DELETE FROM account_challenges WHERE account_id=ANY($1)",[ids]);
       await client.query("DELETE FROM accounts WHERE id=ANY($1)",[ids]);
     });
     fs.rmSync(dir,{recursive:true,force:true});

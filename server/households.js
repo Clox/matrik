@@ -7,9 +7,10 @@ const iso = (value) => value instanceof Date ? value.toISOString() : value;
 
 export async function accountFromGoogle(googleSub, suggestedName = "", email = "", emailVerified = false) {
   const { rows } = await database().query(
-    `INSERT INTO accounts(id, google_sub, display_name, email, email_verified_at)
-     VALUES($1,$2,$3,$4,CASE WHEN $5 THEN now() ELSE NULL END)
-     ON CONFLICT(google_sub) DO UPDATE SET google_sub=EXCLUDED.google_sub
+    `INSERT INTO accounts(id, google_sub, display_name, email, email_verified_at, google_email)
+     VALUES($1,$2,$3,$4,CASE WHEN $5 THEN now() ELSE NULL END,$4)
+     ON CONFLICT(google_sub) DO UPDATE SET google_sub=EXCLUDED.google_sub,
+       google_email=COALESCE(EXCLUDED.google_email,accounts.google_email)
      RETURNING id, google_sub AS "googleSub", display_name AS "displayName",
       registered_at AS "registeredAt", system_admin AS "systemAdmin", language`,
     [crypto.randomUUID(), googleSub, String(suggestedName).slice(0, 80), emailVerified ? email : null, emailVerified],
@@ -21,7 +22,7 @@ export async function accountByGoogle(googleSub) {
   const { rows } = await database().query(
     `SELECT id, google_sub AS "googleSub", display_name AS "displayName",
       registered_at AS "registeredAt", system_admin AS "systemAdmin", language,
-      email, email_verified_at AS "emailVerifiedAt", password_hash AS "passwordHash",
+      email, google_email AS "googleEmail", email_verified_at AS "emailVerifiedAt", password_hash AS "passwordHash",
       test_account AS "testAccount", disabled_at AS "disabledAt"
      FROM accounts WHERE google_sub=$1`, [googleSub]);
   return rows[0] || null;
@@ -31,7 +32,7 @@ export async function accountById(id) {
   const { rows } = await database().query(
     `SELECT id, google_sub AS "googleSub", display_name AS "displayName",
       registered_at AS "registeredAt", system_admin AS "systemAdmin", language,
-      email, email_verified_at AS "emailVerifiedAt", password_hash AS "passwordHash",
+      email, google_email AS "googleEmail", email_verified_at AS "emailVerifiedAt", password_hash AS "passwordHash",
       test_account AS "testAccount", disabled_at AS "disabledAt"
      FROM accounts WHERE id=$1`, [id]);
   return rows[0] || null;
