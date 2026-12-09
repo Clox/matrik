@@ -67,6 +67,34 @@ export function sessionCsrf(request) {
   return session.csrf;
 }
 
+export function grantGoogleReauth(request, accountId) {
+  const hash = sessionHash(request);
+  const sessions = readSessions();
+  const session = hash && sessions[hash];
+  if (!session || session.accountId !== accountId || session.expires <= Date.now()) return false;
+  session.googleReauthAt = Date.now();
+  writeSessions(sessions);
+  return true;
+}
+
+export function consumeGoogleReauth(request, accountId) {
+  const hash = sessionHash(request);
+  const sessions = readSessions();
+  const session = hash && sessions[hash];
+  if (!session || session.accountId !== accountId || !session.googleReauthAt ||
+    Date.now() - session.googleReauthAt > 5 * 60_000) return false;
+  delete session.googleReauthAt;
+  writeSessions(sessions);
+  return true;
+}
+
+export function hasGoogleReauth(request, accountId) {
+  const hash = sessionHash(request);
+  const session = hash && readSessions()[hash];
+  return Boolean(session && session.accountId === accountId && session.googleReauthAt &&
+    Date.now() - session.googleReauthAt <= 5 * 60_000);
+}
+
 export function startSession(response, accountId, secure, email = "", emailVerified = false) {
   const id = crypto.randomBytes(32).toString("hex");
   const hash = crypto.createHash("sha256").update(id).digest("hex");

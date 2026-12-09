@@ -86,6 +86,7 @@ import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { householdContext, mealPlanUrl, localQueueKey, preferredHouseholdKey, setHouseholdContext } from "./household-context.js";
 import { cropForProfile, recipeForProfile } from "../shared/image-variants.js";
 import HouseholdStart from "./HouseholdStart.jsx";
+import InvitationMonitor from "./InvitationMonitor.jsx";
 import HouseholdSettings from "./HouseholdSettings.jsx";
 import AccountSettings from "./AccountSettings.jsx";
 import AuthPanel from "./AuthPanel.jsx";
@@ -1814,6 +1815,12 @@ function App() {
   );
   const [activeHouseholdId, setActiveHouseholdId] = useState(null);
   useEffect(() => {
+    const changed = (event) => setStatus((current) => current?.accountId === event.detail.accountId
+      ? { ...current, displayName: event.detail.displayName } : current);
+    window.addEventListener("matrik:account-name-changed", changed);
+    return () => window.removeEventListener("matrik:account-name-changed", changed);
+  }, []);
+  useEffect(() => {
     if (!status?.accountId) return;
     const pendingKey = `matrik.language.pending.${status.accountId}`;
     const localKey = `matrik.language.account.${status.accountId}`;
@@ -2864,6 +2871,7 @@ function App() {
     <div
       className={`app ${showWeekPlan ? "week-open" : ""} ${showSettings ? "settings-open" : ""} ${section === "recipes" ? "catalog-list-view" : ""} ${["recipes", "recipe"].includes(section) || (section === "admin" && adminView === "recipes") ? "catalog-visible" : ""} ${section === "recipe" || (section === "admin" && adminView === "editor") ? "catalog-detail" : ""} ${section === "admin" && adminView === "editor" ? "recipe-open" : ""}`}
     >
+      <InvitationMonitor accountId={status.accountId} inHouseholdView={showSettings && settingsSection === "hushall"} />
       <InstallDialogs state={installState} language={language} />
       <aside className="sidebar">
         <div className="sidebar-header">

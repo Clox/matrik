@@ -124,7 +124,9 @@ export async function identityFromTokens(tokens, redirectUri, editorial = false)
   const payload = ticket.getPayload();
   if (!payload?.sub) throw new Error("Google-användaren kunde inte verifieras.");
   return { sub: payload.sub, name: suggestedGoogleName(payload),
-    email: payload.email || "", emailVerified: payload.email_verified === true };
+    email: payload.email || "", emailVerified: payload.email_verified === true,
+    authTime: Number.isSafeInteger(payload.auth_time) ? payload.auth_time * 1000 : null,
+    nonce: payload.nonce || null };
 }
 export function suggestedGoogleName(payload) {
   return String(payload?.given_name || payload?.name || "").trim().split(/\s+/)[0].slice(0, 80);
@@ -145,9 +147,11 @@ export function authClient() {
   client.on("tokens", saveTokens);
   return client;
 }
-export function authUrl(state, redirectUri, editorial = false) {
+export function authUrl(state, redirectUri, editorial = false, reauth = null) {
   return oauth(redirectUri, editorial).generateAuthUrl({
     ...(editorial ? { access_type: "offline", prompt: "consent" } : {}),
+    ...(reauth ? { prompt: "select_account", max_age: 0, nonce: reauth.nonce,
+      claims: JSON.stringify({ id_token: { auth_time: { essential: true } } }) } : {}),
     scope: editorial
       ? ["openid", "https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"]
       : ["openid", "email", "profile"],

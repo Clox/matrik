@@ -4921,3 +4921,34 @@ select:not([multiple]) {
 @media (max-width: 390px) { .meal-item-name .ingredient-icon { width: 18px; height: 18px; flex-basis: 18px; margin-right: 4px; } }
 .settings-view .primary, .household-settings .primary, .admin-home .primary { background: var(--settings-action); border-radius: 8px; }
 .settings-view .primary:hover, .household-settings .primary:hover, .admin-home .primary:hover { background: #a86831; }
+/* Compact account methods and inline display name */
+.inline-name-editor { padding: 18px; border: 1px solid var(--settings-border, #e5e2d7); border-radius: var(--settings-radius, 12px); background: var(--settings-panel, #fffdf6); }
+.inline-name-label { display: block; margin-bottom: 5px; font-size: .85rem; color: #526b55; }
+.inline-name-display, .inline-name-form { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.inline-name-display strong { overflow-wrap: anywhere; font-size: 1.15rem; }
+.inline-name-form { width: min(100%, 30rem); }
+.inline-name-form input { flex: 1; min-width: 0; }
+.inline-name-editor .icon-button { flex: none; min-width: 40px; min-height: 40px; }
+.login-methods { display: grid; gap: .55rem; }
+.login-methods h3 { margin-bottom: .2rem; }
+.login-method-row { display: flex; align-items: center; gap: .7rem; min-width: 0; padding: .8rem; border: 1px solid #dce5d8; border-radius: 9px; background: #fffefa; }
+.login-method-row > svg, .login-method-row > img { flex: none; object-fit: contain; }
+.login-method-info { display: grid; gap: .1rem; flex: 1; min-width: 0; }
+.login-method-info small { overflow-wrap: anywhere; color: #526b55; }
+.login-method-buttons, .login-method-form-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.login-method-buttons button { min-height: 40px; }
+.login-method-note { font-size: .85rem; color: #526b55; }
+.login-method-form { display: grid; gap: .45rem; max-width: 30rem; padding: 1rem; border: 1px solid #dce5d8; border-radius: 9px; background: #fffefa; }
+.login-method-form h4 { margin: 0 0 .3rem; }
+.login-method-feedback { overflow-wrap: anywhere; }
+.account-reauth-overlay { position: fixed; inset: 0; z-index: 5000; display: grid; place-items: center; padding: 1rem; background: rgb(20 30 23 / .5); }
+.account-reauth-dialog { box-sizing: border-box; width: min(100%, 28rem); padding: 1.25rem; border-radius: 12px; background: #fffdf6; box-shadow: 0 1rem 3rem rgb(0 0 0 / .2); }
+.account-reauth-dialog h4 { margin: .5rem 0; font-size: 1.2rem; }
+.account-reauth-dialog p { line-height: 1.45; }
+@media (max-width: 550px) { .login-method-row { flex-wrap: wrap; } .login-method-buttons { width: 100%; padding-left: 2rem; } }
+.language-select select { appearance: auto; min-height: 44px; padding: .45rem 1.8rem .45rem .65rem; background: #fffdf6; }
+.invitation-toast { position: fixed; z-index: 4500; right: 1rem; bottom: 1rem; box-sizing: border-box; display: flex; align-items: center; gap: .75rem; width: min(25rem, calc(100vw - 2rem)); padding: .8rem 1rem; border: 1px solid #b7c8b1; border-radius: 10px; background: #e6f0e2; color: #233526; box-shadow: 0 .4rem 1.5rem rgb(0 0 0 / .15); }
+.invitation-toast button { margin-left: auto; border: 0; background: transparent; color: inherit; font: inherit; font-size: 1.5rem; cursor: pointer; }
+.household-settings .account-settings .inline-name-form, .household-start .account-settings .inline-name-form { display: flex; flex-direction: row; align-items: center; gap: .4rem; width: min(100%, 30rem); margin: 0; padding: 0; border: 0; background: transparent; }
+.household-settings .account-settings .login-method-form, .household-start .account-settings .login-method-form { display: grid; align-items: stretch; gap: .45rem; width: min(100%, 30rem); margin: .5rem 0 0; padding: 1rem; border: 1px solid #dce5d8; background: #fffefa; }
+.account-settings .login-method-form .auth-password input { max-width: none; width: 100%; }

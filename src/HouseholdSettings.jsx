@@ -8,6 +8,7 @@ import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { preferredHouseholdKey } from "./household-context.js";
 import MatrikDialog from "./MatrikDialog.jsx";
 import { dialogCopy } from "./dialog-copy.js";
+import { signalInvitationsChanged } from "./InvitationMonitor.jsx";
 
 const roleName = { owner: "Ägare", member: "Medlem", limited: "Begränsad medlem" };
 
@@ -56,11 +57,13 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
     const reconnected = () => { void refresh().then(() => { if (active) setError(""); }).catch(() => {}); };
     window.addEventListener("matrik:plan-changed", changed);
     window.addEventListener("online", reconnected);
+    window.addEventListener("matrik:invites-updated", reconnected);
     void refresh().catch((failure) => { if (active && navigator.onLine) setError(failure.message); });
     return () => {
       active = false;
       window.removeEventListener("matrik:plan-changed", changed);
       window.removeEventListener("online", reconnected);
+      window.removeEventListener("matrik:invites-updated", reconnected);
     };
   }, [householdId]);
   async function action(work) {
@@ -77,7 +80,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
   }
   async function createInvite(preparedPersonId = null) {
     const value = await api(`${base}/invitations`, "POST", { role: inviteRole, preparedPersonId });
-    setNewInvite(value); setForm(null); await refresh();
+    setNewInvite(value); setForm(null); await refresh(); signalInvitationsChanged(status.accountId);
   }
   function chooseForm(next) {
     if (next === "create") setHouseholdName("");
@@ -237,7 +240,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
       </div>}
       {isOwner && invites.length > 0 && <details className="household-active-invites"><summary>{t("Aktiva inbjudningar (")}{invites.length})</summary>
         {invites.map((item) => <div key={item.id}>{t(roleName[item.role])} {t("· giltig till")} {new Date(item.expiresAt).toLocaleString(document.documentElement.lang === "es" ? "es" : "sv-SE")}
-          <button type="button" className="text-button" onClick={() => void action(async () => { await api(`${base}/invitations/${item.id}`, "DELETE"); await refresh(); })}>{t("Återkalla")}</button>
+          <button type="button" className="text-button" onClick={() => void action(async () => { await api(`${base}/invitations/${item.id}`, "DELETE"); await refresh(); signalInvitationsChanged(status.accountId); })}>{t("Återkalla")}</button>
         </div>)}
       </details>}
     </section>

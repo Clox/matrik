@@ -201,8 +201,8 @@ export default function IngredientPrices({
       <p>{t("Referenspriset gäller använd ingrediensmängd. Ungefärliga omräkningar används bara för priset.")}</p>
       <div className="price-summary">
         <span>
-          {priced} {t("av")} {usedIds.length} {t("använda med pris")}</span>
-        <span>{conversionGaps} {t("med omräkningslucka")}</span>
+          {displayLanguage() === "es" ? `${priced} de ${usedIds.length} utilizados con precio` : `${priced} av ${usedIds.length} använda med pris`}</span>
+        <span>{displayLanguage() === "es" ? `${conversionGaps} sin conversión` : `${conversionGaps} med omräkningslucka`}</span>
         <span>{ingredients.length - usedIds.length} {t("oanvända")}</span>
       </div>
       <div className="price-filters">
@@ -222,7 +222,7 @@ export default function IngredientPrices({
           <option value="conversion">{t("Saknar omräkning")}</option>
           <option value="unused">{t("Används inte")}</option>
         </select>
-        <small>{rows.length} {t("visas")}</small>
+        <small>{displayLanguage() === "es" ? `${rows.length} ${rows.length === 1 ? "resultado" : "resultados"}` : `${rows.length} visas`}</small>
       </div>
       <div className="price-table-wrap">
         <table className="price-table">

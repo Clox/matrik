@@ -1,4 +1,4 @@
-import { t } from "./language.jsx";
+import { initialLanguage, t } from "./language.jsx";
 import React, { useEffect, useState } from "react";
 import { BookOpen, House, HousePlus, LogOut, UserRound } from "lucide-react";
 import BackNavigation from "./BackNavigation.jsx";
@@ -18,9 +18,10 @@ async function loadInvitation(code) {
 
 export default function HouseholdStart({ status, onRecipes, onLogout }) {
   const linkCode = window.location.pathname.match(joinPath)?.[1]?.toUpperCase() || "";
-  const [view, setView] = useState("choices");
+  const [view, setView] = useState(() => new URLSearchParams(location.search).has("account") ? "account" : "choices");
   const [name, setName] = useState(status.displayName || "");
-  const [householdName, setHouseholdName] = useState("");
+  const [householdName, setHouseholdName] = useState(() =>
+    (status.language || initialLanguage()) === "es" ? "Mi hogar" : "Mitt hushåll");
   const [code, setCode] = useState(linkCode);
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState("");
@@ -151,7 +152,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
         <form className="household-start-form" onSubmit={create}>
           <h2>{t("Skapa hushåll")}</h2>
           <label htmlFor="household-name">{t("Hushållets namn")}</label>
-          <input id="household-name" value={householdName} onChange={(event) => setHouseholdName(event.target.value)} maxLength={80} required />
+          <input id="household-name" value={householdName} onFocus={(event) => event.currentTarget.select()} onChange={(event) => setHouseholdName(event.target.value)} maxLength={80} required />
           <button className="primary" disabled={busy}>{t("Skapa hushåll")}</button>
         </form>
       </>}

@@ -29,14 +29,14 @@ import {
   uploadImage,
   withRevisions,
 } from "./google.js";
-import { endSession, sessionAccount, sessionIdentity, sessionCsrf, startSession, revokeAccountSessions } from "./session.js";
+import { endSession, sessionAccount, sessionIdentity, sessionCsrf, startSession, revokeAccountSessions, grantGoogleReauth, consumeGoogleReauth, hasGoogleReauth } from "./session.js";
 import { requestOrigin, publicOrigin, clientIp } from "./origins.js";
 import { setStateCookie, takeStateCookie } from "./oauth-state.js";
 import { mayUseAccount } from "./family-access.js";
 import { accountByGoogle, accountById, accountFromGoogle, createHousehold, renameHousehold, registerAccount, updateAccountName, membershipsFor,
   setMembershipVisibility, householdPeople, changeMemberRole, leaveHousehold, removeMember, closeHousehold, linkPerson, unlinkPerson,
   postgresMealPlanStore } from "./households.js";
-import { createInvitation, previewInvitation, acceptInvitation, activeInvitations, revokeInvitation } from "./invites.js";
+import { createInvitation, previewInvitation, acceptInvitation, activeInvitations, revokeInvitation, outgoingInvitationStatus } from "./invites.js";
 import { readPublishedCatalog, publishedImage, publishCatalog } from "./published-catalog.js";
 import { cachedImage, imageEtag, invalidateImage } from "./image-cache.js";
 import { normalizeCrop } from "../shared/image-crop.js";
@@ -49,6 +49,7 @@ import { renderSvgPng } from "./render-card-png.js";
 import { emailRegistrationReady, registerEmail, verifyEmail, passwordAccount, requestReset, resetPassword, accountWithEmail, linkGoogle, notifySecurityChange } from "./email-auth.js";
 import argon2 from "argon2";
 import { database } from "./db.js";
+import { googleReauthResult } from "./google-reauth.js";
 
 import { imageDisplayStore } from "./image-display.js";
 import {
@@ -169,6 +170,21 @@ app.get("/auth/login", (req, res, next) => {
     next(error);
   }
 });
+app.get("/auth/reauth", asyncRoute(async (req, res) => {
+  limitLogin(req);
+  const account = await currentAccount(req);
+  if (!account?.googleSub) return res.status(403).redirect("/?settings=konto&reauth=unavailable");
+  const state = crypto.randomBytes(24).toString("hex");
+  const nonce = crypto.randomBytes(24).toString("hex");
+  const origin = requestOrigin(req);
+  const redirectUri = `${origin}/auth/callback`;
+  const reauthReturnTo = (await membershipsFor(account.id)).length ? "/?settings=konto" : "/?account=1";
+  states.set(state, { origin, redirectUri, reauthAccountId: account.id,
+    reauthGoogleSub: account.googleSub, reauthReturnTo, nonce, startedAt: Date.now() });
+  setTimeout(() => states.delete(state), 10 * 60_000).unref();
+  setStateCookie(res, state, origin.startsWith("https:"));
+  res.set("Cache-Control", "no-store").redirect(authUrl(state, redirectUri, false, { nonce }));
+}));
 app.get("/auth/editorial/login", asyncRoute(async (req,res) => {
   limitLogin(req);
   const account = await currentAccount(req);
@@ -194,12 +210,19 @@ app.get(
     if (req.query.error)
       return res
         .set("Cache-Control", "no-store")
-        .redirect(`${origin}/?login_error=cancelled`);
+        .redirect(login.reauthAccountId ? `${origin}${login.reauthReturnTo}&reauth=cancelled` : `${origin}/?login_error=cancelled`);
     try {
       const { tokens } = await oauth(login.redirectUri, login.editorial).getToken(
         String(req.query.code || ""),
       );
       const identity = await identityFromTokens(tokens, login.redirectUri, login.editorial);
+      if (login.reauthAccountId) {
+        const account = await currentAccount(req);
+        const result = googleReauthResult(login, account, identity);
+        if (result !== "success" || !grantGoogleReauth(req, account.id))
+          return res.set("Cache-Control", "no-store").redirect(`${origin}${login.reauthReturnTo}&reauth=${result === "success" ? "failed" : result}`);
+        return res.set("Cache-Control", "no-store").redirect(`${origin}${login.reauthReturnTo}&reauth=success`);
+      }
       if (login.editorial) {
         const account = await currentAccount(req);
         if (!account?.systemAdmin || account.id !== login.accountId) return res.sendStatus(403);
@@ -244,7 +267,7 @@ app.get(
       console.error("Google-inloggning misslyckades:", error?.code || error?.status || error?.name || "unknown");
       res
         .set("Cache-Control", "no-store")
-        .redirect(`${origin}/?login_error=exchange`);
+        .redirect(login.reauthAccountId ? `${origin}${login.reauthReturnTo}&reauth=failed` : `${origin}/?login_error=exchange`);
     }
   }),
 );
@@ -325,7 +348,8 @@ app.patch("/api/account/language", sameOrigin, asyncRoute(async (req,res) => {
 app.get("/api/account/login-methods", asyncRoute(async (req,res) => {
   const account = await accountById(req.account.id);
   res.json({ google: Boolean(account.googleSub), password: Boolean(account.passwordHash),
-    email: account.email || sessionIdentity(req)?.email || "", testAccount: account.testAccount });
+    email: account.email || sessionIdentity(req)?.email || "", testAccount: account.testAccount,
+    googleReauthRequired: Boolean(account.googleSub && !account.passwordHash && !hasGoogleReauth(req, account.id)) });
 }));
 app.post("/api/account/reauth", sameOrigin, asyncRoute(async (req,res) => {
   limitLogin(req);
@@ -346,10 +370,9 @@ app.post("/api/account/password", sameOrigin, asyncRoute(async (req,res) => {
   if (account.passwordHash) {
     if (!await argon2.verify(account.passwordHash,String(req.body.currentPassword || "")))
       return res.status(401).json({error:"Fel nuvarande lösenord."});
-  } else if (!account.googleSub || !identity?.emailVerified ||
-    Date.now() - identity.authAt > 5 * 60_000 ||
-    identity.sub !== account.id)
-    return res.status(403).json({error:"Logga in med Google igen innan du lägger till lösenord."});
+  } else if (!account.googleSub || !identity?.emailVerified || identity.sub !== account.id ||
+    !consumeGoogleReauth(req, account.id))
+    return res.status(403).json({error:"Bekräfta din identitet med Google för att lägga till lösenord.", code:"GOOGLE_REAUTH_REQUIRED"});
   const email = account.email || identity.email;
   if (!email || (!account.emailVerifiedAt && !identity.emailVerified))
     return res.status(403).json({error:"En verifierad e-postadress krävs."});
@@ -405,6 +428,8 @@ app.delete("/api/households/:id/people/:personId/link", sameOrigin, asyncRoute(a
   await unlinkPerson(req.account.id,req.params.id,req.params.personId); res.json({ok:true});
 }));
 app.get("/api/households/:id/invitations", asyncRoute(async (req,res) => res.json(await activeInvitations(req.account.id,req.params.id))));
+app.get("/api/invitations/outgoing", asyncRoute(async (req,res) =>
+  res.set("Cache-Control", "no-store").json(await outgoingInvitationStatus(req.account.id))));
 app.post("/api/households/:id/invitations", sameOrigin, asyncRoute(async (req,res) => {
   const origin = publicOrigin || requestOrigin(req);
   res.status(201).json(await createInvitation(req.account.id,req.params.id,req.body.role,req.body.preparedPersonId,origin));

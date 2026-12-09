@@ -84,7 +84,8 @@ test("isolated HTTP: password session, CSRF, registration step and household iso
     fs.writeFileSync(path.join(dir,"family.txt"),ids.map(id=>`sub:${id}`).join("\n"),{mode:0o600});
     child=spawn(process.execPath,["server/index.js"],{cwd:path.resolve(import.meta.dirname,".."),
       env:{...process.env,MATRIK_DATABASE_URL:databaseUrl,MATRIK_FAMILY_ACCESS_FILE:path.join(dir,"family.txt"),
-        MATRIK_SESSION_FILE:path.join(dir,"sessions.json"),PORT:String(port),MATRIK_PUBLIC_ORIGIN:"",MATRIK_HTTPS_ORIGIN:""},stdio:"ignore"});
+        MATRIK_SESSION_FILE:path.join(dir,"sessions.json"),MATRIK_INVITE_SECRET:"isolated-test-secret-that-is-long-enough-123456",
+        PORT:String(port),MATRIK_PUBLIC_ORIGIN:"",MATRIK_HTTPS_ORIGIN:""},stdio:"ignore"});
     for(let i=0;i<50;i++) {
       try { const r=await fetch(`${origin}/api/status`); if(r.ok) break; } catch {}
       await new Promise(resolve=>setTimeout(resolve,100));
@@ -127,8 +128,10 @@ test("isolated HTTP: password session, CSRF, registration step and household iso
     assert.equal((await legacyStatus.json()).accountId,ids[0]);
     const wrongRemoval=await fetch(`${origin}/api/account/login-methods/google`,{method:"DELETE",headers:{Cookie:first.cookie,Origin:origin,"Content-Type":"application/json","x-matrik-csrf":first.csrf},body:JSON.stringify({currentPassword:"incorrect"})});
     assert.equal(wrongRemoval.status,401);
-    const removed=await fetch(`${origin}/api/account/login-methods/google`,{method:"DELETE",headers:{Cookie:first.cookie,Origin:origin,"Content-Type":"application/json","x-matrik-csrf":first.csrf},body:JSON.stringify({currentPassword:passwords[0]})});
-    assert.equal(removed.status,200);
+    const removals=await Promise.all(["google","password"].map(method=>fetch(`${origin}/api/account/login-methods/${method}`,{method:"DELETE",headers:{Cookie:first.cookie,Origin:origin,"Content-Type":"application/json","x-matrik-csrf":first.csrf},body:JSON.stringify({currentPassword:passwords[0]})})));
+    assert.deepEqual(removals.map(result=>result.status).sort(),[200,409]);
+    const remaining=(await database().query("SELECT google_sub,password_hash FROM accounts WHERE id=$1",[ids[0]])).rows[0];
+    assert.equal(Boolean(remaining.google_sub)+Boolean(remaining.password_hash),1);
     const created=await fetch(`${origin}/api/households`,{method:"POST",headers:{Cookie:first.cookie,Origin:origin,"Content-Type":"application/json","x-matrik-csrf":first.csrf},body:JSON.stringify({name:"Isolated test household"})});
     assert.equal(created.status,201);
     householdId=(await created.json()).id;
@@ -138,10 +141,49 @@ test("isolated HTTP: password session, CSRF, registration step and household iso
     assert.equal(secondRegister.status,200);
     const denied=await fetch(`${origin}/api/households/${householdId}/people`,{headers:{Cookie:second.cookie}});
     assert.equal(denied.status,403);
+    const firstHeaders={Cookie:first.cookie,Origin:origin,"Content-Type":"application/json","x-matrik-csrf":first.csrf};
+    const secondHeaders={Cookie:second.cookie,Origin:origin,"Content-Type":"application/json","x-matrik-csrf":second.csrf};
+    const inviteResponse=await fetch(`${origin}/api/households/${householdId}/invitations`,{method:"POST",headers:firstHeaders,body:JSON.stringify({role:"member"})});
+    assert.equal(inviteResponse.status,201);
+    const invite=await inviteResponse.json();
+    const before=await (await fetch(`${origin}/api/invitations/outgoing`,{headers:{Cookie:first.cookie}})).json();
+    assert.equal(before.open,1);
+    assert.deepEqual(before.accepted,[]);
+    const privateStatus=await (await fetch(`${origin}/api/invitations/outgoing`,{headers:{Cookie:second.cookie}})).json();
+    assert.equal(privateStatus.open,0);
+    assert.deepEqual(privateStatus.accepted,[]);
+    const accepted=await fetch(`${origin}/api/invitations/accept`,{method:"POST",headers:secondHeaders,body:JSON.stringify({code:invite.code,showPrevious:true})});
+    assert.equal(accepted.status,200);
+    const after=await (await fetch(`${origin}/api/invitations/outgoing`,{headers:{Cookie:first.cookie}})).json();
+    assert.equal(after.open,0);
+    assert.equal(after.accepted.length,1);
+    assert.equal(after.accepted[0].memberName,"Test B");
+    assert.equal(after.accepted[0].householdName,"Isolated test household");
+    const revokedInvite=await (await fetch(`${origin}/api/households/${householdId}/invitations`,{method:"POST",headers:firstHeaders,body:JSON.stringify({role:"member"})})).json();
+    assert.equal((await fetch(`${origin}/api/households/${householdId}/invitations/${revokedInvite.id}`,{method:"DELETE",headers:firstHeaders})).status,200);
+    const expiredInvite=await (await fetch(`${origin}/api/households/${householdId}/invitations`,{method:"POST",headers:firstHeaders,body:JSON.stringify({role:"member"})})).json();
+    await database().query("UPDATE invites SET created_at=now()-interval '2 hours',expires_at=now()-interval '1 hour' WHERE id=$1",[expiredInvite.id]);
+    const finalOutgoing=await (await fetch(`${origin}/api/invitations/outgoing`,{headers:{Cookie:first.cookie}})).json();
+    assert.equal(finalOutgoing.open,0);
+    assert.equal(finalOutgoing.accepted.length,1);
+    await database().query("UPDATE accounts SET google_sub=$2,password_hash=NULL WHERE id=$1",[ids[1],`test-google-${ids[1]}`]);
+    const addPassword=()=>fetch(`${origin}/api/account/password`,{method:"POST",headers:secondHeaders,body:JSON.stringify({password:passwords[1]})});
+    const withoutProof=await addPassword();
+    assert.equal(withoutProof.status,403);
+    assert.equal((await withoutProof.json()).code,"GOOGLE_REAUTH_REQUIRED");
+    const sessionId=second.cookie.split("=")[1];
+    const sessionHash=crypto.createHash("sha256").update(sessionId).digest("hex");
+    const freshSessions=JSON.parse(fs.readFileSync(sessionFile,"utf8"));
+    freshSessions[sessionHash].googleReauthAt=Date.now();
+    fs.writeFileSync(sessionFile,JSON.stringify(freshSessions),{mode:0o600});
+    assert.equal((await addPassword()).status,200);
+    await database().query("UPDATE accounts SET password_hash=NULL WHERE id=$1",[ids[1]]);
+    assert.equal((await addPassword()).status,403);
   } finally {
     child?.kill();
     await transaction(async client=>{
       if(householdId) {
+        await client.query("DELETE FROM invites WHERE household_id=$1",[householdId]);
         await client.query("DELETE FROM household_plans WHERE household_id=$1",[householdId]);
         await client.query("DELETE FROM memberships WHERE household_id=$1",[householdId]);
         await client.query("DELETE FROM households WHERE id=$1",[householdId]);

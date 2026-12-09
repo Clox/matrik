@@ -107,6 +107,24 @@ export async function activeInvitations(actorId, householdId) {
   });
 }
 
+export async function outgoingInvitationStatus(actorId) {
+  const { rows } = await database().query(
+    `SELECT i.id, i.household_id AS "householdId", h.name AS "householdName",
+       i.used_at AS "usedAt", a.display_name AS "memberName"
+     FROM invites i
+     JOIN households h ON h.id=i.household_id
+     JOIN memberships m ON m.household_id=i.household_id AND m.account_id=$1
+       AND m.left_at IS NULL AND m.role='owner'
+     LEFT JOIN accounts a ON a.id=i.used_by
+     WHERE i.created_by=$1 AND h.closed_at IS NULL AND (
+       (i.used_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>now()) OR
+       (i.used_at>now()-interval '48 hours'))
+     ORDER BY i.created_at DESC LIMIT 100`, [actorId]);
+  return { accountId: actorId, open: rows.filter((row) => !row.usedAt).length,
+    accepted: rows.filter((row) => row.usedAt).map(({ id, householdId, householdName, memberName }) =>
+      ({ id, householdId, householdName, memberName })) };
+}
+
 export async function revokeInvitation(actorId, householdId, invitationId) {
   return transaction(async (client) => {
     await requireMembership(client, actorId, householdId, ["owner"]);
