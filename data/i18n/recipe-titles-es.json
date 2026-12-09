@@ -36,8 +36,8 @@
     "Salchichas con puré"
   ],
   "M010": [
-    "Abadejo apanado con puré de papa y salsa de eneldo y limón",
-    "Pescado apanado con puré"
+    "Abadejo empanado con puré de papa y salsa de eneldo y limón",
+    "Pescado empanado con puré"
   ],
   "M011": [
     "Macarrones al horno con carne molida y queso",
@@ -48,8 +48,8 @@
     "Espaguetis con carne"
   ],
   "M013": [
-    "Hamburguesas con tocineta, queso y papas fritas",
-    "Hamburguesas con tocineta"
+    "Hamburguesas con bacon, queso y papas fritas",
+    "Hamburguesas con bacon"
   ],
   "M014": [
     "Lasaña de carne con salsa de queso",
@@ -80,8 +80,8 @@
     "Estofado de res"
   ],
   "M021": [
-    "Cerdo desmechado con pan, ensalada de repollo y papas en gajos",
-    "Hamburguesa de cerdo desmechado"
+    "Cerdo desmenuzado con pan, ensalada de repollo y papas en gajos",
+    "Hamburguesa de cerdo desmenuzado"
   ],
   "M022": [
     "Sopa cremosa de papa y puerro con sándwiches de queso",
@@ -108,15 +108,15 @@
     "Gratinado de pescado"
   ],
   "M028": [
-    "Sopa sueca de arvejas amarillas con cerdo",
-    "Sopa de arvejas con cerdo"
+    "Sopa sueca de guisantes amarillas con cerdo",
+    "Sopa de guisantes con cerdo"
   ],
   "M029": [
     "Sopa cremosa de tomate con sándwiches calientes de queso",
     "Sopa de tomate con queso"
   ],
   "M030": [
-    "Sopa gulasch de res, pimentón y papa",
+    "Sopa gulasch de res, pimiento y papa",
     "Sopa gulasch"
   ],
   "M031": [
@@ -144,8 +144,8 @@
     "Pollo tikka masala"
   ],
   "M037": [
-    "Keema de carne molida con arvejas y arroz",
-    "Keema con arvejas"
+    "Keema de carne molida con guisantes y arroz",
+    "Keema con guisantes"
   ],
   "M038": [
     "Sándwiches calientes",
@@ -188,7 +188,7 @@
     "Crepes delgados"
   ],
   "M048": [
-    "Panqueque sueco al horno con tocineta y arándano rojo nórdico",
+    "Panqueque sueco al horno con bacon y arándano rojo nórdico",
     "Panqueque sueco al horno"
   ],
   "M049": [
@@ -208,7 +208,7 @@
     "Pastel sueco de repollo"
   ],
   "M053": [
-    "Espaguetis a la carbonara con tocineta y Grana Padano",
+    "Espaguetis a la carbonara con bacon y Grana Padano",
     "Espaguetis a la carbonara"
   ],
   "M054": [
@@ -216,7 +216,7 @@
     "Schnitzel"
   ],
   "M055": [
-    "Pescado apanado con papas fritas y salsa fría",
+    "Pescado empanado con papas fritas y salsa fría",
     "Pescado con papas fritas"
   ],
   "M056": [
@@ -244,8 +244,8 @@
     "Pastel húmedo de chocolate"
   ],
   "D002": [
-    "Banano frito con helado de vainilla y salsa de chocolate",
-    "Banano frito"
+    "Banana frito con helado de vainilla y salsa de chocolate",
+    "Banana frito"
   ],
   "D003": [
     "Bolitas suecas de chocolate",
@@ -276,16 +276,16 @@
     "Panqueques americanos"
   ],
   "D010": [
-    "Postre sueco de merengue, banano y salsa de chocolate",
-    "Merengue con banano"
+    "Postre sueco de merengue, banana y salsa de chocolate",
+    "Merengue con banana"
   ],
   "D011": [
     "Postre sueco de arroz con leche y naranja",
     "Arroz con leche y naranja"
   ],
   "D012": [
-    "Roti tailandés de banano con leche condensada",
-    "Roti de banano"
+    "Roti tailandés de banana con leche condensada",
+    "Roti de banana"
   ],
   "D013": [
     "Panna cotta con salsa de frambuesa",

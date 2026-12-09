@@ -23,7 +23,7 @@ export default function DateField({ value, onChange, language = document.documen
     document.addEventListener("keydown", escape);
     return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); };
   }, [open]);
-  const locale = language === "es" ? "es-CO" : "sv-SE";
+  const locale = language === "es" ? "es" : "sv-SE";
   const [year, number] = month.split("-").map(Number);
   const first = new Date(Date.UTC(year, number - 1, 1));
   const offset = (first.getUTCDay() + 6) % 7;

@@ -1,0 +1,130 @@
+{
+  "ingredients": {
+    "4": [
+      "nata",
+      "crema"
+    ],
+    "6": [
+      "salsa de soja"
+    ],
+    "12": [
+      "cohombro",
+      "pepino cohombro"
+    ],
+    "13": [
+      "pimentón",
+      "pimiento morrón"
+    ],
+    "21": [
+      "carne picada"
+    ],
+    "26": [
+      "patata",
+      "patatas"
+    ],
+    "38": [
+      "migas de pan"
+    ],
+    "45": [
+      "panceta"
+    ],
+    "48": [
+      "arvejas",
+      "arveja",
+      "chícharos"
+    ],
+    "59": [
+      "queso en tajadas",
+      "queso en rebanadas"
+    ],
+    "67": [
+      "repollo blanco"
+    ],
+    "78": [
+      "ajonjolí",
+      "semillas de ajonjolí"
+    ],
+    "81": [
+      "cebolla larga",
+      "cebolla de verdeo"
+    ],
+    "82": [
+      "maní",
+      "cacahuate",
+      "cacahuates"
+    ],
+    "88": [
+      "arvejas amarillas secas"
+    ],
+    "92": [
+      "frijoles rojos",
+      "alubias rojas",
+      "judías rojas",
+      "porotos rojos"
+    ],
+    "94": [
+      "patata grande para hornear"
+    ],
+    "102": [
+      "puré de patata instantáneo"
+    ],
+    "111": [
+      "tocineta",
+      "beicon"
+    ],
+    "115": [
+      "nata para montar",
+      "crema para batir"
+    ],
+    "117": [
+      "plátano",
+      "plátanos",
+      "banano",
+      "bananos"
+    ],
+    "127": [
+      "frutillas",
+      "frutilla"
+    ],
+    "140": [
+      "aceite de colza"
+    ],
+    "153": [
+      "frijoles negros",
+      "alubias negras",
+      "judías negras",
+      "porotos negros"
+    ],
+    "162": [
+      "patatas harinosas"
+    ],
+    "176": [
+      "patatas firmes"
+    ],
+    "180": [
+      "palta",
+      "paltas"
+    ],
+    "185": [
+      "azúcar glas",
+      "azúcar impalpable"
+    ]
+  },
+  "recipes": {
+    "M001": [
+      "guiso de cerdo con champiñones"
+    ],
+    "M008": [
+      "tortitas de patata suecas"
+    ],
+    "M010": [
+      "pescado empanado con puré"
+    ],
+    "M013": [
+      "hamburguesas con bacon"
+    ],
+    "M021": [
+      "cerdo desmenuzado con pan"
+    ]
+  }
+}

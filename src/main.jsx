@@ -23,9 +23,11 @@ import {
 import { previewPng, printLinesUrl } from "./preview-image.js";
 import MealCalendar from "./MealCalendar.jsx";
 import { LanguageSelect, initialLanguage, translate, useLanguage } from "./language.jsx";
-import { recipeMatchesSearch, recipeName } from "./catalog-language.js";
+import { ingredientName, recipeName } from "./catalog-language.js";
+import { rankRecipeMatches } from "./catalog-search.js";
 import { InstallControl, InstallDialogs, canRecommendInstall, recordInstallVisit, useInstall } from "./install.jsx";
 import BackNavigation from "./BackNavigation.jsx";
+import { SettingsHeading, SettingsNavCard } from "./SettingsLayout.jsx";
 import { readApiResponse } from "./api-response.js";
 import CookingRecipe from "./CookingRecipe.jsx";
 import IngredientPrices from "./IngredientPrices.jsx";
@@ -34,6 +36,7 @@ import UiIcon from "./UiIcon.jsx";
 import QrScanButton from "./QrScanButton.jsx";
 import {
   ArrowRight,
+  Carrot,
   Check,
   ChevronRight,
   Ellipsis,
@@ -1265,34 +1268,16 @@ function Settings({
   );
   return (
     <div className="settings-view">
-      <div className="settings-heading">
-        <div>
-          <p className="eyebrow">{t("Matrik")}</p>
-          <h1>{mode === "admin" ? t("Kortdesign och tryck") : t("Inställningar")}</h1>
-        </div>
-        <BackNavigation onClick={onBack}>{t(backLabel)}</BackNavigation>
-      </div>
+      <SettingsHeading title={mode === "admin" ? t("Kortdesign och tryck") : t("Inställningar")} back={t(backLabel)} onBack={onBack} />
       {mode === "household" && <section className="paper settings-card"><LanguageSelect language={language} onChange={onLanguageChange} />{!installState.installed && <InstallControl install={installState.install} language={language} />}</section>}
       {mode === "household" && (
-        <button type="button" className="paper settings-card settings-nav-card" onClick={onAccount}>
-          <UserRound size={25} aria-hidden="true" />
-          <span><strong>{t("Mitt konto")}</strong><small>{t("Visningsnamn och personliga inställningar.")}</small></span>
-          <ChevronRight size={22} aria-hidden="true" />
-        </button>
+        <SettingsNavCard icon={UserRound} title={t("Mitt konto")} description={t("Visningsnamn och personliga inställningar.")} onClick={onAccount} />
       )}
       {mode === "household" && (
-        <button type="button" className="paper settings-card settings-nav-card" onClick={onHousehold}>
-          <House size={25} aria-hidden="true" />
-          <span><strong>{t("Hushåll")}</strong><small>{t("Hantera personer, medlemmar och hushåll.")}</small></span>
-          <ChevronRight size={22} aria-hidden="true" />
-        </button>
+        <SettingsNavCard icon={House} title={t("Hushåll")} description={t("Hantera personer, medlemmar och hushåll.")} onClick={onHousehold} />
       )}
       {mode === "household" && onAdmin && (
-        <button type="button" className="paper settings-card settings-nav-card" onClick={onAdmin}>
-          <Shield size={25} aria-hidden="true" />
-          <span><strong>{t("Administration")}</strong><small>{t("Hantera Matriks innehåll och systeminställningar.")}</small></span>
-          <ChevronRight size={22} aria-hidden="true" />
-        </button>
+        <SettingsNavCard icon={Shield} title={t("Administration")} description={t("Hantera Matriks innehåll och systeminställningar.")} onClick={onAdmin} />
       )}
       {mode === "admin" && (
         <section
@@ -2375,7 +2360,8 @@ function App() {
       : currentRecipes(catalog?.recipes || []),
     recipeTypeFilter,
   );
-  const recipes = typedRecipes.filter((r) => recipeMatchesSearch(r, search));
+  const recipeMatches = rankRecipeMatches(typedRecipes, search);
+  const recipes = recipeMatches.map(({ recipe }) => recipe);
   const edit = (key, value) => setDraft((d) => ({ ...d, [key]: value }));
   const selectRecipe = (id, destination = "recipe", meal = null) => {
     if (destination === "recipe") {
@@ -2873,7 +2859,7 @@ function App() {
   if (!activeHouseholdId && ["plan", "shopping", "settings"].includes(section))
     return <HouseholdStart status={status} onRecipes={() => openSection("recipes")} onLogout={logout} />;
   if (section === "admin" && !status.systemAdmin)
-    return <main className="welcome"><h1>{t("Åtkomst saknas")}</h1><p>{t("Systemadministratör krävs.")}</p><button className="secondary" onClick={() => openSection("recipes")}>{t("Visa recept")}</button></main>;
+    return <main className="welcome"><h1>{t("Åtkomst saknas")}</h1><p>{t("Systemadministratör krävs.")}</p><button className="secondary" onClick={() => openSection("recipes")}>{t("Recept")}</button></main>;
   return (
     <div
       className={`app ${showWeekPlan ? "week-open" : ""} ${showSettings ? "settings-open" : ""} ${section === "recipes" ? "catalog-list-view" : ""} ${["recipes", "recipe"].includes(section) || (section === "admin" && adminView === "recipes") ? "catalog-visible" : ""} ${section === "recipe" || (section === "admin" && adminView === "editor") ? "catalog-detail" : ""} ${section === "admin" && adminView === "editor" ? "recipe-open" : ""}`}
@@ -2975,7 +2961,7 @@ function App() {
               </p>
               <p>{t("Senast bekräftad synkronisering:")}{" "}
                 {syncState.lastSuccess
-                  ? new Intl.DateTimeFormat(language === "es" ? "es-CO" : "sv-SE", {
+                  ? new Intl.DateTimeFormat(language === "es" ? "es" : "sv-SE", {
                       dateStyle: "short",
                       timeStyle: "short",
                     }).format(new Date(syncState.lastSuccess))
@@ -3114,7 +3100,7 @@ function App() {
                   : t("Inga recept matchar filtret.")}
               </p>
             )}
-            {recipes.map((r) => (
+            {recipes.map((r, index) => (
               <button
                 key={r.id}
                 data-recipe-id={r.id}
@@ -3138,6 +3124,7 @@ function App() {
                 </div>
                 <div className="recipe-item-copy">
                   <strong>{recipeName(r)}</strong>
+                  {recipeMatches[index].reason === "ingredient" && <small className="search-match-reason">{t("Ingrediens")}: {ingredientName(recipeMatches[index].ingredient)}</small>}
                   <span>
                     {recipeType(r) === "Dessert" ? (
                       <IceCreamBowl size={16} aria-hidden="true" />
@@ -3232,8 +3219,7 @@ function App() {
           <HouseholdSettings status={status} householdId={activeHouseholdId} onBack={() => window.history.state?.matrikSettings ? window.history.back() : openSettings("1")} />
         ) : showSettings && settingsSection === "konto" ? (
           <main className="household-settings">
-            <BackNavigation onClick={() => window.history.state?.matrikSettings ? window.history.back() : openSettings("1")}>{t("Inställningar")}</BackNavigation>
-            <h1>{t("Mitt konto")}</h1>
+            <SettingsHeading title={t("Mitt konto")} back={t("Inställningar")} onBack={() => window.history.state?.matrikSettings ? window.history.back() : openSettings("1")} />
             <AccountSettings status={status} showHeading={false} />
           </main>
         ) : showSettings ? (
@@ -3287,22 +3273,9 @@ function App() {
             />
           ) : (
             <div className="admin-home">
-              <div className="settings-heading">
-                <div>
-                  <p className="eyebrow">{t("Matrik")}</p>
-                  <h1>
-                    {adminView === "recipes"
-                      ? "Receptadministration"
-                      : adminView === "prices"
-                        ? "Ingredienser"
-                        : "Administration"}
-                  </h1>
-                </div>
-                {adminView === "home" && <BackNavigation onClick={() => window.history.state?.matrikAdminFromSettings ? window.history.back() : openSettings("1", { replace: true, preserveReturnTo: true })}>{t("Inställningar")}</BackNavigation>}
-                {adminView !== "home" && (
-                  <BackNavigation onClick={() => openAdminView("home")}>{t("Administration")}</BackNavigation>
-                )}
-              </div>
+              <SettingsHeading title={adminView === "recipes" ? t("Receptadministration") : adminView === "prices" ? t("Ingredienser") : t("Administration")}
+                back={adminView === "home" ? t("Inställningar") : t("Administration")}
+                onBack={adminView === "home" ? () => window.history.state?.matrikAdminFromSettings ? window.history.back() : openSettings("1", { replace: true, preserveReturnTo: true }) : () => openAdminView("home")} />
               {adminView === "prices" ? (
                 <IngredientPrices
                   ingredients={catalog.ingredientOptions}
@@ -3344,27 +3317,9 @@ function App() {
                 <p>{t("Välj ett recept i listan för att öppna den fullständiga redigeraren. Sök och filtrera direkt i listan.")}</p>
               ) : (
                 <div className="admin-home-grid">
-                  <button
-                    className="paper"
-                    onClick={() => openAdminView("recipes")}
-                  >
-                    <strong>{t("Receptadministration")}</strong>
-                    <span>{t("Sök, filtrera och redigera recept.")}</span>
-                  </button>
-                  <button
-                    className="paper"
-                    onClick={() => openAdminView("cards")}
-                  >
-                    <strong>{t("Kortdesign och tryck")}</strong>
-                    <span>{t("Framsidans utseende och tryckprofil.")}</span>
-                  </button>
-                  <button
-                    className="paper"
-                    onClick={() => openAdminView("prices")}
-                  >
-                    <strong>{t("Ingredienser")}</strong>
-                    <span>{t("Granska referenspriser och saknade omräkningar.")}</span>
-                  </button>
+                  <SettingsNavCard icon={Utensils} title={t("Receptadministration")} description={t("Sök, filtrera och redigera recept.")} onClick={() => openAdminView("recipes")} />
+                  <SettingsNavCard icon={SettingsIcon} title={t("Kortdesign och tryck")} description={t("Framsidans utseende och tryckprofil.")} onClick={() => openAdminView("cards")} />
+                  <SettingsNavCard icon={Carrot} title={t("Ingredienser")} description={t("Granska referenspriser och saknade omräkningar.")} onClick={() => openAdminView("prices")} />
                   <section className="paper">
                     <h2>{t("Google-synkronisering")}</h2>
                     <p>{t("Hämta aktuella recept och ingredienser från Google Sheets.")}</p>

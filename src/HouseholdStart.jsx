@@ -141,7 +141,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
           <button type="button" className="household-start-option" onClick={() => chooseView("join")}><House size={25} />{t("Gå med i ett hushåll")}</button>
         </div>
         <div className="household-start-links">
-          {onRecipes && <button className="secondary" onClick={onRecipes}><BookOpen size={18} /> {t("Visa recept")}</button>}
+          {onRecipes && <button className="secondary" onClick={onRecipes}><BookOpen size={18} /> {t("Recept")}</button>}
           <button className="secondary" onClick={() => chooseView("account")}><UserRound size={18} /> {t("Mitt konto")}</button>
           {onLogout && <button className="secondary" onClick={onLogout}><LogOut size={18} /> {t("Logga ut")}</button>}
         </div>

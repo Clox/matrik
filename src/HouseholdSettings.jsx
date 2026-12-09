@@ -2,6 +2,7 @@ import { t } from "./language.jsx";
 import React, { useEffect, useState } from "react";
 import { Ellipsis, HousePlus, LogIn, MailPlus, Pencil, Plus } from "lucide-react";
 import BackNavigation from "./BackNavigation.jsx";
+import { SettingsHeading } from "./SettingsLayout.jsx";
 import { readApiResponse } from "./api-response.js";
 import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { preferredHouseholdKey } from "./household-context.js";
@@ -114,8 +115,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
   const copy = (value) => navigator.clipboard.writeText(value).catch(() => setError("Kunde inte kopiera."));
 
   return <main className="household-settings">
-    <BackNavigation onClick={onBack}>{t("Inställningar")}</BackNavigation>
-    <h1>{t("Hushåll")}</h1>
+    <SettingsHeading title={t("Hushåll")} back={t("Inställningar")} onBack={onBack} />
 
     <section className="household-settings-panel">
       <h2>{t("Mina hushåll")}</h2>
@@ -236,7 +236,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
         </div>
       </div>}
       {isOwner && invites.length > 0 && <details className="household-active-invites"><summary>{t("Aktiva inbjudningar (")}{invites.length})</summary>
-        {invites.map((item) => <div key={item.id}>{t(roleName[item.role])} {t("· giltig till")} {new Date(item.expiresAt).toLocaleString(document.documentElement.lang === "es" ? "es-CO" : "sv-SE")}
+        {invites.map((item) => <div key={item.id}>{t(roleName[item.role])} {t("· giltig till")} {new Date(item.expiresAt).toLocaleString(document.documentElement.lang === "es" ? "es" : "sv-SE")}
           <button type="button" className="text-button" onClick={() => void action(async () => { await api(`${base}/invitations/${item.id}`, "DELETE"); await refresh(); })}>{t("Återkalla")}</button>
         </div>)}
       </details>}

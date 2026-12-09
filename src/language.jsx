@@ -4,7 +4,7 @@ import uiEs from "../data/i18n/ui-es.json";
 
 export const languages = [
   { code: "sv", name: "Svenska", locale: "sv-SE" },
-  { code: "es", name: "Español", locale: "es-CO" },
+  { code: "es", name: "Español", locale: "es" },
 ];
 
 const preloginKey = "matrik.language.prelogin";
@@ -49,7 +49,7 @@ const messages = {
     loginGoogle: "Iniciar sesión con Google",
     loginUnavailable: "El inicio de sesión no está disponible en este momento. Comunícate con quien administra Matrik.",
     welcomeTagline: "Planifica las comidas en familia",
-    plan: "Planear", shopping: "Compras", recipes: "Recetas", dishes: "Platos", desserts: "Postres", admin: "Administración", logout: "Cerrar sesión", searchRecipes: "Buscar por nombre o número…",
+    plan: "Planear", shopping: "Compras", recipes: "Recetas", dishes: "Platos", desserts: "Postres", admin: "Administración", logout: "Salir", searchRecipes: "Buscar por nombre o número…",
     shoppingSelectStep: "Elegir", shoppingInventoryStep: "Revisar", shoppingListStep: "Lista",
   },
 };

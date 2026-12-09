@@ -1,6 +1,7 @@
 import IngredientIcon from "./IngredientIcon.jsx";
 import { t } from "./language.jsx";
 import { displayLanguage, ingredientName } from "./catalog-language.js";
+import { ingredientMatchesSearch } from "./catalog-search.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import MatrikDialog from "./MatrikDialog.jsx";
@@ -27,7 +28,7 @@ const families = {
   kit: "kit",
 };
 const money = (value) =>
-  new Intl.NumberFormat(displayLanguage() === "es" ? "es-CO" : "sv-SE", {
+  new Intl.NumberFormat(displayLanguage() === "es" ? "es" : "sv-SE", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);
@@ -112,11 +113,7 @@ export default function IngredientPrices({
     );
   const rows = ingredients.filter((ingredient) => {
     const id = ingredient.id;
-    if (
-      !`${id} ${ingredient.name} ${ingredientName({ ...ingredient, ingredientId: id })}`
-        .toLocaleLowerCase("sv")
-        .includes(query.toLocaleLowerCase("sv"))
-    )
+    if (!ingredientMatchesSearch(ingredient, query))
       return false;
     if (filter === "missing" && (!usage.has(id) || prices[id])) return false;
     if (filter === "conversion" && !lacksConversion(id)) return false;

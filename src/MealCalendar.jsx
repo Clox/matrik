@@ -48,7 +48,8 @@ import BackNavigation from "./BackNavigation.jsx";
 import MiniCalendar from "./MiniCalendar.jsx";
 import DateField from "./DateField.jsx";
 import { localeDate } from "./locale-date.js";
-import { catalogText, displayLanguage, displayMeasure, ingredientName, recipeMatchesSearch, recipeName } from "./catalog-language.js";
+import { catalogText, displayLanguage, displayMeasure, ingredientName, recipeName } from "./catalog-language.js";
+import { ingredientMatchesSearch, rankRecipeMatches } from "./catalog-search.js";
 import MatrikDialog from "./MatrikDialog.jsx";
 import { dialogCopy } from "./dialog-copy.js";
 import RecipeImageLightbox from "./RecipeImageLightbox.jsx";
@@ -1462,7 +1463,7 @@ export default function MealCalendar({
   const numericCode = /^\d+$/.test(code.trim());
   const overlappingCode = numericCode && active.some((item) => item.id === enteredCardRecipeId(code, "Maträtt")) && active.some((item) => item.id === enteredCardRecipeId(code, "Dessert"));
   const nameMatches = code.trim().length > 1 && !exactCodeId
-    ? active.filter((item) => recipeMatchesSearch(item, code.trim())).slice(0, 8)
+    ? rankRecipeMatches(active, code.trim()).slice(0, 8)
     : [];
   const identifiedRecipe = active.find((item) => item.id === exactCodeId) || active.find((item) => item.id === code);
   const needs = useMemo(
@@ -2213,7 +2214,7 @@ export default function MealCalendar({
     periodRemainingEntries.map((entry) => ({ ...entry, day: entry.date })),
   );
   const sortedRemainingIngredients = [...remainingIngredients].sort((a, b) => a.name.localeCompare(b.name, "sv"));
-  const visibleIngredients = sortedRemainingIngredients.filter((item) => `${item.name} ${ingredientName(item)}`.toLocaleLowerCase().includes(ingredientSearch.trim().toLocaleLowerCase()));
+  const visibleIngredients = sortedRemainingIngredients.filter((item) => ingredientMatchesSearch(item, ingredientSearch));
   const selectedIngredientKeys = ingredientKeys.filter((key) => remainingIngredients.some((item) => item.key === key));
   const coveredEntries = plan.entries
     .filter(
@@ -2317,7 +2318,7 @@ export default function MealCalendar({
       : costPeriod === "month"
         ? monthTitle
             .format(asDate(costFrom))
-            .replace(/^./, (letter) => letter.toLocaleUpperCase(displayLanguage() === "es" ? "es-CO" : "sv-SE"))
+            .replace(/^./, (letter) => letter.toLocaleUpperCase(displayLanguage() === "es" ? "es" : "sv-SE"))
         : costPeriod === "visible"
           ? compactCostRangeLabel(costFrom, costTo, today)
         : costPeriod === "upcoming"
@@ -2626,7 +2627,7 @@ export default function MealCalendar({
                             onChange={() => setCategory("Dessert")}
                           />{t("Dessert")}</label>
                       </fieldset>}
-                      {nameMatches.length > 0 && <div className="meal-search-results" role="listbox" aria-label={t("Receptträffar")}>{nameMatches.map((item) => <button key={item.id} type="button" role="option" aria-selected={code === item.id} onClick={() => { setCode(item.id); setCategory(item.id.startsWith("D") ? "Dessert" : "Maträtt"); }}>{item.id} · {recipeName(item)}</button>)}</div>}
+                      {nameMatches.length > 0 && <div className="meal-search-results" role="listbox" aria-label={t("Receptträffar")}>{nameMatches.map(({ recipe: item, reason, ingredient }) => <button key={item.id} type="button" role="option" aria-selected={code === item.id} onClick={() => { setCode(item.id); setCategory(item.id.startsWith("D") ? "Dessert" : "Maträtt"); }}>{item.id} · {recipeName(item)}{reason === "ingredient" && <small className="search-match-reason">{t("Ingrediens")}: {ingredientName(ingredient)}</small>}</button>)}</div>}
                       {identifiedRecipe && <small className="meal-identified">{t("Vald rätt:")} <strong>{recipeName(identifiedRecipe)}</strong> ({identifiedRecipe.id})</small>}
                       <div className="meal-add-buttons">
                         <button className="primary" value="stay" disabled={!identifiedRecipe || busy || adding || !validServings(addServings)}>{t("Lägg till")}</button>

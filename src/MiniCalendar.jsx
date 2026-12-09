@@ -27,7 +27,7 @@ export default function MiniCalendar({ today, end, mealDates = [], mealEntries =
   return <div className="mini-calendar" aria-label={t(label)}>
     <div className="mini-calendar-heading">
       <button type="button" className="mini-calendar-nav" aria-label={t("Föregående månad")} disabled={month <= monthKey(today)} onClick={() => setMonth(moveMonth(month, -1))}><ChevronLeft size={18} aria-hidden="true" /></button>
-      <strong>{monthFormat.format(first).replace(/^./, (letter) => letter.toLocaleUpperCase(document.documentElement.lang === "es" ? "es-CO" : "sv-SE"))}</strong>
+      <strong>{monthFormat.format(first).replace(/^./, (letter) => letter.toLocaleUpperCase(document.documentElement.lang === "es" ? "es" : "sv-SE"))}</strong>
       <button type="button" className="mini-calendar-nav" aria-label={t("Nästa månad")} onClick={() => setMonth(moveMonth(month, 1))}><ChevronRight size={18} aria-hidden="true" /></button>
     </div>
     <div className="mini-calendar-grid">

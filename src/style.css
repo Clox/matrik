@@ -7,6 +7,9 @@
 :root {
   --surface-page: #f4f1e9;
   --surface-card: #faf8f2;
+  --surface-selected: #e7ede1;
+  --brand-green: #1d382a;
+  --action-primary: #bc8044;
   font-family: "DM Sans", sans-serif;
   color: #253729;
   background: var(--surface-page);
@@ -4731,6 +4734,45 @@ select:not([multiple]) {
 .settings-nav-card small { color: #647563; font-size: 13px; line-height: 1.5; }
 .settings-nav-card:hover { border-color: #a9bea6; background: #f7faf4; }
 .settings-nav-card:focus-visible { outline: 3px solid #ae6b35; outline-offset: 3px; }
+
+/* Settings, account, household and administration share one visual hierarchy. */
+:root {
+  --settings-panel: var(--surface-card);
+  --settings-selected: var(--surface-selected);
+  --settings-green: var(--brand-green);
+  --settings-action: var(--action-primary);
+  --settings-border: #e5e2d7;
+  --settings-radius: 12px;
+}
+.settings-page-heading { display: grid; justify-content: start; gap: 5px; margin-bottom: 20px; }
+.settings-page-heading .back-navigation { justify-self: start; }
+.settings-page-heading h1 { margin: 0; color: var(--settings-green); }
+.settings-view, .admin-home, .app .main > .household-settings { max-width: 1000px; }
+.settings-view .paper, .admin-home .paper, .household-settings-panel, .account-settings > form, .account-settings .login-methods {
+  background: var(--settings-panel);
+  border: 1px solid var(--settings-border);
+  border-radius: var(--settings-radius);
+  box-shadow: 0 5px 24px #2e3d2510;
+}
+.settings-view .settings-card, .admin-home .settings-card { margin: 0 0 12px; }
+.admin-home-grid { gap: 12px; }
+.admin-home-grid > .settings-nav-card { display: grid; min-height: 0; }
+.settings-nav-card:hover, .admin-home-grid > .settings-nav-card:hover { background: var(--settings-selected); border-color: #b7c8b1; }
+.settings-nav-card > svg:first-child { color: var(--settings-green); }
+.settings-nav-card strong { color: var(--settings-green); }
+.household-settings-panel { margin: 0 0 12px; padding: 24px; }
+.household-settings-panel h2, .account-settings h2 { color: var(--settings-green); }
+.household-settings form, .account-settings form { background: var(--settings-panel); }
+.household-settings input:not([type="checkbox"]), .household-settings select, .account-settings input {
+  background: var(--settings-panel); border-color: #cbd5c8;
+}
+.household-membership, .household-settings-person { background: var(--settings-panel); }
+.household-membership.active { background: var(--settings-selected); }
+.search-match-reason { display: block; margin-top: 2px; color: #647563; font-size: 12px; }
+@media (max-width: 800px) {
+  .household-settings-panel { padding: 14px; }
+  .settings-view .paper, .admin-home .paper { padding: 18px; }
+}
 .meal-selection-common { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; margin: 12px 0 18px; }
 .meal-inventory-period { box-sizing: border-box; flex: 0 1 338px; max-width: 100%; padding: 11px; border: 1px solid #d5dfd1; border-radius: 10px; background: #f7faf4; }
 .meal-inventory-period h3 { margin: 0 0 5px; }
@@ -4873,3 +4915,5 @@ select:not([multiple]) {
 .meal-item-name .ingredient-icon { margin: 0 0 0 2px; }
 .weekly-ingredient-main strong .ingredient-icon, .meal-ingredient-picker-row strong .ingredient-icon, .price-table strong .ingredient-icon { vertical-align: -4px; }
 @media (max-width: 390px) { .meal-item-name .ingredient-icon { width: 18px; height: 18px; flex-basis: 18px; margin-right: 4px; } }
+.settings-view .primary, .household-settings .primary, .admin-home .primary { background: var(--settings-action); border-radius: 8px; }
+.settings-view .primary:hover, .household-settings .primary:hover, .admin-home .primary:hover { background: #a86831; }
