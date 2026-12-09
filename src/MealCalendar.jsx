@@ -221,7 +221,7 @@ const mealStatus = (plan, needs, draft, entry) =>
 const statusText = {
   done: "Färdighandlad",
   pending: "Inköp väntar",
-  planned: "Planerad, ännu inte inventerad",
+  planned: "Ej inventerad",
 };
 function StatusIcon({ status }) {
   if (status === "planned") return null;
@@ -278,6 +278,24 @@ function PlannedMealCard({ entry, recipe, status, send, onOpenRecipe, onRemove, 
   const [action, setAction] = useState("");
   const menu = useRef(null);
   const card = useRef(null);
+  const content = useRef(null);
+  useEffect(() => {
+    const panel = card.current;
+    const information = content.current;
+    if (!panel || !information) return;
+    const resize = () => {
+      const gap = 9;
+      const padding = parseFloat(getComputedStyle(panel).paddingLeft) + parseFloat(getComputedStyle(panel).paddingRight);
+      const available = panel.clientWidth - padding - gap - 154;
+      const width = Math.max(0, Math.min(information.offsetHeight * 4 / 3, available, 240));
+      panel.style.setProperty("--meal-image-width", `${Math.floor(width)}px`);
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(panel);
+    observer.observe(information);
+    resize();
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => setServings(String(entry.servings)), [entry.servings]);
   useEffect(() => setComment(entry.comment || ""), [entry.comment]);
   useEffect(() => setCopyDate(shiftDate(entry.date, 1)), [entry.date]);
@@ -316,39 +334,43 @@ function PlannedMealCard({ entry, recipe, status, send, onOpenRecipe, onRemove, 
     <article className="meal-quick-card planned-meal-card" ref={card} id={`meal-entry-${entry.id}`}>
       <div className="meal-quick-card-main">
         <span className="meal-quick-thumbnail"><img src={recipeImageUrl(recipe || entry.recipeId, "thumb")} alt="" loading="lazy" style={displayImageStyle(recipe?.webImageFocus)} /></span>
-        <button type="button" className="meal-quick-title" onClick={() => onOpenRecipe(entry)}>
-          {recipeName(recipe) || entry.recipeId}
-        </button>
-        <div className="meal-quick-meta">
-          <button type="button" className="meal-quick-recipe" onClick={() => onOpenRecipe(entry)}><small>{entry.recipeId}</small><span>{t("Visa recept")}</span></button>
-        </div>
-        <span className={`meal-day-status is-${status}`}><StatusIcon status={status} /> {t(statusText[status])}</span>
-        <label className="meal-quick-servings"><span>{t("Portioner")}</span>
-          <input type="text" inputMode="numeric" autoComplete="off" aria-label={`${t("Portioner för")} ${recipeName(recipe) || entry.recipeId}`} value={servings}
-            onChange={(event) => { setServings(event.target.value); setServingError(""); }} onBlur={saveServings}
-            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }} />
-        </label>
-        <details ref={menu} className="meal-day-menu meal-quick-menu" onToggle={(event) => {
-          const current = event.currentTarget;
-          if (!current.open) { current.classList.remove("meal-menu-up"); return; }
-          document.querySelectorAll(".meal-quick-menu[open]").forEach((other) => { if (other !== current) other.removeAttribute("open"); });
-          const popup = current.querySelector(":scope > div");
-          const bottomNav = document.querySelector(".primary-nav");
-          const visibleBottom = bottomNav?.getBoundingClientRect().top || window.innerHeight;
-          const spaceBelow = visibleBottom - current.getBoundingClientRect().bottom;
-          const spaceAbove = current.getBoundingClientRect().top;
-          current.classList.toggle("meal-menu-up", popup && spaceBelow < popup.offsetHeight && spaceAbove > spaceBelow);
-        }}>
-          <summary aria-label={`${t("Fler åtgärder för")} ${recipeName(recipe) || entry.recipeId}`}><Ellipsis size={19} aria-hidden="true" /></summary>
-          <div>
-            <button type="button" onClick={() => choose("move")}>{t("Flytta till annan dag")}</button>
-            <button type="button" onClick={() => choose("copy")}>{t("Kopiera till annan dag")}</button>
-            <button type="button" onClick={() => choose("choices")}>{t("Anpassa ingredienser")}</button>
-            <button type="button" onClick={() => choose("comment")}>{t("Kommentar")}</button>
-            {status === "done" && onReinventory && <button type="button" onClick={() => { closeMenu(); onReinventory(entry.id); }}>{t("Inventera på nytt")}</button>}
+        <div className="meal-quick-content" ref={content}>
+          <button type="button" className="meal-quick-title" onClick={() => onOpenRecipe(entry)}>
+            {recipeName(recipe) || entry.recipeId}
+          </button>
+          <div className="meal-quick-meta">
+            <button type="button" className="meal-quick-recipe" onClick={() => onOpenRecipe(entry)}><small>{entry.recipeId}</small><span>{t("Visa recept")}</span></button>
+            <span className={`meal-day-status is-${status}`}><StatusIcon status={status} /> {t(statusText[status])}</span>
           </div>
-        </details>
-        <button type="button" className="secondary meal-quick-remove" aria-label={`${t("Ta bort")} ${recipeName(recipe) || entry.recipeId} ${t("från planeringen")}`} title={t("Ta bort från planeringen")} onClick={() => onRemove(entry, recipe)}><X size={18} aria-hidden="true" /></button>
+          <div className="meal-quick-controls">
+            <label className="meal-quick-servings"><span>{t("Portioner")}</span>
+              <input type="text" inputMode="numeric" autoComplete="off" aria-label={`${t("Portioner för")} ${recipeName(recipe) || entry.recipeId}`} value={servings}
+                onChange={(event) => { setServings(event.target.value); setServingError(""); }} onBlur={saveServings}
+                onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }} />
+            </label>
+            <details ref={menu} className="meal-day-menu meal-quick-menu" onToggle={(event) => {
+              const current = event.currentTarget;
+              if (!current.open) { current.classList.remove("meal-menu-up"); return; }
+              document.querySelectorAll(".meal-quick-menu[open]").forEach((other) => { if (other !== current) other.removeAttribute("open"); });
+              const popup = current.querySelector(":scope > div");
+              const bottomNav = document.querySelector(".primary-nav");
+              const visibleBottom = bottomNav?.getBoundingClientRect().top || window.innerHeight;
+              const spaceBelow = visibleBottom - current.getBoundingClientRect().bottom;
+              const spaceAbove = current.getBoundingClientRect().top;
+              current.classList.toggle("meal-menu-up", popup && spaceBelow < popup.offsetHeight && spaceAbove > spaceBelow);
+            }}>
+              <summary aria-label={`${t("Fler åtgärder för")} ${recipeName(recipe) || entry.recipeId}`}><Ellipsis size={19} aria-hidden="true" /></summary>
+              <div>
+                <button type="button" onClick={() => choose("move")}>{t("Flytta till annan dag")}</button>
+                <button type="button" onClick={() => choose("copy")}>{t("Kopiera till annan dag")}</button>
+                <button type="button" onClick={() => choose("choices")}>{t("Anpassa ingredienser")}</button>
+                <button type="button" onClick={() => choose("comment")}>{t("Kommentar")}</button>
+                {status === "done" && onReinventory && <button type="button" onClick={() => { closeMenu(); onReinventory(entry.id); }}>{t("Inventera på nytt")}</button>}
+              </div>
+            </details>
+            <button type="button" className="secondary meal-quick-remove" aria-label={`${t("Ta bort")} ${recipeName(recipe) || entry.recipeId} ${t("från planeringen")}`} title={t("Ta bort från planeringen")} onClick={() => onRemove(entry, recipe)}><X size={18} aria-hidden="true" /></button>
+          </div>
+        </div>
       </div>
       {entry.comment && action !== "comment" && <p className="meal-day-comment">{entry.comment}</p>}
       {servingError && <small className="notice" role="alert">{servingError}</small>}
@@ -1392,6 +1414,24 @@ export default function MealCalendar({
   const [manualKey, setManualKey] = useState(null);
   const manualDetailsRef = useRef(null);
   const [undoRegistration, setUndoRegistration] = useState(null);
+  const dayContent = useRef(null);
+  const [dateStuck, setDateStuck] = useState(false);
+  useEffect(() => {
+    if (calendarMode !== "day") return;
+    const update = () => {
+      const bounds = dayContent.current?.getBoundingClientRect();
+      setDateStuck(Boolean(bounds && bounds.top <= 0));
+    };
+    update();
+    const frame = requestAnimationFrame(update);
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [calendarMode, Boolean(plan)]);
   const [confirmation, setConfirmation] = useState(null);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -1922,7 +1962,7 @@ export default function MealCalendar({
         true,
       );
       if (!saved) return;
-      setMessage(`${recipeName(recipe)} ${t("tillagd")}`);
+      setMessage(`${compactRecipeName(recipe, id)} ${t("tillagd")}`);
       lastRegisteredScan.current = id;
       if (scan) setScanRegistrationCount((count) => count + 1);
       setCode("");
@@ -2530,8 +2570,8 @@ export default function MealCalendar({
                   }}
                 >{t("Kalenderöversikt")}</BackNavigation>
                 {calendarMode === "day" && (
-                  <div className="meal-day-content" onTouchStart={beginDaySwipe} onTouchEnd={endDaySwipe} onTouchCancel={() => { daySwipe.current = null; }}>
-                    <div className="meal-quick-date meal-day-sticky">
+                  <div className="meal-day-content" ref={dayContent} onTouchStart={beginDaySwipe} onTouchEnd={endDaySwipe} onTouchCancel={() => { daySwipe.current = null; }}>
+                    <div className={`meal-quick-date meal-day-sticky${dateStuck ? " is-stuck" : ""}`}>
                       <button type="button" className="secondary meal-quick-date-arrow" aria-label={t("Föregående dag")} title={t("Föregående dag")} onClick={retreatQuickDate}><ChevronLeft size={20} aria-hidden="true" /></button>
                       <label className="field"><span>{fullWeekday.format(asDate(date))}</span><DateField required value={date} onChange={(event) => setQuickDate(event.target.value)} /></label>
                       <button type="button" className="secondary meal-quick-date-arrow" aria-label={t("Nästa dag")} title={t("Nästa dag")} onClick={advanceQuickDate}><ChevronRight size={20} aria-hidden="true" /></button>
