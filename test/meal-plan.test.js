@@ -1150,6 +1150,36 @@ test("en färdighandlad måltid öppnar bara det ökade behovet när portioner �
   assert.equal(f.covered("1"), true);
 });
 
+test("portionsändring bevarar inköpshistorik och redan köpta mängder", () => {
+  const f = fixture();
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });
+  f.apply({ type: "generate", from: "2027-01-01", to: "2027-01-01" });
+  const id = f.plan.draft.id;
+  const key = f.plan.draft.items[0].key;
+  f.apply({ type: "check", id, key, field: "bought", value: true });
+  f.apply({ type: "finalizeInventory", id });
+  f.apply({ type: "finish", id });
+  const history = structuredClone(f.plan.history);
+  f.apply({ type: "edit", id: "1", change: { servings: 6 } });
+  assert.equal(f.plan.draft.items[0].amount, 200);
+  assert.deepEqual(f.plan.history, history);
+  f.apply({ type: "edit", id: "1", change: { servings: 2 } });
+  assert.equal(f.covered("1"), true);
+  assert.deepEqual(f.plan.history, history);
+
+  f.apply({ type: "add", recipeId: "M001", date: "2027-01-02" });
+  const nextId = f.plan.entries.at(-1).id;
+  f.apply({ type: "generate", mealIds: [nextId], replace: true });
+  const draftId = f.plan.draft.id;
+  const draftKey = f.plan.draft.items[0].key;
+  f.apply({ type: "finalizeInventory", id: draftId });
+  f.apply({ type: "check", id: draftId, key: draftKey, field: "bought", value: true });
+  f.apply({ type: "check", id: draftId, key: draftKey, field: "boughtQuantity", value: 100 });
+  f.apply({ type: "edit", id: nextId, change: { servings: 6 } });
+  assert.equal(f.plan.draft.checks[draftKey].boughtQuantity, 100);
+  assert.deepEqual(f.plan.history, history);
+});
+
 test("borttagning av en måltid räknar om aktiv lista och behåller relevanta svar", () => {
   const f = fixture();
   f.apply({ type: "add", recipeId: "M001", date: "2027-01-01" });

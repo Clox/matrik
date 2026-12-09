@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { dialogCopy } from "./dialog-copy.js";
+import { t } from "./language.jsx";
 
 let nextDialogId = 0;
 
@@ -52,7 +53,7 @@ export default function MatrikDialog({ title, children, confirmLabel, destructiv
     {children && <div className="matrik-dialog-content">{children}</div>}
     {inputLabel && <label className="field"><span>{inputLabel}</span><input autoFocus value={value} onChange={(event) => setValue(event.target.value)} /></label>}
     <div className="matrik-dialog-actions">
-      <button type="button" className="secondary" onClick={() => finish(onCancel)}>{dialogCopy.cancel}</button>
+      <button type="button" className="secondary" onClick={() => finish(onCancel)}>{t(dialogCopy.cancel)}</button>
       <button type="button" className={destructive ? "matrik-destructive" : "primary"}
         disabled={Boolean(inputLabel) && (matchValue === undefined ? !value.trim() : value.trim() !== matchValue)}
         onClick={() => finish(onConfirm)}>{confirmLabel}</button>
