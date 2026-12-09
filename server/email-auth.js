@@ -1,9 +1,10 @@
 import crypto from "node:crypto";
 import argon2 from "argon2";
-import nodemailer from "nodemailer";
 import { database, transaction } from "./db.js";
 import { normalizeEmail, approvedEntries } from "./family-access.js";
 import { publicOrigin } from "./origins.js";
+import { mailConfigured, sendTransactional, MailDeliveryError } from "./mail.js";
+import { renderMail } from "./mail-template.js";
 
 const bad = (message, status = 400) => Object.assign(new Error(message), { status });
 const validEmail = (value) => { try { return normalizeEmail(value); } catch { throw bad("Ange en giltig e-postadress.",422); } };
@@ -22,22 +23,16 @@ function limit(key, maximum = 5) {
   attempts.set(key, next);
   if (next.count > maximum) throw bad("För många försök. Vänta en stund och försök igen.", 429);
 }
-function smtpReady() { return Boolean(process.env.MATRIK_SMTP_HOST && process.env.MATRIK_SMTP_USER &&
-  process.env.MATRIK_SMTP_PASSWORD && process.env.MATRIK_MAIL_FROM && publicOrigin); }
-function mailReady() { return smtpReady() && process.env.MATRIK_EMAIL_REGISTRATION_ENABLED === "true"; }
+function mailReady() { return mailConfigured() && Boolean(publicOrigin) && process.env.MATRIK_EMAIL_REGISTRATION_ENABLED === "true"; }
 export const emailRegistrationReady = mailReady;
 export async function notifySecurityChange(email, subject) {
-  if (!smtpReady() || !email) return;
-  await sendMail(email, subject, `En säkerhetsrelaterad ändring har gjorts på ditt Matrik-konto.\n\nOm du inte gjorde ändringen, kontakta Matrik-administratören omedelbart.`);
+  if (!mailConfigured() || !email) return;
+  await sendTransactional({ to: email, ...renderMail("security", { subject }) });
 }
-async function sendMail(to, subject, text) {
-  const transporter = nodemailer.createTransport({
-    host: process.env.MATRIK_SMTP_HOST, port: Number(process.env.MATRIK_SMTP_PORT || 465),
-    secure: Number(process.env.MATRIK_SMTP_PORT || 465) === 465,
-    auth: { user: process.env.MATRIK_SMTP_USER, pass: process.env.MATRIK_SMTP_PASSWORD },
-    requireTLS: true,
-  });
-  await transporter.sendMail({ from: process.env.MATRIK_MAIL_FROM, to, subject, text });
+function deliveryFailure(error) {
+  if (error instanceof MailDeliveryError && error.code === "limit")
+    return bad("E-postgränsen är nådd. Försök igen senare.", 503);
+  return bad("E-postmeddelandet kunde inte skickas just nu. Försök igen senare.", 503);
 }
 export async function registerEmail(input, ip) {
   if (!mailReady()) throw bad("Registrering med e-post är inte tillgänglig ännu.", 503);
@@ -55,8 +50,8 @@ export async function registerEmail(input, ip) {
     "INSERT INTO auth_tokens(digest,purpose,email,password_hash,expires_at) VALUES($1,'verify',$2,$3,now()+interval '30 minutes')",
     [tokenDigest(secret), email, hash]);
   const returnTo = /^\/join\/[A-HJ-NP-Z2-9]{6}$/.test(String(input.returnTo || "")) ? input.returnTo : "/";
-  try { await sendMail(email, "Bekräfta din e-postadress för Matrik", `Öppna länken inom 30 minuter för att bekräfta din adress:\n${publicOrigin}${returnTo}#verify=${encodeURIComponent(secret)}\n\nOm du inte begärde detta kan du ignorera meddelandet.`); }
-  catch { throw bad("E-postmeddelandet kunde inte skickas just nu.", 503); }
+  try { await sendTransactional({ to: email, ...renderMail("verify", { url: `${publicOrigin}${returnTo}#verify=${encodeURIComponent(secret)}` }) }); }
+  catch (error) { throw deliveryFailure(error); }
   return generic;
 }
 export async function verifyEmail(secret, ip = "unknown") {
@@ -97,8 +92,8 @@ export async function requestReset(emailInput, ip, returnPath = "/") {
   const secret = token();
   await database().query("INSERT INTO auth_tokens(digest,purpose,email,account_id,expires_at) VALUES($1,'reset',$2,$3,now()+interval '20 minutes')", [tokenDigest(secret),email,rows[0].id]);
   const returnTo = /^\/join\/[A-HJ-NP-Z2-9]{6}$/.test(String(returnPath || "")) ? returnPath : "/";
-  try { await sendMail(email, "Återställ ditt Matrik-lösenord", `Öppna länken inom 20 minuter för att välja ett nytt lösenord:\n${publicOrigin}${returnTo}#reset=${encodeURIComponent(secret)}\n\nOm du inte begärde detta kan du ignorera meddelandet.`); }
-  catch { throw bad("E-postmeddelandet kunde inte skickas just nu.", 503); }
+  try { await sendTransactional({ to: email, ...renderMail("reset", { url: `${publicOrigin}${returnTo}#reset=${encodeURIComponent(secret)}` }) }); }
+  catch (error) { throw deliveryFailure(error); }
   return generic;
 }
 export async function resetPassword(secret, password, ip = "unknown") {
