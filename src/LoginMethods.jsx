@@ -67,18 +67,19 @@ export default function LoginMethods({ status }) {
     } catch (error) { setMessage(error.message); }
     finally { setBusy(false); }
   }
-  function cancelChallenge() { pending.current = null; setChallenge(null); setCode(""); setMessage(""); }
+  function cancelChallenge() { pending.current = null; setChallenge(null); setCode(""); setAction(null); setMessage(""); }
   async function savePassword(event) {
     event.preventDefault();
-    const nextPassword = password;
-    await confirm("password", async () => {
     setBusy(true);
     try {
-      await request("/api/account/password", "POST", { password: nextPassword });
+      await request("/api/account/password", "POST", { password });
       setPassword(""); setCurrentPassword(""); setAction(null);
       setMessage("Lösenordet är sparat."); await load();
     } catch (error) { setMessage(error.message); } finally { setBusy(false); }
-    });
+  }
+  async function startPassword() {
+    chooseAction("password");
+    await confirm("password", async () => setAction("password-form"));
   }
   async function remove(method) {
     await confirm(`remove-${method}`, async () => {
@@ -107,11 +108,11 @@ export default function LoginMethods({ status }) {
     <div className="login-method-row">
       <Mail size={24} aria-hidden="true" />
       <div className="login-method-info"><strong>{t("E-post och lösenord")}</strong><small>{methods.password ? t("Aktiverad") : t("Inte aktiverad")}{methods.password && methods.email ? ` · ${methods.email}` : ""}</small></div>
-      <div className="login-method-buttons"><button className="secondary" type="button" onClick={() => chooseAction("password")}>{methods.password ? t("Ändra") : t("Lägg till")}</button>
+      <div className="login-method-buttons"><button className="secondary" type="button" onClick={startPassword} disabled={busy}>{methods.password ? t("Ändra") : t("Lägg till")}</button>
         {both && <button className="secondary" type="button" onClick={() => chooseAction("remove-password")}>{t("Ta bort")}</button>}</div>
     </div>
     {!both && <p className="login-method-note">{t("Den sista inloggningsmetoden kan inte tas bort.")}</p>}
-    {action === "password" && <form className="login-method-form" onSubmit={savePassword}>
+    {action === "password-form" && <form className="login-method-form" onSubmit={savePassword}>
       <h4>{methods.password ? t("Ändra lösenord") : t("Lägg till lösenord")}</h4>
       <label htmlFor="login-new">{t("Nytt lösenord")}</label>
       <div className="auth-password"><input id="login-new" type={show ? "text" : "password"} autoComplete="new-password" minLength={12} value={password} onChange={(e) => setPassword(e.target.value)} required /><button className="auth-show-password" type="button" onClick={() => setShow(!show)} aria-label={show ? t("Dölj lösenord") : t("Visa lösenord")}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
