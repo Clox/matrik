@@ -129,8 +129,9 @@ export default function LoginMethods({ status }) {
     {challenge && <div className="account-reauth-overlay"><section className="account-reauth-dialog" role="dialog" aria-modal="true" aria-labelledby="account-reauth-title">
       <KeyRound size={25} aria-hidden="true" /><h4 id="account-reauth-title">{t("Bekräfta din identitet")}</h4>
       <p>{t("För att skydda ditt konto har vi skickat en sexsiffrig kod till")} <strong>{challenge}</strong>.</p>
-      <form className="login-method-form" onSubmit={verify}><label htmlFor="account-code">{t("Engångskod")}</label><input id="account-code" autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
-        <div className="login-method-form-actions"><button type="submit" className="primary" disabled={busy || code.length !== 6}>{t("Bekräfta")}</button><button type="button" className="secondary" onClick={resend} disabled={busy || remaining > 0}>{remaining > 0 ? `${t("Skicka ny kod")} (${remaining})` : t("Skicka ny kod")}</button><button type="button" className="secondary" onClick={cancelChallenge}>{t("Avbryt")}</button></div></form>
+      <form className="account-reauth-form" onSubmit={verify}><label htmlFor="account-code">{t("Engångskod")}</label><input id="account-code" autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
+        <div className="account-reauth-actions"><button type="submit" className="primary" disabled={busy || code.length !== 6}>{t("Bekräfta")}</button><button type="button" className="secondary" onClick={cancelChallenge}>{t("Avbryt")}</button></div>
+        <button type="button" className="account-reauth-resend" onClick={resend} disabled={busy || remaining > 0}>{remaining > 0 ? `${t("Skicka ny kod")} (${remaining} s)` : t("Skicka ny kod")}</button></form>
       {message && <p role="alert" className="login-method-feedback">{t(message)}</p>}
     </section></div>}
     {!challenge && message && <p role="status" className="login-method-feedback">{t(message)}</p>}

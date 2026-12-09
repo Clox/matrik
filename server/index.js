@@ -33,7 +33,7 @@ import { endSession, sessionAccount, sessionIdentity, sessionCsrf, startSession,
 import { requestOrigin, publicOrigin, clientIp } from "./origins.js";
 import { setStateCookie, takeStateCookie } from "./oauth-state.js";
 import { mayUseAccount } from "./family-access.js";
-import { accountByGoogle, accountById, accountFromGoogle, createHousehold, renameHousehold, registerAccount, updateAccountName, membershipsFor,
+import { accountByGoogle, accountById, accountFromGoogle, refreshGoogleEmail, createHousehold, renameHousehold, registerAccount, updateAccountName, membershipsFor,
   setMembershipVisibility, householdPeople, changeMemberRole, leaveHousehold, removeMember, closeHousehold, linkPerson, unlinkPerson,
   postgresMealPlanStore } from "./households.js";
 import { createInvitation, previewInvitation, acceptInvitation, activeInvitations, revokeInvitation, outgoingInvitationStatus } from "./invites.js";
@@ -275,6 +275,7 @@ app.get(
       }
       if ((await accountById(account.id))?.disabledAt)
         return res.redirect(`${origin}/?login_error=not_allowed`);
+      await refreshGoogleEmail(identity.sub, identity.email, identity.emailVerified);
       endSession(req, res, origin.startsWith("https:"));
       startSession(res, account.id, origin.startsWith("https:"), identity.email, identity.emailVerified);
       completedStates.set(state, { origin, accountId: account.id, returnTo: login.returnTo, expires: Date.now() + 60_000 });

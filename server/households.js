@@ -18,6 +18,23 @@ export async function accountFromGoogle(googleSub, suggestedName = "", email = "
   return rows[0];
 }
 
+export async function refreshGoogleEmail(googleSub, email, emailVerified) {
+  if (!emailVerified || !email) return;
+  try {
+    await database().query(
+      `UPDATE accounts SET google_email=$2,
+         email=COALESCE(email,$2),
+         email_verified_at=CASE WHEN email IS NULL OR lower(email)=$2
+           THEN COALESCE(email_verified_at,now()) ELSE email_verified_at END
+       WHERE google_sub=$1 AND disabled_at IS NULL`,
+      [googleSub, String(email).trim().toLowerCase()],
+    );
+  } catch (error) {
+    if (error.code === "23505") throw bad("E-postadressen tillhör redan ett annat konto.", 409);
+    throw error;
+  }
+}
+
 export async function accountByGoogle(googleSub) {
   const { rows } = await database().query(
     `SELECT id, google_sub AS "googleSub", display_name AS "displayName",

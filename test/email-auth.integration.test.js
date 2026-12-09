@@ -3,6 +3,36 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 
 const databaseUrl = process.env.MATRIK_TEST_DATABASE_URL;
+test("isolated database: verified Google login fills legacy account email without replacing an existing address", { skip: !databaseUrl }, async () => {
+  process.env.MATRIK_DATABASE_URL = databaseUrl;
+  const { database } = await import("../server/db.js");
+  const { refreshGoogleEmail } = await import("../server/households.js");
+  const legacyId = crypto.randomUUID();
+  const existingId = crypto.randomUUID();
+  const collisionId = crypto.randomUUID();
+  const legacySub = `legacy-${legacyId}`;
+  const existingSub = `existing-${existingId}`;
+  const collisionSub = `collision-${collisionId}`;
+  try {
+    await database().query("INSERT INTO accounts(id,google_sub) VALUES($1,$2),($3,$4),($5,$6)", [legacyId,legacySub,existingId,existingSub,collisionId,collisionSub]);
+    await refreshGoogleEmail(legacySub,"legacy@example.invalid",false);
+    assert.equal((await database().query("SELECT email FROM accounts WHERE id=$1",[legacyId])).rows[0].email,null);
+    await refreshGoogleEmail(legacySub,"legacy@example.invalid",true);
+    const legacy = (await database().query("SELECT email,google_email,email_verified_at FROM accounts WHERE id=$1",[legacyId])).rows[0];
+    assert.equal(legacy.email,"legacy@example.invalid");
+    assert.equal(legacy.google_email,"legacy@example.invalid");
+    assert.ok(legacy.email_verified_at);
+    await refreshGoogleEmail(existingSub,"other@example.invalid",true);
+    await refreshGoogleEmail(existingSub,"new-google@example.invalid",true);
+    const existing = (await database().query("SELECT email,google_email FROM accounts WHERE id=$1",[existingId])).rows[0];
+    assert.equal(existing.email,"other@example.invalid");
+    assert.equal(existing.google_email,"new-google@example.invalid");
+    await assert.rejects(refreshGoogleEmail(collisionSub,"other@example.invalid",true),{status:409});
+  } finally {
+    await database().query("DELETE FROM accounts WHERE id=ANY($1)",[[legacyId,existingId,collisionId]]);
+  }
+});
+
 test("isolated database: password, reset replay, Google linking and account preservation", { skip: !databaseUrl }, async () => {
   process.env.MATRIK_DATABASE_URL = databaseUrl;
   const { database, transaction } = await import("../server/db.js");
