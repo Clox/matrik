@@ -44,6 +44,10 @@ test("isolated database: Spanish registration, verification, password login and 
     await assert.rejects(resetPassword(resetSecret,nextPassword,"reset-proof-ip"),{status:400});
     assert.equal(await passwordAccount(email,nextPassword,"login-ip"),id);
     await assert.rejects(passwordAccount(email,password,"login-ip"),{status:401});
+    await database().query("UPDATE accounts SET language=NULL WHERE id=$1",[id]);
+    await requestReset(email,"reset-ip");
+    assert.match(sent[2].subject,/Återställ/);
+    assert.match(sent[2].textContent,/Använd länken inom 20 minuter/);
     assert.equal((await database().query("SELECT id FROM accounts WHERE lower(email)=$1",[email])).rowCount,1);
   } finally {
     globalThis.fetch=originalFetch;

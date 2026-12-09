@@ -93,7 +93,7 @@ export async function requestReset(emailInput, ip, returnPath = "/") {
   limit(`reset-ip:${ip}`, 8);
   const email = validEmail(emailInput);
   limit(`reset-email:${email}`);
-  const { rows } = await database().query("SELECT id,language FROM accounts WHERE lower(email)=$1 AND email_verified_at IS NOT NULL AND password_hash IS NOT NULL AND disabled_at IS NULL", [email]);
+  const { rows } = await database().query("SELECT id,COALESCE(language,'sv') AS language FROM accounts WHERE lower(email)=$1 AND email_verified_at IS NOT NULL AND password_hash IS NOT NULL AND disabled_at IS NULL", [email]);
   if (!rows[0]) return neutralResponse(started);
   const secret = token();
   await database().query("INSERT INTO auth_tokens(digest,purpose,email,account_id,language,expires_at) VALUES($1,'reset',$2,$3,$4,now()+interval '20 minutes')", [tokenDigest(secret),email,rows[0].id,rows[0].language]);
