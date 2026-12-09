@@ -1,15 +1,21 @@
 # Säker utveckling av Matrik
 
-Innan ett nytt utvecklingsuppdrag påbörjas ska Codex:
+Vid start av ett utvecklingsuppdrag ska Codex:
 
 1. Kontrollera aktuell arbetskatalog, Git-branch, HEAD och remote.
-2. Kontrollera vilken revision produktionen faktiskt kör, inklusive tjänstens arbetskatalog.
+2. Identifiera om arbetskopian används av en lokal produktionstjänst. Om produktionsåtkomst finns, kontrollera även produktionens revision och tjänstens arbetskatalog.
 3. Hämta aktuell information från GitHub och kontrollera eventuella nyare relevanta ändringar på remote.
-4. Säkerställa att utvecklingsgrenen innehåller den senaste driftsatta produktionsrevisionen.
+4. Jämföra utvecklingsgrenen med känd produktionsrevision när den uppgiften är tillgänglig. Redovisa när produktionsrevisionen inte kan verifieras.
 5. Identifiera och bevara ocommittade ändringar.
 6. Säkerställa att den befintliga testsviten finns kvar.
 
-Om arbetsversionen är äldre eller avviker från produktionen ska skillnaden redas ut innan implementationen fortsätter. Använd aldrig en äldre lokal checkout som utgångspunkt enbart för att den råkar vara den öppnade arbetskatalogen.
+Saknad åtkomst till produktionsservern är inte ett hinder för lokal analys, implementation, tester, commit eller push av en utvecklingsgren. Fortsätt med den överenskomna utvecklingsgrenen och tillgänglig kodhistorik; redovisa osäkerheten utan att påstå att produktionen har verifierats. En känd skillnad mot produktionen ska bedömas i förhållande till uppdraget; införliva relevanta ändringar innan arbete som beror på dem. Använd aldrig en äldre lokal checkout som utgångspunkt enbart för att den råkar vara den öppnade arbetskatalogen.
+
+Innan driftsättning eller annan åtgärd som ändrar en produktionsinstallation eller produktionsdata ska produktionsrevision, tjänstens arbetskatalog och relevanta skillnader verifieras. Säkerställ då att utvecklingsgrenen innehåller senaste produktionsändringarna eller att skillnaderna hanterats uttryckligen. Commit eller push till en gren med automatisk driftsättning räknas också som en produktionsåtgärd.
+
+Saknad lokal `.env`, databas eller privata data begränsar vilka integrationstester som kan köras, men blockerar inte oberoende kodarbete eller tester som fungerar utan dem. Beskriv de konkreta verifieringsgränserna.
+
+Om uppdraget hänvisar till otillgängliga externa uppgifter eller tidigare beslut, försök läsa dem med tillgängliga verktyg och fråga efter just den information som saknas. Fortsätt under tiden med de delar som är tydligt specificerade och oberoende av informationen. Hitta inte på krav och implementera inte beroende delar innan nödvändiga beslut är kända.
 
 ## Utveckling och produktion på olika datorer
 
