@@ -15,6 +15,8 @@ Inför driftsättning ska Codex på nytt kontrollera att inga senare produktions
 
 ## Granskningsunderlag vid leverans
 
-För varje kommande utvecklingsuppdrag ska Codex samla relevant granskningsunderlag i en tydligt namngiven mapp med högst 20 filer totalt. Ta med relevanta bilder när layout eller visuellt beteende ändras, gärna både desktop och mobil. Återanvänd gärna skärmbilder som tagits under verifieringen.
+För varje kommande utvecklingsuppdrag ska Codex samla relevant granskningsunderlag i en tydligt namngiven mapp med högst 20 filer totalt. Ta med relevanta bilder när layout eller visuellt beteende ändras, gärna både desktop och mobil. Återanvänd gärna skärmbilder som tagits under verifieringen, om de håller tillräcklig kvalitet.
+
+Spara skärmbilder som PNG utan förlustkomprimering. Ta desktopbilder i tillräckligt hög faktisk upplösning för att text och detaljer ska vara skarpa vid normal visning; använd gärna högre enhetspixeltäthet när bilden tas. Kontrollera bildmått och läsbarhet i originalstorlek före leverans. Förstora inte en suddig eller lågupplöst bild som ersättning för en ny skärmbild.
 
 Visa normalt bara ett språk i bilderna, i regel svenska. Ta med bilder från ett annat språk när de visar en särskild skillnad, en möjlig layoutavvikelse eller något annat som behöver granskas. Lägg också relevanta rapporter i samma mapp. Kontrollera filantalet och länka till mappen i slutsvaret.
