@@ -50,7 +50,7 @@ import { emailRegistrationReady, registerEmail, verifyEmail, passwordAccount, re
 import argon2 from "argon2";
 import { database, transaction } from "./db.js";
 import { googleReauthResult } from "./google-reauth.js";
-import { requestChallenge, verifyChallenge, consumeChallenge } from "./account-challenge.js";
+import { requestChallenge, verifyChallenge, consumeChallenge, cancelChallenge } from "./account-challenge.js";
 
 import { imageDisplayStore } from "./image-display.js";
 import {
@@ -375,6 +375,8 @@ app.post("/api/account/challenge/verify", sameOrigin, asyncRoute(async (req,res)
   if (!result.ok) return res.status(400).json({error:"Fel kod. Försök igen."});
   res.json(result);
 }));
+app.post("/api/account/challenge/cancel", sameOrigin, asyncRoute(async (req,res) =>
+  res.json(await cancelChallenge(req, req.account.id, req.body?.action))));
 app.post("/api/account/reauth", sameOrigin, asyncRoute(async (req,res) => {
   limitLogin(req);
   const account = await accountById(req.account.id);

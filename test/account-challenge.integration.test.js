@@ -15,8 +15,8 @@ test("isolated database: account code is bound to account, session and action, s
   process.env.MATRIK_MAIL_FROM_ADDRESS = "noreply@example.invalid";
   process.env.MATRIK_BREVO_API_KEY = "isolated-test-key";
   const { database, transaction } = await import("../server/db.js");
-  const { startSession } = await import("../server/session.js");
-  const { requestChallenge, verifyChallenge, consumeChallenge } = await import("../server/account-challenge.js");
+  const { startSession, activeSessionDigest } = await import("../server/session.js");
+  const { requestChallenge, verifyChallenge, consumeChallenge, cancelChallenge } = await import("../server/account-challenge.js");
   const accountId = crypto.randomUUID();
   const otherId = crypto.randomUUID();
   const email = `challenge-${accountId}@example.invalid`;
@@ -47,6 +47,9 @@ test("isolated database: account code is bound to account, session and action, s
     assert.deepEqual(await verifyChallenge(first,accountId,"password","999999","first-ip"),{ok:false});
     assert.deepEqual(await verifyChallenge(first,accountId,"password",code,"first-ip"),{ok:true});
     await transaction(client=>consumeChallenge(client,first,accountId,"password"));
+    await assert.rejects(transaction(client=>consumeChallenge(client,first,accountId,"password")),{status:403});
+    await database().query("INSERT INTO account_challenges(id,account_id,session_digest,action,code_digest,email,verified_at,expires_at) VALUES($1,$2,$3,'password',$4,$5,now(),now()+interval '10 minutes')", [crypto.randomUUID(),accountId,activeSessionDigest(first,accountId),"0".repeat(64),email]);
+    await cancelChallenge(first,accountId,"password");
     await assert.rejects(transaction(client=>consumeChallenge(client,first,accountId,"password")),{status:403});
     await database().query("UPDATE account_challenges SET created_at=now()-interval '2 minutes' WHERE account_id=$1",[accountId]);
     globalThis.fetch = async () => new Response("quota",{status:429});

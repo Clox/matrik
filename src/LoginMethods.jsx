@@ -67,7 +67,21 @@ export default function LoginMethods({ status }) {
     } catch (error) { setMessage(error.message); }
     finally { setBusy(false); }
   }
-  function cancelChallenge() { pending.current = null; setChallenge(null); setCode(""); setAction(null); setMessage(""); }
+  async function cancelChallenge() {
+    if (!pending.current) return;
+    setBusy(true); setMessage("");
+    try {
+      await request("/api/account/challenge/cancel", "POST", { action: pending.current.actionName });
+      pending.current = null; setChallenge(null); setCode(""); setAction(null);
+    } catch (error) { setMessage(error.message); } finally { setBusy(false); }
+  }
+  async function cancelPassword() {
+    setBusy(true); setMessage("");
+    try {
+      await request("/api/account/challenge/cancel", "POST", { action: "password" });
+      setPassword(""); setAction(null);
+    } catch (error) { setMessage(error.message); } finally { setBusy(false); }
+  }
   async function savePassword(event) {
     event.preventDefault();
     setBusy(true);
@@ -116,7 +130,7 @@ export default function LoginMethods({ status }) {
       <h4>{methods.password ? t("Ändra lösenord") : t("Lägg till lösenord")}</h4>
       <label htmlFor="login-new">{t("Nytt lösenord")}</label>
       <div className="auth-password"><input id="login-new" type={show ? "text" : "password"} autoComplete="new-password" minLength={12} value={password} onChange={(e) => setPassword(e.target.value)} required /><button className="auth-show-password" type="button" onClick={() => setShow(!show)} aria-label={show ? t("Dölj lösenord") : t("Visa lösenord")}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
-      <div className="login-method-form-actions"><button className="primary" disabled={busy}>{t("Spara")}</button><button type="button" className="secondary" onClick={() => setAction(null)}>{t("Avbryt")}</button></div>
+      <div className="login-method-form-actions"><button className="primary" disabled={busy}>{t("Spara")}</button><button type="button" className="secondary" onClick={cancelPassword} disabled={busy}>{t("Avbryt")}</button></div>
     </form>}
     {action === "connect-google" && <form className="login-method-form" onSubmit={connectGoogle}>
       <h4>{t("Koppla Google-konto")}</h4><p>{t("Bekräfta först din identitet med en kod till din verifierade e-postadress.")}</p>
@@ -131,7 +145,7 @@ export default function LoginMethods({ status }) {
       <KeyRound size={25} aria-hidden="true" /><h4 id="account-reauth-title">{t("Bekräfta din identitet")}</h4>
       <p>{t("För att skydda ditt konto har vi skickat en sexsiffrig kod till")} <strong>{challenge}</strong>.</p>
       <form className="account-reauth-form" onSubmit={verify}><label htmlFor="account-code">{t("Engångskod")}</label><input id="account-code" autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
-        <div className="account-reauth-actions"><button type="submit" className="primary" disabled={busy || code.length !== 6}>{t("Bekräfta")}</button><button type="button" className="secondary" onClick={cancelChallenge}>{t("Avbryt")}</button></div>
+        <div className="account-reauth-actions"><button type="submit" className="primary" disabled={busy || code.length !== 6}>{t("Bekräfta")}</button><button type="button" className="secondary" onClick={cancelChallenge} disabled={busy}>{t("Avbryt")}</button></div>
         <button type="button" className="account-reauth-resend" onClick={resend} disabled={busy || remaining > 0}>{remaining > 0 ? `${t("Skicka ny kod")} (${remaining} s)` : t("Skicka ny kod")}</button></form>
       {message && <p role="alert" className="login-method-feedback">{t(message)}</p>}
     </section></div>}

@@ -79,3 +79,10 @@ export async function consumeChallenge(client, request, accountId, action) {
   const result = await client.query("UPDATE account_challenges SET consumed_at=now() WHERE id=(SELECT id FROM account_challenges WHERE account_id=$1 AND session_digest=$2 AND action=$3 AND verified_at IS NOT NULL AND consumed_at IS NULL AND expires_at>now() ORDER BY created_at DESC LIMIT 1 FOR UPDATE) RETURNING id", [accountId, session, action]);
   if (!result.rowCount) throw fail("Bekräfta din identitet med e-postkoden.", 403);
 }
+
+export async function cancelChallenge(request, accountId, action) {
+  if (!actions.has(action)) throw fail("Ogiltig kontoåtgärd.", 422);
+  const session = binding(request, accountId);
+  await database().query("UPDATE account_challenges SET consumed_at=now() WHERE account_id=$1 AND session_digest=$2 AND action=$3 AND consumed_at IS NULL", [accountId, session, action]);
+  return { ok: true };
+}
