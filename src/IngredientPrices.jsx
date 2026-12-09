@@ -201,7 +201,7 @@ export default function IngredientPrices({
       <p>{t("Referenspriset gäller använd ingrediensmängd. Ungefärliga omräkningar används bara för priset.")}</p>
       <div className="price-summary">
         <span>
-          {priced} {t("av")} {usedIds.length}{t("använda med pris")}</span>
+          {priced} {t("av")} {usedIds.length} {t("använda med pris")}</span>
         <span>{conversionGaps} {t("med omräkningslucka")}</span>
         <span>{ingredients.length - usedIds.length} {t("oanvända")}</span>
       </div>

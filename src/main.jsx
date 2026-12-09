@@ -3323,8 +3323,10 @@ function App() {
                   <section className="paper">
                     <h2>{t("Google-synkronisering")}</h2>
                     <p>{t("Hämta aktuella recept och ingredienser från Google Sheets.")}</p>
-                    <a className="secondary" href="/auth/editorial/login">{t("Anslut redaktionellt Google-konto")}</a>
-                    <button className="secondary" onClick={() => void syncGoogle()}>{t("↻ Synka från Google")}</button>
+                    <div className="admin-google-actions">
+                      <a className="secondary" href="/auth/editorial/login">{t("Anslut redaktionellt Google-konto")}</a>
+                      <button className="secondary" onClick={() => void syncGoogle()}>{t("↻ Synka från Google")}</button>
+                    </div>
                   </section>
                   <section className="paper">
                     <h2>{t("Import och export")}</h2>

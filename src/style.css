@@ -3978,7 +3978,7 @@ button, [role="button"], nav a, .bottom-nav a, .bottom-nav button, summary { -we
 }
 .admin-home-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
   gap: 16px;
 }
 .admin-home-grid > button {
@@ -3999,6 +3999,8 @@ button, [role="button"], nav a, .bottom-nav a, .bottom-nav button, summary { -we
 .admin-home-grid > button span {
   color: #647563;
 }
+.admin-google-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.admin-google-actions .secondary { max-width: 100%; white-space: normal; }
 @media (max-width: 800px) {
   .admin-home-grid {
     grid-template-columns: 1fr;
@@ -4754,6 +4756,7 @@ select:not([multiple]) {
   border-radius: var(--settings-radius);
   box-shadow: 0 5px 24px #2e3d2510;
 }
+.account-settings .login-methods { padding: 18px; }
 .settings-view .settings-card, .admin-home .settings-card { margin: 0 0 12px; }
 .admin-home-grid { gap: 12px; }
 .admin-home-grid > .settings-nav-card { display: grid; min-height: 0; }
@@ -4770,6 +4773,7 @@ select:not([multiple]) {
 .household-membership.active { background: var(--settings-selected); }
 .search-match-reason { display: block; margin-top: 2px; color: #647563; font-size: 12px; }
 @media (max-width: 800px) {
+  :root { scrollbar-gutter: auto; }
   .household-settings-panel { padding: 14px; }
   .settings-view .paper, .admin-home .paper { padding: 18px; }
 }
