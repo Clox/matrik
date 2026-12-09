@@ -11,6 +11,25 @@ Innan ett nytt utvecklingsuppdrag påbörjas ska Codex:
 
 Om arbetsversionen är äldre eller avviker från produktionen ska skillnaden redas ut innan implementationen fortsätter. Använd aldrig en äldre lokal checkout som utgångspunkt enbart för att den råkar vara den öppnade arbetskatalogen.
 
+## Utveckling och produktion på olika datorer
+
+Instruktionerna i denna fil gäller på alla datorer. Maskinspecifika uppgifter kan finnas i den Git-ignorerade `.local/environment.md`; läs den om den finns och verifiera uppgifterna mot den faktiska miljön. Spara inga hemligheter i miljöbeskrivningen. Saknad miljöbeskrivning betyder att miljön behöver identifieras, inte att datorn automatiskt är en utvecklings- eller produktionsserver.
+
+### Identifiera miljön före start och test
+
+- Kontrollera operativsystem, arbetskopia, branch, HEAD, startskript, körande Matrik-processer och vilka portar de använder. Kontrollera vilken arbetskopia och revision en befintlig tjänst kör. En tidigare chatts server behöver inte fortfarande vara igång.
+- `https://matrik.se` är produktionsadressen. Besök där testar den driftsatta versionen. För att testa en lokal ändring ska testadressen kunna kopplas till just den arbetskopia och process som kör ändringen. Detta gäller även när utveckling sker på samma dator som produktionen.
+- Om datorn också kör produktion: använd en separat arbetskopia för utveckling och egna portar, databas och lokal datakatalog. Starta inte en andra version mot produktionsdata. Kontrollera om den öppnade arbetskopian används av produktion innan branchbyte, installation av beroenden eller ombyggnad.
+- Välj utvecklingsgren utifrån uppdraget och verifierad kodhistorik. Anta varken att `main` är aktuell eller att grenen med senaste commitdatum är rätt. Om produktionsrevisionen inte går att verifiera, redovisa det och håll den osäkerheten åtskild från vad som faktiskt verifierats lokalt. Produktionsbyte kräver fortfarande driftkontrollerna ovan.
+
+### Start och åtkomst för lokal utveckling
+
+- Läs `README.md`, `.env.example` och `docs/drift-omgang-d.md`. Kontrollera privat konfiguration utan att skriva ut hemligheter. Git innehåller kod; databas, OAuth-uppgifter och publicerad receptkatalog behöver ordnas separat. Använd separata utvecklingsdata eller en uttryckligen överenskommen anslutning till befintlig server. Skrivningar mot produktionen påverkar riktiga konton och hushåll.
+- Installera beroenden med `npm ci` vid behov. `npm run dev` startar normalt frontend på `http://127.0.0.1:5173/` och API på `http://127.0.0.1:4173/`. Vite vidarebefordrar `/api` och `/auth` till API-servern. Kontrollera aktuell konfiguration och startlogg; Vite kan välja en annan port. Om API-porten behöver ändras måste även Vites proxy anpassas. Avsluta inte en okänd process bara för att en port är upptagen.
+- Kontrollera frontend, `/api/status` och de funktioner uppdraget berör. HTTP 200 för startsidan visar inte att inloggning, databas och recept fungerar. Rapportera vilken adress, revision och datamiljö som faktiskt testats.
+- För Android via USB: kontrollera `adb devices`, välj rätt enhet och vidarebefordra de faktiska portarna med exempelvis `adb -s SERIAL reverse tcp:5173 tcp:5173` och `adb -s SERIAL reverse tcp:4173 tcp:4173`. Öppna den lokala frontendadressen i telefonens webbläsare. USB-kopplingen och servern måste vara aktiva. För åtkomst via nätverk eller HTTPS, följ projektets driftinstruktioner och verifiera vilken installation adressen leder till.
+- Kontrollera om ADB redan är installerat innan installation. På Windows kan en äldre terminal behöva läsa om PATH efter installation av Platform-Tools.
+
 ## Android-testning
 
 Det finns i regel en fysisk Android-enhet ansluten till utvecklingsdatorn. Kontrollera `adb devices` och använd enheten för relevanta tester, särskilt PWA-installation, Chrome-omdirigeringar och mobil layout. Enheten är avsedd för Codex tester och får användas självständigt med normalt omdöme. Undvik att ändra privata konton, radera användardata eller störa andra appar när det inte behövs för testet.
