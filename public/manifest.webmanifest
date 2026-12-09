@@ -4,6 +4,10 @@
   "description": "Måltidsplanering och inköp för familjen",
   "start_url": "/",
   "scope": "/",
+  "id": "/",
+  "related_applications": [
+    { "platform": "webapp", "url": "/manifest.webmanifest", "id": "https://matrik.se/" }
+  ],
   "display": "standalone",
   "background_color": "#f6f4ea",
   "theme_color": "#36503c",

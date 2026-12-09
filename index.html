@@ -42,6 +42,16 @@
           "<strong>Matrik kunde inte starta.</strong><br>Ladda om sidan. Om felet kvarstår, kontrollera anslutningen till Matrik.";
       }, 10000);
     </script>
+    <script>
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        window.matrikInstallPrompt = event;
+      });
+      window.addEventListener("appinstalled", () => {
+        window.matrikInstallPrompt = null;
+        window.matrikInstallationConfirmed = true;
+      });
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

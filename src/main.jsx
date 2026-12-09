@@ -73,6 +73,7 @@ import {
   readOfflineData,
   readPendingActions,
   saveOfflineData,
+  saveCatalogSnapshot,
   purgeHouseholdOfflineData,
 } from "./offline-data.js";
 import {
@@ -1270,7 +1271,7 @@ function Settings({
   return (
     <div className="settings-view">
       <SettingsHeading title={mode === "admin" ? t("Kortdesign och tryck") : t("Inställningar")} back={t(backLabel)} onBack={onBack} />
-      {mode === "household" && <section className="paper settings-card"><LanguageSelect language={language} onChange={onLanguageChange} />{!installState.installed && <InstallControl install={installState.install} language={language} />}</section>}
+      {mode === "household" && <section className="paper settings-card"><LanguageSelect language={language} onChange={onLanguageChange} /></section>}
       {mode === "household" && (
         <SettingsNavCard icon={UserRound} title={t("Mitt konto")} description={t("Visningsnamn och personliga inställningar.")} onClick={onAccount} />
       )}
@@ -1280,6 +1281,7 @@ function Settings({
       {mode === "household" && onAdmin && (
         <SettingsNavCard icon={Shield} title={t("Administration")} description={t("Hantera Matriks innehåll och systeminställningar.")} onClick={onAdmin} />
       )}
+      {mode === "household" && !installState.installed && <div><InstallControl install={installState.install} language={language} subtle /></div>}
       {mode === "admin" && (
         <section
           className="paper settings-card"
@@ -1871,11 +1873,7 @@ function App() {
     return () => window.removeEventListener("online", retryPendingLanguage);
   }, [status?.accountId, status?.csrf]);
   useEffect(() => { if (status?.authenticated) recordInstallVisit(); }, [status?.authenticated]);
-  useEffect(() => {
-    if (!status?.authenticated || !activeHouseholdId || section !== "recipes" || showCatalogScanner || installState.installed || !canRecommendInstall()) return;
-    const timer = setTimeout(() => installState.setRecommendation(true), 15_000);
-    return () => clearTimeout(timer);
-  }, [status?.authenticated, activeHouseholdId, section, showCatalogScanner, installState.installed]);
+
   const applyStatus = (next) => {
     const memberships = next?.memberships || [];
     const previous = householdContext();
@@ -1931,6 +1929,14 @@ function App() {
     return () =>
       document.removeEventListener("visibilitychange", showUnfinishedLogin);
   }, [status?.authenticated]);
+  useEffect(() => {
+    if (!status?.authenticated || status.needsRegistration || !activeHouseholdId || section !== "recipes" || showCatalogScanner || showSyncDetails || syncState.pending || syncState.localPending || installState.installed || !canRecommendInstall()) {
+      installState.setRecommendation(false);
+      return;
+    }
+    const timer = setTimeout(() => installState.setRecommendation(true), 15_000);
+    return () => clearTimeout(timer);
+  }, [status?.authenticated, status?.needsRegistration, activeHouseholdId, section, showCatalogScanner, showSyncDetails, syncState.pending, syncState.localPending, installState.installed]);
   useEffect(() => {
     const problem = !syncState.online || Boolean(syncState.error);
     if (previousProblem.current && !problem && !syncState.localPending) {
@@ -2631,7 +2637,7 @@ function App() {
           ...current.data,
           recipes: current.data.recipes.map((r) =>
             r.id === draft.id
-              ? { ...result.recipe, webImageFocus: r.webImageFocus }
+              ? { ...r, ...result.recipe, webImageFocus: r.webImageFocus }
               : r,
           ),
         },
@@ -2694,7 +2700,7 @@ function App() {
           ...current.data,
           recipes: current.data.recipes.map((r) =>
             r.id === updated.id
-              ? { ...updated, webImageFocus: r.webImageFocus }
+              ? { ...r, ...updated, webImageFocus: r.webImageFocus }
               : r,
           ),
         },
@@ -2745,7 +2751,7 @@ function App() {
               ...current.data,
               recipes: current.data.recipes.map((r) =>
                 r.id === updated.id
-                  ? { ...updated, webImageFocus: r.webImageFocus }
+                  ? { ...r, ...updated, webImageFocus: r.webImageFocus }
                   : r,
               ),
             },
@@ -3416,16 +3422,19 @@ function App() {
               openSection("plan");
             }}
             onAdmin={status.systemAdmin ? () => selectRecipe(selected, "admin") : undefined}
-            onSaveImageFocus={status.systemAdmin ? async (focus) => {
+            onSaveImageFocus={status.systemAdmin ? async (selection) => {
               const result = await json(`/api/recipes/${encodeURIComponent(selected)}/display`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json", "x-matrik-csrf": status.csrf },
-                body: JSON.stringify({ focus }),
+                body: JSON.stringify(selection),
               });
-              setCatalogRequest((current) => ({ ...current, data: {
-                ...current.data,
-                recipes: current.data.recipes.map((item) => item.id === selected ? { ...item, webImageFocus: result.focus } : item),
-              } }));
+              const data = { ...catalog, recipes: catalog.recipes.map((item) => item.id === selected ? { ...item, ...result.display } : item) };
+              await saveCatalogSnapshot(data);
+              warmRecipeImages(data.recipes);
+              setCatalogRequest((current) => {
+                const data = { ...current.data, recipes: current.data.recipes.map((item) => item.id === selected ? { ...item, ...result.display } : item) };
+                return { ...current, data };
+              });
             } : undefined}
           />
         ) : (
@@ -3633,15 +3642,15 @@ function App() {
                         body: JSON.stringify({ focus }),
                       },
                     );
-                    const webImageFocus = result.focus;
+                    await saveCatalogSnapshot({ ...catalog, recipes: catalog.recipes.map((item) => item.id === draft.id ? { ...item, ...result.display } : item) });
                     setDraft((current) =>
                       current?.id === draft.id
-                        ? { ...current, webImageFocus }
+                        ? { ...current, ...result.display }
                         : current,
                     );
                     setPreview((current) =>
                       current?.id === draft.id
-                        ? { ...current, webImageFocus }
+                        ? { ...current, ...result.display }
                         : current,
                     );
                     setCatalogRequest((current) => ({
@@ -3650,7 +3659,7 @@ function App() {
                         ...current.data,
                         recipes: current.data.recipes.map((recipe) =>
                           recipe.id === draft.id
-                            ? { ...recipe, webImageFocus }
+                            ? { ...recipe, ...result.display }
                             : recipe,
                         ),
                       },

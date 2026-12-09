@@ -3,6 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { authClient, findImageFile, imageBytes, loadCatalog, withRevisions } from "./google.js";
 import { imageDisplayStore } from "./image-display.js";
+import { webImageFields } from "../shared/web-image.js";
 import { readPriceMeasures, readPrices } from "./prices.js";
 
 const root = path.resolve(process.env.MATRIK_PUBLISHED_DIR || ".local/published");
@@ -48,7 +49,7 @@ export async function publishCatalog({ imageRecipeIds = null } = {}) {
   }
   const focus = display.read();
   const catalog = {
-    recipes: source.recipes.map((recipe) => ({ ...recipe, webImageFocus:focus[recipe.id] || null })),
+    recipes: source.recipes.map((recipe) => ({ ...recipe, ...webImageFields(recipe, focus[recipe.id]) })),
     ingredientOptions: source.ingredientOptions,
     prices: readPrices(), priceMeasures: readPriceMeasures(),
     preparationOptions: source.preparationOptions, schema: source.schema,

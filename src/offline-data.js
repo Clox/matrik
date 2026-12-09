@@ -68,6 +68,17 @@ export const readOfflineData = (url) =>
   operation(url, "readonly").catch(() => null);
 export const saveOfflineData = (url, value) =>
   operation(url, "readwrite", value).catch(() => null);
+export async function saveCatalogSnapshot(value) {
+  await saveOfflineData("/api/catalog", value);
+  // Keep the worker's network-fallback copy aligned with confirmed admin saves.
+  // Otherwise it can overwrite a newer IndexedDB snapshot after an offline start.
+  if (typeof caches === "undefined") return;
+  try {
+    for (const name of await caches.keys())
+      if (name.startsWith("matrik-data-"))
+        await (await caches.open(name)).put("/api/catalog", Response.json(value));
+  } catch { /* Offline persistence is best effort when storage is full. */ }
+}
 export const readPendingActions = () => readOfflineData(pendingKey());
 export async function inspectPendingActionsForLogout() {
   if (typeof indexedDB === "undefined") return null;

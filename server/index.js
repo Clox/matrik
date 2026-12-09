@@ -53,6 +53,7 @@ import { googleReauthResult } from "./google-reauth.js";
 import { requestChallenge, verifyChallenge, consumeChallenge, cancelChallenge } from "./account-challenge.js";
 
 import { imageDisplayStore } from "./image-display.js";
+import { webImageFields, webImageOptions } from "../shared/web-image.js";
 import {
   readPrices,
   readPriceMeasures,
@@ -478,7 +479,7 @@ app.get(
     res.json({
       recipes: catalog.recipes.map((recipe) => ({
         ...recipe,
-        webImageFocus: displayFocus[recipe.id] || null,
+        ...webImageFields(recipe, displayFocus[recipe.id]),
       })),
       ingredientOptions: catalog.ingredientOptions,
       prices: readPrices(), priceMeasures: readPriceMeasures(),
@@ -521,8 +522,9 @@ app.put(
     );
     if (!recipe) return res.sendStatus(404);
     try {
-      const focus = imageDisplay.update(recipe.id, req.body.focus);
-      res.set("Cache-Control", "no-store").json({ focus });
+      const saved = imageDisplay.updateSelection(recipe, req.body);
+      const display = webImageFields(recipe, saved);
+      res.set("Cache-Control", "no-store").json({ focus: display.webImageFocus, display });
     } catch (error) {
       error.status = 422;
       throw error;
@@ -578,7 +580,14 @@ app.get(
   "/api/recipes/:id/image",
   sameOrigin,
   asyncRoute(async (req, res) => {
-    const file = await publishedImage(req.params.id);
+    let variantId = "base";
+    if (req.query.image !== undefined) {
+      const recipe = (await imageCatalog()).recipes.find((item) => item.id === req.params.id);
+      const option = recipe && webImageOptions(recipe).find((item) => item.imageId === req.query.image);
+      if (!option) return res.sendStatus(404);
+      variantId = option.imageId === recipe.imageId ? "base" : option.variantId;
+    }
+    const file = await publishedImage(req.params.id, variantId);
     if (!file) return res.sendStatus(404);
     const size = ["thumb", "display"].includes(req.query.size)
       ? req.query.size

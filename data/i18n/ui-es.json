@@ -877,5 +877,7 @@
   "Bekräfta din identitet med e-postkoden.": "Confirma tu identidad con el código enviado por correo.",
   "Vänta en minut innan du begär en ny kod.": "Espera un minuto antes de solicitar otro código.",
   "För många koder har skickats. Försök igen senare.": "Se han enviado demasiados códigos. Inténtalo más tarde.",
-  "Koden kunde inte skickas. Försök igen senare.": "No se pudo enviar el código. Inténtalo más tarde."
+  "Koden kunde inte skickas. Försök igen senare.": "No se pudo enviar el código. Inténtalo más tarde.",
+  "Välj receptbild": "Elegir imagen de la receta",
+  "Bild": "Imagen"
 }

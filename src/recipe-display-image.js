@@ -1,8 +1,10 @@
 export const recipeImageUrl = (recipe, size = "display") => {
   const id = typeof recipe === "string" ? recipe : recipe.id;
   const params = new URLSearchParams({ size });
-  if (typeof recipe !== "string" && recipe.imageId)
-    params.set("v", recipe.imageId);
+  if (typeof recipe !== "string" && (recipe.webImageId || recipe.imageId)) {
+    params.set("image", recipe.webImageId || recipe.imageId);
+    params.set("v", recipe.webImageId || recipe.imageId);
+  }
   return `/api/recipes/${encodeURIComponent(id)}/image?${params}`;
 };
 

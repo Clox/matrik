@@ -18,6 +18,14 @@ import { recipeCost, roundedKronor } from "../shared/pricing.js";
 import { householdContext, mealPlanUrl } from "./household-context.js";
 import { localeDate } from "./locale-date.js";
 import { catalogText, cookingIngredientLine, recipeName } from "./catalog-language.js";
+import { maxWebImageZoom, webImageOptions } from "../shared/web-image.js";
+
+const imageDraft = (recipe) => ({
+  selectedImageId: recipe.webImageId || recipe.imageId || "",
+  images: { ...Object.fromEntries(Object.entries(recipe.webImageSettings || {})
+    .filter(([id]) => webImageOptions(recipe).some((option) => option.imageId === id))),
+    [recipe.webImageId || recipe.imageId || ""]: recipe.webImageFocus || defaultImageFocus },
+});
 
 const swedishDate = localeDate({
   day: "numeric",
@@ -48,7 +56,13 @@ export default function CookingRecipe({
   const [saving, setSaving] = useState(false);
   const [fullImage, setFullImage] = useState(null);
   const [editingImage, setEditingImage] = useState(false);
-  const [imageFocus, setImageFocus] = useState(recipe.webImageFocus || defaultImageFocus);
+  const [imageEdit, setImageEdit] = useState(() => imageDraft(recipe));
+  const imageFocus = imageEdit.images[imageEdit.selectedImageId] || defaultImageFocus;
+  const setImageFocus = (value) => setImageEdit((current) => ({ ...current, images: {
+    ...current.images, [current.selectedImageId]: typeof value === "function"
+      ? value(current.images[current.selectedImageId] || defaultImageFocus) : value,
+  } }));
+  const imageOptions = webImageOptions(recipe);
   const [imageSize, setImageSize] = useState(null);
   const [imageSaving, setImageSaving] = useState(false);
   const imageFrame = useRef(null);
@@ -56,16 +70,23 @@ export default function CookingRecipe({
   const imageScroll = useRef(null);
   useEffect(() => {
     setEditingImage(false);
-    setImageFocus(recipe.webImageFocus || defaultImageFocus);
+    setImageEdit(imageDraft(recipe));
     setImageSize(null);
-  }, [recipe.id, recipe.webImageFocus]);
-  const imageBounds = imageFrame.current?.getBoundingClientRect();
-  const maxImageZoom = imageSize && imageBounds
-    ? Math.max(1, Math.min(2.5, imageSize.width / imageBounds.width, imageSize.height / imageBounds.height))
-    : 1;
+  }, [recipe.id]);
+  const [imageBounds, setImageBounds] = useState(null);
+  useEffect(() => {
+    if (!editingImage || !imageFrame.current) return;
+    const observer = new ResizeObserver(([entry]) => setImageBounds(entry.contentRect));
+    observer.observe(imageFrame.current);
+    return () => observer.disconnect();
+  }, [editingImage]);
+  const maxImageZoom = maxWebImageZoom(imageSize, imageBounds);
   const saveImageFocus = async () => {
     setImageSaving(true);
-    try { await onSaveImageFocus({ ...imageFocus, zoom: Math.min(imageFocus.zoom, maxImageZoom) }); setEditingImage(false); }
+    try { await onSaveImageFocus({
+      imageId: imageEdit.selectedImageId, images: imageEdit.images,
+      focus: { ...imageFocus, zoom: Math.min(imageFocus.zoom, maxImageZoom) },
+    }); setEditingImage(false); }
     catch (failure) { setError(`Kunde inte spara bildfokus: ${failure.message}`); }
     finally { setImageSaving(false); }
   };
@@ -271,26 +292,35 @@ export default function CookingRecipe({
           className="cooking-hero-photo"
           aria-label={`${t("Visa bild för")} ${recipeName(recipe)} ${t("i helskärm")}`}
           onClick={() => { if (!editingImage) openImage(); }}
-          onPointerDown={(event) => { if (!editingImage) return; event.preventDefault(); drag.current = { x: event.clientX, y: event.clientY, focus: imageFocus }; event.currentTarget.setPointerCapture(event.pointerId); }}
+          onPointerDown={(event) => { if (!editingImage || imageSaving) return; event.preventDefault(); drag.current = { x: event.clientX, y: event.clientY, focus: imageFocus }; event.currentTarget.setPointerCapture(event.pointerId); }}
           onPointerMove={(event) => { if (!drag.current || !editingImage) return; const rect = imageFrame.current?.getBoundingClientRect(); if (!rect) return; setImageFocus({ ...drag.current.focus, x: Math.max(0, Math.min(100, drag.current.focus.x - (event.clientX - drag.current.x) * 100 / rect.width)), y: Math.max(0, Math.min(100, drag.current.focus.y - (event.clientY - drag.current.y) * 100 / rect.height)) }); }}
           onPointerUp={() => { drag.current = null; }}
           onPointerCancel={() => { drag.current = null; }}
         >
           <img
-            src={recipeImageUrl(recipe, editingImage ? "original" : "display")}
+            key={editingImage ? imageEdit.selectedImageId : recipe.webImageId || recipe.imageId}
+            src={recipeImageUrl(editingImage ? { ...recipe, webImageId: imageEdit.selectedImageId } : recipe, editingImage ? "original" : "display")}
             alt=""
-            style={displayImageStyle(editingImage ? imageFocus : recipe.webImageFocus)}
+            style={displayImageStyle(editingImage ? { ...imageFocus, zoom: Math.min(imageFocus.zoom, maxImageZoom) } : recipe.webImageFocus)}
             onLoad={(event) => { if (editingImage) setImageSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight }); }}
             onError={(event) => {
               event.currentTarget.style.display = "none";
             }}
           />
         </button>
-        {onSaveImageFocus && !editingImage && <button type="button" className="cooking-image-edit" aria-label={t("Redigera bildfokus")} onClick={() => { setImageFocus(recipe.webImageFocus || defaultImageFocus); setEditingImage(true); }}><Pencil size={17} aria-hidden="true" /></button>}
+        {onSaveImageFocus && !editingImage && <button type="button" className="cooking-image-edit" aria-label={t("Redigera bildfokus")} onClick={() => { setImageEdit(imageDraft(recipe)); setImageSize(null); setEditingImage(true); }}><Pencil size={17} aria-hidden="true" /></button>}
       </header>
       {editingImage && <div className="cooking-image-editor">
-        <label>{t("Zoom ·")} {Math.round(imageFocus.zoom * 100)} %<input type="range" min="1" max={maxImageZoom} step="0.01" value={Math.min(imageFocus.zoom, maxImageZoom)} onChange={(event) => setImageFocus((current) => ({ ...current, zoom: Number(event.target.value) }))} /></label>
-        <div className="meal-actions"><button type="button" className="primary" disabled={imageSaving} onClick={() => void saveImageFocus()}>{t("Spara")}</button><button type="button" className="secondary" disabled={imageSaving} onClick={() => { setEditingImage(false); setImageFocus(recipe.webImageFocus || defaultImageFocus); }}>{t("Avbryt")}</button></div>
+        {imageOptions.length > 1 && <div className="cooking-image-options" role="group" aria-label={t("Välj receptbild")}>
+          {imageOptions.map((option, index) => <button key={option.imageId} type="button"
+            disabled={imageSaving} aria-label={`${t("Bild")} ${index + 1}`}
+            aria-pressed={option.imageId === imageEdit.selectedImageId}
+            onClick={() => { if (option.imageId === imageEdit.selectedImageId) return; drag.current = null; setImageSize(null); setImageEdit((current) => ({ ...current, selectedImageId: option.imageId })); }}>
+            <img src={recipeImageUrl({ ...recipe, webImageId: option.imageId }, "thumb")} alt="" />
+          </button>)}
+        </div>}
+        <label>{t("Zoom ·")} {Math.round(Math.min(imageFocus.zoom, maxImageZoom) * 100)} %<input type="range" min="1" max={maxImageZoom} step="0.01" disabled={imageSaving || !imageSize} value={Math.min(imageFocus.zoom, maxImageZoom)} onChange={(event) => setImageFocus((current) => ({ ...current, zoom: Number(event.target.value) }))} /></label>
+        <div className="meal-actions"><button type="button" className="primary" disabled={imageSaving || !imageSize} onClick={() => void saveImageFocus()}>{t("Spara")}</button><button type="button" className="secondary" disabled={imageSaving} onClick={() => { setEditingImage(false); setImageEdit(imageDraft(recipe)); }}>{t("Avbryt")}</button></div>
       </div>}
       <div className="cooking-recipe-heading">
         <p className="eyebrow">{t("Recept ·")} {recipe.id}</p>

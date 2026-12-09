@@ -4830,16 +4830,13 @@ select:not([multiple]) {
 .welcome .install-link { margin: 1rem auto 0; }
 .install-overlay { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 1rem; background: rgb(20 30 23 / .5); }
 .install-dialog { position: relative; width: min(100%, 28rem); max-height: 90dvh; overflow-y: auto; padding: 1.25rem; border-radius: 1rem; background: #f6f4ea; color: #233526; box-shadow: 0 1rem 3rem rgb(0 0 0 / .2); text-align: left; font-size: 1rem; }
-.install-dialog h2 { margin: .25rem 0 .5rem; font: 700 1.4rem/1.2 system-ui, sans-serif; }
+.install-dialog h2 { padding-right: 1.75rem; margin: .25rem 0 .5rem; font: 700 1.4rem/1.2 system-ui, sans-serif; }
 .install-dialog p, .install-dialog li { font-size: 1rem; line-height: 1.4; }
 .install-dialog li { margin: .35rem 0; }
 .install-mark { width: 3rem; height: 3rem; }
 .install-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .install-close { position: absolute; right: .75rem; top: .75rem; border: 0; background: transparent; cursor: pointer; }
-.install-help-languages { display: flex; gap: .5rem; margin: .75rem 0; }
-.install-help-languages button { padding: .35rem .65rem; border: 1px solid currentColor; border-radius: .4rem; background: transparent; cursor: pointer; font-size: .9rem; }
 .language-select select { border: 1px solid #bac9b6; border-radius: .4rem; background: #fffdf6; padding: .3rem .5rem; font: inherit; }
-.install-help-languages button[aria-pressed="true"] { background: #dce8d8; }
 .install-source { font-size: .85rem; }
 .date-field { display: inline-flex; position: relative; align-items: center; max-width: 100%; }
 .date-field input { width: 10.5rem; padding-right: 2rem; font-variant-numeric: tabular-nums; }
@@ -4961,3 +4958,8 @@ select:not([multiple]) {
 .account-reauth-dialog input[inputmode="numeric"] { width: 100%; font-size: 1.5rem; letter-spacing: .25em; font-variant-numeric: tabular-nums; }
 .oauth-return-notice { position: fixed; z-index: 4500; right: 1rem; top: 6rem; width: min(25rem, calc(100vw - 2rem)); box-sizing: border-box; box-shadow: 0 .4rem 1.5rem rgb(0 0 0 / .15); }
 @media (max-width: 700px) { .invitation-toast { bottom: calc(5.5rem + env(safe-area-inset-bottom)); } .connection-toast { top: auto; bottom: calc(5.5rem + env(safe-area-inset-bottom)); } }
+
+.cooking-image-options { display: flex; gap: .5rem; overflow-x: auto; padding: .2rem; max-width: 100%; }
+.cooking-image-options button { flex: 0 0 4.25rem; height: 3.25rem; padding: 2px; border: 2px solid transparent; border-radius: .5rem; background: transparent; }
+.cooking-image-options button[aria-pressed="true"] { border-color: var(--green, #36503c); box-shadow: 0 0 0 1px var(--green, #36503c); }
+.cooking-image-options img { width: 100%; height: 100%; object-fit: cover; border-radius: .25rem; }

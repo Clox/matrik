@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { webImageOptions, webImageState } from "../shared/web-image.js";
 
 const defaultFile = path.resolve(".local/image-display.json");
 
@@ -33,13 +34,29 @@ export function imageDisplayStore(file = defaultFile) {
       throw new Error("Bildinställningarna är ogiltiga.");
     return data;
   };
-  const update = (recipeId, focus) => {
-    const next = { ...read(), [recipeId]: normalizeDisplayFocus(focus) };
+  const write = (next, recipeId) => {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const temporary = `${file}.${process.pid}.tmp`;
     fs.writeFileSync(temporary, JSON.stringify(next), { mode: 0o600 });
     fs.renameSync(temporary, file);
     return next[recipeId];
   };
-  return { read, update };
+  const update = (recipeId, focus) => write({ ...read(), [recipeId]: normalizeDisplayFocus(focus) }, recipeId);
+  const updateSelection = (recipe, input) => {
+    const data = read();
+    const previous = webImageState(recipe, data[recipe.id]);
+    const allowed = new Set(webImageOptions(recipe).map((item) => item.imageId));
+    const imageId = input.imageId ?? previous.selectedImageId;
+    if (!allowed.has(imageId)) throw new Error("Bilden tillhör inte receptet.");
+    if (input.images !== undefined && (!input.images || typeof input.images !== "object" || Array.isArray(input.images)))
+      throw new Error("Bildinställningarna är ogiltiga.");
+    const images = { ...previous.images };
+    for (const [id, focus] of Object.entries(input.images || {})) {
+      if (!allowed.has(id)) throw new Error("Bilden tillhör inte receptet.");
+      images[id] = normalizeDisplayFocus(focus);
+    }
+    if (input.focus !== undefined) images[imageId] = normalizeDisplayFocus(input.focus);
+    return write({ ...data, [recipe.id]: { version: 2, selectedImageId: imageId, images } }, recipe.id);
+  };
+  return { read, update, updateSelection };
 }

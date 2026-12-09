@@ -37,7 +37,7 @@ test("Service Worker visar sparad plan och bild när servern försvinner", async
     }
     if (url.pathname.endsWith("/image")) {
       imageFetches++;
-      return new Response("bilddata");
+      return new Response(url.searchParams.get("image") || "bilddata");
     }
     return Response.json({ authenticated: true });
   };
@@ -75,13 +75,15 @@ test("Service Worker visar sparad plan och bild när servern försvinner", async
   assert.equal((await (await request(planUrl)).json()).revision, 1);
   await request(planUrl, "POST");
   await request("/api/recipes/M039/image?size=thumb&v=1");
+  await request("/api/recipes/M039/image?size=thumb&image=photo-b&v=photo-b");
   offline = true;
   assert.equal((await (await request(planUrl)).json()).revision, 2);
   assert.equal(
     await (await request("/api/recipes/M039/image?size=thumb&v=1")).text(),
     "bilddata",
   );
-  assert.equal(imageFetches, 1);
+  assert.equal(await (await request("/api/recipes/M039/image?size=thumb&image=photo-b&v=photo-b")).text(), "photo-b");
+  assert.equal(imageFetches, 2);
   await cache("matrik-shell-test").put(
     new Request("https://matrik.test/"),
     new Response("sparat appskal"),
