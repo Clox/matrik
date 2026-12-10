@@ -11,7 +11,7 @@ import { deploy, rollback } from "./production-flow.js";
 const action = process.argv[2];
 const option = name => { const i=process.argv.indexOf(name); return i<0 ? null : process.argv[i+1]; };
 const target = option("--target");
-if (!["deploy","rollback"].includes(action) || !/^[a-f0-9]{40}$/.test(target || ""))
+if (!["deploy","rollback","reconcile"].includes(action) || !/^[a-f0-9]{40}$/.test(target || ""))
   throw new Error("Använd prod:deploy/prod:rollback -- --target EXAKT_40_TECKENS_SHA --confirm EXAKT_40_TECKENS_SHA.");
 const simulationRoot = option("--simulate");
 if (!simulationRoot && (option("--confirm") !== target || process.env.MATRIK_PRODUCTION_ACTION !== `${action}:${target}`))
@@ -80,6 +80,7 @@ async function realAdapter() {
     return Object.fromEntries(raw.split("\n").map(line=>line.split(/=(.*)/s).slice(0,2)));
   };
   return {
+    backupRoot:async()=>backupRoot,
     inspect:async()=>{
       const current=service();
       const revision=run("git",["rev-parse","HEAD"],prod);
@@ -113,6 +114,7 @@ async function realAdapter() {
       await subprocess(process.execPath,["scripts/verify-backup.js","--backup-dir",backup],prod,env);
       await fs.writeFile(path.join(backup,".matrik-deployment-hold"),JSON.stringify({action,target,at:new Date().toISOString()}),{mode:0o600});
     },
+    verifyBackupContents:async backup=>subprocess(process.execPath,["scripts/verify-backup.js","--backup-dir",backup],prod,env),
     migrate:async()=>subprocess(process.execPath,["scripts/migrate-db.js"],root,{...env,...provision}),
     install:async revision=>{
       const current=service();
@@ -149,9 +151,20 @@ async function realAdapter() {
       const port=Number(runtime.PORT||4173);
       if(!Number.isInteger(port)||port<1||port>65535)throw new Error("Ogiltig produktionsport.");
       for(const route of ["/","/api/status"]){
-        const response=await fetch(`http://127.0.0.1:${port}${route}`,{signal:AbortSignal.timeout(10000)});
-        if(!response.ok)throw new Error(`Driftkontroll ${route} svarade ${response.status}.`);
-        if(route==="/api/status" && !(await response.json()).configured)throw new Error("API är inte konfigurerat.");
+        let lastError;
+        for(let attempt=0;attempt<30;attempt++) {
+          try {
+            const response=await fetch(`http://127.0.0.1:${port}${route}`,{signal:AbortSignal.timeout(1000)});
+            if(!response.ok)throw new Error(`Driftkontroll ${route} svarade ${response.status}.`);
+            if(route==="/api/status" && !(await response.json()).configured)throw new Error("API är inte konfigurerat.");
+            lastError=null;
+            break;
+          } catch(error) {
+            lastError=error;
+            if(attempt<29)await new Promise(resolve=>setTimeout(resolve,1000));
+          }
+        }
+        if(lastError)throw lastError;
       }
       if(run("docker",["exec",runtime.MATRIK_PG_CONTAINER,"psql","-U",runtime.MATRIK_PG_OWNER_ROLE||"matrik_owner","-d",runtime.MATRIK_PG_DB||"matrik","-At","-c","SELECT 1"],prod)!=="1")
         throw new Error("Databaskontroll misslyckades.");
@@ -191,5 +204,30 @@ const adapter=simulationRoot ? await fakeAdapter(simulationRoot) : await realAda
 const lock=simulationRoot ? path.join(await fs.realpath(simulationRoot),"deploy.lock") : path.join(os.homedir(),".local/share/matrik-production-deploy.lock");
 const assessmentPath=option("--migration-assessment");
 const assessment=assessmentPath ? JSON.parse(await fs.readFile(path.resolve(assessmentPath),"utf8")) : null;
-const result=await withLock(lock,()=>action==="deploy" ? deploy(adapter,target,assessment) : rollback(adapter,target,process.argv.includes("--queues-clear")));
+const reconcile=async()=>{
+  if(simulationRoot)throw new Error("Avstämning gäller bara en faktisk driftsättning.");
+  const from=option("--from");
+  const backupPath=option("--backup-dir");
+  if(!/^[a-f0-9]{40}$/.test(from||"") || !backupPath)throw new Error("Avstämning kräver --from och --backup-dir.");
+  const release=await adapter.inspect();
+  if(release.revision!==target || !release.active || !release.clean || !release.correctDirectory || !release.pushed)
+    throw new Error("Produktionsrevision eller driftstatus avviker vid avstämning.");
+  if(run("git",["merge-base",from,target],root)!==from || (await adapter.migrations(from,target)).length)
+    throw new Error("Tidigare revision eller migreringar kan inte verifieras.");
+  const existing=await adapter.lastDeployment();
+  if(existing?.to===target)throw new Error("Driftsättningen är redan journalförd.");
+  const backup=await fs.realpath(backupPath);
+  const backupRoot=await fs.realpath(path.dirname(backup));
+  if(backupRoot!==await fs.realpath(await adapter.backupRoot()))
+    throw new Error("Backupkatalogen kan inte verifieras.");
+  const marker=JSON.parse(await fs.readFile(path.join(backup,".matrik-deployment-hold"),"utf8"));
+  const manifest=JSON.parse(await fs.readFile(path.join(backup,"manifest.json"),"utf8"));
+  if(marker.action!=="deploy" || marker.target!==target || !manifest.includesEditorial || !manifest.stateFingerprints)
+    throw new Error("Driftsättningsbackupen kan inte verifieras.");
+  await adapter.verifyBackupContents(backup);
+  await adapter.verifyRunning(target);
+  await adapter.record({kind:"deploy",from,to:target,backup,migrations:[]});
+  return {from,to:target,backup,reconciled:true};
+};
+const result=await withLock(lock,()=>action==="deploy" ? deploy(adapter,target,assessment) : action==="rollback" ? rollback(adapter,target,process.argv.includes("--queues-clear")) : reconcile());
 console.log(JSON.stringify({ok:true,action,...result}));
