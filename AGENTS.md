@@ -1,5 +1,7 @@
 # Säker utveckling av Matrik
 
+För den beständiga utvecklingsmiljön, testkonton, lokal katalog, Mailpit, Androidportar och full Linux/PostgreSQL-testning: läs `docs/utvecklingsmiljo.md`. Kör `npm run dev:status` före start. `dev:setup` och `dev:start` bevarar data; `dev:reset -- --plans` är den uttryckliga återställningen. Katalogen delas mellan worktrees via `~/.matrik-development` och uppdateras med `catalog:import` eller `catalog:update`. Produktionssättning ingår inte i dessa kommandon.
+
 Vid start av ett utvecklingsuppdrag ska Codex:
 
 1. Kontrollera aktuell arbetskatalog, Git-branch, HEAD och remote.

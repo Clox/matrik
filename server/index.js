@@ -107,7 +107,7 @@ function asyncRoute(fn) {
 }
 function sameOrigin(req, res, next) {
   const origin = req.get("origin");
-  if (origin && origin !== requestOrigin(req))
+  if (origin && !allowedOrigin(req, origin))
     return res.status(403).json({ error: "Otillåtet ursprung." });
   if (req.method !== "GET" && (!sessionCsrf(req) || req.get("x-matrik-csrf") !== sessionCsrf(req)))
     return res
@@ -115,8 +115,14 @@ function sameOrigin(req, res, next) {
       .json({ error: "Säkerhetsnyckel saknas. Ladda om sidan." });
   next();
 }
+function allowedOrigin(req, origin) {
+  return origin === requestOrigin(req) ||
+    (process.env.MATRIK_ENVIRONMENT === "development" && process.env.MATRIK_DEV_WEB_PORT &&
+      origin === `http://127.0.0.1:${process.env.MATRIK_DEV_WEB_PORT}` &&
+      requestOrigin(req) === `http://127.0.0.1:${port}`);
+}
 function originOnly(req, res, next) {
-  if (req.get("origin") !== requestOrigin(req)) return res.status(403).json({ error: "Otillåtet ursprung." });
+  if (!allowedOrigin(req, req.get("origin"))) return res.status(403).json({ error: "Otillåtet ursprung." });
   next();
 }
 async function currentAccount(req) {

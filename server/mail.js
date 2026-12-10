@@ -5,6 +5,7 @@ export function mailConfigured() {
   const sender = process.env.MATRIK_MAIL_FROM_ADDRESS;
   if (!sender || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender)) return false;
   if (provider === "brevo") return Boolean(process.env.MATRIK_BREVO_API_KEY);
+  if (provider === "mailpit") return process.env.MATRIK_ENVIRONMENT === "development" && process.env.MATRIK_SMTP_HOST === "127.0.0.1";
   if (provider === "smtp") return Boolean(process.env.MATRIK_SMTP_HOST && process.env.MATRIK_SMTP_USER && process.env.MATRIK_SMTP_PASSWORD);
   return false;
 }
@@ -59,10 +60,11 @@ async function sendBrevo(message) {
 
 async function sendSmtp(message) {
   const port = Number(process.env.MATRIK_SMTP_PORT || 587);
+  const local = process.env.MATRIK_MAIL_PROVIDER === "mailpit";
   const transporter = nodemailer.createTransport({
     host: process.env.MATRIK_SMTP_HOST, port, secure: port === 465,
-    auth: { user: process.env.MATRIK_SMTP_USER, pass: process.env.MATRIK_SMTP_PASSWORD },
-    requireTLS: port !== 465, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000,
+    ...(local ? {} : { auth: { user: process.env.MATRIK_SMTP_USER, pass: process.env.MATRIK_SMTP_PASSWORD } }),
+    requireTLS: !local && port !== 465, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000,
   });
   try {
     const result = await transporter.sendMail({ from: { name: process.env.MATRIK_MAIL_FROM_NAME || "Matrik", address: process.env.MATRIK_MAIL_FROM_ADDRESS }, to: message.to, subject: message.subject, html: message.html, text: message.text });

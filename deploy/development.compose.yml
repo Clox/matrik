@@ -1,0 +1,31 @@
+name: matrik-development
+services:
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: matrik_dev_owner
+      POSTGRES_PASSWORD: ${MATRIK_DEV_DB_PASSWORD:?Private development password required}
+      POSTGRES_DB: matrik_dev
+    ports:
+      - "127.0.0.1:${MATRIK_DEV_DB_PORT:-55434}:5432"
+    volumes:
+      - development-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matrik_dev_owner -d matrik_dev"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  mail:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MATRIK_DEV_SMTP_PORT:-1026}:1025"
+      - "127.0.0.1:${MATRIK_DEV_MAIL_PORT:-8026}:8025"
+    volumes:
+      - development-mail:/data
+    environment:
+      MP_DATABASE: /data/mailpit.db
+volumes:
+  development-db:
+  development-mail:

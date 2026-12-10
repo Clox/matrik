@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { webImageOptions, webImageState } from "../shared/web-image.js";
 
-const defaultFile = path.resolve(".local/image-display.json");
+const defaultFile = path.resolve(process.env.MATRIK_IMAGE_DISPLAY_FILE || ".local/image-display.json");
 
 export function normalizeDisplayFocus(value) {
   if (!value || typeof value !== "object") throw new Error("Bildfokus saknas.");

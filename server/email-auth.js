@@ -27,7 +27,9 @@ function limit(key, maximum = 5) {
   attempts.set(key, next);
   if (next.count > maximum) throw bad("För många försök. Vänta en stund och försök igen.", 429);
 }
-function mailReady() { return mailConfigured() && Boolean(publicOrigin) && process.env.MATRIK_EMAIL_REGISTRATION_ENABLED === "true"; }
+const mailOrigin = publicOrigin || (process.env.MATRIK_ENVIRONMENT === "development" && process.env.MATRIK_DEV_WEB_PORT
+  ? `http://127.0.0.1:${process.env.MATRIK_DEV_WEB_PORT}` : null);
+function mailReady() { return mailConfigured() && Boolean(mailOrigin) && process.env.MATRIK_EMAIL_REGISTRATION_ENABLED === "true"; }
 export const emailRegistrationReady = mailReady;
 export async function notifySecurityChange(email, subject) {
   if (!mailConfigured() || !email) return;
@@ -52,7 +54,7 @@ export async function registerEmail(input, ip) {
     "INSERT INTO auth_tokens(digest,purpose,email,password_hash,language,expires_at) VALUES($1,'verify',$2,$3,$4,now()+interval '30 minutes')",
     [tokenDigest(secret), email, hash, language]);
   const returnTo = /^\/join\/[A-HJ-NP-Z2-9]{6}$/.test(String(input.returnTo || "")) ? input.returnTo : "/";
-  try { await sendTransactional({ to: email, ...renderMail("verify", { language, url: `${publicOrigin}${returnTo}#verify=${encodeURIComponent(secret)}` }) }); }
+  try { await sendTransactional({ to: email, ...renderMail("verify", { language, url: `${mailOrigin}${returnTo}#verify=${encodeURIComponent(secret)}` }) }); }
   catch (error) {
     await database().query("UPDATE auth_tokens SET used_at=now() WHERE digest=$1", [tokenDigest(secret)]);
     console.warn("Account verification email delivery failed", { code: error instanceof MailDeliveryError ? error.code : "unknown" });
@@ -98,7 +100,7 @@ export async function requestReset(emailInput, ip, returnPath = "/") {
   const secret = token();
   await database().query("INSERT INTO auth_tokens(digest,purpose,email,account_id,language,expires_at) VALUES($1,'reset',$2,$3,$4,now()+interval '20 minutes')", [tokenDigest(secret),email,rows[0].id,rows[0].language]);
   const returnTo = /^\/join\/[A-HJ-NP-Z2-9]{6}$/.test(String(returnPath || "")) ? returnPath : "/";
-  try { await sendTransactional({ to: email, ...renderMail("reset", { language: rows[0].language, url: `${publicOrigin}${returnTo}#reset=${encodeURIComponent(secret)}` }) }); }
+  try { await sendTransactional({ to: email, ...renderMail("reset", { language: rows[0].language, url: `${mailOrigin}${returnTo}#reset=${encodeURIComponent(secret)}` }) }); }
   catch (error) {
     await database().query("UPDATE auth_tokens SET used_at=now() WHERE digest=$1", [tokenDigest(secret)]);
     console.warn("Password reset email delivery failed", { code: error instanceof MailDeliveryError ? error.code : "unknown" });

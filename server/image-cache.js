@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 
-const defaultDir = path.resolve(".local/image-cache");
+const defaultDir = path.resolve(process.env.MATRIK_IMAGE_CACHE_DIR || ".local/image-cache");
 const pending = new Map();
 const generations = new Map();
 const hash = (value) => crypto.createHash("sha256").update(value).digest("hex");

@@ -1,5 +1,7 @@
 # Matrik
 
+För den beständiga lokala utvecklingsmiljön med PostgreSQL, testkonton, receptkatalog och Mailpit, se [utvecklingsmanualen](docs/utvecklingsmiljo.md).
+
 Lokal webbapp för familjens recept i Google Sheets och tryckbara matkort. Namnet uttalas **ma-TRIK** och anspelar på att vara rik på mat. Google Sheet är datakällan. Appen lagrar OAuth-token lokalt i `.local/token.json` och lägger inte recept, bilder eller exporter i repot.
 
 ## Kom igång (Linux)

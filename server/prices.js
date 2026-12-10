@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const seedPath = new URL("../data/prices.json", import.meta.url);
-const measureSeedPath = new URL("../data/price-measures.json", import.meta.url);
+const seedPath = process.env.MATRIK_PRICES_BASE_FILE || new URL("../data/prices.json", import.meta.url);
+const measureSeedPath = process.env.MATRIK_PRICE_MEASURES_BASE_FILE || new URL("../data/price-measures.json", import.meta.url);
 const localPath = path.resolve(
   process.env.MATRIK_PRICES_FILE || ".local/prices.json",
 );

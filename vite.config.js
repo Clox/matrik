@@ -4,10 +4,11 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: "127.0.0.1",
-    port: 5173,
+    port: Number(process.env.MATRIK_DEV_WEB_PORT || 5173),
+    strictPort: Boolean(process.env.MATRIK_DEV_WEB_PORT),
     proxy: {
-      "/api": "http://127.0.0.1:4173",
-      "/auth": "http://127.0.0.1:4173",
+      "/api": { target: `http://127.0.0.1:${process.env.MATRIK_DEV_API_PORT || 4173}`, changeOrigin: true },
+      "/auth": { target: `http://127.0.0.1:${process.env.MATRIK_DEV_API_PORT || 4173}`, changeOrigin: true },
     },
   },
 });
