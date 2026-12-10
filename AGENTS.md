@@ -24,7 +24,9 @@ oberoende externa mål och separata kontroll- och retentionstimrar.
 `retention-apply` och lokal radering får inte köras som test mot verkliga
 backupper. Automatisk lokal gallring får endast beröra punkter efter den
 privata aktiveringsstämpeln och med verifierade kopior hos båda leverantörerna.
-De 31 historiska kandidaterna kräver separat uttryckligt raderingsbeslut.
+De 27 uttryckligt godkända lokala kandidaterna raderades 2026-12-10;
+granskningsunderlaget finns i `docs/granskning-74-slutlig-rensning-2026-12-10/`.
+Övriga äldre lokala punkter och gamla `.local` har inget raderingsgodkännande.
 Den aktuella driftsättningsjournalens refererade lokala backup
 måste finnas kvar på exakt sökväg. Skriv inte Restic-lösenord, OAuth-token
 eller återställningskitet i Git eller chatt.

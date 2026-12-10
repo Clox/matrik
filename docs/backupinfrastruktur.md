@@ -352,3 +352,34 @@ Det lokala taket på 30 GiB kan stoppa nya exporter tills den separat
 godkända historiska lokala städningen genomförs. Monitorn rapporterar då
 uteblivna körningar. Skrivbordsaviseringar kräver en aktiv grafisk session;
 systemd-journalen sparar alltid felorsaken.
+
+### Slutlig lokal rensning 2026-12-10
+
+Oscar godkände exakt de 27 återstående kandidaterna i den granskade bilagan
+`docs/granskning-74-aktivering-2026-12-10/RADERINGSKANDIDATER.md`.
+Alla 27 passerade en ny kontroll av sökväg, filbyte, lokalt manifest eller
+arkiv-SHA-256, skyddade snapshot-ID:n hos båda leverantörerna och
+produktionsjournalens rollbackreferenser. Därefter raderades exakt dessa
+lokala objekt, utan undantag. Före/efter-mätning och varje sökväg finns i
+`docs/granskning-74-slutlig-rensning-2026-12-10/`. Ledigt utrymme ökade med
+41 475 379 200 byte (41,48 GB). Den lokala produktionsbackupkatalogen
+innehåller därefter cirka 8,62 GB filbyte. Inget externt snapshot raderades.
+
+De två redan saknade redaktionella katalogerna från 2026-12-09 är mycket
+sannolikt borttagna av den tidigare produktionsrevisionens `backup-instance.js`:
+den körde `pruneVerifiedBackups` efter varje fullständig backup och behöll
+endast åtta redaktionella kataloger. Körningarna den 10 december skapade
+fler redaktionella punkter och skulle enligt koden ta bort just de två äldsta.
+Journalen loggar inte enskilda raderade sökvägar, så detta är en slutsats av
+kod och tidsföljd. Båda externa `historical`-kopiorna finns kvar. Nuvarande
+lokala gallring kräver en punkt senare än aktiveringsstämpeln, två verifierade
+externa motsvarigheter och avsaknad av skyddsmärke eller journalreferens.
+
+Takvärdet 30 GiB behålls tills vidare: efter rensningen finns stor marginal
+för nästa operativa och kompletta backup, medan taket fortfarande stoppar
+ackumulering av nya lokala punkter. Det bör följas upp efter några schemalagda
+körningar. Aviseringskanalen har provats från en systemd-tjänst mot den aktiva
+skrivbordsaviseringstjänsten; den återgav ett aviserings-ID och exitkod 0.
+Enhetstest verifierar att ett löst fel återställer spärren så att ett senare
+nytt fel åter kan aviseras. Skrivbordsavisering kräver fortfarande en aktiv
+grafisk session; journalloggen finns även utan sådan session.
