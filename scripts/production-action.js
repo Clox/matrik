@@ -171,8 +171,8 @@ async function realAdapter() {
     },
     record:async entry=>fs.appendFile(logFile,`${JSON.stringify({...entry,at:new Date().toISOString()})}\n`,{mode:0o600}),
     lastDeployment:async()=>{
-      const lines=(await fs.readFile(logFile,"utf8").catch(()=>" ")).trim().split("\n");
-      return lines.length ? JSON.parse(lines.at(-1)) : null;
+      const contents=(await fs.readFile(logFile,"utf8").catch(error=>{if(error.code==="ENOENT")return "";throw error;})).trim();
+      return contents ? JSON.parse(contents.split("\n").at(-1)) : null;
     },
     sameData:async(a,b)=>{
       const first=JSON.parse(await fs.readFile(path.join(a,"manifest.json")));
