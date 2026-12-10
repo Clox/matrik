@@ -201,25 +201,33 @@ Destinationen är `rclone:matrik-dropbox:Backups/Matrik/restic`, med eget
 Restic-lösenord. `~/.config/matrik-backup/dropbox-rclone.conf` innehåller
 endast Dropbox-remote; Dropbox-återställning ska fungera utan Drive-konfiguration.
 Vid etablering rapporterade Dropbox 2 023 424 096 770 byte ledigt. Repositoryt
-skapades tomt med Drive-repositoryts chunkerparametrar för att göra senare
-`restic copy` deduplicerbar; ett syntetiskt test har laddats upp, kontrollerats
-med `check --read-data` och återlästs via Dropbox-konfigurationen ensam.
-**Verkliga Matrik-data får inte överföras förrän Oscar bekräftat att det
-uppdaterade Matrik Recovery Kit är sparat i Bitwarden och läsbart från en
-annan enhet.** Det privata lokala kitet har uppdaterats med separat
-Dropbox-lösenord, repositoryadress, full rclone-konfiguration och instruktioner
-för återauktorisering och total återställning. Inga hemligheter ingår i Git.
+skapades med Drive-repositoryts chunkerparametrar för deduplicerbar `restic copy`.
+Ett syntetiskt test klarade `check --read-data` och återläsning med enbart
+Dropbox-konfigurationen. Oscar bekräftade därefter att uppdaterat Matrik
+Recovery Kit med båda separata lösenorden, repositoryadresser, fulla
+rclone-konfigurationer och instruktioner är läsbart i Bitwarden från en annan
+enhet. Inga hemligheter ingår i Git.
 
-Efter denna bekräftelse är den säkra historikmigreringen `restic copy` från
-Drive till Dropbox med båda lösenordsfilerna och gemensam privat rclone-config.
-Kopiering återkrypterar data för Dropbox och kan återupptas efter avbrott.
-Fullständiga snapshot-ID ändras; dokumentera därför parvis Drive- och
-Dropbox-ID. Kopiera i första etappen hela den verifierade historiken (cirka
-7 GB lagrade objekt på Drive) och en då aktuell komplett produktionspunkt.
-Verifiera `check --read-data`, full återläsning av en komplett punkt med
-PostgreSQL- och filavtryck samt särskilda källarkiv och gamla `.local` via en
-Dropbox-konfiguration som saknar Drive. Kontrollera att aktuellt redaktionellt
-underlag och originalbilder ingår. Kör ingen verklig gallring som test.
+De 44 befintliga Drive-snapshoten kopierades med `restic copy` till Dropbox.
+Samtliga motsvarande par har identisk ursprunglig tidpunkt, filtree, sökvägar
+och taggar, inklusive `historical` och `deployment`; de nya fullständiga ID:na
+finns i `docs/granskning-74-dropbox-2026-12-10/SNAPSHOT-MAPPING.md`.
+Den aktuella kompletta produktionspunkten `2026-12-10T17-39-02-724Z` skapades
+separat hos båda leverantörerna. Den återlästes från vardera, kontrollerades
+mot 524 filposter och återställdes i isolerad PostgreSQL med samma
+ursprungsmanifesthash. Dropbox-provet använde en konfiguration utan Drive.
+En fullständig Dropbox-kontroll läste 399/399 datapack för de första 45
+snapshoten utan fel; efter den nya kompletta punkten lästes **401/401 datapack
+för 46/46 snapshot utan fel**. Inga verkliga snapshot har gallrats. Den avbrutna första överföringen
+lämnade 64 extra duplicerade objekt; `restic check` bedömer dem som icke
+kritiska. De får inte prunas utan separat beslut. Drive-repositoryt upptar
+cirka 7,01 GB och Dropbox-repositoryt cirka 8,14 GB före sådan städning.
+
+Källarkiven och gamla `.local` har tidigare återställts och hash-/metadata-
+verifierats från Drive. Dropbox-kopiorna har identiskt filtree och ingår i
+full packläsning. En byteidentisk rekonstruktion av de ursprungliga
+komprimerade arkivcontainrarna är inte garanterad; det är filernas logiska
+innehåll och metadata som har säkerhetskopierats.
 
 Den privata filen `~/.config/matrik-backup/targets.json` (0600) beskriver
 separata repository-, lösenords-, rclone- och statusfiler för `drive` och

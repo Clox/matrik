@@ -3,7 +3,9 @@
 ## Backupmigrering #74
 
 Den externa Matrik-lagringen och historisk migrering beskrivs i
-`docs/backupinfrastruktur.md`. Migrerade historiska Restic-punkter är märkta
+`docs/backupinfrastruktur.md`. Google Drive-historiken är kopierad till ett
+separat krypterat Dropbox-repository; ID-par och verifiering finns i
+`docs/granskning-74-dropbox-2026-12-10/`. Migrerade historiska Restic-punkter är märkta
 `historical` och skyddas tills en särskild gallringsplan har granskats. Kör
 aldrig `retention-apply` som test mot det verkliga repositoryt. Den aktiva
 produktionsbackupen och den journalrefererade lokala rollbackpunkten får inte
@@ -15,8 +17,8 @@ för varje granskad lista.
 ## Backupövergång för uppgift #74
 
 Läs `docs/backupinfrastruktur.md` före arbete med extern backup eller
-gallring. Matrik har ett separat krypterat Restic-repository i Google Drive
-och ett privat återställningskit i Bitwarden. Den nya vägen är pilotverifierad
+gallring. Matrik har separata krypterade Restic-repositoryn i Google Drive och
+Dropbox och ett privat återställningskit i Bitwarden. Den nya vägen är återställningsverifierad
 men **inte aktiverad som automatisk produktionsbackup**. Nuvarande systemd-
 timrar, lokal backup och `prod:rollback` ska bevaras tills en separat
 övergång är beslutad. `backup-offsite.py retention-plan` är läsbar;

@@ -1,27 +1,33 @@
-# Matrik #74 – oberoende Dropbox-kopia, arbetsstatus 2026-12-10
+# Matrik #74 – oberoende Dropbox-kopia, verifiering 2026-12-10
 
-## Verifierat
+## Läget före migreringen
 
-- Dropbox-rclone-remote är auktoriserad via Oscars befintliga konto. `rclone about` rapporterade 2 023 424 096 770 byte ledigt av 2 310 021 316 608 byte totalt. Inget nytt abonnemang har införts.
-- Ett separat krypterat Restic-repository finns på `rclone:matrik-dropbox:Backups/Matrik/restic`, repository-ID börjar `b85b366390`. Det använder eget lösenord och är inte en lokalt synkroniserad Dropbox-mapp.
-- En syntetisk testfil har säkerhetskopierats, kontrollerats med `restic check --read-data`, återlästs via en rclone-konfiguration som bara innehåller Dropbox, och jämförts med ursprunglig hash. Testsnapshotet är `b18adb84aeaf66cceedcacb03da228290f0cb7785a5de86f63ae3d2bb5502795`.
-- Den lokala privata filen `~/.config/matrik-backup/Matrik-Recovery-Kit.txt` har kompletterats med separat Dropbox-lösenord, repositoryadress, full rclone-konfiguration och återställningsinstruktioner. Filen är 0600. Inga hemligheter ligger i Git.
-- Bitwarden har en befintlig Secure Note ”Matrik Recovery Kit”, men den hade vid kontroll ännu inte den nya Dropbox-delen. Oscar har ombetts att ersätta innehållet och kontrollera noteringen på en annan enhet. **Inga verkliga Matrik-data får laddas upp innan den bekräftelsen.**
+Utvecklingsgrenen var `codex/matrik-backup-infrastructure` @ `66829ac`, ren och synkad med origin. Den aktiva användartjänsten körde `/home/oscar/projects/matrik-production` @ `c9269b7`; den revisionen är en förfader till utvecklingsgrenen. Den aktuella driftsättningsjournalen refererar alltjämt `/home/oscar/.local/share/matrik-production-backups/2026-12-10T11-11-31-258Z` och katalogen finns kvar. Vid start fanns cirka 37 GB ledigt lokalt.
 
-## Förberedd kod, ej aktiverad i produktion
+Oscar bekräftade att uppdaterat ”Matrik Recovery Kit” med båda repositoryn, deras skilda Restic-lösenord och rclone-konfigurationer har sparats i Bitwarden och öppnats från en annan enhet. Den lokala privata kitfilen är 0600. Inga hemligheter ingår i denna rapport eller Git.
 
-`scripts/backup-multi.py` anropar befintlig lokal runner en gång per körning och därefter befintlig offsite-backup för Drive och Dropbox var för sig. PostgreSQL-dump och eventuell redaktionell Google-export görs en gång. Respektive leverantör har eget repository, lösenord, rclone-konfiguration och statusfil. Ett leverantörsfel blockerar inte uppladdningsförsöket till det andra målet. Äldsta olösta uppladdningspunkt sparas för återförsök och skyddas i `backup-retention-plan.js`. Nyare lyckad uppladdning ersätter behovet av den äldre väntande punkten.
+## Historisk migrering
 
-`scripts/backup-monitor.py` kan läsa båda statusfilerna och avisera efter 48 timmar utan operativ punkt, åtta dagar utan redaktionell punkt eller kritiskt lokalt diskutrymme. `prod:deploy` kan, endast med befintlig opt-in-spärr och privat tvåmålsfil, begära skyddad uppladdning till båda; minst ett verifierat mål krävs för att passera spärren. Aktiv produktion använder inte denna kodväg och den befintliga lokala rollbackpunkten ligger kvar.
+`restic copy` kopierade alla 44 befintliga Drive-snapshot till det separata krypterade Dropbox-repositoryt `rclone:matrik-dropbox:Backups/Matrik/restic`. För vart och ett verifierades identisk tidpunkt, filtree, sökvägar och taggar mot Drive. Det omfattar 41 `historical` och tre `deployment`-märkta punkter; skyddstaggarna finns i båda repositoryn. [SNAPSHOT-MAPPING.md](/home/oscar/projects/matrik/docs/granskning-74-dropbox-2026-12-10/SNAPSHOT-MAPPING.md) innehåller samtliga fullständiga ID-par.
 
-Testat: fyra Python-test för felisolering och väntande punkt; riktade Node-test för lokal gallringsplan; hela `npm test` gav 185 godkända, 13 överhoppade, 0 fel. Ingen verklig extern gallring, lokal radering eller produktionsaktivering har gjorts.
+Första kopieringsprocessen avbröts med chatten innan något snapshot publicerades. Den startades om som fristående systemd-körning och avslutades med exit 0. Avbrottet lämnade två gamla Restic-lås som togs bort först efter kontroll att processen inte längre kördes. Dropbox `restic check` rapporterade 64 extra duplicerade objekt, bedömda som icke kritiska. Ingen `prune` eller annan destruktiv extern gallring har körts.
 
-## Nästa steg efter Oscars bekräftelse
+Den fullständiga Dropbox-kontrollen efter historikkopieringen verifierade 45 publicerade snapshot (44 kopierade + syntetiskt test), läste 399/399 datapack med `--read-data` och fann inga fel. Efter den aktuella kompletta punkten verifierade en ny full kontroll **46/46 snapshot och 401/401 datapack utan fel**.
 
-1. Kopiera de historiska Drive-snapshoten till Dropbox med `restic copy`; bevara `historical` och `deployment`-taggar och dokumentera ID-par.
-2. Säkerhetskopiera då aktuell komplett operativ och redaktionell produktionspunkt om någon saknas i den kopierade historiken.
-3. Kör `restic check --read-data` och isolerade fullständiga återställningsprov via Dropbox-konfiguration utan Drive. Kontrollera PostgreSQL, manifest, filhash, källarkiv och unikt gammalt `.local`-innehåll.
-4. Mät faktisk Dropbox-förbrukning efter kopiering och jämför med Drive; kontrollera att kritiska original ingår.
-5. Uppdatera `RADERINGSKANDIDATER.md` med Dropbox-ID och verifieringsresultat. Ingen lokal radering sker utan separat uttryckligt godkännande av listan.
+## Aktuell komplett produktionspunkt
 
-Efter verifieringen krävs fortfarande ett särskilt beslut för aktivering av den nya automatiska produktionsbackupen, lokal radering och verklig extern gallring. Migrerad historik är tills vidare skyddad av `historical`.
+Den befintliga `matrik-editorial-backup.service` skapade och verifierade en extra komplett punkt utan konfigurationsändring: `/home/oscar/.local/share/matrik-production-backups/2026-12-10T17-39-02-724Z`, 1 233 159 819 filbyte. Manifestet innehåller redaktionellt underlag och 15 databasavtryck. Drive-ID är `5a29a7b8c446b7ccc2feb2a1603187aa2c64269090afbd35491a263e8ced5b6f`; Dropbox-ID är `d9a070b4a237d0e5cb54e91b31d7790fb88e8c979de49641b0352b2815d46887`. Ursprungligt manifest har samma SHA-256 `d3bbc08dac541fbf91d26657ae2bd58af022d2b2e4cb7f34ed9997271f2b1f64` och 524 filposter i båda.
+
+Båda externa punkterna har återlästs fullständigt, filhashar jämförts och PostgreSQL-dumpen återställts i den isolerade containern `matrik-restore-test`. Dropbox-konfigurationen innehöll endast `matrik-dropbox:` och hade ingen åtkomst till Google Drive. Ett separat andra Dropbox-återställningsprov klarade samma kontroller.
+
+## Kapacitet och testning
+
+Mätt med `rclone size`: Drive-repositoryt 7 007 286 000 byte och Dropbox-repositoryt 8 144 168 398 byte efter den aktuella punkten. Skillnaden cirka 1,14 GB är förenlig med de extra objekt som den avbrutna kopieringen lämnade; exakt frigörbar mängd kräver senare granskad `prune`. Dropbox rapporterade därefter cirka 2,015 TB ledigt inom befintligt abonnemang. Ingen ny kostnad har införts.
+
+`npm run test:full` kördes i den separata Linux/PostgreSQL-utvecklingsmiljön: **199 godkända, 0 överhoppade, 0 fel**. Detta omfattar de tidigare överhoppade databastesterna. Koden för tvåmålskörning och retention testades även separat i föregående revision. Inga produktionstimrar eller aktiv backupkonfiguration har ändrats.
+
+## Raderingsbeslut och övergång
+
+[RADERINGSKANDIDATER.md](/home/oscar/projects/matrik/docs/granskning-74-backup-2026-12-10/RADERINGSKANDIDATER.md) listar 31 granskade lokala objekt med exakt sökväg, filbyte och ID hos båda leverantörerna. Alla 31 finns kvar och storlekarna stämmer. Första etappen omfattar cirka 43,96 GB: 24 äldre produktionspunkter, två D-migrationspunkter och två källarkiv med checksummefil. Behåll journalens rollbackpunkt, senaste operativa punkt, nya kompletta redaktionella punkten, första driftsättningspunkten och gamla `.local` tills dess historiska hemligheter och kvarvarande beroenden är bedömda. `.local` kan senare ge ytterligare cirka 11,58 GB.
+
+Inga lokala data har raderats; frigjort utrymme är ännu 0 GB. Migrerade historiska punkter är fortsatt skyddade av `historical`. Aktivering av automatisk tvåmålsbackup, verklig retention, lokal radering och eventuell städning av extra Dropbox-objekt kräver separata beslut. Quire-status har inte ändrats.
