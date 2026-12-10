@@ -1,0 +1,115 @@
+"""Failure isolation for the opt-in two-destination Matrik backup runner."""
+import importlib.util
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import tempfile
+import unittest
+
+
+SPEC = importlib.util.spec_from_file_location(
+    "backup_multi", Path(__file__).resolve().parents[1] / "scripts/backup-multi.py")
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+MONITOR_SPEC = importlib.util.spec_from_file_location(
+    "backup_monitor", Path(__file__).resolve().parents[1] / "scripts/backup-monitor.py")
+MONITOR = importlib.util.module_from_spec(MONITOR_SPEC)
+MONITOR_SPEC.loader.exec_module(MONITOR)
+
+
+class MultiDestinationTest(unittest.TestCase):
+    def test_one_provider_fails_without_blocking_the_other(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            first = root / "first"
+            second = root / "second"
+            for source in (first, second):
+                source.mkdir()
+                (source / "manifest.json").write_text("{}")
+            targets = {"drive": {"name": "drive"}, "dropbox": {"name": "dropbox"}}
+            exports = []
+            uploads = []
+
+            def export(command):
+                exports.append(command)
+                return f"Verified local backup: {first if len(exports) == 1 else second}\n"
+
+            def upload(source, target):
+                uploads.append((source.name, target["name"]))
+                if source == first and target["name"] == "dropbox":
+                    raise RuntimeError("temporary Dropbox failure")
+
+            first_run = MODULE.perform(root, targets, False, export, upload)
+            self.assertEqual(first_run["verifiedTargets"], ["drive"])
+            self.assertEqual(first_run["pendingTargets"], ["dropbox"])
+            self.assertEqual(json.loads(MODULE.pending_path(root).read_text()),
+                             {"dropbox": str(first)})
+            self.assertEqual(MODULE.pending_path(root).stat().st_mode & 0o777, 0o600)
+
+            second_run = MODULE.perform(root, targets, True, export, upload)
+            self.assertEqual(second_run["verifiedTargets"], ["drive", "dropbox"])
+            self.assertEqual(second_run["pendingTargets"], [])
+            self.assertFalse(MODULE.pending_path(root).exists())
+            self.assertEqual(len(exports), 2)
+            self.assertEqual(uploads, [("first", "drive"), ("first", "dropbox"),
+                                       ("first", "dropbox"), ("second", "drive"),
+                                       ("second", "dropbox")])
+
+    def test_deployment_upload_attempts_both_and_records_failure(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "deployment"
+            source.mkdir()
+            (source / "manifest.json").write_text("{}")
+            targets = {"drive": {"name": "drive"}, "dropbox": {"name": "dropbox"}}
+            called = []
+
+            def upload(backup, target, protected):
+                called.append((target["name"], protected))
+                if target["name"] == "drive":
+                    raise RuntimeError("Drive unavailable")
+
+            outcome = MODULE.perform_existing(root, targets, source, upload)
+            self.assertEqual(called, [("drive", True), ("dropbox", True)])
+            self.assertEqual(outcome["verifiedTargets"], ["dropbox"])
+            self.assertEqual(outcome["pendingTargets"], ["drive"])
+            self.assertEqual(json.loads(MODULE.pending_path(root).read_text()),
+                             {"drive": str(source)})
+
+    def test_failed_new_upload_keeps_older_pending_point_protected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            old = root / "old"
+            current = root / "current"
+            for source in (old, current):
+                source.mkdir()
+                (source / "manifest.json").write_text("{}")
+            MODULE.save_pending(root, {"dropbox": old})
+            targets = {"dropbox": {"name": "dropbox"}}
+
+            def unavailable(*_args):
+                raise RuntimeError("Dropbox unavailable")
+
+            outcome = MODULE.perform(root, targets, False,
+                                     lambda _command: f"Verified local backup: {current}\n",
+                                     unavailable)
+            self.assertEqual(outcome["pendingTargets"], ["dropbox"])
+            self.assertEqual(MODULE.read_pending(root, targets)["dropbox"], old)
+
+    def test_monitor_reports_only_persistent_provider_failure(self):
+        now = datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            files = {name: root / f"{name}.json" for name in ("drive", "dropbox")}
+            current = now.isoformat()
+            old = (now - timedelta(hours=49)).isoformat()
+            editorial = (now - timedelta(days=2)).isoformat()
+            files["drive"].write_text(json.dumps({"lastOperational": current, "lastEditorial": editorial}))
+            files["dropbox"].write_text(json.dumps({"lastOperational": old, "lastEditorial": editorial}))
+            alerts = MONITOR.inspect_all(files, 20 * 1024 ** 3, now)
+            self.assertEqual(len(alerts), 1)
+            self.assertTrue(alerts[0].startswith("dropbox:"))
+
+
+if __name__ == "__main__":
+    unittest.main()

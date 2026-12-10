@@ -193,17 +193,77 @@ Efter att extern gallring schemalagts kan
 `MATRIK_RETENTION_MONITOR_ENABLED=1` aktivera larm när ingen gallring lyckats
 på 35 dagar.
 
-En andra oberoende kopia av kritiska data återstår. En krypterad offline-disk
-eller separat Dropbox-repository kan användas, men samma lokala disk eller
-samma Google-konto räknas inte som oberoende. Inga nya betaltjänster behövs
-för den verifierade Google Drive-piloten.
-Oscar har uppgett att hans befintliga Dropbox använder 266,9 GB av 2,1 TB,
-vilket lämnar ungefär 1,8 TB. Rekommendationen är ett eget krypterat
-Matrik-Restic-repository via en separat rclone-remote direkt till Dropbox,
-utan lokalt synkroniserad katalog. Kopiera endast senaste verifierade
-produktionsdata, komplett redaktionellt original och en skyddad
-driftsättningspunkt med egen retention. Lagra Dropbox-återauktorisering och
-Restic-lösenord i ett separat Bitwarden-kit. Detta är ännu en rekommendation:
-varken Dropbox-remote, repository eller schema har skapats. Den befintliga
-kvoten tyder inte på behov av ytterligare abonnemang; aktuell abonnemangskostnad
-är inte verifierad och kapacitet ska mätas före aktivering.
+## Oberoende Dropbox-repository och tvåmålskörning
+
+Oscar har godkänt ett separat, krypterat Matrik-Restic-repository direkt på
+sin befintliga Dropbox utan lokal synkronisering eller nytt abonnemang.
+Destinationen är `rclone:matrik-dropbox:Backups/Matrik/restic`, med eget
+Restic-lösenord. `~/.config/matrik-backup/dropbox-rclone.conf` innehåller
+endast Dropbox-remote; Dropbox-återställning ska fungera utan Drive-konfiguration.
+Vid etablering rapporterade Dropbox 2 023 424 096 770 byte ledigt. Repositoryt
+skapades tomt med Drive-repositoryts chunkerparametrar för att göra senare
+`restic copy` deduplicerbar; ett syntetiskt test har laddats upp, kontrollerats
+med `check --read-data` och återlästs via Dropbox-konfigurationen ensam.
+**Verkliga Matrik-data får inte överföras förrän Oscar bekräftat att det
+uppdaterade Matrik Recovery Kit är sparat i Bitwarden och läsbart från en
+annan enhet.** Det privata lokala kitet har uppdaterats med separat
+Dropbox-lösenord, repositoryadress, full rclone-konfiguration och instruktioner
+för återauktorisering och total återställning. Inga hemligheter ingår i Git.
+
+Efter denna bekräftelse är den säkra historikmigreringen `restic copy` från
+Drive till Dropbox med båda lösenordsfilerna och gemensam privat rclone-config.
+Kopiering återkrypterar data för Dropbox och kan återupptas efter avbrott.
+Fullständiga snapshot-ID ändras; dokumentera därför parvis Drive- och
+Dropbox-ID. Kopiera i första etappen hela den verifierade historiken (cirka
+7 GB lagrade objekt på Drive) och en då aktuell komplett produktionspunkt.
+Verifiera `check --read-data`, full återläsning av en komplett punkt med
+PostgreSQL- och filavtryck samt särskilda källarkiv och gamla `.local` via en
+Dropbox-konfiguration som saknar Drive. Kontrollera att aktuellt redaktionellt
+underlag och originalbilder ingår. Kör ingen verklig gallring som test.
+
+Den privata filen `~/.config/matrik-backup/targets.json` (0600) beskriver
+separata repository-, lösenords-, rclone- och statusfiler för `drive` och
+`dropbox`. `MATRIK_OFFSITE_TARGETS_FILE` pekar på den. Det framtida
+`scripts/backup-multi.py` skapar **en** verifierad lokal backup med befintlig
+runner, vilket gör PostgreSQL-dump och redaktionell Google-export en gång.
+Sedan anropas befintlig `backup-offsite.py` för varje destination var för sig.
+En lyckad destination påverkas inte av fel hos den andra. En privat
+`.matrik-multi-pending.json` bevarar den äldsta ännu olösta lokala punkten per
+felande destination för återförsök. Den lokala gallringsplanen skyddar denna
+punkt. Om en nyare punkt når destinationen tas den äldre väntande markören
+bort. Den lokala kapacitetskontrollen stoppar fortsatt tillväxt vid långvarigt
+fel utan att gallra fungerande punkter.
+`backup-monitor.py` kan läsa båda statusfilerna och larmar först vid
+varaktig försening per destination; kritisk disk rapporteras en gång.
+
+Vid separat produktionsbeslut kan befintliga operativa och redaktionella
+systemd-enheter använda `backup-multi.py` i stället för den tidigare
+enmålsingången. Startschemat kan initialt vara lika för båda leverantörerna:
+operativt dagligen, redaktionellt veckovis och 14 dagliga, 8 veckovisa,
+12 månatliga, 2 årliga perioder per klass och repository. Båda har tillräcklig
+ledig kvot för denna historik. Perioderna kan justeras separat efter uppmätt
+tillväxt och återställningsbehov; `historical` och `deployment` är skyddade
+tills särskild bevarandeplan godkänts. Under den framtida opt-in-spärren för
+`prod:deploy` försöker `backup-multi.py` skyddad uppladdning
+till båda; minst en fullständigt verifierad extern punkt krävs för att den
+spärren ska passeras. Båda fel innebär stopp före kodbyte. `prod:rollback`
+fortsätter att använda befintliga lokala journal- och dataskyddskontroller.
+Den journalrefererade rollbackpunkten flyttas inte.
+
+För framtida driftsättningar ska `deployment`-skyddet omprövas först när
+journalen inte längre refererar punkten, en nyare komplett punkt har
+återställningsverifierats och frånkopplade enheters köer har kontrollerats.
+Gör detta vid varje godkänd övergång eller minst månadsvis; skyddade
+driftsättningspunkter får inte ackumuleras utan en daterad granskningslista.
+Den första bevarade driftsättningspunkten och de migrerade historiska punkterna
+fortsätter vara skyddade tills deras särskilda bevarandeplan beslutats.
+
+**Ingen aktiv produktionsenhet, timer, lokal gallring eller extern
+retention-apply har ändrats eller körts.** Före övergång: verifiera ny
+produktionsrevision och `prod:status`/`prod:check`, kontrollera att båda
+Recovery Kit-vägarna fungerar utanför Lenovard, kör full Dropbox-återställning,
+granska separat retention-plan och den exakta lokala raderingslistan. Välj
+sedan godkänd tidpunkt för aktivering, observera minst en lyckad operativ och
+redaktionell körning till båda mål, aktivera monitor/avisering, och avveckla
+det äldre `ExecStart` först när den nya vägen är verifierad. Behåll de
+befintliga timrarna och rollbackreglerna under övergången.

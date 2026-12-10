@@ -21,6 +21,16 @@ export async function planLocalRetention(root, journalFile) {
     throw error;
   });
   const journalPaths = journal.split("\n").filter(Boolean).map(line => JSON.parse(line).backup).filter(Boolean);
+  const pendingFile = path.join(root,".matrik-multi-pending.json");
+  const pending = await fs.readFile(pendingFile,"utf8").then(JSON.parse).catch(error => {
+    if (error.code === "ENOENT") return {};
+    throw error;
+  });
+  if (!pending || typeof pending !== "object" || Array.isArray(pending) ||
+      Object.values(pending).some(value => typeof value !== "string")) {
+    throw new Error("Ogiltig väntande extern backup; lokal gallring får inte planeras.");
+  }
+  journalPaths.push(...Object.values(pending));
   const backups = [];
   for (const entry of await fs.readdir(root,{withFileTypes:true})) {
     if (!entry.isDirectory() || !namePattern.test(entry.name)) continue;

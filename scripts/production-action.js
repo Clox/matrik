@@ -115,8 +115,10 @@ async function realAdapter() {
     verifyBackup:async backup=>{
       await subprocess(process.execPath,["scripts/verify-backup.js","--backup-dir",backup],prod,env);
       if (process.env.MATRIK_DEPLOY_OFFSITE_REQUIRED === "1") {
-        await subprocess("python3",[path.join(root,"scripts/backup-offsite.py"),"backup",
-          "--protect-deployment","--backup-dir",backup],root,env);
+        const dual=Boolean(env.MATRIK_OFFSITE_TARGETS_FILE);
+        await subprocess("python3",dual
+          ? [path.join(root,"scripts/backup-multi.py"),"--protect-deployment","--backup-dir",backup]
+          : [path.join(root,"scripts/backup-offsite.py"),"backup","--protect-deployment","--backup-dir",backup],root,env);
       }
       await fs.writeFile(path.join(backup,".matrik-deployment-hold"),JSON.stringify({action,target,at:new Date().toISOString()}),{mode:0o600});
     },
