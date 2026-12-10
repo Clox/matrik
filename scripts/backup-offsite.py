@@ -105,6 +105,7 @@ def stage_backup(source, manifest, stage):
     files.mkdir()
     safe_extract(source / "files.tar.gz", files)
     shutil.copy2(source / "database.dump", stage / "database.dump")
+    shutil.copy2(source / "manifest.json", stage / "source-manifest.json")
     for optional in ("editorial", "external"):
         if (source / optional).exists():
             shutil.copytree(source / optional, stage / optional, symlinks=False)
@@ -120,6 +121,8 @@ def stage_backup(source, manifest, stage):
             fail(f"Required source path absent after extraction: {name}")
     offsite = {
         "format": "matrik-offsite-v1", "source": source.name,
+        "sourceCreatedAt": manifest.get("createdAt"),
+        "sourceManifestSha256": sha256(source / "manifest.json"),
         "includesEditorial": manifest["includesEditorial"],
         "counts": manifest["counts"], "stateFingerprints": manifest["stateFingerprints"],
         "requiredLocalFiles": required, "files": hashes,
@@ -137,6 +140,9 @@ def verify_files(stage):
         file = stage / name
         if not file.is_file() or file.is_symlink() or sha256(file) != expected:
             fail(f"Offsite file failed hash verification: {name}")
+    if "source-manifest.json" in manifest["files"] and \
+       manifest["files"]["source-manifest.json"] != manifest.get("sourceManifestSha256"):
+        fail("Original source manifest differs from recorded SHA-256")
     for name in manifest.get("requiredLocalFiles", []):
         if not (stage / name).exists():
             fail(f"Required restored file absent: {name}")
@@ -164,7 +170,8 @@ def lock():
 def clean_stale_temporary():
     temporary_root = Path(tempfile.gettempdir())
     cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
-    for prefix in ("matrik-offsite-", "matrik-offsite-restore-"):
+    for prefix in ("matrik-offsite-", "matrik-offsite-restore-",
+                   "matrik-source-archive-", "matrik-legacy-local-restore-"):
         for directory in temporary_root.glob(prefix + "*"):
             if directory.is_dir() and not directory.is_symlink() and \
                directory.stat().st_uid == os.getuid() and \
@@ -201,6 +208,7 @@ def record_status(**fields):
 
 def retention_args(kind):
     return ("--group-by", "", "--tag", kind, "--keep-tag", "deployment",
+            "--keep-tag", "historical",
             "--keep-daily", "14", "--keep-weekly", "8",
             "--keep-monthly", "12", "--keep-yearly", "2")
 
@@ -224,6 +232,8 @@ def main():
     parser.add_argument("--backup-dir", type=Path)
     parser.add_argument("--snapshot")
     parser.add_argument("--journal", type=Path)
+    parser.add_argument("--historical", action="store_true", help="Preserve source time and protect migrated history from retention")
+    parser.add_argument("--protect-deployment", action="store_true", help="Protect a historical deployment point")
     args = parser.parse_args()
     env = config()
     with lock():
@@ -265,9 +275,20 @@ def main():
                 stage.mkdir(mode=0o700)
                 stage_backup(source, manifest, stage)
                 tags = ["--tag", "matrik", "--tag", kind, "--tag", "source:" + source.name]
-                if (source / ".matrik-deployment-hold").exists():
+                if args.historical:
+                    tags += ["--tag", "historical"]
+                    if not manifest.get("createdAt"):
+                        fail("Historical backup has no original createdAt")
+                    tags += ["--tag", "source-time:" + source.name]
+                if args.protect_deployment or (source / ".matrik-deployment-hold").exists():
                     tags += ["--tag", "deployment"]
-                output = restic(env, "backup", "--json", *tags, str(stage))
+                backup_env = dict(env)
+                time_args = []
+                if args.historical:
+                    backup_env["TZ"] = "UTC"
+                    original_time = datetime.fromisoformat(manifest["createdAt"].replace("Z", "+00:00"))
+                    time_args = ["--time", original_time.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")]
+                output = restic(backup_env, "backup", "--json", *time_args, *tags, str(stage))
                 snap = snapshot_id(output)
                 restic(env, "check")
                 restored = Path(temporary) / "restored"
@@ -275,10 +296,16 @@ def main():
                 recovered = restored / stage.relative_to("/")
                 verify_files(recovered)
                 verify_database(recovered)
-                record_status(**{f"last{kind.capitalize()}":datetime.now(timezone.utc).isoformat(),
-                                 f"last{kind.capitalize()}Snapshot":snap})
+                if args.historical:
+                    record_status(lastHistoricalMigration=datetime.now(timezone.utc).isoformat(),
+                                  lastHistoricalSnapshot=snap)
+                else:
+                    record_status(**{f"last{kind.capitalize()}":datetime.now(timezone.utc).isoformat(),
+                                     f"last{kind.capitalize()}Snapshot":snap})
                 print(json.dumps({"snapshot": snap, "source": str(source), "type": kind,
-                                  "restored": True}))
+                                  "sourceCreatedAt": manifest.get("createdAt"),
+                                  "sourceManifestSha256": sha256(source / "manifest.json"),
+                                  "historical":args.historical, "restored": True}))
             return
         if not args.snapshot:
             fail("--snapshot is required")

@@ -1,5 +1,17 @@
 # Säker utveckling av Matrik
 
+## Backupmigrering #74
+
+Den externa Matrik-lagringen och historisk migrering beskrivs i
+`docs/backupinfrastruktur.md`. Migrerade historiska Restic-punkter är märkta
+`historical` och skyddas tills en särskild gallringsplan har granskats. Kör
+aldrig `retention-apply` som test mot det verkliga repositoryt. Den aktiva
+produktionsbackupen och den journalrefererade lokala rollbackpunkten får inte
+ändras eller raderas genom utvecklingskommandon. De privata Restic- och
+rclone-uppgifterna finns utanför Git; återställningskitet måste även finnas i
+Bitwarden. Lokala raderingskandidater kräver separat uttryckligt godkännande
+för varje granskad lista.
+
 ## Backupövergång för uppgift #74
 
 Läs `docs/backupinfrastruktur.md` före arbete med extern backup eller

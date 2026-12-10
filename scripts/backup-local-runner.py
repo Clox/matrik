@@ -17,8 +17,11 @@ def main():
     root = Path(os.environ.get("MATRIK_BACKUP_DEST_DIR") or ROOT / ".local/backups/complete").resolve()
     root.mkdir(mode=0o700,parents=True,exist_ok=True)
     lock_path = root / ".matrik-backup.lock"
-    with lock_path.open("a+") as lock:
+    shared_path = Path(os.environ.get("MATRIK_OFFSITE_LOCK", Path.home() / ".local/share/matrik-offsite.lock"))
+    shared_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with shared_path.open("a+") as shared, lock_path.open("a+") as lock:
         try:
+            fcntl.flock(shared, fcntl.LOCK_EX | fcntl.LOCK_NB)
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise RuntimeError("Another Matrik backup is running")

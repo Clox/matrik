@@ -5,7 +5,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
-import { stateFingerprintSql } from "./backup-state.js";
+import { stateFingerprintSql, stateFingerprintSqlFor } from "./backup-state.js";
 
 const dirArg=process.argv.indexOf("--backup-dir");
 if (dirArg<0 || !process.argv[dirArg+1]) throw new Error("Ange --backup-dir.");
@@ -52,7 +52,8 @@ await docker(["psql","-U","postgres","-v","ON_ERROR_STOP=1","-c",`CREATE DATABAS
 try {
   await docker(["pg_restore","-U","postgres","-d",testDb,"--no-owner","--no-acl"],path.join(dir,"database.dump"));
   const actual=JSON.parse((await docker(["psql","-U","postgres","-d",testDb,"-At","-c",sql])).trim());
-  const restored=JSON.parse((await docker(["psql","-U","postgres","-d",testDb,"-At","-c",stateFingerprintSql])).trim());
+  const fingerprintSql=recordSnapshot ? stateFingerprintSql : stateFingerprintSqlFor(Object.keys(manifest.stateFingerprints || {}));
+  const restored=JSON.parse((await docker(["psql","-U","postgres","-d",testDb,"-At","-c",fingerprintSql])).trim());
   if(recordSnapshot) {
     manifest.counts=actual;
     manifest.stateFingerprints=restored;

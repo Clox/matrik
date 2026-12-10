@@ -51,8 +51,9 @@ python3 scripts/backup-monitor.py
 
 `backup-offsite.py` läser ett tidigare verifierat lokalt Matrik-manifest,
 kontrollerar dess SHA-256, packar upp `files.tar.gz` i en tillfällig privat
-katalog och skickar de enskilda filerna, databasdumpen och redaktionella
-originalen till Restic. Den temporära katalogen städas efter körningen.
+katalog och skickar de enskilda filerna, den byteidentiska kopian
+`source-manifest.json`, databasdumpen och redaktionella originalen till Restic.
+Den temporära katalogen städas efter körningen.
 Restic-snapshotet återläses direkt från repositoryt till en annan temporär
 katalog; alla filhashar kontrolleras och `database.dump` återställs i en
 temporär databas i den separata testcontainern. Den ursprungliga backupen och
@@ -63,7 +64,12 @@ egna ofullständiga temporära kataloger äldre än 24 timmar bort.
 
 `retention-plan` är en **torrkörning** per klass (`operational` och
 `editorial`) med 14 dagliga, 8 veckovisa, 12 månatliga och 2 årliga perioder.
-Snapshot med taggen `deployment` undantas. Verklig gallring kräver det
+Snapshot med taggen `deployment` eller `historical` undantas. Historiska
+punkter får behålla sitt ursprungliga `createdAt` i snapshotets tid, medan
+millisekunderna och källmanifestets SHA-256 finns i offsite-manifestet. Den
+historiska taggen ska inte tas bort förrän separat retention för migrerad
+historia har beslutats; den kan annars göra äldre punkter till omedelbara
+gallringskandidater. Verklig gallring kräver det
 separata kommandot `retention-apply`, en produktionsjournal och
 `MATRIK_RETENTION_APPLY` satt till exakt repositoryadress. Det kommandot
 kontrollerar att senaste aktiva driftsättningsbackup har ett skyddat externt
@@ -74,7 +80,8 @@ offlineköer och data har bedömts och en ny fungerande återställningspunkt ä
 verifierad. Gamla skyddade lokala mappar frigörs aldrig automatiskt.
 
 `backup-local-runner.py` är den framtida gemensamma ingången för manuell och
-schemalagd lokal backup. Den använder `flock`, kontrollerar ledigt utrymme
+schemalagd lokal backup. Den använder samma projektspecifika `flock` som
+`backup-offsite.py` och de historiska migreringsskripten, kontrollerar ledigt utrymme
 (minst 5 GiB eller dubbla största tidigare backupen), skapar en unik
 `.incomplete-*`-katalog och städar den vid fel. Vid nästa körning städas även
 ofullständiga kataloger som är äldre än 24 timmar efter exempelvis strömavbrott.
@@ -89,6 +96,49 @@ Ingen automatisk lokal gallring är aktiverad i utvecklingskoden under
 bli kandidater när extern verifiering och separat raderingsbeslut finns; den
 bevarar senaste operativa, senaste redaktionella, ofullständiga, markerade och
 journalrefererade mappar.
+
+## Historisk migrering och lokal konsolidering
+
+`migrate-historical-backups.py` läser de 24 granskade produktionspunkterna i
+`RADERINGSKANDIDATER.md` och kör filbaserad migrering, Restic-kontroll, full
+fjärråterställning och isolerat PostgreSQL-prov för varje punkt. En privat
+0600 JSONL-kvittens i `~/.local/share/matrik-offsite/` gör körningen
+återupptagbar. Äldre scheman verifieras mot just de tabeller som finns i
+ursprungsmanifestet; nya backupper använder fortfarande hela aktuella
+databasavtrycket. De två D-backupperna och den första driftsättningspunkten
+kan migreras med `backup-offsite.py backup --historical --backup-dir SÖKVÄG`;
+använd även `--protect-deployment` för den bevarade driftsättningspunkten.
+Ingen migrering raderar källan.
+
+`migrate-source-archive.py ARKIV` stöder endast de två granskade källarkiven.
+Det packar upp vanliga filer och kataloger till en privat temporär katalog,
+sparar ett krypterat manifest med ursprunglig arkivhash, filhashar, tid,
+rättigheter och ägar-ID, och återläser samt kontrollerar varje fil från Drive.
+Restic får enskilda filer och kan därmed deduplicera dem. Ursprunglig
+arkivcontainer kan inte förväntas återskapas byte för byte från de uppackade
+filerna; bevara lokalt arkiv tills dess logiska innehåll och metadata är
+godkända som ersättning. Den gamla `/home/oscar/projects/matrik/.local` kan
+bevaras separat med `migrate-legacy-local.py`; även den kör full återställning
+och hashkontroll innan någon lokal radering ens kan föreslås. Historiska
+tokenfiler behandlas som hemligheter, även om de numera är inaktuella.
+
+## Förberedd aktivering
+
+Inget systemd-schema eller produktionskommando har ändrats av migreringen.
+Vid separat driftbeslut ska samma lokala runner användas för operativ och
+redaktionell backup, följt av extern överföring av den verifierade punkten.
+Schemalagd kalenderretention får först köras efter en granskad torrkörning som
+visar att `historical` och den aktuella `deployment`-punkten bevaras.
+Lokal gallring ska utgå från `backup-retention-plan.js`, kräva verifierad extern
+motsvarighet och behålla journalrefererad rollback, senaste operativa och
+senaste fulla redaktionella punkt. Lokal kapacitetstak sätts först när gamla
+punkter har avvecklats med uttryckligt godkännande. Automatisk återställnings-
+kontroll kan använda `restore-test` på senaste fulla redaktionella snapshot
+i isolerad databas; `backup-monitor.py` ger varaktiga fel och kritisk diskbrist
+som aviseringar. `prod:deploy` fortsätter skapa och verifiera en lokal komplett
+backup före kodbyte; dess journalreferens får aldrig flyttas utan uppdaterad
+driftsättningslogik och separat beslut. `prod:rollback` fortsätter använda den
+lokala journalpunkten och befintliga kontroller av data och offlineköer.
 
 ## Återställning efter total datorförlust
 
@@ -128,3 +178,13 @@ En andra oberoende kopia av kritiska data återstår. En krypterad offline-disk
 eller separat Dropbox-repository kan användas, men samma lokala disk eller
 samma Google-konto räknas inte som oberoende. Inga nya betaltjänster behövs
 för den verifierade Google Drive-piloten.
+Oscar har uppgett att hans befintliga Dropbox använder 266,9 GB av 2,1 TB,
+vilket lämnar ungefär 1,8 TB. Rekommendationen är ett eget krypterat
+Matrik-Restic-repository via en separat rclone-remote direkt till Dropbox,
+utan lokalt synkroniserad katalog. Kopiera endast senaste verifierade
+produktionsdata, komplett redaktionellt original och en skyddad
+driftsättningspunkt med egen retention. Lagra Dropbox-återauktorisering och
+Restic-lösenord i ett separat Bitwarden-kit. Detta är ännu en rekommendation:
+varken Dropbox-remote, repository eller schema har skapats. Den befintliga
+kvoten tyder inte på behov av ytterligare abonnemang; aktuell abonnemangskostnad
+är inte verifierad och kapacitet ska mätas före aktivering.
