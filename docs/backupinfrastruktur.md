@@ -139,8 +139,8 @@ befintliga schemat tills driftbeslutet är fattat.
 
 För `prod:deploy` och `prod:rollback` finns ett separat **opt-in**:
 `MATRIK_DEPLOY_OFFSITE_REQUIRED=1` gör att ett skyddat externt snapshot med
-taggen `deployment` måste återställningsverifieras efter att lokal
-driftsättningsmarkör skrivits och innan kodbyte tillåts. Variabeln är inte
+taggen `deployment` måste återställningsverifieras före lokal
+driftsättningsmarkör och innan kodbyte tillåts. Variabeln är inte
 aktiverad i produktion. Vid aktivering krävs privata Restic-/rclone-variabler
 och en separat PostgreSQL-testcontainer. Den lokala journalreferensen behålls
 även när extern kopia finns.
