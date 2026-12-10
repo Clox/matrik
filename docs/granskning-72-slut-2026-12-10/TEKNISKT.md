@@ -2,7 +2,7 @@
 
 ## Utgångsläge och avgränsning
 
-Arbetet fortsatte från godkänd kodcommit `60ac13312b072b723d2e9692a2994cd903330c10` på `codex/persistent-dev-and-deploy`. Implementationscommit är `48dccacbba1b140a74d1889cc1aad1127949b869`. Ursprungliga 48 testfiler finns kvar; nu finns 51. Produktionens `matrik.service` kör på samma Linuxdator från `/home/oscar/projects/matrik-production` med revision `680217e075e65c09cfa34f229a3639e3c2fdca26`. Den katalogen var ren före och efter arbetet. Produktionsprocessen hade samma PID `1796377` vid slutkontrollen. Ingen produktionsåtgärd eller Quire-ändring gjordes.
+Arbetet fortsatte från godkänd kodcommit `60ac13312b072b723d2e9692a2994cd903330c10` på `codex/persistent-dev-and-deploy`. Implementationen slutfördes i `4d1c366d92cd0f176b89b80eab56b6ce7667534d`. Ursprungliga 48 testfiler finns kvar; nu finns 51. Produktionens `matrik.service` kör på samma Linuxdator från `/home/oscar/projects/matrik-production` med revision `680217e075e65c09cfa34f229a3639e3c2fdca26`. Den katalogen var ren före och efter arbetet. Produktionsprocessen hade samma PID `1796377` vid slutkontrollen. Ingen produktionsåtgärd eller Quire-ändring gjordes.
 
 ## Katalog och redaktionellt underlag
 
@@ -27,7 +27,7 @@ Före kodbyte körs full Linux/PostgreSQL-testning och bygge. Befintlig `matrik-
 
 Vid installationsfel före omstart utan migration försöker skriptet återstarta tidigare kod. Vid fel efter omstart sker ingen automatisk rollback eftersom nya skrivningar kan ha tillkommit. `prod:rollback` kräver kontroll av offlineköer, en ny komplett backup och exakt jämförelse av tabellavtryck, arkiverade lokala filer och externa backupfiler med backupen före bytet. Skillnad eller migration stoppar kodåtergång. Databasen skrivs aldrig automatiskt över med en äldre dump.
 
-Simuleringsläget kräver en markerad katalog under systemets temporära katalog och har inga anrop till systemd, Docker, den verkliga produktionskatalogen eller verklig backup. Testerna täcker lyckat byte, saknad migrationsbedömning, misslyckad återställningsverifiering, installationsfel med återhämtning, avvisning vid ändrade data och lyckad rollback. Ett anrop mot omarkerad katalog avvisas före åtgärd. Efter simulering och hela testsviten var den verkliga produktionsrevisionen, rena arbetskopian och PID oförändrade.
+Simuleringsläget kräver en markerad katalog under systemets temporära katalog, avvisar symboliska länkar för markör, status och logg och har inga anrop till systemd, Docker, den verkliga produktionskatalogen eller verklig backup. Testerna täcker lyckat byte, saknad migrationsbedömning, misslyckad återställningsverifiering, installationsfel med återhämtning, avvisning vid ändrade data och lyckad rollback. Ett anrop mot omarkerad katalog eller symboliskt länkad status avvisas före åtgärd. Efter simulering och hela testsviten var den verkliga produktionsrevisionen, rena arbetskopian och PID oförändrade.
 
 ## Acceptans och gränser
 
@@ -37,7 +37,7 @@ Simuleringsläget kräver en markerad katalog under systemets temporära katalog
 | Avbruten och inkrementell kataloguppdatering | Godkänt i isolerad autentiserad HTTP-loopbacktest. |
 | Komplett redaktionellt paket och integritet | Godkänt i isolerad export/importrundtur. Verklig Google-export kördes inte. |
 | Produktionskontroller och simulering utan produktionspåverkan | Godkänt i testadapter; `prod:check` verifierade verklig tjänst och ren katalog läsbart. Ingen skarp deploy/rollback. |
-| Fullständig testsvit | `npm run test:full`: 196/196, 0 hoppade över, 51 testfiler. |
+| Fullständig testsvit | `npm run test:full`: 197/197, 0 hoppade över, 51 testfiler. |
 | Produktionsbygge | `npm run build`: godkänt, befintlig Vite-varning om stor JS-chunk. |
 | Android | `adb devices` gav ingen ansluten enhet. |
 | Windows | Windowsdator saknades; Dockerbaserad Linux/Unix-körning från Windows är dokumenterad men inte praktiskt verifierad. |
