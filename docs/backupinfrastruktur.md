@@ -124,9 +124,26 @@ tokenfiler behandlas som hemligheter, även om de numera är inaktuella.
 
 ## Förberedd aktivering
 
-Inget systemd-schema eller produktionskommando har ändrats av migreringen.
-Vid separat driftbeslut ska samma lokala runner användas för operativ och
-redaktionell backup, följt av extern överföring av den verifierade punkten.
+Ingen systemd-enhet eller produktionsinstallation har ändrats av migreringen.
+Vid separat driftbeslut kan befintliga `matrik-backup.service` och
+`matrik-editorial-backup.service` byta `ExecStart` till
+`python3 scripts/backup-automatic.py` respektive samma kommando med
+`--include-editorial`. Den använder den befintliga lokala runnern och därefter
+`backup-offsite.py`; den skapar inget parallellt backupformat. En misslyckad
+uppladdning lämnar en enda `.matrik-offsite-pending.json` (0600) med sökvägen
+till den verifierade lokala punkten. Nästa automatiska körning återförsöker
+den punkten före en ny lokal backup. Det lokala kapacitetstaket stoppar
+ytterligare tillväxt om en längre extern störning ändå kvarstår. Ge tjänsten
+tillräcklig `TimeoutStartSec` för full fjärråterställning och behåll det
+befintliga schemat tills driftbeslutet är fattat.
+
+För `prod:deploy` och `prod:rollback` finns ett separat **opt-in**:
+`MATRIK_DEPLOY_OFFSITE_REQUIRED=1` gör att ett skyddat externt snapshot med
+taggen `deployment` måste återställningsverifieras efter att lokal
+driftsättningsmarkör skrivits och innan kodbyte tillåts. Variabeln är inte
+aktiverad i produktion. Vid aktivering krävs privata Restic-/rclone-variabler
+och en separat PostgreSQL-testcontainer. Den lokala journalreferensen behålls
+även när extern kopia finns.
 Schemalagd kalenderretention får först köras efter en granskad torrkörning som
 visar att `historical` och den aktuella `deployment`-punkten bevaras.
 Lokal gallring ska utgå från `backup-retention-plan.js`, kräva verifierad extern

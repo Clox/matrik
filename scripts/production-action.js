@@ -103,7 +103,9 @@ async function realAdapter() {
       await subprocess("systemctl",["--user","start","matrik-editorial-backup.service"],prod,process.env);
       if(run("systemctl",["--user","show","matrik-editorial-backup.service","-p","Result","--value"],prod)!=="success")
         throw new Error("Komplett backup avslutades inte framgångsrikt.");
-      const added=(await fs.readdir(backupRoot)).filter(name=>!previous.has(name)).sort();
+      const added=(await fs.readdir(backupRoot,{withFileTypes:true}))
+        .filter(entry=>entry.isDirectory() && /^\d{4}-\d{2}-\d{2}T/.test(entry.name) && !previous.has(entry.name))
+        .map(entry=>entry.name).sort();
       if(added.length!==1) throw new Error("En unik ny backup kunde inte identifieras.");
       const backup=path.join(backupRoot,added[0]);
       const manifest=JSON.parse(await fs.readFile(path.join(backup,"manifest.json")));
@@ -113,6 +115,10 @@ async function realAdapter() {
     verifyBackup:async backup=>{
       await subprocess(process.execPath,["scripts/verify-backup.js","--backup-dir",backup],prod,env);
       await fs.writeFile(path.join(backup,".matrik-deployment-hold"),JSON.stringify({action,target,at:new Date().toISOString()}),{mode:0o600});
+      if (process.env.MATRIK_DEPLOY_OFFSITE_REQUIRED === "1") {
+        await subprocess("python3",[path.join(root,"scripts/backup-offsite.py"),"backup",
+          "--protect-deployment","--backup-dir",backup],root,env);
+      }
     },
     verifyBackupContents:async backup=>subprocess(process.execPath,["scripts/verify-backup.js","--backup-dir",backup],prod,env),
     migrate:async()=>subprocess(process.execPath,["scripts/migrate-db.js"],root,{...env,...provision}),
