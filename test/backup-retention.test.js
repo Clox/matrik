@@ -18,9 +18,10 @@ test("gallring behåller senaste verifierade kopior per typ och orör ofullstän
     }
     const incomplete = path.join(root, "2026-12-05T00-00-00-000Z");
     await fs.mkdir(incomplete);
+    await fs.writeFile(path.join(root,"2026-12-01T00-00-00-000Z",".matrik-deployment-hold"),"");
     await pruneVerifiedBackups(root, { daily: 2, weekly: 1 });
     assert.deepEqual((await fs.readdir(root)).sort(), [
-      "2026-12-02T00-00-00-000Z", "2026-12-03T00-00-00-000Z",
+      "2026-12-01T00-00-00-000Z", "2026-12-02T00-00-00-000Z", "2026-12-03T00-00-00-000Z",
       "2026-12-04T00-00-00-000Z", "2026-12-05T00-00-00-000Z",
     ]);
   } finally { await fs.rm(root, { recursive: true, force: true }); }

@@ -9,6 +9,8 @@ export async function pruneVerifiedBackups(root, limits = { daily: 30, weekly: 8
     if (!entry.isDirectory() || !backupName.test(entry.name)) continue;
     const directory = path.join(root, entry.name);
     try {
+      try { await fs.access(path.join(directory,".matrik-deployment-hold")); continue; }
+      catch (error) { if (error.code !== "ENOENT") throw error; }
       const manifest = JSON.parse(await fs.readFile(path.join(directory, "manifest.json"), "utf8"));
       if (!manifest.files?.["database.dump"] || !manifest.files?.["files.tar.gz"] ||
           typeof manifest.includesEditorial !== "boolean") continue;

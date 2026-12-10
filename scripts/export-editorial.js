@@ -13,7 +13,8 @@ export async function exportEditorial(destination) {
   const exported = await drive.files.export({fileId:spreadsheetId,
     mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},
     {responseType:"arraybuffer"});
-  await fs.writeFile(path.join(destination,"recipes.xlsx"),Buffer.from(exported.data),{mode:0o600});
+  const workbook = Buffer.from(exported.data);
+  await fs.writeFile(path.join(destination,"recipes.xlsx"),workbook,{mode:0o600});
   let pageToken;
   const files=[];
   do {
@@ -31,7 +32,9 @@ export async function exportEditorial(destination) {
     if(file.md5Checksum && crypto.createHash("md5").update(bytes).digest("hex")!==file.md5Checksum)
       throw new Error(`Bildens kontrollsumma avviker: ${file.id}`);
     await fs.writeFile(path.join(destination,"images",file.id),bytes,{mode:0o600});
+    file.sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
   }
-  await fs.writeFile(path.join(destination,"manifest.json"),JSON.stringify({spreadsheetId,folderId,files},null,2),{mode:0o600});
+  await fs.writeFile(path.join(destination,"manifest.json"),JSON.stringify({formatVersion:1,spreadsheetId,folderId,
+    workbookSha256:crypto.createHash("sha256").update(workbook).digest("hex"),files},null,2),{mode:0o600});
   return {images:files.length};
 }
