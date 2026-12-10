@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 SPEC = importlib.util.spec_from_file_location(
@@ -139,6 +140,24 @@ class MultiDestinationTest(unittest.TestCase):
         finally:
             os.environ.clear()
             os.environ.update(prior)
+
+    def test_monitor_notifies_once_per_unresolved_problem(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            state = Path(temporary) / "state.json"
+            calls = []
+
+            def notify(command, **_kwargs):
+                calls.append(command)
+                return type("Completed", (), {"returncode": 0})()
+
+            with patch.dict(os.environ, {"MATRIK_MONITOR_STATE_FILE": str(state)}), \
+                 patch.object(MONITOR.subprocess, "run", notify):
+                MONITOR.notify_new(["drive: stale backup"])
+                MONITOR.notify_new(["drive: stale backup"])
+                MONITOR.notify_new([])
+                MONITOR.notify_new(["drive: stale backup"])
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(json.loads(state.read_text())["problems"], ["drive: stale backup"])
 
 
 if __name__ == "__main__":

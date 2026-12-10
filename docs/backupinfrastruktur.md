@@ -315,3 +315,40 @@ list-timers --all`, `systemctl --user status matrik-backup.service` och
 som `python3 scripts/backup-retention-multi.py plan`; verklig `apply` kräver
 särskild driftavsikt och får aldrig användas som test. Lokal plan körs genom
 `backup-local-retention.py` utan `--apply`.
+
+### Aktiveringskontroll 2026-12-10
+
+Produktionsrevision `02bac31bc2e5c34a751f62b18f541fa8a8c1d11f` driftsattes
+med det standardiserade `prod:deploy`-flödet. Den aktuella journalrefererade
+rollbackpunkten är
+`/home/oscar/.local/share/matrik-production-backups/2026-12-10T19-12-45-041Z`.
+En verklig daglig automatisk körning via `matrik-backup.service` skapade
+`2026-12-10T19-24-14-101Z` och verifierade Drive-snapshot
+`855ffdee92a0265142b3f5f49fb387d5106665efb5137de94988f23a4b4c71e7`
+och Dropbox-snapshot
+`19b8636649652e603da09b39e389067075d3b50ee6bd6acf6050f07842f32a53`.
+En verklig komplett körning via `matrik-editorial-backup.service` skapade
+`2026-12-10T20-03-25-306Z` och verifierade Drive-snapshot
+`de63153f8b9025e57ad004e1bb0c3c6b23a6752a0beda389062e54cd311a14b5`
+och Dropbox-snapshot
+`8edc94cee8385ef5e3a80d121ba0f6735ad92d4dca995ac31986f53429c97397`.
+Full `restic check --read-data`, månatligt isolerat återställningsprov,
+återförsökstjänst, monitor och lokal gallringskontroll lyckades för båda mål.
+Den lokala gallringskontrollen hade inga godkända kandidater och raderade
+ingenting.
+
+En färsk kalenderretentionsplan kördes före första verkliga retentionen.
+Endast två oskyddade ordinarie snapshot per leverantör glömdes; `prune`
+kördes inte. Alla 41 ursprungligen kopierade `historical`-punkter och samtliga
+skyddade driftsättningspunkter behölls. Ett ursprungligen kopierat oskyddat
+operativt ID-par samt ett separat, äldre oskyddat redaktionellt ID-par är
+historiska verifieringsuppgifter, inte längre aktiva återställningspunkter.
+Historiska lokala raderingskandidater berördes inte. Den exakta reviderade
+listan finns i `docs/granskning-74-backup-2026-12-10/RADERINGSKANDIDATER.md`.
+Två tidigare listade lokala redaktionella kataloger saknas redan; orsaken är
+ännu inte fastställd. Deras externa `historical`-punkter finns kvar.
+
+Det lokala taket på 30 GiB kan stoppa nya exporter tills den separat
+godkända historiska lokala städningen genomförs. Monitorn rapporterar då
+uteblivna körningar. Skrivbordsaviseringar kräver en aktiv grafisk session;
+systemd-journalen sparar alltid felorsaken.

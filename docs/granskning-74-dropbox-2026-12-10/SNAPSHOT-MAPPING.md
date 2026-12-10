@@ -1,8 +1,8 @@
 # Drive–Dropbox-snapshot, Matrik #74
 
-Samtliga 44 kopierade punkter har samma tidpunkt, filtree, sökvägar och taggar i båda repositoryn. ID:n skiljer sig eftersom repositoryn krypteras separat. Integritetskontroll och återställningsprov redovisas separat.
+De 44 ursprungligen kopierade punkterna hade samma tidpunkt, filtree, sökvägar och taggar i båda repositoryn. Av dem är 41 märkta `historical` och finns kvar efter produktionsaktiveringens retention. En oskyddad äldre operativ punkt glömdes i båda repositoryn enligt kalenderretentionen; den raden är markerad nedan. De övriga två kopierade punkterna är skyddade driftsättningspunkter. ID:n skiljer sig eftersom repositoryn krypteras separat. Integritetskontroll och återställningsprov redovisas separat.
 
-Den nya kompletta produktionspunkten `2026-12-10T17-39-02-724Z` skapades separat i respektive repository efter kopieringen. Drive-ID: `5a29a7b8c446b7ccc2feb2a1603187aa2c64269090afbd35491a263e8ced5b6f`. Dropbox-ID: `d9a070b4a237d0e5cb54e91b31d7790fb88e8c979de49641b0352b2815d46887`. Båda har ursprungsmanifestets SHA-256 `d3bbc08dac541fbf91d26657ae2bd58af022d2b2e4cb7f34ed9997271f2b1f64`, redaktionell klass och 524 filposter. Båda har återställts och PostgreSQL-verifierats.
+Den nya kompletta produktionspunkten `2026-12-10T17-39-02-724Z` skapades separat i respektive repository efter kopieringen. Drive-ID: `5a29a7b8c446b7ccc2feb2a1603187aa2c64269090afbd35491a263e8ced5b6f`. Dropbox-ID: `d9a070b4a237d0e5cb54e91b31d7790fb88e8c979de49641b0352b2815d46887`. Båda har ursprungsmanifestets SHA-256 `d3bbc08dac541fbf91d26657ae2bd58af022d2b2e4cb7f34ed9997271f2b1f64`, redaktionell klass och 524 filposter. Båda återställdes och PostgreSQL-verifierades innan de senare glömdes enligt kalenderretentionen 2026-12-10. Den lokala punkten finns kvar och omfattas inte av automatisk lokal gallring.
 
 | Källa | Klass | Ursprunglig tidpunkt | Drive-ID | Dropbox-ID | Skydd |
 | --- | --- | --- | --- | --- | --- |
@@ -48,5 +48,5 @@ Den nya kompletta produktionspunkten `2026-12-10T17-39-02-724Z` skapades separat
 | 2026-12-09T20-13-48-082Z | editorial | 2026-12-09T20:17:40Z | db416db96dbebaf2d514fa50a55a1fbedf7ef74a642966dcaea26f6c79378144 | 875d16b42a7fc77fd7b37ab2e65bdc1eb5807c56061692d08b39825bb1638cc1 | historical |
 | 2026-12-10T11-11-31-258Z | editorial | 2026-12-10T14:30:49.129697976+01:00 | 59111da33471d51a7e630fb6c04676805bfb64aa1592021a779d63c59832f987 | 52c673b9c7b613978f6c8de4ea7c2b7fa67784fc457c1f7b83cc7676aac54d19 | deployment |
 | 2026-12-10T11-11-31-258Z | editorial | 2026-12-10T14:36:07.257575007+01:00 | 5930a7d5fac3d337924df0255916382f01cf394d02e4acdb47cc346eb781d34a | c98c1bcdac4c8ce0b90d55d2e975867c757521f074f8a9d0d3873e4d77df1720 | deployment |
-| 2026-12-09T23-00-46-149Z | operational | 2026-12-10T14:46:57.20456276+01:00 | 84c4a21f9d6425d3e4d7a3946cb11cd91e695ffcde606b4c0c9d2045c19ed2cc | ebedbf0affe16b99e2aedffe58b8056902bc0a42174196dbf854ccbd9d29d335 |  |
+| 2026-12-09T23-00-46-149Z | operational | 2026-12-10T14:46:57.20456276+01:00 | 84c4a21f9d6425d3e4d7a3946cb11cd91e695ffcde606b4c0c9d2045c19ed2cc | ebedbf0affe16b99e2aedffe58b8056902bc0a42174196dbf854ccbd9d29d335 | Oskyddad; glömd av kalenderretention 2026-12-10 |
 | legacy-local | legacy-local | 2026-12-10T17:40:08.074152631+01:00 | 0b6f87ea99d50432878bff64e1e16cf37e92fb4bb6ab29f714f81847662b757c | 0789b2e3a27cbd9f5a83c2a31367d1cbbaedd5292a35e3b8e27f85e463310aa0 | historical |
