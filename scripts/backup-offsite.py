@@ -16,7 +16,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 
 
 def fail(message):
@@ -169,13 +169,13 @@ def lock():
 
 def clean_stale_temporary():
     temporary_root = Path(tempfile.gettempdir())
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
-    for prefix in ("matrik-offsite-", "matrik-offsite-restore-",
+    # All Matrik writers share the lock held by the caller, so any existing
+    # owned temporary directory with these prefixes belongs to an ended run.
+    for prefix in ("matrik-offsite-",
                    "matrik-source-archive-", "matrik-legacy-local-restore-"):
         for directory in temporary_root.glob(prefix + "*"):
             if directory.is_dir() and not directory.is_symlink() and \
-               directory.stat().st_uid == os.getuid() and \
-               datetime.fromtimestamp(directory.stat().st_mtime, timezone.utc) < cutoff:
+               directory.stat().st_uid == os.getuid():
                 shutil.rmtree(directory)
 
 

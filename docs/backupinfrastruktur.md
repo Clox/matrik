@@ -60,7 +60,7 @@ temporär databas i den separata testcontainern. Den ursprungliga backupen och
 produktionen ändras inte. Före tillfällig staging krävs minst 3 GiB ledigt,
 eller två gånger beräknad uppackad datamängd plus 1 GiB om det är mer.
 Avbrutna körningar städar sin temporära katalog; vid nästa körning tas även
-egna ofullständiga temporära kataloger äldre än 24 timmar bort.
+egna kvarlämnade temporära kataloger bort direkt under det gemensamma låset.
 
 `retention-plan` är en **torrkörning** per klass (`operational` och
 `editorial`) med 14 dagliga, 8 veckovisa, 12 månatliga och 2 årliga perioder.
@@ -84,7 +84,9 @@ schemalagd lokal backup. Den använder samma projektspecifika `flock` som
 `backup-offsite.py` och de historiska migreringsskripten, kontrollerar ledigt utrymme
 (minst 5 GiB eller dubbla största tidigare backupen), skapar en unik
 `.incomplete-*`-katalog och städar den vid fel. Vid nästa körning städas även
-ofullständiga kataloger som är äldre än 24 timmar efter exempelvis strömavbrott.
+egna kvarlämnade ofullständiga kataloger äldre än 24 timmar efter exempelvis
+strömavbrott. Övergångsgränsen skyddar den ännu aktiva äldre backupen, som
+inte använder det nya låset.
 `MATRIK_BACKUP_LOCAL_CAP_GIB` kan sätta ett övre tak för befintliga och nästa
 beräknade lokala backup tillsammans. Lämna det osatt tills den gamla lokala
 historiken har migrerats; om skyddade punkter gör att taket överskrids stoppar

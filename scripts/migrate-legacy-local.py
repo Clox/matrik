@@ -11,7 +11,6 @@ import stat
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone, timedelta
 
 SOURCE = Path("/home/oscar/projects/matrik/.local")
 
@@ -29,10 +28,8 @@ def interrupted(_signal, _frame):
 
 
 def clean_stale_temporary():
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
     for path in Path(tempfile.gettempdir()).glob("matrik-legacy-local-restore-*"):
-        if path.is_dir() and not path.is_symlink() and path.stat().st_uid == os.getuid() and \
-           datetime.fromtimestamp(path.stat().st_mtime, timezone.utc) < cutoff:
+        if path.is_dir() and not path.is_symlink() and path.stat().st_uid == os.getuid():
             shutil.rmtree(path)
 
 

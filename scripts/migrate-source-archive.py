@@ -6,7 +6,7 @@ remote restore coexist only while their file hashes and metadata are checked.
 """
 import argparse
 from contextlib import contextmanager
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 import fcntl
 import hashlib
 import json
@@ -39,10 +39,8 @@ def interrupted(_signal, _frame):
 
 
 def clean_stale_temporary():
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
     for path in Path(tempfile.gettempdir()).glob("matrik-source-archive-*"):
-        if path.is_dir() and not path.is_symlink() and path.stat().st_uid == os.getuid() and \
-           datetime.fromtimestamp(path.stat().st_mtime, timezone.utc) < cutoff:
+        if path.is_dir() and not path.is_symlink() and path.stat().st_uid == os.getuid():
             shutil.rmtree(path)
 
 

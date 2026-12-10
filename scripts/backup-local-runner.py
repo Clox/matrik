@@ -25,10 +25,11 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise RuntimeError("Another Matrik backup is running")
-        # A previous SIGKILL or power loss can leave only unpublished staging.
+        # Older production services do not yet share this lock during transition.
         stale_before = datetime.now(timezone.utc) - timedelta(hours=24)
         for staged in root.glob(".incomplete-*"):
-            if staged.is_dir() and datetime.fromtimestamp(staged.stat().st_mtime, timezone.utc) < stale_before:
+            if staged.is_dir() and not staged.is_symlink() and staged.stat().st_uid == os.getuid() and \
+               datetime.fromtimestamp(staged.stat().st_mtime, timezone.utc) < stale_before:
                 shutil.rmtree(staged)
         minimum = int(os.environ.get("MATRIK_BACKUP_MIN_FREE_GIB", "5")) * 1024 ** 3
         prior = [p for p in root.iterdir() if p.is_dir() and p.name[:4].isdigit()]
