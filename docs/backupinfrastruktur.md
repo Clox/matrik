@@ -2,11 +2,11 @@
 
 ## Status och gräns
 
-Utvecklingsimplementation och Drive-pilot gjordes 2026-12-10 på grenen
-`codex/matrik-backup-infrastructure`. **Aktiv produktion kör fortfarande den
-tidigare automatiska backupen.** Installera inte om systemd-tjänster eller
-aktivera ny lokal gallring utan separat driftbeslut. Inga gamla backupper får
-tas bort utifrån enbart ett listat Restic-snapshot.
+Utvecklingsimplementation och den dubbla externa piloten gjordes 2026-12-10
+på grenen `codex/matrik-backup-infrastructure`. Oscar godkände därefter
+aktivering av permanent automatisk backup. Aktuell driftsstatus finns längst
+ned i dokumentet. Ingen historisk lokal radering är godkänd; inga gamla
+backupper får tas bort utifrån enbart ett listat Restic-snapshot.
 
 Den privata externa destinationen är
 `rclone:matrik-drive:Backups/Matrik/restic`, skild från Teleletas repository.
@@ -69,12 +69,14 @@ punkter får behålla sitt ursprungliga `createdAt` i snapshotets tid, medan
 millisekunderna och källmanifestets SHA-256 finns i offsite-manifestet. Den
 historiska taggen ska inte tas bort förrän separat retention för migrerad
 historia har beslutats; den kan annars göra äldre punkter till omedelbara
-gallringskandidater. Verklig gallring kräver det
+gallringskandidater. Verklig snapshotgallring kräver det
 separata kommandot `retention-apply`, en produktionsjournal och
 `MATRIK_RETENTION_APPLY` satt till exakt repositoryadress. Det kommandot
 kontrollerar att senaste aktiva driftsättningsbackup har ett skyddat externt
-snapshot och kör Restic-kontroll före och efter. **Det ska inte köras på det
-verkliga repositoryt som test eller före godkänd övergång.** Skydd kan upphöra
+snapshot, gör en ny torrkörning, avvisar alla valda punkter med `historical`
+eller `deployment` och kör Restic-kontroll före och efter. `forget` körs utan
+`prune`; de 64 extra Dropbox-objekten lämnas orörda. **Kör aldrig verklig
+`retention-apply` som test.** Skydd kan upphöra
 först när journalens aktuella rollbackreferens inte längre pekar på backupen,
 offlineköer och data har bedömts och en ny fungerande återställningspunkt är
 verifierad. Gamla skyddade lokala mappar frigörs aldrig automatiskt.
@@ -87,17 +89,20 @@ schemalagd lokal backup. Den använder samma projektspecifika `flock` som
 egna kvarlämnade ofullständiga kataloger äldre än 24 timmar efter exempelvis
 strömavbrott. Övergångsgränsen skyddar den ännu aktiva äldre backupen, som
 inte använder det nya låset.
-`MATRIK_BACKUP_LOCAL_CAP_GIB` kan sätta ett övre tak för befintliga och nästa
-beräknade lokala backup tillsammans. Lämna det osatt tills den gamla lokala
-historiken har migrerats; om skyddade punkter gör att taket överskrids stoppar
+`MATRIK_BACKUP_LOCAL_CAP_GIB` sätter ett övre tak för befintliga och nästa
+beräknade lokala backup tillsammans. Om skyddade punkter gör att taket överskrids stoppar
 ny körning utan att ta bort en fungerande backup.
 `backup-instance.js` publicerar
 den slutliga backupmappen först efter två befintliga återställningskontroller.
-Ingen automatisk lokal gallring är aktiverad i utvecklingskoden under
-övergången. `backup-retention-plan.js` visar vilka ordinarie mappar som kan
-bli kandidater när extern verifiering och separat raderingsbeslut finns; den
+`backup-retention-plan.js` visar vilka ordinarie mappar som kan
+bli kandidater när extern verifiering finns; den
 bevarar senaste operativa, senaste redaktionella, ofullständiga, markerade och
 journalrefererade mappar.
+`backup-local-retention.py` får bara gallra punkter från och med den privata
+aktiveringsstämpeln i `activation.json`, aldrig de 31 tidigare historiska
+raderingskandidaterna. Den kräver att båda externa repositoryn innehåller
+snapshot med exakt källtagg och rätt backupklass. Kör utan `--apply` för
+torrkörning. Väntande uppladdning eller skyddad punkt gallras inte.
 
 ## Historisk migrering och lokal konsolidering
 
@@ -124,42 +129,7 @@ bevaras separat med `migrate-legacy-local.py`; även den kör full återställni
 och hashkontroll innan någon lokal radering ens kan föreslås. Historiska
 tokenfiler behandlas som hemligheter, även om de numera är inaktuella.
 
-## Förberedd aktivering
-
-Ingen systemd-enhet eller produktionsinstallation har ändrats av migreringen.
-Vid separat driftbeslut kan befintliga `matrik-backup.service` och
-`matrik-editorial-backup.service` byta `ExecStart` till
-`python3 scripts/backup-automatic.py` respektive samma kommando med
-`--include-editorial`. Den använder den befintliga lokala runnern och därefter
-`backup-offsite.py`; den skapar inget parallellt backupformat. En misslyckad
-uppladdning lämnar en enda `.matrik-offsite-pending.json` (0600) med sökvägen
-till den verifierade lokala punkten. Nästa automatiska körning återförsöker
-den punkten före en ny lokal backup. Det lokala kapacitetstaket stoppar
-ytterligare tillväxt om en längre extern störning ändå kvarstår. Ge tjänsten
-tillräcklig `TimeoutStartSec` för full fjärråterställning och behåll det
-befintliga schemat tills driftbeslutet är fattat.
-
-För `prod:deploy` och `prod:rollback` finns ett separat **opt-in**:
-`MATRIK_DEPLOY_OFFSITE_REQUIRED=1` gör att ett skyddat externt snapshot med
-taggen `deployment` måste återställningsverifieras före lokal
-driftsättningsmarkör och innan kodbyte tillåts. Variabeln är inte
-aktiverad i produktion. Vid aktivering krävs privata Restic-/rclone-variabler
-och en separat PostgreSQL-testcontainer. Den lokala journalreferensen behålls
-även när extern kopia finns.
-Schemalagd kalenderretention får först köras efter en granskad torrkörning som
-visar att `historical` och den aktuella `deployment`-punkten bevaras.
-Lokal gallring ska utgå från `backup-retention-plan.js`, kräva verifierad extern
-motsvarighet och behålla journalrefererad rollback, senaste operativa och
-senaste fulla redaktionella punkt. Lokal kapacitetstak sätts först när gamla
-punkter har avvecklats med uttryckligt godkännande. Automatisk återställnings-
-kontroll kan använda `restore-test` på senaste fulla redaktionella snapshot
-i isolerad databas; `backup-monitor.py` ger varaktiga fel och kritisk diskbrist
-som aviseringar. `prod:deploy` fortsätter skapa och verifiera en lokal komplett
-backup före kodbyte; dess journalreferens får aldrig flyttas utan uppdaterad
-driftsättningslogik och separat beslut. `prod:rollback` fortsätter använda den
-lokala journalpunkten och befintliga kontroller av data och offlineköer.
-
-## Återställning efter total datorförlust
+## Google Drive-återställning efter total datorförlust
 
 1. Öppna Matrik Recovery Kit i Bitwarden från en annan enhet. Installera
    Restic, rclone, Docker och Node.js 22+ på ny dator. Klona exakt önskad
@@ -185,13 +155,13 @@ lokala journalpunkten och befintliga kontroller av data och offlineköer.
 och minst 5 GiB är ledigt. Den returnerar felstatus först när ett problem är
 varaktigt eller diskutrymmet kritiskt; enstaka misslyckade återförsök ger
 inget eget larm. Status sparas privat i
-`~/.local/share/matrik-offsite/status.json`. **Ingen fristående
-aviseringstjänst har aktiverats** medan den aktiva produktionsbackupen ska
-vara oförändrad. Koppla senare monitorns felstatus till systemd/extern
-övervakning och prova leverans till Oscar även när datorn är avstängd.
-Efter att extern gallring schemalagts kan
-`MATRIK_RETENTION_MONITOR_ENABLED=1` aktivera larm när ingen gallring lyckats
-på 35 dagar.
+`~/.local/share/matrik-offsite/status.json` och motsvarande Dropbox-status.
+Den aktiverade monitortimern kör `--notify`, sparar vilka problem som redan
+aviserats och skickar endast en ny skrivbordsavisering när ett nytt problem
+uppstår. Alla problem finns också i systemd-journalen. Lokal
+skrivbordsavisering når inte en avstängd dator; en separat extern kanal är
+ett kvarstående förbättringsbeslut. Retention larmar efter 35 dagar utan
+lyckad körning från aktiveringstidpunkten.
 
 ## Oberoende Dropbox-repository och tvåmålskörning
 
@@ -231,7 +201,7 @@ innehåll och metadata som har säkerhetskopierats.
 
 Den privata filen `~/.config/matrik-backup/targets.json` (0600) beskriver
 separata repository-, lösenords-, rclone- och statusfiler för `drive` och
-`dropbox`. `MATRIK_OFFSITE_TARGETS_FILE` pekar på den. Det framtida
+`dropbox`. `MATRIK_OFFSITE_TARGETS_FILE` pekar på den. Det aktiva
 `scripts/backup-multi.py` skapar **en** verifierad lokal backup med befintlig
 runner, vilket gör PostgreSQL-dump och redaktionell Google-export en gång.
 Sedan anropas befintlig `backup-offsite.py` för varje destination var för sig.
@@ -244,14 +214,14 @@ fel utan att gallra fungerande punkter.
 `backup-monitor.py` kan läsa båda statusfilerna och larmar först vid
 varaktig försening per destination; kritisk disk rapporteras en gång.
 
-Vid separat produktionsbeslut kan befintliga operativa och redaktionella
-systemd-enheter använda `backup-multi.py` i stället för den tidigare
-enmålsingången. Startschemat kan initialt vara lika för båda leverantörerna:
+De befintliga operativa och redaktionella systemd-enheterna använder
+`backup-multi.py` i stället för den tidigare enmålsingången. Startschemat
+är lika för båda leverantörerna:
 operativt dagligen, redaktionellt veckovis och 14 dagliga, 8 veckovisa,
 12 månatliga, 2 årliga perioder per klass och repository. Båda har tillräcklig
 ledig kvot för denna historik. Perioderna kan justeras separat efter uppmätt
 tillväxt och återställningsbehov; `historical` och `deployment` är skyddade
-tills särskild bevarandeplan godkänts. Under den framtida opt-in-spärren för
+tills särskild bevarandeplan godkänts. Under opt-in-spärren för
 `prod:deploy` försöker `backup-multi.py` skyddad uppladdning
 till båda; minst en fullständigt verifierad extern punkt krävs för att den
 spärren ska passeras. Båda fel innebär stopp före kodbyte. `prod:rollback`
@@ -266,12 +236,82 @@ driftsättningspunkter får inte ackumuleras utan en daterad granskningslista.
 Den första bevarade driftsättningspunkten och de migrerade historiska punkterna
 fortsätter vara skyddade tills deras särskilda bevarandeplan beslutats.
 
-**Ingen aktiv produktionsenhet, timer, lokal gallring eller extern
-retention-apply har ändrats eller körts.** Före övergång: verifiera ny
-produktionsrevision och `prod:status`/`prod:check`, kontrollera att båda
-Recovery Kit-vägarna fungerar utanför Lenovard, kör full Dropbox-återställning,
-granska separat retention-plan och den exakta lokala raderingslistan. Välj
-sedan godkänd tidpunkt för aktivering, observera minst en lyckad operativ och
-redaktionell körning till båda mål, aktivera monitor/avisering, och avveckla
-det äldre `ExecStart` först när den nya vägen är verifierad. Behåll de
-befintliga timrarna och rollbackreglerna under övergången.
+Övergången har nu godkänts. De tidigare punkterna ovan beskriver motivet till
+den befintliga tvåmålsimplementationen; faktisk driftsstatus finns nedan.
+
+## Permanent automatiskt flöde
+
+De befintliga `matrik-backup.timer` (daglig) och
+`matrik-editorial-backup.timer` (veckovis) behålls. Endast deras tjänsters
+`ExecStart` byts via versionshanterade drop-ins under `ops/systemd/` till
+`backup-multi.py`. Den kör den befintliga verifierade lokala exporten **en
+gång** och därefter oberoende uppladdning, Restic-kontroll, filåterläsning och
+isolerad PostgreSQL-återställning för Drive och Dropbox. Vid tillfälligt
+leverantörsfel bevaras en privat väntande markör. `matrik-backup-retry.timer`
+försöker igen var tredje timme utan ny PostgreSQL-/Google-export.
+
+`matrik-backup-check.timer` läser samtliga datapack varje vecka;
+`matrik-backup-restore.timer` återställer senaste kompletta redaktionella
+punkt från vardera leverantören i isolerad databas varje månad.
+`matrik-backup-retention.timer` kör månadsvis ny torrkörning, avvisar
+historiska och skyddade punkter, och tillämpar 14 dagliga, 8 veckovisa,
+12 månatliga och 2 årliga perioder **per klass och repository**. `prune` körs
+inte. `matrik-backup-local-retention.timer` får dagligen ta bort endast
+nya, verifierade, oskyddade punkter efter aktiveringsstämpeln. Dess
+förkontroll kräver motsvarande snapshot hos båda leverantörerna. De äldre
+31 lokala kandidaterna berörs inte.
+
+Privat `~/.config/matrik-backup/production.env` innehåller sökvägar till
+targets, återställningscontainer, journal och aktiveringsstämpel samt ett
+lokalt tak på 30 GiB. Den innehåller inga lösenord; deras separata filer är
+0600. Överstiger den skyddade historiken taket stoppas nästa nya export
+hellre än att gallra fungerande backupper. `matrik-backup-monitor.timer`
+kontrollerar varje timme de två statusfilerna: operativ punkt högst 48 timmar,
+redaktionell högst åtta dagar, full integritetskontroll högst åtta dagar,
+isolerat återställningsprov högst 35 dagar, retention högst 35 dagar efter
+aktivering och minst 5 GiB lokalt ledigt. `backup-monitor.py --notify`
+skickar en skrivbordsavisering endast när ett nytt olöst problem uppstår och
+skriver samtidigt problemet i systemd-journalen. Journalen kvarstår även om
+ingen grafisk session kan visa skrivbordsaviseringen.
+
+`prod:deploy` läser samma privata miljöfil. När
+`MATRIK_DEPLOY_OFFSITE_REQUIRED=1` krävs ett skyddat och fullständigt
+återställningsverifierat snapshot hos minst en leverantör innan kodbyte.
+Misslyckande hos den andra sparas för återförsök. Den lokala
+driftsättningspunkten stannar på sin journalrefererade sökväg och
+`prod:rollback` använder oförändrade dataskyddskontroller.
+
+### Återställ från endera leverantören efter total förlust av Lenovard
+
+1. Öppna `Matrik Recovery Kit` i Bitwarden **på en annan enhet**. Hämta
+   repositoryadress, separat Restic-lösenord, full rclone-konfiguration och
+   OAuth-instruktion för vald leverantör. Klona Matrik från GitHub på ny dator
+   och installera Restic, rclone, Docker, PostgreSQL-verktyg och Node.js.
+2. Skapa privat lösenordsfil och rclone-konfiguration (0600). Använd endast
+   vald leverantörs remote. För Drive måste samma OAuth-klient-ID med
+   `drive.file` återauktoriseras om token saknas; Dropbox kan auktoriseras
+   oberoende. Sätt `RESTIC_REPOSITORY`, `RESTIC_PASSWORD_FILE` och
+   `RCLONE_CONFIG` för enbart detta repository.
+3. Kör `restic snapshots --json` och `restic check --read-data`. Välj ett
+   komplett redaktionellt snapshot; kör `restic restore ID --target
+   /privat/tom-katalog`. Verifiera `manifest.json` mot SHA-256 för alla
+   enskilda filer. `database.dump` är den konsistenta PostgreSQL-dumpen;
+   `files/` innehåller publicerade och lokala filer och `editorial/`
+   innehåller arbetsbok och originalbilder.
+4. Återställ dumpen i **separat** PostgreSQL-container och kör
+   `scripts/verify-backup.js` med återställd snapshotkatalog. Kontrollera
+   databasavtryck, publicerade filer och redaktionella original. Följ
+   `docs/drift-omgang-d.md` för ordningen vid verklig återstart, kontrollera
+   revision, behörigheter och frånkopplade enheters köer innan appen blir
+   skrivbar. Drive behöver aldrig användas för en Dropbox-återställning.
+
+### Enhetsinstallation och kontroll
+
+Versionshanterade enheter finns under `ops/systemd/`; installerade kopior
+finns i `~/.config/systemd/user/`. Kontrollera med `systemctl --user cat
+matrik-backup.service matrik-editorial-backup.service`, `systemctl --user
+list-timers --all`, `systemctl --user status matrik-backup.service` och
+`journalctl --user -u matrik-backup.service`. Kör retention manuellt enbart
+som `python3 scripts/backup-retention-multi.py plan`; verklig `apply` kräver
+särskild driftavsikt och får aldrig användas som test. Lokal plan körs genom
+`backup-local-retention.py` utan `--apply`.

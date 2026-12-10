@@ -156,13 +156,29 @@ def perform_existing(root, targets, source, uploader=upload):
             "pendingTargets": sorted(pending), "errors": errors}
 
 
+def perform_pending(root, targets, uploader=upload):
+    pending = read_pending(root, targets)
+    errors = {}
+    for name, source in list(pending.items()):
+        try:
+            uploader(source, targets[name], (source / ".matrik-deployment-hold").exists())
+            pending.pop(name)
+            save_pending(root, pending)
+        except RuntimeError as error:
+            errors[name] = str(error)
+    return {"retried": True, "pendingTargets": sorted(pending), "errors": errors}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--include-editorial", action="store_true")
     parser.add_argument("--backup-dir", type=Path,
                         help="Upload an existing verified deployment backup instead of exporting again")
     parser.add_argument("--protect-deployment", action="store_true")
+    parser.add_argument("--retry-only", action="store_true")
     args = parser.parse_args()
+    if args.retry_only and (args.backup_dir or args.include_editorial or args.protect_deployment):
+        raise RuntimeError("--retry-only cannot create or select a backup")
     if args.protect_deployment != bool(args.backup_dir):
         raise RuntimeError("--backup-dir requires --protect-deployment and vice versa")
     root = Path(os.environ.get("MATRIK_BACKUP_DEST_DIR") or ROOT / ".local/backups/complete").resolve()
@@ -170,14 +186,15 @@ def main():
     targets = load_targets()
     with (root / ".matrik-automatic.lock").open("a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        outcome = perform_existing(root, targets, args.backup_dir) if args.backup_dir else \
+        outcome = perform_pending(root, targets) if args.retry_only else \
+                  perform_existing(root, targets, args.backup_dir) if args.backup_dir else \
                   perform(root, targets, args.include_editorial)
     errors = outcome.pop("errors")
     print(json.dumps(outcome))
     if errors:
         for name, error in errors.items():
             print(f"Matrik offsite target {name} failed: {error}", file=sys.stderr)
-        if not args.backup_dir or not outcome["verifiedTargets"]:
+        if args.retry_only or (not args.backup_dir or not outcome["verifiedTargets"]):
             raise RuntimeError("One or more required offsite targets remain pending")
 
 

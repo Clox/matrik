@@ -1,0 +1,10 @@
+[Unit]
+Description=Read all Matrik Restic data at both providers
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/oscar/projects/matrik-production
+EnvironmentFile=/home/oscar/projects/matrik-production/.local/prod-runtime.env
+EnvironmentFile=/home/oscar/.config/matrik-backup/production.env
+ExecStart=/usr/bin/python3 scripts/backup-health.py check
+TimeoutStartSec=12h

@@ -71,7 +71,9 @@ async function realAdapter() {
   const runtime=parseEnv(await fs.readFile(path.join(prod,".local/prod-runtime.env")));
   const provisionFile=path.join(prod,".local/prod-provision.env");
   const provision=await fs.readFile(provisionFile).then(parseEnv).catch(error=>{if(error.code==="ENOENT")return {};throw error;});
-  const env={...process.env,...runtime};
+  const offsiteFile=path.join(os.homedir(),".config/matrik-backup/production.env");
+  const offsite=await fs.readFile(offsiteFile).then(parseEnv).catch(error=>{if(error.code==="ENOENT")return {};throw error;});
+  const env={...process.env,...runtime,...offsite};
   const before=run("git",["rev-parse","HEAD"],prod);
   const logFile=path.join(prod,".local/production-actions.jsonl");
   const backupRoot=path.resolve(runtime.MATRIK_BACKUP_DEST_DIR||path.join(prod,".local/backups/complete"));
@@ -114,7 +116,7 @@ async function realAdapter() {
     },
     verifyBackup:async backup=>{
       await subprocess(process.execPath,["scripts/verify-backup.js","--backup-dir",backup],prod,env);
-      if (process.env.MATRIK_DEPLOY_OFFSITE_REQUIRED === "1") {
+      if (env.MATRIK_DEPLOY_OFFSITE_REQUIRED === "1") {
         const dual=Boolean(env.MATRIK_OFFSITE_TARGETS_FILE);
         await subprocess("python3",dual
           ? [path.join(root,"scripts/backup-multi.py"),"--protect-deployment","--backup-dir",backup]

@@ -1,6 +1,7 @@
 """Failure isolation for the opt-in two-destination Matrik backup runner."""
 import importlib.util
 import json
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import tempfile
@@ -109,6 +110,35 @@ class MultiDestinationTest(unittest.TestCase):
             alerts = MONITOR.inspect_all(files, 20 * 1024 ** 3, now)
             self.assertEqual(len(alerts), 1)
             self.assertTrue(alerts[0].startswith("dropbox:"))
+
+    def test_retry_only_does_not_export_another_local_backup(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "verified"
+            source.mkdir()
+            (source / "manifest.json").write_text("{}")
+            MODULE.save_pending(root, {"dropbox": source})
+            uploads = []
+            outcome = MODULE.perform_pending(root, {"dropbox": {"name": "dropbox"}},
+                                             lambda backup, target, protected: uploads.append(
+                                                 (backup, target["name"], protected)))
+            self.assertEqual(uploads, [(source, "dropbox", False)])
+            self.assertEqual(outcome["pendingTargets"], [])
+            self.assertFalse(MODULE.pending_path(root).exists())
+
+    def test_monitor_flags_stale_integrity_and_restore_checks(self):
+        now = datetime.now(timezone.utc)
+        prior = dict(os.environ)
+        try:
+            os.environ["MATRIK_MONITOR_CHECKS_ENABLED"] = "1"
+            status = {"lastOperational": now.isoformat(), "lastEditorial": now.isoformat(),
+                      "lastFullCheck": (now - timedelta(days=9)).isoformat(),
+                      "lastRestoreTest": (now - timedelta(days=36)).isoformat()}
+            alerts = MONITOR.problems(status, 20 * 1024 ** 3, now)
+            self.assertEqual(len(alerts), 2)
+        finally:
+            os.environ.clear()
+            os.environ.update(prior)
 
 
 if __name__ == "__main__":

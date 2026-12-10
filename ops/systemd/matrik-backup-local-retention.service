@@ -1,0 +1,10 @@
+[Unit]
+Description=Retain only current verified Matrik local points after activation
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/oscar/projects/matrik-production
+EnvironmentFile=/home/oscar/projects/matrik-production/.local/prod-runtime.env
+EnvironmentFile=/home/oscar/.config/matrik-backup/production.env
+ExecStart=/usr/bin/python3 scripts/backup-local-retention.py --apply
+TimeoutStartSec=3h

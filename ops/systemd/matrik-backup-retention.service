@@ -1,0 +1,10 @@
+[Unit]
+Description=Apply protected Matrik calendar snapshot retention without prune
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/oscar/projects/matrik-production
+EnvironmentFile=/home/oscar/projects/matrik-production/.local/prod-runtime.env
+EnvironmentFile=/home/oscar/.config/matrik-backup/production.env
+ExecStart=/usr/bin/python3 scripts/backup-retention-multi.py apply
+TimeoutStartSec=6h

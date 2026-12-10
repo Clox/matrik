@@ -213,6 +213,15 @@ def retention_args(kind):
             "--keep-monthly", "12", "--keep-yearly", "2")
 
 
+def retention_selection(env, kind):
+    groups = json.loads(restic(env, "forget", "--dry-run", "--json", *retention_args(kind)))
+    removed = [item for group in groups for item in (group.get("remove") or [])]
+    for item in removed:
+        if set(item.get("tags") or ()) & {"historical", "deployment"}:
+            fail("Retention selected a protected historical or deployment snapshot")
+    return removed
+
+
 def check_deployment_protection(env, journal_file):
     if not journal_file or not journal_file.is_file():
         fail("Retention requires an existing deployment journal")
@@ -249,20 +258,20 @@ def main():
             return
         if args.action == "retention-plan":
             for kind in ("operational", "editorial"):
-                result = restic(env, "forget", "--dry-run", *retention_args(kind))
-                print(f"{kind}:\n{result}")
+                removed = retention_selection(env, kind)
+                print(json.dumps({"kind":kind,"remove":[item["id"] for item in removed]}))
             return
         if args.action == "retention-apply":
             if os.environ.get("MATRIK_RETENTION_APPLY") != env["RESTIC_REPOSITORY"]:
-                fail("Set MATRIK_RETENTION_APPLY to the exact repository for real pruning")
+                fail("Set MATRIK_RETENTION_APPLY to the exact repository for real retention")
             check_deployment_protection(env,args.journal)
             restic(env,"check")
             for kind in ("operational","editorial"):
+                retention_selection(env, kind)
                 restic(env,"forget",*retention_args(kind))
-            restic(env,"prune")
             restic(env,"check")
             record_status(lastRetention=datetime.now(timezone.utc).isoformat())
-            print("Calendar retention and repository prune completed")
+            print("Calendar snapshot retention completed without repository prune")
             return
         if args.action == "backup":
             if not args.backup_dir:

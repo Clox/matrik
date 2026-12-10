@@ -14,16 +14,18 @@ rclone-uppgifterna finns utanför Git; återställningskitet måste även finnas
 Bitwarden. Lokala raderingskandidater kräver separat uttryckligt godkännande
 för varje granskad lista.
 
-## Backupövergång för uppgift #74
+## Automatisk backup för uppgift #74
 
 Läs `docs/backupinfrastruktur.md` före arbete med extern backup eller
 gallring. Matrik har separata krypterade Restic-repositoryn i Google Drive och
-Dropbox och ett privat återställningskit i Bitwarden. Den nya vägen är återställningsverifierad
-men **inte aktiverad som automatisk produktionsbackup**. Nuvarande systemd-
-timrar, lokal backup och `prod:rollback` ska bevaras tills en separat
-övergång är beslutad. `backup-offsite.py retention-plan` är läsbar;
+Dropbox och ett privat återställningskit i Bitwarden. Den godkända automatiska
+vägen använder befintliga dagliga och veckovisa timrar, gemensam lokal export,
+oberoende externa mål och separata kontroll- och retentionstimrar.
 `retention-apply` och lokal radering får inte köras som test mot verkliga
-backupper. Den aktuella driftsättningsjournalens refererade lokala backup
+backupper. Automatisk lokal gallring får endast beröra punkter efter den
+privata aktiveringsstämpeln och med verifierade kopior hos båda leverantörerna.
+De 31 historiska kandidaterna kräver separat uttryckligt raderingsbeslut.
+Den aktuella driftsättningsjournalens refererade lokala backup
 måste finnas kvar på exakt sökväg. Skriv inte Restic-lösenord, OAuth-token
 eller återställningskitet i Git eller chatt.
 
