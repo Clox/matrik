@@ -68,3 +68,15 @@ test("simulering avvisar katalog utan temporär markör", async()=>{
   assert.notEqual(attempt.code,0);
   assert.match(attempt.output,/Simulering kräver markerad katalog/);
 });
+
+test("simulering avvisar symboliska länkar i tempkatalogen", async()=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),"matrik-deploy-link-"));
+  try {
+    await fs.writeFile(path.join(dir,".matrik-simulation"),"");
+    await fs.writeFile(path.join(dir,"real-state.json"),JSON.stringify({revision:old,active:true,clean:true,ancestor:true,pushed:true}));
+    await fs.symlink(path.join(dir,"real-state.json"),path.join(dir,"state.json"));
+    const attempt=await call("deploy",dir,next);
+    assert.notEqual(attempt.code,0);
+    assert.match(attempt.output,/Simuleringsstatus måste vara en vanlig fil/);
+  } finally { await fs.rm(dir,{recursive:true,force:true}); }
+});

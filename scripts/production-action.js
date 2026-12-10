@@ -36,11 +36,15 @@ async function withLock(lock,work) {
 async function fakeAdapter(dir) {
   const resolved=await fs.realpath(dir);
   const temp=await fs.realpath(os.tmpdir());
-  if (!resolved.startsWith(`${temp}${path.sep}`) || !(await fs.stat(path.join(resolved,".matrik-simulation")).then(s=>s.isFile()).catch(()=>false)))
+  if (!resolved.startsWith(`${temp}${path.sep}`) || !(await fs.lstat(path.join(resolved,".matrik-simulation")).then(s=>s.isFile()).catch(()=>false)))
     throw new Error("Simulering kräver markerad katalog under systemets temporära katalog.");
   const stateFile=path.join(resolved,"state.json");
+  if(!(await fs.lstat(stateFile)).isFile())throw new Error("Simuleringsstatus måste vara en vanlig fil.");
+  const logFile=path.join(resolved,"operations.log");
+  const logState=await fs.lstat(logFile).catch(error=>{if(error.code==="ENOENT")return null;throw error;});
+  if(logState && !logState.isFile())throw new Error("Simuleringslogg måste vara en vanlig fil.");
   const state=JSON.parse(await fs.readFile(stateFile,"utf8"));
-  const log=async step=>fs.appendFile(path.join(resolved,"operations.log"),`${step}\n`);
+  const log=async step=>fs.appendFile(logFile,`${step}\n`);
   return {
     inspect:async()=>({revision:state.revision,active:state.active,clean:state.clean,correctDirectory:true,ancestor:state.ancestor,pushed:state.pushed}),
     migrations:async()=>state.migrations||[],
