@@ -1,5 +1,15 @@
 # Beständig utvecklingsmiljö
 
+## Backupövergång #74
+
+Den externa Restic-piloten och återställningsordningen finns i
+[`backupinfrastruktur.md`](backupinfrastruktur.md). Den nya koden för låst
+lokal backup och filbaserad extern backup finns endast i utvecklingsgrenen
+tills ett separat produktionsbeslut fattas. `prod:deploy` och `prod:rollback`
+använder fortfarande befintliga lokala verifierade backupkataloger och deras
+skyddsmarkörer. En extern återställningspunkt ersätter inte dessa sökvägar i
+nuvarande driftsättningsjournal.
+
 ## Läget på Lenovard den 10 december 2026
 
 Utvecklingskopian `/home/oscar/projects/matrik` är skild från tjänstens katalog `/home/oscar/projects/matrik-production`. `matrik.service` körde revision `680217e` från produktionskatalogen när detta arbete påbörjades. Produktionsdatabasen använder port 55433. De nya lokala kommandona använder en annan PostgreSQL-instans på port 55434 och en privat datakatalog under `~/.matrik-development`. Varken `.env` i arbetskopian eller produktionens miljöfil används av kommandona.

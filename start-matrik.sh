@@ -91,7 +91,7 @@ Description=Backup Matrik PostgreSQL and published files
 [Service]
 Type=oneshot
 WorkingDirectory=$project_dir
-ExecStart=$node_binary scripts/backup-instance.js
+ExecStart=/usr/bin/python3 scripts/backup-local-runner.py
 EOF
   cat > "$service_dir/matrik-backup.timer" <<EOF
 [Unit]
@@ -112,7 +112,7 @@ Description=Complete Matrik backup including editorial Google sources
 [Service]
 Type=oneshot
 WorkingDirectory=$project_dir
-ExecStart=$node_binary scripts/backup-instance.js --include-editorial
+ExecStart=/usr/bin/python3 scripts/backup-local-runner.py --include-editorial
 EOF
   cat > "$service_dir/matrik-editorial-backup.timer" <<EOF
 [Unit]

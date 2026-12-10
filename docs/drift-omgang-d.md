@@ -1,5 +1,16 @@
 # Matrik: installation, migrering och drift efter omgång D
 
+## Extern backup under övergången
+
+En separat krypterad Restic-pilot, filbaserad återställning och katastrofkit
+beskrivs i [`backupinfrastruktur.md`](backupinfrastruktur.md). Den befintliga
+dagliga och veckovisa produktionsbackupen är fortsatt aktiv och oförändrad.
+Ingen lokal driftsättningsbackup som journalen pekar på får flyttas även om
+den finns i det externa repositoryt; nuvarande `prod:rollback` kräver dess
+ursprungliga katalog. Före framtida aktivering av extern retention eller
+lokal gallring krävs ny granskning av återställningsprovet, skyddade punkter,
+diskutrymme och den oberoende andra kopian.
+
 ## Datamodell och åtkomst
 
 Matrik använder en egen PostgreSQL-databas. `accounts` innehåller ett stabilt Google `sub` och en separat global administratörsflagga. `households` och `memberships` styr tillgång per hushåll; en medlem kan vara ägare i ett hushåll och vanlig medlem i ett annat. `people`, `person_account_links`, `ratings` och `rating_history` bevarar fristående personposter och deras ID:n. `household_plans` innehåller ett revisionsstyrt JSONB-aggregat per hushåll för kalender, inventering, inköp, anteckningar och inställningar. `applied_operations` gör omsändning av offlineåtgärder idempotent. `invites` innehåller endast en nycklad SHA-256-digest av koden, giltighetstid och användningsstatus; `invite_attempts` begränsar försök.

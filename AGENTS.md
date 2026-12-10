@@ -1,5 +1,18 @@
 # Säker utveckling av Matrik
 
+## Backupövergång för uppgift #74
+
+Läs `docs/backupinfrastruktur.md` före arbete med extern backup eller
+gallring. Matrik har ett separat krypterat Restic-repository i Google Drive
+och ett privat återställningskit i Bitwarden. Den nya vägen är pilotverifierad
+men **inte aktiverad som automatisk produktionsbackup**. Nuvarande systemd-
+timrar, lokal backup och `prod:rollback` ska bevaras tills en separat
+övergång är beslutad. `backup-offsite.py retention-plan` är läsbar;
+`retention-apply` och lokal radering får inte köras som test mot verkliga
+backupper. Den aktuella driftsättningsjournalens refererade lokala backup
+måste finnas kvar på exakt sökväg. Skriv inte Restic-lösenord, OAuth-token
+eller återställningskitet i Git eller chatt.
+
 För den beständiga utvecklingsmiljön, testkonton, lokal katalog, Mailpit, Androidportar och full Linux/PostgreSQL-testning: läs `docs/utvecklingsmiljo.md`. Kör `npm run dev:status` före start. `dev:setup` och `dev:start` bevarar data; `dev:reset -- --plans` är den uttryckliga återställningen. Katalogen delas mellan worktrees via `~/.matrik-development` och uppdateras med `catalog:import` eller `catalog:update`. `catalog:export` skapar ett verifierat paket med publicerad och redaktionell data. Produktionssättning ingår inte i dessa kommandon.
 
 `prod:deploy` och `prod:rollback` får användas först efter en uttrycklig beställning. Läs produktionsavsnittet i `docs/utvecklingsmiljo.md`, kör `prod:status` och `prod:check`, identifiera exakt revision och kontrollera aktuell produktion på nytt. Produktionskommandona kräver både exakt `--confirm` och en tillfällig `MATRIK_PRODUCTION_ACTION`; vanliga commit/push har ingen driftkoppling. Använd aldrig simuleringsflaggan mot en verklig arbetskopia. Känd migrering kräver separat exakt kompatibilitetsbedömning. Rollback avbryts om data eller lokala filer ändrats eller frånkopplade enheters köer inte verifierats.

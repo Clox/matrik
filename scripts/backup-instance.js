@@ -7,12 +7,16 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { pipeline } from "node:stream/promises";
 import { Writable } from "node:stream";
-import { pruneVerifiedBackups } from "./backup-retention.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 const backupRoot = path.resolve(process.env.MATRIK_BACKUP_DEST_DIR || path.join(root, ".local/backups/complete"));
-const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
-const destination = path.join(backupRoot, stamp);
+const stamp = process.env.MATRIK_BACKUP_STAMP || new Date().toISOString().replaceAll(/[:.]/g, "-");
+if (!/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z$/.test(stamp))
+  throw new Error("Ogiltig backupstämpel.");
+const destination = path.join(backupRoot, `.incomplete-${stamp}`);
+const finalDestination = path.join(backupRoot, stamp);
+if (await fs.stat(finalDestination).then(()=>true).catch(error=>{if(error.code==="ENOENT")return false;throw error;}))
+  throw new Error("Backupdestinationen finns redan.");
 await fs.mkdir(destination, { recursive: true, mode: 0o700 });
 
 async function run(command, args, target = null) {
@@ -118,5 +122,5 @@ for (const relative of externalFiles) await hashExternal(relative);
 await fs.writeFile(path.join(destination,"manifest.json"),JSON.stringify(manifest,null,2),{mode:0o600});
 await run(process.execPath, ["scripts/verify-backup.js", "--backup-dir", destination, "--record-snapshot"]);
 await run(process.execPath, ["scripts/verify-backup.js", "--backup-dir", destination]);
-await pruneVerifiedBackups(backupRoot);
-console.log(`Verifierad lokal backup: ${destination}`);
+await fs.rename(destination,finalDestination);
+console.log(`Verifierad lokal backup: ${finalDestination}`);

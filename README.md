@@ -72,6 +72,8 @@ Det bygger webben, startar en systemd-tjänst och aktiverar daglig säkerhetskop
 
 Den dagliga timern tar en verifierad backup av PostgreSQL och lokalt publicerade recept/bilder. Den veckovisa timern exporterar även redaktionellt Sheet och Drive-original. Backupkatalogen anges med `MATRIK_BACKUP_DEST_DIR`; standard är `.local/backups/complete/`. Läs [återställningsinstruktionen](docs/drift-omgang-d.md) före produktionsbyte.
 
+En separat krypterad Restic-pilot till Google Drive och återställningsprov beskrivs i [backupinfrastrukturen](docs/backupinfrastruktur.md). Den nya externa vägen är ännu inte aktiverad i produktionens automatiska timerflöde.
+
 #### Öppna på mobilen
 
 Ett alternativ är Tailscale på datorn och mobilen. Matrik kan fortsätta lyssna på `127.0.0.1` och Tailscale Serve ger den en privat HTTPS-adress, även via mobilnät. HTTPS behövs för QR-skanning direkt i webbläsaren.

@@ -1,0 +1,23 @@
+# Matrik #74 – backupinfrastruktur, 10 december 2026
+
+## Resultat
+
+Ett separat krypterat Matrik-Restic-repository har skapats på Oscars befintliga Google Drive via rclone. Tre verkliga backup-punkter finns där: två kompletta redaktionella och en operativ. Samtliga tre har återlästs från Drive, fått samtliga filer hashkontrollerade och databasen återställd med godkända antal och tillståndsavtryck i en isolerad PostgreSQL-container. `restic check --read-data` har passerat. Oscar har bekräftat att Matrik Recovery Kit är sparat i Bitwarden och öppnat från en annan enhet. Inga hemligheter finns i Git.
+
+Repositoryt upptar **622 303 719 byte** för de tre punkterna. Första kompletta punkten upptog 622 119 269 byte; andra lika kompletta punkten ökade lagringen med **80 186 byte** och den separata operativa punkten med **104 264 byte**. Drive rapporterade 2 TB kvot och 1 284 662 653 401 byte ledigt efter piloten. Inget nytt abonnemang har tecknats. Restic-repository och lösenord är egna för Matrik; rclone använder samma befintliga Google OAuth-klient och token som Teleleta, så kontobehörigheten är fortfarande gemensam.
+
+Den nya utvecklingskoden ger filbaserad deduplicering, konsistenta befintliga PostgreSQL-dumpar, återställningsprov, 14 dagliga/8 veckovisa/12 månatliga/2 årliga externa punkter per klass, skydd för driftsättningspunkter, gemensamt lås, diskutrymmeskontroll, atomisk lokal publicering och städning av avbrutna körningar. Retention är torrkörd på det verkliga repositoryt och gallring har provats enbart på ett syntetiskt lokalt repository. Koden har ett konfigurerbart lokalt utrymmestak och monitor för långvariga fel, redaktionell försening, utebliven gallring och kritiskt diskutrymme. **Automatiska produktionskörningar, faktisk avisering och lokal gallring är ännu inte aktiverade.**
+
+Produktion kör fortsatt `c9269b7` i `/home/oscar/projects/matrik-production` med den gamla fungerande backupen och rollbackvägen. Ingen befintlig backup eller migrationsfil har raderats och inget verkligt `forget`/`prune` har körts.
+
+## Lagring och möjlig frigöring
+
+Det stora lokala behovet kommer främst från 26 tidsstämplade fulla produktionsbackuper om cirka 21 GiB, två överlappande källarkiv om drygt 11 GB vardera, två migrationsbackuper om 1,233 GB vardera och den gamla `.local`-katalogen om 11,582 GB. De två stora källarkiven har **4 597 byteidentiska filer** men också 80 respektive 83 egna filer och två olika gemensamma filer. Gamla `.local` har 4 680 byteidentiska filer mot migrationsarkivet, en ändrad tokenfil och sju små senare filer. Versionshanterad kod kan hämtas från GitHub; produktionsdatabas, publicerade filer, privata inställningar och möjliga unika äldre original måste bevaras. `matrik.se` är ingen verifierad komplett återställningskälla.
+
+**Ingen ytterligare lokal fil är klar för radering nu.** En läsbar kandidatlista innehåller 24 äldre produktionspunkter om sammanlagt **18 973 439 410 byte**, men de saknar individuellt verifierade externa kopior. Äldre källarkiv och migrationsbackuper saknar också verifierad extern motsvarighet. Den aktuella skyddade driftsättningspunkten på `/home/oscar/.local/share/matrik-production-backups/2026-12-10T11-11-31-258Z` måste ligga kvar på samma sökväg för `prod:rollback`. Den senaste operativa punkten och den bevarade första driftsättningspunkten behålls också. Efter historisk migrering, oberoende andra kopia, kontroll av rollback och separat godkännande kan ungefär **19 GB** äldre produktionspunkter bli möjliga att frigöra; ytterligare arkivutrymme kräver egen verifiering. Exakta sökvägar, filbyte och villkor finns i [RADERINGSKANDIDATER.md](/home/oscar/projects/matrik/docs/granskning-74-backup-2026-12-10/RADERINGSKANDIDATER.md).
+
+## Nästa driftbeslut
+
+Migrera och återställningsprova de historiska kandidatpunkter som ska bevaras, ordna en andra oberoende krypterad kopia av särskilt viktig data på separat leverantör eller offline-disk och kontrollera dess kapacitet. Därefter kan Oscar granska en exakt raderingslista. Aktivering av nya scheman, aviseringar och eventuell lokal gallring kräver separat beslut och ny kontroll av produktionsrevision och rollbackjournal. Ingen Quire-status har ändrats.
+
+Kod och återställningsinstruktioner finns i [backupinfrastruktur.md](/home/oscar/projects/matrik/docs/backupinfrastruktur.md). Test- och säkerhetsdetaljer finns i [TEKNISKT.md](/home/oscar/projects/matrik/docs/granskning-74-backup-2026-12-10/TEKNISKT.md). `npm run test:full` passerade 198 tester, `npm run build` passerade och det isolerade återställningsprovet av alla tre externa punkter lyckades.
