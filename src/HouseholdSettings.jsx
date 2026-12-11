@@ -9,6 +9,7 @@ import { preferredHouseholdKey } from "./household-context.js";
 import MatrikDialog from "./MatrikDialog.jsx";
 import { dialogCopy } from "./dialog-copy.js";
 import { signalInvitationsChanged } from "./InvitationMonitor.jsx";
+import DismissibleDetails from "./DismissibleDetails.jsx";
 
 const roleName = { owner: "Ägare", member: "Medlem", limited: "Begränsad medlem" };
 
@@ -128,13 +129,13 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
             onClick={() => switchHousehold(item.householdId)}>
             <strong>{item.name}</strong><small>{t(roleName[item.role])}{item.householdId === householdId ? t(" · Aktivt") : ""}{!item.visible ? t(" · Dolt i växlaren") : ""}</small>
           </button>
-          <details className="household-action-menu">
+          <DismissibleDetails className="household-action-menu">
             <summary aria-label={`${t("Åtgärder för")} ${item.name}`}><Ellipsis size={20} /></summary>
             <div><button type="button" disabled={busy} onClick={() => void action(async () => {
               await api(`/api/households/${item.householdId}/visibility`, "PATCH", { visible: !item.visible });
               window.location.reload();
             })}>{item.visible ? t("Dölj i växlaren") : t("Visa i växlaren")}</button></div>
-          </details>
+          </DismissibleDetails>
         </div>)}
       </div>
       <div className="household-settings-actions">
@@ -197,7 +198,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
       <div className="household-settings-list">
         {people.map((person) => <div className="household-settings-person" key={person.id}>
           <div><strong>{person.name}</strong><small>{person.role ? `${t(roleName[person.role])}${t(" · Eget konto")}` : person.linkedAccountId ? t("Eget konto · Ej aktiv medlem") : t("Utan konto")}</small></div>
-          <details className="household-action-menu"><summary aria-label={`${t("Åtgärder för")} ${person.name}`}><Ellipsis size={20} /></summary><div>
+          <DismissibleDetails className="household-action-menu"><summary aria-label={`${t("Åtgärder för")} ${person.name}`}><Ellipsis size={20} /></summary><div>
             <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.editPerson, inputLabel: dialogCopy.household.name, initialValue: person.name, confirmLabel: dialogCopy.household.save, onConfirm: (next) => { if (next.trim() !== person.name) void action(() => personAction({ operation: "rename", id: person.id, name: next.trim() })); } })}>{t("Redigera person")}</button>
             <button type="button" onClick={() => void action(() => personAction({ operation: "archive", id: person.id }))}>{t("Ta bort från aktiv lista")}</button>
             {!person.linkedAccountId && <button type="button" onClick={() => void action(async () => { await api(`${base}/people/${person.id}/link`, "POST", {}); await refresh(); })}>{t("Koppla mitt konto")}</button>}
@@ -205,14 +206,14 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
             {isOwner && !person.linkedAccountId && <button type="button" onClick={() => void action(() => createInvite(person.id))}>{t("Bjud in och föreslå koppling")}</button>}
             {isOwner && person.membershipId && <button type="button" onClick={() => void action(async () => { await api(`${base}/members/${person.membershipId}`, "PATCH", { role: person.role === "owner" ? "member" : "owner" }); window.location.reload(); })}>{t("Ändra behörighet")}</button>}
             {isOwner && person.membershipId && person.linkedAccountId !== status.accountId && <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.removeMemberTitle, body: dialogCopy.household.removePersonMember(person.accountName || person.name), confirmLabel: dialogCopy.household.removeMemberConfirm, destructive: true, onConfirm: () => void action(async () => { await api(`${base}/members/${person.membershipId}`, "DELETE"); await refresh(); }) })}>{t("Ta bort medlemskap")}</button>}
-          </div></details>
+          </div></DismissibleDetails>
         </div>)}
         {roster.unlinkedMembers.map((member) => <div className="household-settings-person" key={member.membershipId}>
           <div><strong>{member.name}</strong><small>{t(roleName[member.role])} {t("· Eget konto · Ingen personpost kopplad")}</small></div>
-          {isOwner && <details className="household-action-menu"><summary aria-label={`${t("Åtgärder för")} ${member.name}`}><Ellipsis size={20} /></summary><div>
+          {isOwner && <DismissibleDetails className="household-action-menu"><summary aria-label={`${t("Åtgärder för")} ${member.name}`}><Ellipsis size={20} /></summary><div>
             <button type="button" onClick={() => void action(async () => { await api(`${base}/members/${member.membershipId}`, "PATCH", { role: member.role === "owner" ? "member" : "owner" }); window.location.reload(); })}>{t("Ändra behörighet")}</button>
             {member.accountId !== status.accountId && <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.removeMemberTitle, body: dialogCopy.household.removeUnlinkedMember(member.name), confirmLabel: dialogCopy.household.removeMemberConfirm, destructive: true, onConfirm: () => void action(async () => { await api(`${base}/members/${member.membershipId}`, "DELETE"); await refresh(); }) })}>{t("Ta bort medlemskap")}</button>}
-          </div></details>}
+          </div></DismissibleDetails>}
         </div>)}
       </div>
       <div className="household-settings-actions">

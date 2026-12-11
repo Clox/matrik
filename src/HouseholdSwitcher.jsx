@@ -2,6 +2,7 @@ import { t } from "./language.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, House, X } from "lucide-react";
+import DismissibleDetails from "./DismissibleDetails.jsx";
 
 export default function HouseholdSwitcher({
   memberships,
@@ -43,7 +44,7 @@ export default function HouseholdSwitcher({
 
   return (
     <>
-      <details className="household-switcher">
+      <DismissibleDetails className="household-switcher">
         <summary
           aria-label={`${t("Aktivt hushåll:")} ${current?.name || t("Välj hushåll")}`}
           onClick={(event) => {
@@ -76,7 +77,7 @@ export default function HouseholdSwitcher({
             </button>
           ))}
         </div>
-      </details>
+      </DismissibleDetails>
       {sheetOpen &&
         createPortal(
           <div

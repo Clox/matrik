@@ -303,7 +303,7 @@ function PlannedMealCard({ entry, recipe, status, send, onOpenRecipe, onRemove, 
   useEffect(() => {
     const close = (event) => {
       if (event.type === "keydown" && event.key !== "Escape") return;
-      if (event.type === "pointerdown" && card.current?.contains(event.target)) return;
+      if (event.type === "pointerdown" && menu.current?.contains(event.target)) return;
       menu.current?.removeAttribute("open");
       setAction("");
     };
