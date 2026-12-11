@@ -1,0 +1,23 @@
+{
+  "deleted": [
+    {
+      "path": "/home/oscar/.codex/worktrees/matrik-households-d/matrik",
+      "branch": "codex/matrik-households-d",
+      "revision": "1969f409c79f3c6bd9d58aeb8844a64f6775b76a",
+      "allocatedBytes": 3576053760,
+      "freeBeforeBytes": 98693369856,
+      "freeAfterBytes": 102269374464,
+      "freeDeltaBytes": 3576004608
+    },
+    {
+      "path": "/home/oscar/projects/matrik-i18n-pwa",
+      "branch": "codex/matrik-i18n-pwa",
+      "revision": "8071984f38e4da3c332226db6e0466d63d62150a",
+      "allocatedBytes": 1274159104,
+      "freeBeforeBytes": 102268981248,
+      "freeAfterBytes": 103542829056,
+      "freeDeltaBytes": 1273847808
+    }
+  ],
+  "exceptions": []
+}

@@ -27,6 +27,12 @@ privata aktiveringsstämpeln och med verifierade kopior hos båda leverantörern
 De 27 uttryckligt godkända lokala kandidaterna raderades 2026-12-10;
 granskningsunderlaget finns i `docs/granskning-74-slutlig-rensning-2026-12-10/`.
 Övriga äldre lokala punkter har inget raderingsgodkännande.
+Två äldre arbetskopior (`matrik-households-d` och `matrik-i18n-pwa`) avvecklades
+separat 2026-12-11 efter filvis återställningsprov från båda leverantörerna.
+Deras tre D-backupper, privata kataloger och D-testdatabasdump har egna
+`historical`-snapshot; ID-par och återställningsresultat finns i
+`docs/granskning-74-arbetskopior-2026-12-11/`. Git-grenarna och den separata
+Docker-testvolymen bevaras. Kör ingen gallring av dessa historiska punkter.
 Den aktuella driftsättningsjournalens refererade lokala backup
 måste finnas kvar på exakt sökväg. Skriv inte Restic-lösenord, OAuth-token
 eller återställningskitet i Git eller chatt.

@@ -1,0 +1,131 @@
+{
+  "checkedAt": "2026-12-11T09:20:48.278188+00:00",
+  "items": {
+    "2026-12-07T09-16-55-968Z": {
+      "path": "/home/oscar/.codex/worktrees/matrik-households-d/matrik/.local/backups/complete/2026-12-07T09-16-55-968Z",
+      "source": "worktree-households-d-2026-12-07T09-16-55-968Z",
+      "originalTime": "2026-12-07T09:21:03.927Z",
+      "inventory": {
+        "sha256": "c91f6ac1eb8306ca45dbdfd5b488d8ae4b3d800eb7104f466ea855cd5a83c8da",
+        "files": 223,
+        "links": 0,
+        "logicalBytes": 1232957366
+      },
+      "snapshots": {
+        "drive": {
+          "id": "b95460042c931e9d21bf4976460838ad02ce00c16c79c89b6656a655c940c4f8",
+          "fullRestoreMatch": true
+        },
+        "dropbox": {
+          "id": "d72bd2ddb011610e5d091427b5a4307d1ccc86b28f85fd5a0ea071641d8df495",
+          "fullRestoreMatch": true
+        }
+      }
+    },
+    "2026-12-07T09-52-46-891Z": {
+      "path": "/home/oscar/.codex/worktrees/matrik-households-d/matrik/.local/backups/complete/2026-12-07T09-52-46-891Z",
+      "source": "worktree-households-d-2026-12-07T09-52-46-891Z",
+      "originalTime": "2026-12-07T09:53:12.684Z",
+      "inventory": {
+        "sha256": "f12058ac93cc8e759fba41b342bf31bbe6f6de6fbb55ad96a9e23d9d75925d86",
+        "files": 4,
+        "links": 0,
+        "logicalBytes": 608282008
+      },
+      "snapshots": {
+        "drive": {
+          "id": "d68994f6badc396d545ced849964c9adeb8f52e74e00cbaeda9fd61c2e16add1",
+          "fullRestoreMatch": true
+        },
+        "dropbox": {
+          "id": "38c5f59515f8439907744cc135f9ff47665495f78db9fa12aa8973710e108456",
+          "fullRestoreMatch": true
+        }
+      }
+    },
+    "2026-12-07T11-49-19-707Z": {
+      "path": "/home/oscar/.codex/worktrees/matrik-households-d/matrik/.local/backups/complete/2026-12-07T11-49-19-707Z",
+      "source": "worktree-households-d-2026-12-07T11-49-19-707Z",
+      "originalTime": "2026-12-07T11:49:52.355Z",
+      "inventory": {
+        "sha256": "4b23e720896db250d5dad00ba80d0a3d6bb0e3fdbbdd57b136b4eb5acfb77bde",
+        "files": 4,
+        "links": 0,
+        "logicalBytes": 608284744
+      },
+      "snapshots": {
+        "drive": {
+          "id": "276cab05f1aeb8ae593fc61b26f5fd522d27468a0c4697769c2d2eca5b24d5e5",
+          "fullRestoreMatch": true
+        },
+        "dropbox": {
+          "id": "96bf44a86d93ecf8b024e273e23c07b36c0cf33a78241b582a41350a3d6bda33",
+          "fullRestoreMatch": true
+        }
+      }
+    },
+    "households-d-private": {
+      "path": "/home/oscar/.codex/worktrees/matrik-households-d/matrik/.local",
+      "source": "worktree-households-d-private-2026-12-11",
+      "originalTime": null,
+      "inventory": {
+        "sha256": "1d1050b06faca4e4d6275f8358c0f647e7160fb897db1941b93496441fa0622d",
+        "files": 637,
+        "links": 0,
+        "logicalBytes": 3104943774
+      },
+      "snapshots": {
+        "drive": {
+          "id": "dfe1825173ee9f2e2cba8f4e7fb059554fbdcbf8d44a6b47c927ba026544cb7e",
+          "fullRestoreMatch": true
+        },
+        "dropbox": {
+          "id": "715e69214376652b5120f8458c13fced5440572a602213b63260c803bc950b8b",
+          "fullRestoreMatch": true
+        }
+      }
+    },
+    "i18n-pwa-private": {
+      "path": "/home/oscar/projects/matrik-i18n-pwa/.local",
+      "source": "worktree-i18n-pwa-private-2026-12-11",
+      "originalTime": null,
+      "inventory": {
+        "sha256": "5c36dfc0022a3a3a3a5353c89ce9e7486bf2f0cf0c35aaf2d1c7b5533d3ed287",
+        "files": 11492,
+        "links": 17,
+        "logicalBytes": 1235251939
+      },
+      "snapshots": {
+        "drive": {
+          "id": "39041ea9a2fb32d916214edf904fcf1f33e1314ec9c40c270a3a6866a66ec703",
+          "fullRestoreMatch": true
+        },
+        "dropbox": {
+          "id": "a9106f36463eb5147c5ad610818925aaa3161906e657099d10357e88113c912e",
+          "fullRestoreMatch": true
+        }
+      }
+    },
+    "households-d-test-db": {
+      "path": "/home/oscar/.cache/matrik-worktree-retirement-20261211/matrik_d_test.dump",
+      "source": "worktree-households-d-test-db-2026-12-11",
+      "originalTime": null,
+      "inventory": {
+        "sha256": "8d1a5d89eb5d4bc7c846dd07cc50623994353434d855f3da787577ea1389a8c2",
+        "files": 1,
+        "links": 0,
+        "logicalBytes": 194479
+      },
+      "snapshots": {
+        "drive": {
+          "id": "ce81f4859c08ca4ca18d042a55e9d98ac24379a49ba095cadc86be9de6e7067f",
+          "fullRestoreMatch": true
+        },
+        "dropbox": {
+          "id": "7b26e98b4d4d2ec68e4d0ea88422f3ace00da1fd1e916a7170214ae3e7883b36",
+          "fullRestoreMatch": true
+        }
+      }
+    }
+  }
+}

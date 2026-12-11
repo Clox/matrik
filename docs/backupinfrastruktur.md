@@ -460,3 +460,23 @@ skrivbordsaviseringstjänsten; den återgav ett aviserings-ID och exitkod 0.
 Enhetstest verifierar att ett löst fel återställer spärren så att ett senare
 nytt fel åter kan aviseras. Skrivbordsavisering kräver fortfarande en aktiv
 grafisk session; journalloggen finns även utan sådan session.
+
+### Äldre arbetskopior 2026-12-11
+
+De två separat godkända arbetskopiorna `matrik-households-d` och
+`matrik-i18n-pwa` avvecklades med `git worktree remove` efter att privata
+filer, tre äldre D-backupper och en konsistent dump av `matrik_d_test`
+kopierats till båda krypterade repositoryn. Varje punkt har ett eget
+`historical`-snapshot, och en fullständig återläsning av filer och metadata
+matchade originalet från respektive leverantör. De ursprungliga
+backupklasserna och manifesttiderna finns i
+`docs/granskning-74-arbetskopior-2026-12-11/INVENTERING.md`; snapshot-ID:n
+och återställningsresultat finns i samma mapps `RESTIC-VERIFIERING.json`.
+Git-grenarna finns kvar. Den separata Docker-containern och dess volym med
+flera testdatabaser ingick inte i raderingsgodkännandet och finns kvar.
+En fullständig Dropbox-kontroll med `restic check --read-data` avslutades med
+exitkod 0: 59 snapshots och 576 datapaket lästes utan fel. Restic noterade 64
+extra objekt som ett icke-kritiskt utrymmesfynd; ingen `prune` kördes.
+Återställ en punkt genom att välja dess ID i rapporten och använda Restic
+`restore` mot en isolerad privat katalog enligt återställningsinstruktionerna
+ovan; de historiska punkterna får inte gallras utan nytt beslut.

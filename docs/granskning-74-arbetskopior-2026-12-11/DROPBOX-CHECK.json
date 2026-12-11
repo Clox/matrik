@@ -1,0 +1,6 @@
+{
+  "startedAt": "2026-12-11T09:21:31.089153+00:00",
+  "finishedAt": "2026-12-11T09:34:06.135885+00:00",
+  "exitCode": 0,
+  "logTail": "using temporary cache in /tmp/restic-check-cache-3900860680\ncreate exclusive lock for repository\nload indexes\ncheck all packs\n64 additional files were found in the repo, which likely contain duplicate data.\nThis is non-critical, you can run `restic prune` to correct this.\ncheck snapshots, trees and blobs\n[0:18] 100.00%  59 / 59 snapshots\nread all data\n[11:54] 100.00%  576 / 576 packs\nno errors were found\n"
+}
