@@ -1,0 +1,44 @@
+{
+  "at": "2026-12-11T07:52:45.240474+00:00",
+  "currentRollback": "/home/oscar/.local/share/matrik-production-backups/2026-12-10T19-12-45-041Z",
+  "deleted": [
+    {
+      "path": "/home/oscar/.local/share/matrik-production-backups/2026-12-10T11-11-31-258Z",
+      "manifestSha256": "f9f1306c38ff53bcb22ec1ecc78b99d7d35cefe305f19704ab9dad8e439d6e92",
+      "allocatedBytes": 1234227200,
+      "drive": "59111da33471d51a7e630fb6c04676805bfb64aa1592021a779d63c59832f987",
+      "dropbox": "52c673b9c7b613978f6c8de4ea7c2b7fa67784fc457c1f7b83cc7676aac54d19"
+    },
+    {
+      "path": "/home/oscar/.local/share/matrik-production-backups/2026-12-10T18-59-35-227Z",
+      "manifestSha256": "317cba331825465dba78865276214adedad6d698b5fb3fb60d07cf5b44897ad5",
+      "allocatedBytes": 1233637376,
+      "drive": "6f9aab93fa43344ef74d1f31933e12542f85136e489bffb35d2f396cc0a853fb",
+      "dropbox": "a183e61db0e72ca714b063dae30cbcb733eb8045d41959072f9da30b44152a73"
+    },
+    {
+      "path": "/home/oscar/.local/share/matrik-production-backups/bevarade-forsta-driftsattningen/2026-12-09T10-05-59-669Z",
+      "manifestSha256": "1f7a24c7effbaf4d46b0fb8f2ebed2893df7c504c1ef7d9a0866ece6f1f5f253",
+      "allocatedBytes": 1234386944,
+      "drive": "a9af7c5ffce3e1397f0c3ad83405d82ad6b8edb171be81bf7f3fdfae5d33bd3c",
+      "dropbox": "c1ed043ec42ae3191d661f36e8b1cdfd7ef34f5814fa3ec1335ccfb16e856390"
+    },
+    {
+      "path": "/home/oscar/.local/share/matrik-production-backups/2026-12-09T23-00-46-149Z",
+      "manifestSha256": "dee354e0b92ade136c7c67c3265449ce0eb26d7e9a4376688214406eef1b07ce",
+      "allocatedBytes": 608468992,
+      "drive": "e022040a6bb7018f2ab523c9581e2e5cd32bcca9eda557ca6515ad804baf76e4",
+      "dropbox": "5785f369f61986731e40de643b101b2ba40e2ac348346d5f3e5477034cd234e3"
+    },
+    {
+      "path": "/home/oscar/.local/share/matrik-production-backups/2026-12-10T17-39-02-724Z",
+      "manifestSha256": "d3bbc08dac541fbf91d26657ae2bd58af022d2b2e4cb7f34ed9997271f2b1f64",
+      "allocatedBytes": 1233633280,
+      "drive": "92d0d9c13eea39cb4eabca01b4d67a32cc0e570ad7453dffd2885d30e9149eb3",
+      "dropbox": "23e4e73c82fdb4b9033b3af467c0ac522c43722292691e492bb49dadb708db35"
+    }
+  ],
+  "freeBeforeBytes": 93853573120,
+  "freeAfterBytes": 99398082560,
+  "freeDeltaBytes": 5544509440
+}

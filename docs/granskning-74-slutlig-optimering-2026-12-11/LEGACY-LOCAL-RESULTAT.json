@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-11T07:07:15.830842+00:00",
+  "deleted": "/home/oscar/projects/matrik/.local",
+  "allocatedBytes": 11596390400,
+  "logicalBytes": 11582255834,
+  "files": 4688,
+  "sourceHash": "ac6b73b871052ce58ed30836315ab3116c6802942bb166b6735f85a36205cc05",
+  "externalSnapshots": {
+    "drive": "0b6f87ea99d50432878bff64e1e16cf37e92fb4bb6ab29f714f81847662b757c",
+    "dropbox": "0789b2e3a27cbd9f5a83c2a31367d1cbbaedd5292a35e3b8e27f85e463310aa0"
+  },
+  "dropboxFullRestoreMatch": true,
+  "driveEarlierFullRestoreMatch": true,
+  "activeReferences": 0,
+  "freeBeforeBytes": 82590924800,
+  "freeAfterBytes": 94175150080,
+  "freeDeltaBytes": 11584225280
+}

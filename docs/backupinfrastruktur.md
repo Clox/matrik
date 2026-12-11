@@ -236,6 +236,12 @@ driftsättningspunkter får inte ackumuleras utan en daterad granskningslista.
 Den första bevarade driftsättningspunkten och de migrerade historiska punkterna
 fortsätter vara skyddade tills deras särskilda bevarandeplan beslutats.
 
+Efter separat godkännande 2026-12-11 togs **den lokala kopian** av den första
+bevarade driftsättningspunkten bort efter full återställning från båda mål.
+Dess skyddade externa `deployment`-snapshot finns kvar. Samma godkännande
+omfattade fyra andra exakt namngivna äldre lokala punkter; se
+`docs/granskning-74-slutlig-optimering-2026-12-11/` för ID-par och kvitton.
+
 Övergången har nu godkänts. De tidigare punkterna ovan beskriver motivet till
 den befintliga tvåmålsimplementationen; faktisk driftsstatus finns nedan.
 
@@ -336,6 +342,68 @@ Full `restic check --read-data`, månatligt isolerat återställningsprov,
 återförsökstjänst, monitor och lokal gallringskontroll lyckades för båda mål.
 Den lokala gallringskontrollen hade inga godkända kandidater och raderade
 ingenting.
+
+## Slutlig lokal optimering 2026-12-11
+
+Granskning och exakta mätvärden finns i
+`docs/granskning-74-slutlig-optimering-2026-12-11/`. Den gamla
+utvecklingskatalogen `.local` i projektets arbetskopia har återlästs helt
+isolerat från Dropbox och jämförts fil för fil (SHA-256, lägen och
+ändringstider) mot 4 688 källfiler. Både Drive- och Dropbox-snapshoten är
+historiskt skyddade. Äldre OAuth- och sessionsfiler i katalogen får aldrig
+läggas i Git eller skrivas ut i driftloggar. Behandla dem fortsatt som
+historiska hemligheter; kontrollera aktiv användning innan en eventuell
+rotation eller återkallelse. `print:deck` skapar vid behov en ny `.local/print`
+i den arbetskopia där exporten körs. Den nya katalogen är en ny, separat
+export och får inte förväxlas med den borttagna äldre katalogen.
+
+### Framtida lokala driftsättningspunkter
+
+`backup-local-retention.py` bevarar alltid journalens senaste rollbackpunkt.
+Äldre punkter från tiden före aktiveringsstämpeln ingår inte i automatisk
+gallring. För en äldre, senare skapad journalförd driftsättningspunkt krävs
+alla följande villkor innan den lokala katalogen kan frigöras:
+
+1. Minst sju dygn har gått sedan den nya aktuella driftsättningen.
+2. En ännu nyare komplett lokal redaktionell backup finns och dess snapshot
+   är återställningsverifierat hos **båda** leverantörerna.
+3. Den äldre punkten har kvar skyddade `deployment`-snapshot hos båda
+   leverantörerna.
+4. En privat daterad granskning, yngre än ett dygn och gjord efter
+   sjudagarsperioden, bekräftar att incidenter, migrationer och
+   frånkopplade enheters köer inte behöver den gamla lokala punkten.
+
+Granskningen läses från sökvägen i
+`MATRIK_DEPLOYMENT_RELEASE_REVIEWS` (0600, utanför Git). JSON-objektet
+nycklas med backupkatalogens exakta tidsstämpel och innehåller
+`reviewedAt` (ISO 8601), `incidentsResolved`, `migrationsResolved` och
+`offlineQueuesReviewed` med värdet `true`. En saknad, gammal eller osäker
+granskning innebär bevarande och en deduplicerad monitoravisering. Detta
+kräver en faktisk driftgranskning och ska inte fyllas i schablonmässigt.
+Kör `python3 scripts/backup-local-retention.py` för plan utan radering.
+Systemd-timern kör `--apply` enligt denna spärr och skriver
+`.matrik-local-retention-status.json` för övervakningen. Journalinlägg och
+externa snapshot påverkas aldrig av lokal frigivning.
+
+### Hämta skyddad backup från extern leverantör
+
+Efter verifierad inläsning av privat produktionsmiljö, konfigurerade mål och
+en **isolerad** PostgreSQL-testcontainer kan en historisk skyddad punkt
+hämtas med:
+
+```bash
+python3 scripts/backup-hydrate-deployment.py --provider drive --snapshot FULLSTÄNDIGT-ID
+# eller --provider dropbox --snapshot FULLSTÄNDIGT-ID
+```
+
+Verktyget kontrollerar att snapshoten har `matrik`, `editorial` och
+`deployment`, kräver minst 8 GiB ledigt före hämtning, återläser filerna i en
+privat temporär katalog, verifierar manifest, filhashar och databas i den
+isolerade containern och publicerar sedan katalogen under
+`~/.local/share/matrik-hydrated/`. Det ändrar varken produktion eller
+driftsättningsjournal. För verklig rollback krävs fortfarande
+`prod:rollback`-verktygets dataskyddskontroller; hämtad historisk databas får
+inte skrivas över senare användardata utan separat beslutad återställningsplan.
 
 En färsk kalenderretentionsplan kördes före första verkliga retentionen.
 Endast två oskyddade ordinarie snapshot per leverantör glömdes; `prune`

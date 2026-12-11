@@ -141,6 +141,19 @@ class MultiDestinationTest(unittest.TestCase):
             os.environ.clear()
             os.environ.update(prior)
 
+    def test_monitor_reports_blocked_deployment_release(self):
+        now = datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as temporary, \
+             patch.dict(os.environ, {"MATRIK_RETENTION_MONITOR_ENABLED": "1"}):
+            root = Path(temporary)
+            status = root / ".matrik-local-retention-status.json"
+            status.write_text(json.dumps({"checkedAt": now.isoformat(),
+                                          "blockedDeployment": ["old: risk review required"]}))
+            self.assertEqual(MONITOR.inspect_local_retention(root, now),
+                             ["Local deployment retention blocked: old: risk review required"])
+            status.write_text(json.dumps({"checkedAt": now.isoformat(), "blockedDeployment": []}))
+            self.assertEqual(MONITOR.inspect_local_retention(root, now), [])
+
     def test_monitor_notifies_once_per_unresolved_problem(self):
         with tempfile.TemporaryDirectory() as temporary:
             state = Path(temporary) / "state.json"

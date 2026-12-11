@@ -26,10 +26,22 @@ backupper. Automatisk lokal gallring får endast beröra punkter efter den
 privata aktiveringsstämpeln och med verifierade kopior hos båda leverantörerna.
 De 27 uttryckligt godkända lokala kandidaterna raderades 2026-12-10;
 granskningsunderlaget finns i `docs/granskning-74-slutlig-rensning-2026-12-10/`.
-Övriga äldre lokala punkter och gamla `.local` har inget raderingsgodkännande.
+Övriga äldre lokala punkter har inget raderingsgodkännande.
 Den aktuella driftsättningsjournalens refererade lokala backup
 måste finnas kvar på exakt sökväg. Skriv inte Restic-lösenord, OAuth-token
 eller återställningskitet i Git eller chatt.
+
+Slutlig optimering 2026-12-11 har ett separat, uttryckligt godkännande för
+gamla projekt-`.local` och fem namngivna äldre backupkataloger; resultat och
+undantag dokumenteras i `docs/granskning-74-slutlig-optimering-2026-12-11/`.
+Detta godkännande gäller inte andra lokala data eller de två äldre worktrees
+som granskats. Framtida lokala driftsättningspunkter får frigöras först efter
+sju dagar från en ny driftsättning, en nyare komplett backup som har
+återställningsverifierats hos båda leverantörerna och en färsk privat
+incident-, migrations- och offlinekögranskning. Aktuell journalpunkt skyddas
+alltid. Externa `historical`- och `deployment`-punkter får inte glömmas av
+lokal retention. `backup-hydrate-deployment.py` hämtar en skyddad extern
+punkt till en isolerad privat katalog; den utför aldrig produktionsrollback.
 
 För den beständiga utvecklingsmiljön, testkonton, lokal katalog, Mailpit, Androidportar och full Linux/PostgreSQL-testning: läs `docs/utvecklingsmiljo.md`. Kör `npm run dev:status` före start. `dev:setup` och `dev:start` bevarar data; `dev:reset -- --plans` är den uttryckliga återställningen. Katalogen delas mellan worktrees via `~/.matrik-development` och uppdateras med `catalog:import` eller `catalog:update`. `catalog:export` skapar ett verifierat paket med publicerad och redaktionell data. Produktionssättning ingår inte i dessa kommandon.
 

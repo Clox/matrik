@@ -61,6 +61,23 @@ def inspect_all(status_files, free_bytes, now=None):
     return alerts
 
 
+def inspect_local_retention(backup_root, now=None):
+    if os.environ.get("MATRIK_RETENTION_MONITOR_ENABLED") != "1":
+        return []
+    now = now or datetime.now(timezone.utc)
+    try:
+        status = json.loads((backup_root / ".matrik-local-retention-status.json").read_text())
+        checked = datetime.fromisoformat(status["checkedAt"])
+        if (now - checked).total_seconds() > 48 * 3600:
+            return ["Matrik local retention has not completed in 48 hours"]
+        blocked = status.get("blockedDeployment", [])
+        if not isinstance(blocked, list) or not all(isinstance(item, str) for item in blocked):
+            raise ValueError("Invalid local retention blockers")
+        return ["Local deployment retention blocked: " + item for item in blocked]
+    except (OSError, ValueError, KeyError, TypeError):
+        return ["Matrik local retention status is missing or invalid"]
+
+
 def notify_new(alerts):
     state = Path(os.environ.get("MATRIK_MONITOR_STATE_FILE", Path.home() / ".local/share/matrik-offsite/monitor-state.json"))
     state.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -87,6 +104,7 @@ def notify_new(alerts):
 if __name__ == "__main__":
     backup_root = Path(os.environ.get("MATRIK_BACKUP_DEST_DIR", Path.home() / ".local/share/matrik-production-backups"))
     alerts = inspect_all(monitored_status_files(), shutil.disk_usage(backup_root).free)
+    alerts += inspect_local_retention(backup_root)
     if "--notify" in sys.argv:
         notify_new(alerts)
     print(json.dumps({"ok": not alerts, "problems": alerts}))
