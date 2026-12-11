@@ -8,4 +8,6 @@
 
 `git diff --check` passerade. Testerna och appbygget kördes inte; testsviten med 55 testfiler finns kvar. Produktionsstatus kontrollerades: tjänsten kör från `/home/oscar/projects/matrik-production` på revision `f0aeccd6d72f822a44d47fdbd9ad7b452a59f139`, som är en förfader till utvecklingsgrenen. Ingen driftsättning gjordes.
 
+Kodändringen committades som `1bbad0c` (`Fix outside dismissal for anchored menus`) och pushades till `origin/codex/close-menus-outside`.
+
 Granskningen och ändringsunderlaget finns i [granskningsmappen](</home/oscar/projects/matrika-menu-dismiss/docs/granskning-menyer-2026-12-11>) och [SVAR.md](</home/oscar/projects/matrika-menu-dismiss/docs/granskning-menyer-2026-12-11/SVAR.md>). Mappen innehåller 2 filer.
