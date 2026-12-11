@@ -343,6 +343,15 @@ Full `restic check --read-data`, månatligt isolerat återställningsprov,
 Den lokala gallringskontrollen hade inga godkända kandidater och raderade
 ingenting.
 
+Vid den följande driftsättningen 2026-12-11 blev den aktuella revisionen
+`f0aeccd6d72f822a44d47fdbd9ad7b452a59f139` och journalpunkten
+`/home/oscar/.local/share/matrik-production-backups/2026-12-11T07-59-50-049Z`.
+De två ovan nämnda ordinarie lokala punkterna från 2026-12-10 togs då bort av
+den godkända automatiska lokala retentionen efter torrkörning; deras externa
+snapshot finns kvar. Den äldre journalpunkten `2026-12-10T19-12-45-041Z`
+bevarades. För aktuellt läge ska `prod:status`, journalen och lokala kataloger
+alltid kontrolleras på nytt.
+
 ## Slutlig lokal optimering 2026-12-11
 
 Granskning och exakta mätvärden finns i
