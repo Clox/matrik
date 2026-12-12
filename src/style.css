@@ -5011,6 +5011,36 @@ select:not([multiple]) {
 .oauth-return-notice { position: fixed; z-index: 4500; right: 1rem; top: 6rem; width: min(25rem, calc(100vw - 2rem)); box-sizing: border-box; box-shadow: 0 .4rem 1.5rem rgb(0 0 0 / .15); }
 @media (max-width: 700px) { .invitation-toast { bottom: calc(5.5rem + env(safe-area-inset-bottom)); } .connection-toast { top: auto; bottom: calc(5.5rem + env(safe-area-inset-bottom)); } }
 
+/* DEV-only production deployment control mounted into the orange identity banner. */
+.matrik-deploy-control { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; min-width: 0; color: #fff; font: 600 11px/1.25 system-ui, sans-serif; }
+.matrik-deploy-summary { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 3px 9px; min-width: 0; }
+.matrik-deploy-revisions, .matrik-deploy-checks, .matrik-deploy-state { white-space: nowrap; }
+.matrik-deploy-revisions code { color: inherit; font: 700 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.matrik-deploy-checks { opacity: .9; }
+.matrik-deploy-state { padding: 3px 6px; border: 1px solid #ffffff80; border-radius: 999px; }
+.matrik-deploy-state.is-ready { background: #ffffff20; }
+.matrik-deploy-state.is-running { background: #633b0d; }
+.matrik-deploy-state.is-blocked { background: #57261b; }
+.matrik-deploy-button { flex: none; min-height: 34px; padding: 5px 11px; border: 1px solid #fff; border-radius: 7px; background: #fffdf6; color: #783510; font: 700 12px/1 system-ui, sans-serif; cursor: pointer; }
+.matrik-deploy-button:hover:not(:disabled) { background: #f5e8d7; }
+.matrik-deploy-button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.matrik-deploy-button:disabled { opacity: .72; cursor: not-allowed; }
+.matrik-deploy-feedback, .matrik-deploy-progress { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+.matrik-deploy-feedback.is-error { color: #ffe4d8; }
+.matrik-deploy-control .matrik-dialog { color: var(--ink, #273329); }
+@media (max-width: 720px) {
+  .matrik-deploy-control { gap: 5px 8px; }
+  .matrik-deploy-summary { flex: 1 1 12rem; gap: 3px 7px; }
+  .matrik-deploy-checks { display: none; }
+  .matrik-deploy-state { display: none; }
+  .matrik-deploy-button { min-height: 38px; }
+}
+@media (max-width: 390px) {
+  .matrik-deploy-summary { flex-basis: 100%; }
+  .matrik-deploy-revisions { font-size: 10px; }
+  .matrik-deploy-state { margin-left: auto; }
+}
+
 .cooking-image-options { display: flex; gap: .5rem; overflow-x: auto; padding: .2rem; max-width: 100%; }
 .cooking-image-options button { flex: 0 0 4.25rem; height: 3.25rem; padding: 2px; border: 2px solid transparent; border-radius: .5rem; background: transparent; }
 .cooking-image-options button[aria-pressed="true"] { border-color: var(--green, #36503c); box-shadow: 0 0 0 1px var(--green, #36503c); }

@@ -32,6 +32,7 @@ test("DEV html and service worker are marked and namespaced separately", () => {
   const worker = devServiceWorker();
   assert.match(html, /<title>Matrik DEV<\/title>/);
   assert.match(html, /matrik-dev-banner/);
+  assert.match(html, /id="matrik-deploy-root"/);
   assert.match(html, /__matrik_dev__\/manifest\.webmanifest/);
   assert.match(html, /__matrik_dev__\/favicon\.svg/);
   assert.match(html, /https:\/\/matrik\.se\//);

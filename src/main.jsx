@@ -3748,8 +3748,24 @@ class AppErrorBoundary extends React.Component {
 }
 
 void registerOfflineWorker();
+function DevelopmentDeploymentMount() {
+  const [Portal, setPortal] = useState(null);
+  useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
+    let active = true;
+    import("./DeploymentPortal.jsx").then((module) => {
+      if (active) setPortal(() => module.default);
+    });
+    return () => { active = false; };
+  }, []);
+  return Portal ? <Portal /> : null;
+}
+
 createRoot(document.getElementById("root")).render(
-  <AppErrorBoundary>
-    <App />
-  </AppErrorBoundary>,
+  <>
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
+    <DevelopmentDeploymentMount />
+  </>,
 );

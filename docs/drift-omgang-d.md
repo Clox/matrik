@@ -11,6 +11,12 @@ ursprungliga katalog. Före framtida aktivering av extern retention eller
 lokal gallring krävs ny granskning av återställningsprovet, skyddade punkter,
 diskutrymme och den oberoende andra kopian.
 
+## Backup vid koddriftsättning
+
+Den normala, riskklassade koddriftsättningen från `production-action.js` kontrollerar att den journalrefererade lokala rollbackpunkten finns kvar och att både Google Drive och Dropbox har aktuella operativa och redaktionella kopior. Den skapar ingen ny fullständig export, laddar inte ned repositoryn och kör inte om fulla integritets- eller återställningsprov. Föregående verifierade webbbyggnad sparas separat så att kod kan återställas utan att återställa databasen.
+
+Ändringar som klassas som utökad risk kräver en ny komplett redaktionell backup och kontroll av återställningsunderlaget före kodbyte. Om produktionskonfigurationen kräver extern överföring ska båda målen verifieras av den befintliga backupvägen. Detta använder befintliga tjänster och repositoryn; driftsättningskoden kör aldrig retention eller lokal radering. De dagliga/veckovisa backupjobben och deras oberoende kontroller fortsätter oförändrade.
+
 ## Datamodell och åtkomst
 
 Matrik använder en egen PostgreSQL-databas. `accounts` innehåller ett stabilt Google `sub` och en separat global administratörsflagga. `households` och `memberships` styr tillgång per hushåll; en medlem kan vara ägare i ett hushåll och vanlig medlem i ett annat. `people`, `person_account_links`, `ratings` och `rating_history` bevarar fristående personposter och deras ID:n. `household_plans` innehåller ett revisionsstyrt JSONB-aggregat per hushåll för kalender, inventering, inköp, anteckningar och inställningar. `applied_operations` gör omsändning av offlineåtgärder idempotent. `invites` innehåller endast en nycklad SHA-256-digest av koden, giltighetstid och användningsstatus; `invite_attempts` begränsar försök.
