@@ -25,8 +25,9 @@ export function validateReleaseAttestationPayload(payload, { revision, now = Dat
     return { valid: false, reason: "Källträdet eller byggartefaktens hash saknas." };
   if (payload.tests?.command !== "npm run test:full" || payload.tests?.result !== "passed" ||
       payload.backupTests?.command !== "npm run test:backup" || payload.backupTests?.result !== "passed" ||
-      payload.build?.command !== "npm run build" || payload.build?.result !== "passed")
-    return { valid: false, reason: "Full testsvit, backupverktygstester eller produktionsbygge saknas." };
+      payload.build?.command !== "npm run build" || payload.build?.result !== "passed" ||
+      payload.runtimeDependencies?.command !== "npm ci --omit=dev" || payload.runtimeDependencies?.result !== "passed")
+    return { valid: false, reason: "Full testsvit, backupverktygstester, produktionsbygge eller runtimeberoenden saknas." };
   const verifiedAt = Date.parse(payload.verifiedAt || "");
   if (!Number.isFinite(verifiedAt) || verifiedAt > now || now - verifiedAt > maxAgeMs)
     return { valid: false, reason: "Attesteringen har gått ut eller har ogiltig tid." };
@@ -119,18 +120,19 @@ export function verifyTotp(secret, token, { now = Date.now(), lastAcceptedCounte
   return { valid: false, reason: "Engångskoden är felaktig, utgången eller redan använd." };
 }
 
-export function approvalBinding({ action, requestId, revision, artifactSha256, sourceTreeSha256,
+export function approvalBinding({ action, requestId, revision, productionRevision, artifactSha256, sourceTreeSha256,
   attestationSha256, nonce, expiresAt }) {
   if (action !== "deploy" || !/^[a-f0-9-]{36}$/.test(requestId || "") || !gitShaPattern.test(revision || "") ||
+      !gitShaPattern.test(productionRevision || "") || productionRevision === revision ||
       !sha256Pattern.test(artifactSha256 || "") || !sha256Pattern.test(sourceTreeSha256 || "") ||
       !sha256Pattern.test(attestationSha256 || "") || !/^[a-f0-9]{64}$/.test(nonce || "") ||
       !Number.isFinite(Date.parse(expiresAt || "")))
     throw new Error("Godkännandebegäran saknar en giltig, exakt målbindning.");
-  return { action, requestId, revision, artifactSha256, sourceTreeSha256, attestationSha256, nonce, expiresAt };
+  return { action, requestId, revision, productionRevision, artifactSha256, sourceTreeSha256, attestationSha256, nonce, expiresAt };
 }
 
 export function signOperatorApproval(binding, operatorId, totpCounter, approvedAt, key) {
-  const payload = { schema: 1, ...approvalBinding(binding), operatorId, totpCounter, approvedAt };
+  const payload = { schema: 2, ...approvalBinding(binding), operatorId, totpCounter, approvedAt };
   const signature = crypto.sign(null, Buffer.from(canonicalJson(payload)), key).toString("base64url");
   return { payload, signature, algorithm: "Ed25519" };
 }
@@ -139,8 +141,8 @@ export function verifyOperatorApproval(record, publicKey, expected = {}) {
   if (!record || record.algorithm !== "Ed25519" || !record.payload || typeof record.signature !== "string")
     return { valid: false, reason: "Operatörsgodkännandet saknar signatur." };
   try {
-    const payload = { schema: 1, ...approvalBinding(record.payload) };
-    if (record.payload.schema !== 1 || typeof record.payload.operatorId !== "string" ||
+    const payload = { schema: 2, ...approvalBinding(record.payload) };
+    if (record.payload.schema !== 2 || typeof record.payload.operatorId !== "string" ||
         !Number.isSafeInteger(record.payload.totpCounter) || !Number.isFinite(Date.parse(record.payload.approvedAt || "")))
       return { valid: false, reason: "Operatörsgodkännandet har ogiltiga fält." };
     Object.assign(payload, { operatorId: record.payload.operatorId,

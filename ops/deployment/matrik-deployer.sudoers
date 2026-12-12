@@ -1,0 +1,2 @@
+# One fixed root-owned installer; no arguments and no general shell access.
+matrik-deploy ALL=(root) NOPASSWD: /usr/local/sbin/matrik-install ""

@@ -1,8 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { spawn } from "node:child_process";
-import { execFileSync } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { currentEnvironment, hashTree, releaseEvidenceDirectory, verifyReleaseEvidence } from "./release-evidence.js";
 
@@ -13,11 +12,11 @@ const target = targetIndex >= 0 ? args[targetIndex + 1] : null;
 if (!target || !/^[a-f0-9]{40}$/.test(target))
   throw new Error("Använd npm run release:verify -- --target FULLSTÄNDIG_GIT_SHA.");
 
-async function run(command, commandArgs) {
+async function run(command, commandArgs, { cwd = root, env = process.env } = {}) {
   const startedAt = new Date().toISOString();
   const start = performance.now();
   return new Promise((resolve, reject) => {
-    const child = spawn(command, commandArgs, { cwd: root, env: process.env, stdio: "inherit" });
+    const child = spawn(command, commandArgs, { cwd, env, stdio: "inherit" });
     child.once("error", reject);
     child.once("close", (code, signal) => {
       const result = { command: [command, ...commandArgs].join(" "),
@@ -40,7 +39,7 @@ if (existing.valid) {
   process.exit(0);
 }
 
-const times = { tests: null, backupTests: null, build: null };
+const times = { tests: null, backupTests: null, build: null, runtimeDependencies: null };
 const temp = path.join(root, ".local", "verified-releases", `.tmp-${target}-${crypto.randomUUID()}`);
 const destination = releaseEvidenceDirectory(root, target);
 const localPath = path.join(root, ".local");
@@ -57,15 +56,45 @@ try {
   times.backupTests = await run("npm", ["run", "test:backup"]);
   times.build = await run("npm", ["run", "build"]);
 
-  const environment = await currentEnvironment(root);
   const artifactDirectory = path.join(temp, "artifact");
-  await fs.cp(path.join(root, "dist"), artifactDirectory, { recursive: true, errorOnExist: true, force: false });
+  await fs.mkdir(artifactDirectory, { mode: 0o700 });
+  const sourceArchive = path.join(artifactDirectory, "source.tar");
+  execFileSync("git", ["archive", "--format=tar", `--output=${sourceArchive}`, target], { cwd: root,
+    stdio: ["ignore", "pipe", "pipe"] });
+  const sourceDirectory = path.join(temp, "source-check");
+  await fs.mkdir(sourceDirectory, { mode: 0o700 });
+  execFileSync("tar", ["-xf", sourceArchive, "-C", sourceDirectory], { cwd: root,
+    stdio: ["ignore", "pipe", "pipe"] });
+  const sourceTreeSha256 = (await hashTree(sourceDirectory)).sha256;
+  await fs.cp(path.join(root, "dist"), path.join(artifactDirectory, "dist"), { recursive: true, errorOnExist: true, force: false });
+
+  const runtimeRoot = path.join(temp, "runtime");
+  await fs.mkdir(runtimeRoot, { mode: 0o700 });
+  await fs.copyFile(path.join(root, "package.json"), path.join(runtimeRoot, "package.json"));
+  await fs.copyFile(path.join(root, "package-lock.json"), path.join(runtimeRoot, "package-lock.json"));
+  times.runtimeDependencies = await run("npm", ["ci", "--omit=dev"], { cwd: runtimeRoot });
+  const runtimeModules = path.join(runtimeRoot, "node_modules");
+  const removeBinDirectories = async (directory) => {
+    for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
+      const file = path.join(directory, entry.name);
+      if (entry.name === ".bin") { await fs.rm(file, { recursive: true, force: true }); continue; }
+      if (entry.isSymbolicLink()) throw new Error("Runtimeberoendena innehåller en symbolisk länk utanför npm:s körningsmappar.");
+      if (entry.isDirectory()) await removeBinDirectories(file);
+    }
+  };
+  await removeBinDirectories(runtimeModules);
+  const runtimeArchive = path.join(artifactDirectory, "runtime-modules.tar.gz");
+  execFileSync("tar", ["-czf", runtimeArchive, "-C", runtimeRoot, "node_modules"], { cwd: root,
+    stdio: ["ignore", "pipe", "pipe"] });
+
+  const environment = await currentEnvironment(root);
   const artifact = await hashTree(artifactDirectory);
   const evidence = {
-    schema: 1,
+    schema: 2,
     revision: target,
     generatedBy: "scripts/verify-release.js",
     verifiedAt: new Date().toISOString(),
+    sourceTreeSha256,
     environment,
     tests: { command: "npm run test:full", result: "passed", startedAt: times.tests.startedAt,
       elapsedMs: times.tests.elapsedMs },
@@ -73,8 +102,10 @@ try {
       elapsedMs: times.backupTests.elapsedMs },
     build: { command: "npm run build", result: "passed", startedAt: times.build.startedAt,
       elapsedMs: times.build.elapsedMs },
+    runtimeDependencies: { command: "npm ci --omit=dev", result: "passed",
+      startedAt: times.runtimeDependencies.startedAt, elapsedMs: times.runtimeDependencies.elapsedMs },
     artifact: { directory: "artifact", files: artifact.files, sha256: artifact.sha256 },
-    totalElapsedMs: times.tests.elapsedMs + times.backupTests.elapsedMs + times.build.elapsedMs,
+    totalElapsedMs: times.tests.elapsedMs + times.backupTests.elapsedMs + times.build.elapsedMs + times.runtimeDependencies.elapsedMs,
   };
   await fs.writeFile(path.join(temp, "verification.json"), `${JSON.stringify(evidence, null, 2)}\n`, { mode: 0o600 });
   const makeReadOnly = async (directory) => {
@@ -105,7 +136,8 @@ try {
   }
   console.log(JSON.stringify({ ok: true, reused: false, revision: target, verifiedAt: evidence.verifiedAt,
     testsMs: evidence.tests.elapsedMs, backupTestsMs: evidence.backupTests.elapsedMs, buildMs: evidence.build.elapsedMs,
-    totalMs: evidence.totalElapsedMs, artifactSha256: evidence.artifact.sha256 }));
+    runtimeDependenciesMs: evidence.runtimeDependencies.elapsedMs, totalMs: evidence.totalElapsedMs,
+    artifactSha256: evidence.artifact.sha256, sourceTreeSha256: evidence.sourceTreeSha256 }));
 } catch (error) {
   await fs.rm(temp, { recursive: true, force: true }).catch(() => {});
   throw error;

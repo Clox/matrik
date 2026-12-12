@@ -95,12 +95,15 @@ export async function verifyReleaseEvidence(root, revision, options = {}) {
     if (!evidenceStat.isFile() || evidenceStat.isSymbolicLink() || evidenceStat.mode & 0o077)
       return invalid("Verifieringsunderlaget är inte en privat vanlig fil.");
     const evidence = JSON.parse(await fs.readFile(evidencePath, "utf8"));
-    if (evidence.schema !== 1 || evidence.revision !== revision)
+    if (evidence.schema !== 2 || evidence.revision !== revision)
       return invalid("Verifieringsunderlaget gäller inte denna exakta revision.");
     if (evidence.tests?.command !== "npm run test:full" || evidence.tests?.result !== "passed" ||
         evidence.backupTests?.command !== "npm run test:backup" || evidence.backupTests?.result !== "passed" ||
-        evidence.build?.command !== "npm run build" || evidence.build?.result !== "passed")
-      return invalid("Fullständig testsvit, backupverktygstester eller produktionsbygge saknas i verifieringsunderlaget.");
+        evidence.build?.command !== "npm run build" || evidence.build?.result !== "passed" ||
+        evidence.runtimeDependencies?.command !== "npm ci --omit=dev" || evidence.runtimeDependencies?.result !== "passed")
+      return invalid("Fullständig testsvit, backupverktygstester, produktionsbygge eller runtimeberoenden saknas i verifieringsunderlaget.");
+    if (!/^[a-f0-9]{64}$/.test(evidence.sourceTreeSha256 || ""))
+      return invalid("Källträdets fullständiga SHA-256 saknas i verifieringsunderlaget.");
     const verifiedAt = Date.parse(evidence.verifiedAt);
     if (!Number.isFinite(verifiedAt) || verifiedAt > now || now - verifiedAt > maxAgeMs)
       return invalid("Verifieringsunderlaget har gått ut.");
@@ -112,8 +115,14 @@ export async function verifyReleaseEvidence(root, revision, options = {}) {
     if (JSON.stringify(digest.files) !== JSON.stringify(evidence.artifact?.files) ||
         digest.sha256 !== evidence.artifact?.sha256)
       return invalid("Byggartefaktens kontrollsumma stämmer inte.");
+    const requiredFiles = new Set(digest.files.map((file) => file.path));
+    if (!requiredFiles.has("source.tar") || !requiredFiles.has("runtime-modules.tar.gz") ||
+        !digest.files.some((file) => file.path.startsWith("dist/")))
+      return invalid("Releasepaketet saknar källsnapshot, runtimeberoenden eller webbbygge.");
     return { valid: true, reason: null, revision, verifiedAt: evidence.verifiedAt,
-      tests: evidence.tests, backupTests: evidence.backupTests, build: evidence.build, environment: evidence.environment,
+      sourceTreeSha256: evidence.sourceTreeSha256,
+      tests: evidence.tests, backupTests: evidence.backupTests, build: evidence.build,
+      runtimeDependencies: evidence.runtimeDependencies, environment: evidence.environment,
       artifact: evidence.artifact, artifactDirectory: artifact, evidence };
   } catch (error) {
     if (error.code === "ENOENT") return invalid("Automatiskt verifieringsunderlag saknas.");

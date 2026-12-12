@@ -20,7 +20,9 @@ const simulationRoot = option("--simulate");
 const jobId = option("--job-id");
 if (jobId && !validDeploymentJobId(jobId)) throw new Error("Ogiltigt driftsättnings-ID.");
 if (!["status","deploy","rollback","reconcile"].includes(action) || !/^[a-f0-9]{40}$/.test(target || ""))
-  throw new Error("Använd prod:deploy/prod:rollback -- --target EXAKT_40_TECKENS_SHA --confirm EXAKT_40_TECKENS_SHA.");
+  throw new Error("Intern produktionskontroll kräver --target med fullständig 40-teckens Git-SHA.");
+if (!simulationRoot && action !== "status")
+  throw new Error("Direkt produktionsändring är avstängd. Använd npm run prod:deploy för att skapa en begäran; endast den root-skyddade installationskomponenten får byta produktionskod.");
 if (action !== "status" && !simulationRoot && (option("--confirm") !== target || process.env.MATRIK_PRODUCTION_ACTION !== `${action}:${target}`))
   throw new Error("Produktionsåtgärd kräver exakt --confirm och MATRIK_PRODUCTION_ACTION=åtgärd:revision efter uttrycklig beställning.");
 const run = (command,args,cwd,env) => execFileSync(command,args,{cwd,env,encoding:"utf8",stdio:["ignore","pipe","pipe"],maxBuffer:8*1024*1024}).trim();

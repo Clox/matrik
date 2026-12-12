@@ -52,6 +52,9 @@ export function createDeploymentAuthority({ publicKey, privateKey, totpSecret, o
       if (!current.canRequest || current.target !== revision)
         throw Object.assign(new Error(`Begäran blockerad: ${(current.blockers || []).join(" ") || "revisionen är inte den verifierade målrevisionen."}`), { status: 409 });
       const release = await verifiedRelease(revision);
+      const productionRevision = current.production?.revision;
+      if (!gitShaPattern.test(productionRevision || "") || productionRevision === revision)
+        throw Object.assign(new Error("Aktuell produktionsrevision kunde inte bindas till godkännandet."), { status: 409 });
       const state = await readState();
       const currentTime = now();
       const pending = Object.values(state.proposals || {}).filter((item) =>
@@ -63,13 +66,14 @@ export function createDeploymentAuthority({ publicKey, privateKey, totpSecret, o
           state.proposals[id] = { ...item, status: "expired" };
       const createdAt = new Date(now()).toISOString();
       const binding = approvalBinding({ action: "deploy", requestId: crypto.randomUUID(), revision,
+        productionRevision,
         artifactSha256: release.artifact.sha256, sourceTreeSha256: release.payload.sourceTreeSha256,
         attestationSha256: release.attestationSha256, nonce: crypto.randomBytes(32).toString("hex"),
         expiresAt: new Date(now() + proposalTtlMs).toISOString() });
       const proposal = { ...binding, createdAt, status: "awaiting_operator" };
       state.proposals = { ...(state.proposals || {}), [binding.requestId]: proposal };
       await writeState(state);
-      return { id: binding.requestId, revision, artifactSha256: binding.artifactSha256,
+      return { id: binding.requestId, revision, productionRevision, artifactSha256: binding.artifactSha256,
         sourceTreeSha256: binding.sourceTreeSha256, expiresAt: binding.expiresAt,
         status: proposal.status, approvalUrl: `${origin}/approve/${binding.requestId}` };
     });
@@ -85,7 +89,9 @@ export function createDeploymentAuthority({ publicKey, privateKey, totpSecret, o
     } else blockers.push("Aktuell målrevision saknas.");
     if (!readiness.ready) blockers.push("Driftsättningens produktionskontroller är inte godkända.");
     return { ...readiness, verification: release ? { valid: true, verifiedAt: release.payload.verifiedAt,
-      artifactSha256: release.artifact.sha256 } : { valid: false },
+      artifactSha256: release.artifact.sha256, sourceTreeSha256: release.payload.sourceTreeSha256,
+      tests: release.payload.tests, backupTests: release.payload.backupTests,
+      build: release.payload.build, runtimeDependencies: release.payload.runtimeDependencies } : { valid: false },
       canRequest: Boolean(readiness.ready && release), blockers: [...new Set(blockers)] };
   }
 
@@ -97,14 +103,17 @@ export function createDeploymentAuthority({ publicKey, privateKey, totpSecret, o
     try {
       const release = await verifiedRelease(saved.revision);
       if (saved.artifactSha256 !== release.artifact.sha256 ||
+          !gitShaPattern.test(saved.productionRevision || "") ||
           saved.sourceTreeSha256 !== release.payload.sourceTreeSha256 ||
           saved.attestationSha256 !== release.attestationSha256)
         return { id, status: "blocked", reason: "Revision, verifieringsunderlag eller byggartefakt har ändrats." };
       return { id: saved.requestId, revision: saved.revision,
+        productionRevision: saved.productionRevision,
         artifactSha256: saved.artifactSha256, sourceTreeSha256: saved.sourceTreeSha256,
         verifiedAt: release.payload.verifiedAt, expiresAt: saved.expiresAt,
         status: saved.status, risk: release.payload.risk || { level: "normal" },
-        tests: release.payload.tests, backupTests: release.payload.backupTests, build: release.payload.build };
+        tests: release.payload.tests, backupTests: release.payload.backupTests,
+        build: release.payload.build, runtimeDependencies: release.payload.runtimeDependencies };
     } catch (error) { return { id, status: "blocked", reason: error.message }; }
   }
 
@@ -119,6 +128,10 @@ export function createDeploymentAuthority({ publicKey, privateKey, totpSecret, o
         throw Object.assign(new Error("Godkännandebegäran har gått ut."), { status: 410 });
       if (saved.revision !== revision || saved.artifactSha256 !== artifactSha256)
         throw Object.assign(new Error("Bekräftelsen gäller inte den visade revisionen och byggartefakten."), { status: 409 });
+      const readiness = await status();
+      if (!readiness.canRequest || readiness.target !== saved.revision ||
+          readiness.production?.revision !== saved.productionRevision)
+        throw Object.assign(new Error("Produktion eller verifieringsstatus har ändrats sedan begäran skapades. Skapa en ny begäran."), { status: 409 });
       if (Number.isFinite(state.failedTotpUntil) && state.failedTotpUntil > now())
         throw Object.assign(new Error("För många felaktiga engångskoder. Försök igen efter spärrtiden."), { status: 429 });
       const release = await verifiedRelease(saved.revision);
@@ -143,6 +156,7 @@ export function createDeploymentAuthority({ publicKey, privateKey, totpSecret, o
       state.failedTotpUntil = 0;
       await writeState(state);
       const approval = signOperatorApproval({ action: "deploy", requestId: saved.requestId, revision: saved.revision,
+        productionRevision: saved.productionRevision,
         artifactSha256: saved.artifactSha256, sourceTreeSha256: saved.sourceTreeSha256,
         attestationSha256: saved.attestationSha256, nonce: saved.nonce, expiresAt: saved.expiresAt },
       "oscar", otp.counter, usedAt, privateKey);
@@ -164,10 +178,11 @@ export function createDeploymentAuthority({ publicKey, privateKey, totpSecret, o
 }
 
 export function verifyAuthorityApproval(approval, publicKey, expected, { now = Date.now(), maxAgeMs = 10 * 60_000 } = {}) {
-  const bindingFields = ["action", "requestId", "revision", "artifactSha256", "sourceTreeSha256", "attestationSha256", "nonce", "expiresAt"];
+  const bindingFields = ["action", "requestId", "revision", "productionRevision", "artifactSha256", "sourceTreeSha256", "attestationSha256", "nonce", "expiresAt"];
   const result = verifyOperatorApproval(approval, publicKey, expected);
   if (!result.valid) return result;
   if (result.payload.action !== "deploy" || result.payload.operatorId !== "oscar" || !Number.isSafeInteger(result.payload.totpCounter) ||
+      !gitShaPattern.test(result.payload.productionRevision || "") ||
       !sha256Pattern.test(result.payload.sourceTreeSha256) || !sha256Pattern.test(result.payload.attestationSha256) ||
       bindingFields.some((field) => typeof result.payload[field] !== "string"))
     return { valid: false, reason: "Godkännandet saknar fullständig bindning till revision, tester och artefakt." };

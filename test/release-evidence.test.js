@@ -25,17 +25,21 @@ async function repository() {
 async function makeEvidence(root, revision, verifiedAt = new Date().toISOString()) {
   const directory = releaseEvidenceDirectory(root, revision);
   const artifactDirectory = path.join(directory, "artifact");
-  await fs.mkdir(artifactDirectory, { recursive: true, mode: 0o700 });
-  await fs.writeFile(path.join(artifactDirectory, "index.html"), "<h1>Matrik</h1>");
+  await fs.mkdir(path.join(artifactDirectory, "dist"), { recursive: true, mode: 0o700 });
+  await fs.writeFile(path.join(artifactDirectory, "dist", "index.html"), "<h1>Matrik</h1>");
+  await fs.writeFile(path.join(artifactDirectory, "source.tar"), "source archive");
+  await fs.writeFile(path.join(artifactDirectory, "runtime-modules.tar.gz"), "runtime archive");
   const artifact = await hashTree(artifactDirectory);
   await fs.writeFile(path.join(directory, "verification.json"), JSON.stringify({
-    schema: 1,
+    schema: 2,
     revision,
     verifiedAt,
+    sourceTreeSha256: "d".repeat(64),
     environment: { platform: "linux", architecture: "x64", nodeMajor: 22, nodeVersion: "v22.1.0", npmVersion: "10.0.0", packageLockSha256: "lock", viteVersion: "6.0.0", environment: "development" },
     tests: { command: "npm run test:full", result: "passed", elapsedMs: 2000 },
     backupTests: { command: "npm run test:backup", result: "passed", elapsedMs: 300 },
     build: { command: "npm run build", result: "passed", elapsedMs: 1000 },
+    runtimeDependencies: { command: "npm ci --omit=dev", result: "passed", elapsedMs: 4000 },
     artifact,
   }), { mode: 0o600 });
   return { directory, artifactDirectory, artifact };
@@ -51,6 +55,7 @@ test("release evidence binds full test, production build and artifact checksums 
     assert.equal(result.tests.command, "npm run test:full");
     assert.equal(result.backupTests.command, "npm run test:backup");
     assert.equal(result.build.command, "npm run build");
+    assert.equal(result.runtimeDependencies.command, "npm ci --omit=dev");
     assert.equal(result.artifactDirectory.endsWith("/artifact"), true);
   } finally { await fs.rm(repo.root, { recursive: true, force: true }); }
 });

@@ -52,6 +52,7 @@ async function releaseFixture() {
     tests: { command: "npm run test:full", result: "passed" },
     backupTests: { command: "npm run test:backup", result: "passed" },
     build: { command: "npm run build", result: "passed" },
+    runtimeDependencies: { command: "npm ci --omit=dev", result: "passed" },
     environment: { nodeVersion: "v22.1.0", nodeMajor: 22, packageLockSha256: "c".repeat(64) },
     artifact: { sha256: artifact.sha256, files: artifact.files },
   };
@@ -114,7 +115,7 @@ test("TOTP is one-time and release authorization is bound to the exact signed ar
     assert.equal(dispatched.length, 1);
     assert.deepEqual(Object.keys(dispatched[0]).sort(), ["approval", "artifactDirectory", "artifactSha256", "revision"]);
     const verified = verifyAuthorityApproval(dispatched[0].approval, authorityPair.publicKey,
-      { revision, artifactSha256: fixture.artifact.sha256, sourceTreeSha256,
+      { revision, productionRevision: "d".repeat(40), artifactSha256: fixture.artifact.sha256, sourceTreeSha256,
         attestationSha256: dispatched[0].approval.payload.attestationSha256 }, { now: now() });
     assert.equal(verified.valid, true);
     await assert.rejects(authority.approve({ id: request.id, revision, artifactSha256: fixture.artifact.sha256,
@@ -270,7 +271,7 @@ test("isolated DEV request, operator portal, signed approval and code-only produ
     readState: async () => structuredClone(state), writeState: async (value) => Object.assign(state, structuredClone(value)),
     dispatch: async (invocation) => {
       const approval = verifyAuthorityApproval(invocation.approval, authorityPair.publicKey,
-        { action: "deploy", revision, artifactSha256: fixture.artifact.sha256 }, { now: now() });
+        { action: "deploy", revision, productionRevision: "d".repeat(40), artifactSha256: fixture.artifact.sha256 }, { now: now() });
       assert.equal(approval.valid, true);
       assert.equal(invocation.artifactDirectory, fixture.artifactDirectory);
       productionResult = await deploy(productionAdapter, invocation.revision);

@@ -1,5 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import MatrikDialog from "./MatrikDialog.jsx";
+import React, { useCallback, useEffect, useState } from "react";
 
 const shortRevision = (value) => value ? value.slice(0, 8) : "—";
 
@@ -8,8 +7,7 @@ function duration(value) {
   if (value < 1000) return `${value} ms`;
   const seconds = Math.round(value / 1000);
   if (seconds < 60) return `${seconds} s`;
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes} min ${seconds % 60} s`;
+  return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
 
 async function responseJson(response) {
@@ -18,9 +16,13 @@ async function responseJson(response) {
   return value;
 }
 
-export default function DeploymentControl({ csrf, preview = false, previewState = null, previewView = "button" }) {
+function Detail({ label, value }) {
+  if (value === undefined || value === null || value === "") return null;
+  return <div className="matrik-deploy-detail"><dt>{label}</dt><dd>{String(value)}</dd></div>;
+}
+
+export default function DeploymentControl({ csrf, preview = false, previewState = null }) {
   const [data, setData] = useState(preview ? previewState : null);
-  const [dialogOpen, setDialogOpen] = useState(preview && previewView === "confirm");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [elapsed, setElapsed] = useState(0);
@@ -59,28 +61,21 @@ export default function DeploymentControl({ csrf, preview = false, previewState 
   }, [jobActive, job?.startedAt]);
 
   const blockers = data?.blockers || [];
-  const firstBlocker = blockers[0] || "";
   const stateLabel = jobActive
-    ? `Pågår · ${job.currentStep || "Förbereder"} · ${duration(elapsed)}`
+    ? `${job.currentStep || "Driftsätter"} · ${duration(elapsed)}`
     : job?.status === "completed"
-      ? `Klar · ${duration(job.result?.totalMs)}`
+      ? `Senast klar · ${duration(job.result?.totalMs)}`
       : job?.status === "failed"
-        ? `Misslyckades · ${job.error || "Kontrollera status"}`
+        ? `Misslyckades · ${job.error || "öppna detaljer"}`
         : canRequest
-          ? "Redo att begära godkännande"
-          : `Blockerad · ${firstBlocker || error || "Status kontrolleras"}`;
-
-  const openDialog = () => {
-    if (!jobActive && canRequest) setDialogOpen(true);
-  };
+          ? "Redo"
+          : "Blockerad";
 
   const start = async () => {
-    setDialogOpen(false);
     setMessage("");
     setError("");
     if (preview) {
       setMessage("Förhandsvisning · ingen produktionsåtgärd startades.");
-      setData((current) => ({ ...current, job: previewState?.previewJob || current.job }));
       return;
     }
     try {
@@ -88,84 +83,63 @@ export default function DeploymentControl({ csrf, preview = false, previewState 
         method: "POST",
         credentials: "same-origin",
         headers: { "content-type": "application/json", "x-matrik-csrf": csrf },
-        body: JSON.stringify({ target: data.target }),
+        body: JSON.stringify({ target: data?.target }),
       }));
       setRequest(result);
-      setMessage("Begäran är skapad. Oscar måste godkänna samma revision i den separata driftportalen.");
+      setMessage("Begäran skickad. Oscar godkänner exakt revisionen i driftportalen.");
       refresh();
     } catch (issue) {
-      setError(issue.message || "Driftsättningen kunde inte starta.");
+      setError(issue.message || "Driftsättningsbegäran kunde inte skickas.");
       refresh();
     }
   };
 
-  const resultLine = useMemo(() => {
-    if (job?.status === "completed") {
-      return `Föregående ${shortRevision(job.result?.from)} → aktiv ${shortRevision(job.result?.to)} · tekniska kontroller godkända`;
-    }
-    if (job?.status === "failed") {
-      const rollback = job.steps?.some((step) => step.name === "automatic-code-rollback" && step.state === "completed");
-      return `${job.error || "Driftsättningen misslyckades."}${rollback ? " · tidigare kod återställd" : ""}`;
-    }
-    return "";
-  }, [job]);
-
-  if (!data && !error) return <div className="matrik-deploy-control" aria-live="polite">Hämtar PROD-status…</div>;
+  if (!data && !error) return <div className="matrik-deploy-control" aria-live="polite">DEV · kontrollerar driftsättning</div>;
 
   const prodRevision = data?.production?.revision;
-  const verificationLabel = data?.verification?.valid
-    ? "Test & bygge godkända"
-    : "Verifieringsunderlag saknas";
-  const backupLabel = data?.backup?.ok ? "Backup OK" : "Backup blockerar";
-  const diskLabel = data?.disk?.ok ? "Disk OK" : "Disk blockerar";
-  const confirmation = preview
-    ? "Detta är en förhandsvisning. Ingen produktionsåtgärd kan starta här."
-    : `Skapa en begäran för exakt revision ${data?.target}. Produktion kör ${prodRevision}. Risknivå: ${data?.risk?.level === "extended" ? "utökade skyddskontroller" : "normal"}. ${backupLabel}. Oscar måste därefter godkänna revision och byggartefakt med en engångskod i den separata driftportalen.`;
-  const title = [
-    `Redo #${shortRevision(data?.target)}`,
-    `PROD #${shortRevision(prodRevision)}`,
-    verificationLabel,
-    `Risk: ${data?.risk?.level === "extended" ? "utökad" : "normal"}`,
-    backupLabel,
-    diskLabel,
-    `Driftsättning: ${stateLabel}`,
-  ].filter(Boolean).join(" · ");
+  const feedback = job?.status === "completed"
+    ? `Driftsatt ${shortRevision(job.result?.to)}`
+    : job?.status === "failed"
+      ? `${job.error || "Driftsättningen misslyckades."}${job.steps?.some((step) => step.name === "automatic-code-rollback" && step.state === "completed") ? " · tidigare kod återställd" : ""}`
+      : message || error;
 
   return <div className="matrik-deploy-control" role="group" aria-label="Produktionssättning">
-    <span className="matrik-deploy-summary" title={title} aria-live="polite">
-      <span className="matrik-deploy-revisions">Redo <code>{shortRevision(data?.target)}</code> · PROD <code>{shortRevision(prodRevision)}</code></span>
-      <span className="matrik-deploy-checks">{verificationLabel} · {backupLabel} · {diskLabel} · Risk {data?.risk?.level === "extended" ? "utökad" : "normal"}</span>
-      <span className={`matrik-deploy-state ${jobActive ? "is-running" : canRequest ? "is-ready" : "is-blocked"}`}>
-        {preview && jobActive ? stateLabel : preview ? "Förhandsvisning" : stateLabel}
-      </span>
+    <span className={`matrik-deploy-state ${jobActive ? "is-running" : canRequest ? "is-ready" : "is-blocked"}`} aria-live="polite">
+      PROD #{shortRevision(prodRevision)} · {stateLabel}
     </span>
-    <button type="button" className="matrik-deploy-button" disabled={jobActive || !canRequest} title={blockers.join(" ") || "Begär godkännande för vald revision"} onClick={openDialog}>
-      {jobActive ? "Pågår" : "Begär driftsättning"}
+    <button type="button" className="matrik-deploy-button" disabled={jobActive || !canRequest} title={blockers[0] || "Skapa en tidsbegränsad begäran; produktion kräver därefter Oscars signerade godkännande."} onClick={start}>
+      {jobActive ? "Pågår" : "Driftsätt"}
     </button>
     {request?.approvalUrl && <a className="matrik-deploy-feedback" href={request.approvalUrl} target="_blank" rel="noopener noreferrer">
-      Öppna betrodd driftportal · revision <code>{shortRevision(request.revision)}</code> · begäran går ut {new Date(request.expiresAt).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}
+      Öppna driftportalen · #{shortRevision(request.revision)}
     </a>}
-    {(message || error || resultLine) && <span className={`matrik-deploy-feedback ${error || job?.status === "failed" ? "is-error" : ""}`} role={error || job?.status === "failed" ? "alert" : "status"}>
-      {error || resultLine || message}
+    {feedback && <span className={`matrik-deploy-feedback ${error || job?.status === "failed" ? "is-error" : ""}`} role={error || job?.status === "failed" ? "alert" : "status"}>
+      {feedback}
     </span>}
-    {jobActive && <span className="matrik-deploy-progress" role="status">
-      {job.steps?.filter((step) => step.state === "completed").map((step) => step.name).join(" · ")}
-      {job.elapsedMs != null ? ` · ${duration(elapsed || job.elapsedMs)}` : ""}
-    </span>}
-    {dialogOpen && <MatrikDialog
-      title="Driftsätt Matrik"
-      confirmLabel={preview ? "Visa förhandsgranskning" : "Skapa godkännandebegäran"}
-      inputLabel={`Skriv ${data?.target?.slice(-8)} för att bekräfta`}
-      matchValue={data?.target?.slice(-8)}
-      onConfirm={start}
-      onCancel={() => setDialogOpen(false)}
-    >
-      <p>{confirmation}</p>
-      <p><strong>Målrevision</strong><br /><code>{data?.target}</code></p>
-      <p><strong>Aktuell produktion</strong><br /><code>{prodRevision}</code></p>
-      <p><strong>Kontroller</strong><br />{verificationLabel} · {backupLabel} · {diskLabel}</p>
-      {!preview && <p>Detta startar ingen driftsättning. Oscar godkänner exakt revision och byggartefakt i den fristående driftportalen med sin engångskod.</p>}
-      {data?.risk?.level === "extended" && <p>Utökad backup och återställningskontroll genomförs före kodbytet.</p>}
-    </MatrikDialog>}
+    {jobActive && <span className="matrik-deploy-progress" role="status">{stateLabel}</span>}
+    <details className="matrik-deploy-details">
+      <summary>Driftdetaljer</summary>
+      <dl>
+        <Detail label="Git-revision" value={data?.target} />
+        <Detail label="Produktion" value={prodRevision} />
+        <Detail label="Verifierad byggartefakt SHA-256" value={data?.verification?.artifactSha256} />
+        <Detail label="Källträd SHA-256" value={data?.verification?.sourceTreeSha256} />
+        <Detail label="Verifiering" value={data?.verification?.valid ? `Godkänd · ${data.verification.verifiedAt || ""}` : "Saknas eller blockerad"} />
+        <Detail label="Tester" value={data?.verification?.tests?.result} />
+        <Detail label="Backupverktyg" value={data?.verification?.backupTests?.result} />
+        <Detail label="Bygge" value={data?.verification?.build?.result} />
+        <Detail label="Risk" value={data?.risk?.level} />
+        <Detail label="Migreringar" value={data?.migrations?.length ? data.migrations.join(", ") : "Inga"} />
+        <Detail label="Backupstatus" value={data?.backup?.ok ? "OK" : (data?.backup?.problems || []).join(" ") || "Blockerad"} />
+        <Detail label="Diskutrymme" value={data?.disk?.ok ? "OK" : (data?.disk?.problems || []).join(" ") || "Blockerat"} />
+        <Detail label="Begäran" value={request?.id} />
+        <Detail label="Driftsättningsstatus" value={job?.status} />
+        <Detail label="Senaste fel" value={job?.error} />
+      </dl>
+      {blockers.length > 0 && <div><strong>Blockeringar</strong><ul>{blockers.map((item) => <li key={item}>{item}</li>)}</ul></div>}
+      {job?.steps?.length > 0 && <div><strong>Moment</strong><ul>{job.steps.map((step, index) => <li key={`${step.name}-${index}`}>
+        {step.name}: {step.state}{Number.isFinite(step.elapsedMs) ? ` · ${duration(step.elapsedMs)}` : ""}{step.message ? ` · ${step.message}` : ""}
+      </li>)}</ul></div>}
+    </details>
   </div>;
 }

@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 0 ]; then
+  echo "matrik-install takes no arguments" >&2
+  exit 64
+fi
+
+exec /usr/bin/env -i PATH=/usr/bin:/bin LANG=C.UTF-8 /usr/bin/node /opt/matrik-deployer/deployment-installer.js

@@ -1,0 +1,33 @@
+[Unit]
+Description=Matrik production service
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=matrik-prod
+Group=matrik-prod
+WorkingDirectory=/srv/matrik/current
+Environment=NODE_ENV=production
+Environment=PORT=4173
+EnvironmentFile=/etc/matrik/prod.env
+ExecStart=/usr/bin/node server/index.js
+Restart=on-failure
+RestartSec=3
+TimeoutStartSec=45
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/matrik/.local
+
+[Install]
+WantedBy=multi-user.target
