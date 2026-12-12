@@ -87,7 +87,7 @@ async function fixture({ failHealth = false, strictOwnership = false } = {}) {
   const currentLink = path.join(dirs.app, "current");
   const oldRelease = path.join(dirs.releases, oldRevision);
   await fs.mkdir(path.join(oldRelease, "dist"), { recursive: true });
-  await fs.copyFile(path.join(root, "test/fixtures/deployment-install-server.js"), path.join(oldRelease, "server.js"));
+  await fs.copyFile(path.join(root, "test-support/deployment-install-server.js"), path.join(oldRelease, "server.js"));
   await fs.writeFile(path.join(oldRelease, "dist/index.html"), "OLD_RELEASE\n");
   await fs.writeFile(path.join(oldRelease, ".matrik-release.json"), JSON.stringify({
     revision: oldRevision, artifactSha256: "c".repeat(64),
@@ -99,7 +99,7 @@ async function fixture({ failHealth = false, strictOwnership = false } = {}) {
   await fs.mkdir(source);
   await fs.writeFile(path.join(source, "package.json"), '{"type":"module"}\n');
   await fs.writeFile(path.join(source, "package-lock.json"), '{"lockfileVersion":3,"packages":{}}\n');
-  await fs.copyFile(path.join(root, "test/fixtures/deployment-install-server.js"), path.join(source, "server.js"));
+  await fs.copyFile(path.join(root, "test-support/deployment-install-server.js"), path.join(source, "server.js"));
   const sourceTreeSha256 = (await hashTree(source)).sha256;
   const sourceArchive = path.join(directory, "source.tar");
   await execFileAsync("tar", ["-cf", sourceArchive, "-C", source, "package.json", "package-lock.json", "server.js"]);
