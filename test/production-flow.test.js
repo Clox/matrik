@@ -180,7 +180,7 @@ test("simulation refuses an unmarked directory and symlinked state", async () =>
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
 
-test("DEV exact confirmation and admin session markers cannot bypass separate operator signature", async () => {
+test("DEV exact confirmation and admin session markers cannot bypass the fixed installer boundary", async () => {
   const target = "f".repeat(40);
   const child = spawn(process.execPath, ["scripts/production-action.js", "deploy", "--target", target, "--confirm", target], {
     cwd: root,
@@ -192,6 +192,6 @@ test("DEV exact confirmation and admin session markers cannot bypass separate op
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (part) => { output += part; });
   const code = await new Promise((resolve) => child.on("close", resolve));
   assert.notEqual(code, 0);
-  assert.match(output, /Driftauktoritetens privata kataloger|Separat rootinstallerad driftauktoritet/);
+  assert.match(output, /Direkt produktionsändring är avstängd|Driftauktoritetens privata kataloger|Separat rootinstallerad driftauktoritet/);
   assert.doesNotMatch(output, /Startar tjänst|install:/);
 });
