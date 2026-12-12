@@ -17,6 +17,9 @@ const manifest = {
   background_color: "#f6f4ea",
   theme_color: "#9b4a1b",
   prefer_related_applications: false,
+  related_applications: [
+    { platform: "webapp", url: `${prefix}/manifest.webmanifest`, id: "/" },
+  ],
   icons: [
     { src: `${prefix}/icon-192.png`, sizes: "192x192", type: "image/png", purpose: "any" },
     { src: `${prefix}/icon-512.png`, sizes: "512x512", type: "image/png", purpose: "any" },
@@ -80,8 +83,15 @@ function developmentHtml(html) {
     .replace("</head>", `${bannerStyle}</head>`);
 }
 
-export function devManifest() {
-  return manifest;
+export function devManifest(origin) {
+  if (!origin) return manifest;
+  return {
+    ...manifest,
+    related_applications: manifest.related_applications.map((application) => ({
+      ...application,
+      id: new URL(manifest.id, origin).href,
+    })),
+  };
 }
 
 export function devServiceWorker() {
@@ -111,7 +121,13 @@ export function developmentIdentityPlugin() {
         let body;
         let type;
         if (pathname === `${prefix}/manifest.webmanifest`) {
-          body = Buffer.from(JSON.stringify(manifest, null, 2));
+          const referer = request.headers.referer;
+          const firstHeaderValue = (value) => String(value || "").split(",")[0].trim();
+          const host = firstHeaderValue(request.headers["x-forwarded-host"] || request.headers.host);
+          const forwardedProtocol = firstHeaderValue(request.headers["x-forwarded-proto"]);
+          const protocol = forwardedProtocol || (request.socket?.encrypted ? "https" : "http");
+          const origin = referer ? new URL(referer).origin : new URL(`${protocol}://${host}`).origin;
+          body = Buffer.from(JSON.stringify(devManifest(origin), null, 2));
           type = "application/manifest+json; charset=utf-8";
         } else if (pathname === `${prefix}/sw.js`) {
           body = Buffer.from(developmentWorker());

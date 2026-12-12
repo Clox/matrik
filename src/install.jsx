@@ -6,17 +6,25 @@ export { recordInstallVisit, canRecommendInstall } from "./install-state.js";
 
 export function useInstall() {
   const [installed, setInstalled] = useState(() => installedMode() || window.matrikInstallationConfirmed === true);
+  const [installNotice, setInstallNotice] = useState(false);
   const [help, setHelp] = useState(false);
   const [recommendation, setRecommendation] = useState(false);
   const busy = useRef(false);
   useEffect(() => {
     let active = true;
-    const after = () => { setInstalled(true); setHelp(false); setRecommendation(false); };
+    const after = () => {
+      const standalone = installedMode();
+      setInstalled(true);
+      if (!standalone) setInstallNotice(true);
+      setHelp(false);
+      setRecommendation(false);
+    };
     const mode = window.matchMedia("(display-mode: standalone)");
     const changed = () => { if (installedMode()) after(); };
     window.addEventListener("appinstalled", after);
     mode.addEventListener?.("change", changed);
-    const check = () => { void confirmedRelatedInstallation(navigator, location.origin).then((confirmed) => { if (active && confirmed) after(); }); };
+    const manifestUrl = document.querySelector('link[rel="manifest"]')?.href || "/manifest.webmanifest";
+    const check = () => { void confirmedRelatedInstallation(navigator, location.origin, manifestUrl).then((confirmed) => { if (active && confirmed) after(); }); };
     const visible = () => { if (!document.hidden) { changed(); check(); } };
     check();
     document.addEventListener("visibilitychange", visible);
@@ -33,7 +41,7 @@ export function useInstall() {
     deferRecommendation(never);
     setRecommendation(false);
   };
-  return { installed, help, setHelp, recommendation, setRecommendation, install, dismiss };
+  return { installed, installNotice, help, setHelp, recommendation, setRecommendation, install, dismiss };
 }
 
 const installAppName = import.meta.env?.DEV ? "Matrik DEV" : "Matrik";
@@ -43,6 +51,7 @@ const installAddress = import.meta.env?.DEV && typeof window !== "undefined"
 const copy = {
   sv: {
     title: `Installera ${installAppName}`, now: "Inte nu", never: "Fråga inte igen",
+    installed: `Chrome stängde installationsrutan. Öppna ${installAppName} från applistan eller startskärmen; den öppnas inte automatiskt. Om du inte hittar den, uppdatera Chrome och försök installera igen.`,
     benefit: "Ha din måltidsplanering nära till hands.",
     points: ["Öppna direkt från hemskärmen.", "Använd Matrik även offline.", "Få mer plats utan adressfältet."],
     guide: `Installera från ${installAddress}`, iphone: "iPhone", ipad: "iPad",
@@ -55,6 +64,7 @@ const copy = {
   },
   es: {
     title: `Instalar ${installAppName}`, now: "Ahora no", never: "No volver a preguntar",
+    installed: `Chrome cerró el cuadro de instalación. Abre ${installAppName} desde la pantalla de inicio o la lista de aplicaciones; no se abrirá automáticamente. Si no la encuentras, actualiza Chrome e inténtalo de nuevo.`,
     benefit: "Ten tu planificación de comidas a mano.",
     points: ["Ábrelo desde la pantalla de inicio.", "Usa Matrik sin conexión.", "Aprovecha más espacio sin la barra del navegador."],
     guide: `Instala desde ${installAddress}`, iphone: "iPhone", ipad: "iPad",
@@ -98,6 +108,7 @@ export function InstallDialogs({ state, language }) {
   const ipad = platform === "ipad";
   const guide = c;
   return <>
+    {state.installNotice && <p className="notice" role="status">{c.installed}</p>}
     {state.recommendation && !state.installed && <div className="install-overlay" role="presentation"><section ref={dialog} className="install-dialog" role="dialog" aria-modal="true" aria-label={c.title}>
       <img src="/brand-mark.svg" alt="" className="install-mark" /><h2>{c.title}</h2><p>{c.benefit}</p><ul>{c.points.map((point) => <li key={point}>{point}</li>)}</ul>
       <div className="install-actions"><InstallControl install={state.install} language={language} /><button type="button" className="secondary" onClick={() => state.dismiss(false)}>{c.now}</button><button type="button" className="install-link" onClick={() => state.dismiss(true)}>{c.never}</button></div>

@@ -1,8 +1,8 @@
-export async function confirmedRelatedInstallation(navigator, origin) {
+export async function confirmedRelatedInstallation(navigator, origin, manifestPath = "/manifest.webmanifest") {
   if (!navigator.getInstalledRelatedApps) return false;
   try {
     const apps = await navigator.getInstalledRelatedApps();
-    const manifest = new URL("/manifest.webmanifest", origin).href;
+    const manifest = new URL(manifestPath, origin).href;
     return apps.some((app) => app.platform === "webapp" && app.url && new URL(app.url, origin).href === manifest);
   } catch { return false; }
 }

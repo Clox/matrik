@@ -1,24 +1,28 @@
-Ja. Tailscale är installerat på den anslutna Androiden, och du slutförde inloggningen på telefonen. Telefonen är nu en aktiv Tailscale-peer.
+# DEV på dator och telefon
 
-## Verifierat på mobilen
+Ja, `https://lenovard.tailc13527.ts.net:8444/` är rätt privata DEV-adress. Telefonen är nu på DEV:s inloggningssida och utloggad. Tailscale ger nätverksåtkomst; det loggar inte in dig i Matrik.
 
-- Chrome öppnade [Matrik DEV](https://lenovard.tailc13527.ts.net:8444/) direkt över HTTPS utan USB-portvidarebefordran. DEV-raden och länken **Till PROD** syntes.
-- Chrome visade PWA-installationen med namnet **Matrik DEV**. Jag godkände installationen. En separat start från hemskärmens ikon och offline-start på mobilen är inte verifierade.
-- Kameratillstånd beviljades. Kameran öppnades i QR-vyn och stängdes när vyn lämnades.
-- En syntetisk QR-bild med `M001` avkodades och öppnade rätt DEV-recept utan att ändra måltidsplanen. En kod framför livekameran har inte provats.
-- Jag stängde testets extra Chrome-flikar och tog bort den syntetiska QR-filen från telefonen.
+## Logga in
 
-Play Butik kraschade på telefonen, så jag installerade Tailscale 1.106.5 från [Tailscales officiella stabila paket](https://dl.tailscale.com/stable/) och verifierade SHA-256 mot paketserverns kontrollsumma. Den manuella APK-installationen uppdateras inte automatiskt; [Tailscales Android-guide](https://tailscale.com/docs/install/android) rekommenderar Play Butik när den fungerar.
+Öppna samma HTTPS-adress på datorn och använd DEV:s syntetiska administratörskonto:
 
-Jag lade också till kamerastädning i [CardScanner.jsx](/home/oscar/projects/matrika/src/CardScanner.jsx): när skannern stängs lossas videoströmmen och kameraspåren stoppas.
+- E-post: `admin@matrik.test`
+- Lösenord: läs lokalt på serverdatorn från `~/.matrik-development/test-accounts.json` (filen har rättighet `0600`). Kör `cat ~/.matrik-development/test-accounts.json` i en terminal och använd lösenordet bredvid `admin@matrik.test`.
 
-## Kontroller och påverkan
+Samma DEV-konto fungerar i telefonens och datorns webbläsare. PROD-kontot används inte här. Du behöver inte registrera en ny användare.
 
-- `npm run test:full`: **202/202 godkända**.
-- `npm run build`: lyckades; den befintliga varningen om ett JS-chunk på cirka 959 kB kvarstår.
-- `npm run prod:check`: produktionen kör fortfarande revision `f0aeccd6d72f822a44d47fdbd9ad7b452a59f139`; inga produktionsfiler eller migreringar ändrades.
-- DEV-ändringarna har committats och pushats till `origin/codex/matrik-backup-infrastructure`. Pushen driftsatte inte PROD; produktionspublicering kräver fortfarande en separat uttrycklig beställning.
+## Installera på telefonen
 
-Mer verifiering finns i [VERIFIERING.md](/home/oscar/projects/matrika/docs/granskning-dev-workflow-2026-12-12/VERIFIERING.md). Hela underlaget ligger i [granskningsmappen](/home/oscar/projects/matrika/docs/granskning-dev-workflow-2026-12-12/).
+Chrome visar installationsdialogen **Matrik DEV**, men efter att den godkänts öppnas appen inte automatiskt. Vid kontrollen hittades ingen separat DEV-ikon efter omladdning; Chrome rapporterade heller ingen installerad DEV-app. Installationen är därför inte verifierad än. Det fungerar att fortsätta testa i Chrome via HTTPS-adressen.
 
-Skärmbilden från DEV finns i [dev-browser.png](/home/oscar/projects/matrika/docs/granskning-dev-workflow-2026-12-12/dev-browser.png).
+Den befintliga hemskärmsikonen **Matrik** öppnar PROD. Använd inte den för DEV-test. Om du vill försöka installera igen: uppdatera Chrome från Play Butik, öppna DEV-adressen på nytt, välj **Installera Matrik DEV**, bekräfta **Installera** i Chromes dialog och leta efter **Matrik DEV** i applistan. Telefonen kör Chrome `143.0.7499.146`; Googles Android-stable var `159.0.8154.58` den 8 december 2026. Det kan bidra till problemet, men är inte bevisat som orsak ([Chrome 159 för Android](https://chromereleases.googleblog.com/2026/12/chrome-for-android-update_01806572868.html), [Chromes PWA-installationsguide](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app)).
+
+Jag korrigerade DEV:s installationskontroll så att den använder DEV-manifestet i stället för PROD:s manifestadress, och förtydligade vad som händer efter att installationsrutan stängs. Riktade tester: 6 godkända. `npm run build` lyckades med projektets befintliga varning om ett JS-paket på cirka 959 kB. PWA-ikonen behöver fortfarande bekräftas efter en Chrome-uppdatering.
+
+Produktionen är fortsatt på revision `f0aeccd6d72f822a44d47fdbd9ad7b452a59f139` med 0 ändrade filer i produktionskatalogen. Ingen PROD-data ändrades.
+
+## Granskningsunderlag
+
+- [Fullständig verifiering](/home/oscar/projects/matrika/docs/granskning-dev-workflow-2026-12-12/VERIFIERING.md)
+- [Skärmbild från DEV på Android](/home/oscar/projects/matrika/docs/granskning-dev-workflow-2026-12-12/android-dev-login.png)
+- [Granskningsmappen](/home/oscar/projects/matrika/docs/granskning-dev-workflow-2026-12-12/)

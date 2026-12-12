@@ -12,7 +12,13 @@ test("DEV has its own installable PWA identity and icons", () => {
   assert.equal(manifest.name, "Matrik DEV");
   assert.equal(manifest.short_name, "Matrik DEV");
   assert.equal(manifest.id, "/");
-  assert.equal(manifest.related_applications, undefined);
+  assert.deepEqual(manifest.related_applications, [
+    { platform: "webapp", url: "/__matrik_dev__/manifest.webmanifest", id: "/" },
+  ]);
+  assert.equal(
+    devManifest("https://lenovard.tailc13527.ts.net:8444").related_applications[0].id,
+    "https://lenovard.tailc13527.ts.net:8444/",
+  );
   assert.deepEqual(manifest.icons.map(icon => icon.src), [
     "/__matrik_dev__/icon-192.png",
     "/__matrik_dev__/icon-512.png",

@@ -43,6 +43,10 @@ test("bara webbläsarbekräftad installation av samma Matrik räknas", async () 
   assert.equal(await confirmedRelatedInstallation({ getInstalledRelatedApps: async () => { throw Error(); } }, origin), false);
   assert.equal(await confirmedRelatedInstallation({ getInstalledRelatedApps: async () => [{ platform: "webapp", url: "https://other.example/manifest.webmanifest" }] }, origin), false);
   assert.equal(await confirmedRelatedInstallation({ getInstalledRelatedApps: async () => [{ platform: "webapp", url: "/manifest.webmanifest" }] }, origin), true);
+  const devOrigin = "https://lenovard.tailc13527.ts.net:8444";
+  const devManifest = "/__matrik_dev__/manifest.webmanifest";
+  assert.equal(await confirmedRelatedInstallation({ getInstalledRelatedApps: async () => [{ platform: "webapp", url: devManifest }] }, devOrigin, devManifest), true);
+  assert.equal(await confirmedRelatedInstallation({ getInstalledRelatedApps: async () => [{ platform: "webapp", url: "/manifest.webmanifest" }] }, devOrigin, devManifest), false);
 });
 
 test("plattformshjälpen skiljer Android, iPhone, iPad med desktopagent och Safari på Mac", () => {
