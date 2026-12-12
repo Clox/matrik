@@ -2422,7 +2422,7 @@ export default function MealCalendar({
           {item.from ? rangeLabel(item.from, item.to) : shortDate.format(new Date(item.finishedAt))} · {item.count || item.mealIds?.length || 0} {(item.count || item.mealIds?.length) === 1 ? t("tillfälle") : t("tillfällen")} {t("· klart")} {shortDate.format(new Date(item.finishedAt))}
         </li>)}</ul> : <p>{t("Inga avslutade inköp ännu.")}</p>}
       </section>}
-      {view === "calendar" ? (
+      {view === "calendar" && (
         <details className="paper cost-summary">
           <summary>
             <Coins size={18} aria-hidden="true" />
@@ -2484,17 +2484,6 @@ export default function MealCalendar({
           ) : (
             <p>{t("Känt delbelopp: ca")} {roundedKronor(calendarCost.known)} {t("kr. Fullständig kostnad saknas för")} {calendarCost.gaps.length}{" "}{t("ingrediensrader.")}</p>
           )}
-        </details>
-      ) : (
-        <details className="paper cost-summary">
-          <summary>
-            <Coins size={18} aria-hidden="true" />
-            <span className="cost-summary-label"><strong>{t("Planeringskostnad")}</strong><small>{shoppingCost.meals} {shoppingCost.meals === 1 ? t("måltid") : t("måltider")} · {shoppingCost.complete ? `${t("ca")} ${roundedKronor(shoppingCost.known)} kr` : `${t("känt delbelopp ca")} ${roundedKronor(shoppingCost.known)} kr`}</small></span>
-            <ChevronDown size={17} className="cost-summary-chevron" aria-hidden="true" />
-          </summary>
-          <p>{t("Uppskattat värde av ingredienserna i")} {draft ? t("den pågående listans") : t("de valda")} {t("måltider, inte vad du behöver betala i butiken.")}</p>
-          {!shoppingCost.complete && <p>{t("Fullständig kostnad saknas för")} {shoppingCost.gaps.length} {t("ingrediensrader.")}</p>}
-          {draft && (draft.inventoryMealIds?.length ?? remainingEntries.length) !== shoppingCost.meals && <p>{t("Inventeringen omfattar")} {draft.inventoryMealIds?.length ?? remainingEntries.length} {t("återstående rätter; kostnaden ovan avser måltiderna i den pågående listan.")}</p>}
         </details>
       )}
       {(error || loadError) && (
@@ -2725,7 +2714,26 @@ export default function MealCalendar({
                 </button>
               ))}
             </nav>
-            <h2>
+            <details className="cost-summary meal-flow-cost-summary">
+              <summary>
+                <Coins size={18} aria-hidden="true" />
+                <span className="cost-summary-label">
+                  <strong>{t("Planeringskostnad")}</strong>
+                  <small>
+                    {shoppingCost.meals} {shoppingCost.meals === 1 ? t("måltid") : t("måltider")} · {shoppingCost.complete ? `${t("ca")} ${roundedKronor(shoppingCost.known)} kr` : `${t("känt delbelopp ca")} ${roundedKronor(shoppingCost.known)} kr`}
+                  </small>
+                </span>
+                <ChevronDown size={17} className="cost-summary-chevron" aria-hidden="true" />
+              </summary>
+              <p>
+                {t(draft
+                  ? "Uppskattat värde av ingredienserna i den pågående listans måltider, inte vad du behöver betala i butiken."
+                  : "Uppskattat värde av ingredienserna i de valda måltiderna, inte vad du behöver betala i butiken.")}
+              </p>
+              {!shoppingCost.complete && <p>{t("Fullständig kostnad saknas för")} {shoppingCost.gaps.length} {t("ingrediensrader.")}</p>}
+              {draft && (draft.inventoryMealIds?.length ?? remainingEntries.length) !== shoppingCost.meals && <p>{t("Inventeringen omfattar")} {draft.inventoryMealIds?.length ?? remainingEntries.length} {t("återstående rätter; kostnaden ovan avser måltiderna i den pågående listan.")}</p>}
+            </details>
+            <h2 className="meal-shopping-step-title">
               {!draft || editingDraft
                 ? t("Urval")
                 : phase === "home"
@@ -2864,7 +2872,7 @@ export default function MealCalendar({
                         }
                         onChange={() => requestBulk(nextBulkMode)}
                       />
-                      <span aria-hidden="true">{t("Alla")}</span>
+                      <strong aria-hidden="true">{t("Alla")}</strong>
                     </label>
                     <span className="meal-bulk-count">
                       {bulkState.fullCount} {t("av")} {bulkState.items.length}
