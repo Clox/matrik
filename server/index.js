@@ -72,6 +72,12 @@ const imageDisplay = imageDisplayStore(
   process.env.MATRIK_IMAGE_DISPLAY_FILE || undefined,
 );
 const loginAttempts = new Map();
+const developmentLoginAccounts = [
+  { key: "admin", email: "admin@matrik.test", systemAdmin: true },
+  { key: "member", email: "member@matrik.test", systemAdmin: false },
+];
+const developmentLoginAvailable = process.env.MATRIK_ENVIRONMENT === "development" &&
+  Boolean(process.env.MATRIK_DEV_HOME);
 function limitLogin(request) {
   const key = clientIp(request);
   const now = Date.now();
@@ -138,6 +144,27 @@ function allowedAccount(account, identityEmail = "", identityEmailVerified = fal
     emailVerified: Boolean(account.emailVerifiedAt || identityEmailVerified)};
   return mayUseAccount(identity) || Boolean(account.googleSub && mayUseAccount({...identity,sub:account.googleSub}));
 }
+async function developmentLoginAccount(key) {
+  if (!developmentLoginAvailable) return null;
+  const selected = developmentLoginAccounts.find((item) => item.key === key);
+  if (!selected) return null;
+  const { rows: [databaseIdentity] } = await database().query(
+    "SELECT current_database() AS name, current_user AS role",
+  );
+  if (databaseIdentity.name !== "matrik_dev" || databaseIdentity.role !== "matrik_dev_app")
+    return null;
+  const { rows } = await database().query(
+    `SELECT id FROM accounts
+     WHERE email=$1 AND test_account=true AND system_admin=$2
+       AND email_verified_at IS NOT NULL AND disabled_at IS NULL`,
+    [selected.email, selected.systemAdmin],
+  );
+  const account = rows[0] ? await accountById(rows[0].id) : null;
+  if (!account || !account.testAccount || account.disabledAt ||
+      account.systemAdmin !== selected.systemAdmin || !allowedAccount(account))
+    return null;
+  return account;
+}
 function returnPath(value) {
   return /^\/join\/[A-HJ-NP-Z2-9]{6}$/.test(String(value || "")) || value === "/?settings=konto" ? String(value) : "/";
 }
@@ -158,6 +185,7 @@ app.get("/api/status", asyncRoute(async (req, res) => {
     memberships: account ? await membershipsFor(account.id) : [],
     driveConfigured: Boolean(process.env.GOOGLE_DRIVE_FOLDER_ID), csrf: sessionCsrf(req),
     emailRegistrationReady: emailRegistrationReady(), testAccount: Boolean(account?.testAccount),
+    devLoginAvailable: developmentLoginAvailable,
   });
 }));
 app.get("/api/invitations/preview/:code", asyncRoute(async (req,res) => {
@@ -317,6 +345,17 @@ app.post("/auth/email/login", originOnly, asyncRoute(async (req,res) => {
   startSession(res,id,requestOrigin(req).startsWith("https:"),account.email,true);
   res.json({ok:true,returnTo:returnPath(req.body.returnTo)});
 }));
+if (developmentLoginAvailable) {
+  app.post("/auth/dev/login", originOnly, asyncRoute(async (req,res) => {
+    limitLogin(req);
+    const account = await developmentLoginAccount(req.body.account);
+    if (!account)
+      return res.status(403).json({error:"DEV-inloggningen är inte tillgänglig."});
+    endSession(req,res,requestOrigin(req).startsWith("https:"));
+    startSession(res,account.id,requestOrigin(req).startsWith("https:"),account.email,true);
+    res.set("Cache-Control", "no-store").json({ok:true,returnTo:returnPath(req.body.returnTo)});
+  }));
+}
 app.post("/auth/email/forgot", originOnly, asyncRoute(async (req,res) =>
   res.json(await requestReset(req.body.email,clientIp(req),req.body.returnTo))));
 app.post("/auth/email/reset", originOnly, asyncRoute(async (req,res) => {

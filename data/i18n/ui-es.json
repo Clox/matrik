@@ -880,5 +880,11 @@
   "Koden kunde inte skickas. Försök igen senare.": "No se pudo enviar el código. Inténtalo más tarde.",
   "Välj receptbild": "Elegir imagen de la receta",
   "Bild": "Imagen",
-  "Öppna Matrik DEV": "Abrir Matrik DEV"
+  "Öppna Matrik DEV": "Abrir Matrik DEV",
+  "Logga in direkt som testkonto": "Iniciar sesión directamente como cuenta de prueba",
+  "Välj användare…": "Elegir usuario…",
+  "Testadministratör": "Administrador de prueba",
+  "Testmedlem": "Miembro de prueba",
+  "Du loggas in direkt när du väljer ett konto.": "Iniciarás sesión directamente al elegir una cuenta.",
+  "DEV-inloggningen är inte tillgänglig.": "El inicio de sesión de DEV no está disponible."
 }

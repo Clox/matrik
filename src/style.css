@@ -4645,8 +4645,11 @@ select:not([multiple]) {
 .auth-panel .welcome-login { display: block; text-align: center; margin-bottom: 1rem; }
 .auth-panel form, .login-methods form { display: grid; gap: .45rem; }
 .auth-panel form > .primary { margin-top: .55rem; width: 100%; }
-.auth-panel input, .login-methods input { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: .65rem .75rem; border: 1px solid #cbd9ca; border-radius: 7px; background: #fffefa; color: #253729; }
-.auth-panel input:focus, .login-methods input:focus { outline: 2px solid #5b8665; outline-offset: 1px; }
+.auth-panel input, .auth-panel select, .login-methods input { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: .65rem .75rem; border: 1px solid #cbd9ca; border-radius: 7px; background: #fffefa; color: #253729; }
+.auth-panel input:focus, .auth-panel select:focus, .login-methods input:focus { outline: 2px solid #5b8665; outline-offset: 1px; }
+.dev-login-picker { display: grid; gap: .45rem; margin-bottom: 1rem; }
+.dev-login-picker label { font-weight: 600; }
+.dev-login-picker p { margin: 0; color: #667568; font-size: .86rem; }
 .auth-password { position: relative; }
 .auth-password input { padding-right: 2.75rem; }
 .auth-show-password { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border: 0; background: transparent; color: inherit; cursor: pointer; }
