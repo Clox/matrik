@@ -19,7 +19,7 @@ Den befintliga hemskärmsikonen **Matrik** öppnar PROD. Använd inte den för D
 
 Jag korrigerade DEV:s installationskontroll så att den använder DEV-manifestet i stället för PROD:s manifestadress, och förtydligade vad som händer efter att installationsrutan stängs. Riktade tester: 6 godkända. `npm run build` lyckades med projektets befintliga varning om ett JS-paket på cirka 959 kB. PWA-ikonen behöver fortfarande bekräftas efter en Chrome-uppdatering.
 
-Produktionen är fortsatt på revision `f0aeccd6d72f822a44d47fdbd9ad7b452a59f139` med 0 ändrade filer i produktionskatalogen. Ingen PROD-data ändrades.
+Rättelsen är committad och pushad som `c161020` till `origin/codex/matrik-backup-infrastructure`. DEV-tjänsten startades om och kör den nya revisionen. Produktionen är fortsatt på revision `f0aeccd6d72f822a44d47fdbd9ad7b452a59f139` med 0 ändrade filer i produktionskatalogen. Ingen PROD-data ändrades.
 
 ## Granskningsunderlag
 
