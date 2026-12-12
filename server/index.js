@@ -401,16 +401,11 @@ function systemAdmin(req, res, next) {
 }
 if (deploymentControlAvailable) {
   app.get("/api/deployment/status", systemAdmin, asyncRoute(async (req,res) => {
-    res.set("Cache-Control", "no-store").json(await deploymentControl.status(req.account));
-  }));
-  app.get("/api/deployment/jobs/:id", sameOrigin, systemAdmin, asyncRoute(async (req,res) => {
-    const job = await deploymentControl.job(req.account,req.params.id);
-    if (!job) return res.sendStatus(404);
-    res.set("Cache-Control", "no-store").json(job);
+    res.set("Cache-Control", "no-store").json(await deploymentControl.status());
   }));
   app.post("/api/deployment/jobs", sameOrigin, systemAdmin, asyncRoute(async (req,res) => {
-    const job = await deploymentControl.start(req.account,req.body);
-    res.set("Cache-Control", "no-store").status(202).json(job);
+    const proposal = await deploymentControl.propose(req.body?.target);
+    res.set("Cache-Control", "no-store").status(202).json(proposal);
   }));
 }
 app.post("/api/account/register", sameOrigin, asyncRoute(async (req,res) => {

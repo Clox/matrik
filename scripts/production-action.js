@@ -8,8 +8,10 @@ import { once } from "node:events";
 import { parse as parseEnv } from "dotenv";
 import { deploy, inspectDeployment, rollback } from "./production-flow.js";
 import { classifyDeploymentRisk } from "./deployment-risk.js";
-import { artifactCompatibility as compareArtifact, verifyReleaseEvidence } from "./release-evidence.js";
+import { artifactCompatibility as compareArtifact, hashTree } from "./release-evidence.js";
+import { assertImmutableTree, verifyReleaseAttestation } from "./deployment-security.js";
 import { readDeploymentJob, validDeploymentJobId, writeDeploymentJob } from "./deployment-jobs.js";
+import { verifyAuthorityApproval } from "./deployment-authority.js";
 
 const action = process.argv[2];
 const option = name => { const i=process.argv.indexOf(name); return i<0 ? null : process.argv[i+1]; };
@@ -23,9 +25,96 @@ if (action !== "status" && !simulationRoot && (option("--confirm") !== target ||
   throw new Error("Produktionsåtgärd kräver exakt --confirm och MATRIK_PRODUCTION_ACTION=åtgärd:revision efter uttrycklig beställning.");
 const run = (command,args,cwd,env) => execFileSync(command,args,{cwd,env,encoding:"utf8",stdio:["ignore","pipe","pipe"],maxBuffer:8*1024*1024}).trim();
 const root = path.resolve(import.meta.dirname,"..");
+let authorityApproval = null;
+if (action !== "status" && !simulationRoot) {
+  if (action !== "deploy") throw new Error("Den här åtgärden saknar en separat signerad behörighetsväg och är blockerad.");
+  const approvalDirectory = "/run/matrik-deployer";
+  const keyDirectory = "/etc/matrik-deployer";
+  const approvalPath = "/run/matrik-deployer/approval.json";
+  const publicKeyPath = "/etc/matrik-deployer/approval-public.pem";
+  const approvalDirectoryStat = await fs.lstat(approvalDirectory).catch(() => null);
+  const keyDirectoryStat = await fs.lstat(keyDirectory).catch(() => null);
+  if (!approvalDirectoryStat?.isDirectory() || approvalDirectoryStat.isSymbolicLink() ||
+      approvalDirectoryStat.uid !== process.getuid?.() || (approvalDirectoryStat.mode & 0o777) !== 0o700 ||
+      !keyDirectoryStat?.isDirectory() || keyDirectoryStat.isSymbolicLink() || keyDirectoryStat.uid !== 0 ||
+      (keyDirectoryStat.mode & 0o022) !== 0)
+    throw new Error("Driftauktoritetens privata kataloger saknas eller har osäker ägare och rättigheter.");
+  let approvalStat;
+  let publicKeyStat;
+  try {
+    approvalStat = await fs.lstat(approvalPath);
+    publicKeyStat = await fs.lstat(publicKeyPath);
+  } catch {
+    throw new Error("Separat rootinstallerad driftauktoritet och ett engångsgodkännande från Oscar krävs.");
+  }
+  if (!approvalStat.isFile() || approvalStat.isSymbolicLink() || (approvalStat.mode & 0o777) !== 0o600 ||
+      (typeof process.getuid === "function" && approvalStat.uid !== process.getuid()) ||
+      !publicKeyStat.isFile() || publicKeyStat.isSymbolicLink() || publicKeyStat.uid !== 0 ||
+      (publicKeyStat.mode & 0o022) !== 0)
+    throw new Error("Operatörsgodkännande eller verifieringsnyckel har osäker ägare eller rättigheter.");
+  const record = JSON.parse(await fs.readFile(approvalPath, "utf8"));
+  const publicKey = crypto.createPublicKey(await fs.readFile(publicKeyPath));
+  const checked = verifyAuthorityApproval(record, publicKey, { action, revision: target });
+  if (!checked.valid || Date.parse(checked.payload?.expiresAt || "") <= Date.now())
+    throw new Error(checked.reason || "Operatörsgodkännandet har gått ut.");
+  authorityApproval = checked.payload;
+  await fs.unlink(approvalPath);
+}
 const head = run("git",["rev-parse","HEAD"],root);
 if (!simulationRoot && ["deploy","status"].includes(action) && head !== target) throw new Error("Målrevisionen måste vara denna arbetskopias HEAD.");
 if (!simulationRoot && action === "deploy" && run("git",["status","--porcelain=v1"],root)) throw new Error("Utvecklingsarbetskopian har ocommittade ändringar.");
+
+async function verifyProtectedRelease(revision, approval = null) {
+  const releaseDirectory = path.join("/var/lib/matrik-deployer/releases", revision);
+  const attestationPath = path.join(releaseDirectory, "attestation.json");
+  const artifactDirectory = path.join(releaseDirectory, "artifact");
+  const publicKeyPath = "/etc/matrik-deployer/release-public.pem";
+  try {
+    const verifierEntries = (await fs.readFile("/etc/passwd", "utf8")).split("\n")
+      .map((line) => line.split(":"))
+      .filter((fields) => fields[0] === "matrik-verify");
+    if (verifierEntries.length !== 1 || !/^[1-9]\d*$/.test(verifierEntries[0][2] || ""))
+      return { valid: false, reason: "Den separata verifieraridentiteten kunde inte identifieras." };
+    const verifierUid = Number(verifierEntries[0][2]);
+    if (!Number.isSafeInteger(verifierUid) || verifierUid === process.getuid?.())
+      return { valid: false, reason: "Verifieraren och deployern måste ha olika Linux-identiteter." };
+    const protectedDirectory = await fs.lstat("/etc/matrik-deployer");
+    if (!protectedDirectory.isDirectory() || protectedDirectory.isSymbolicLink() || protectedDirectory.uid !== 0 ||
+        (protectedDirectory.mode & 0o022) !== 0)
+      return { valid: false, reason: "Driftkonfigurationen måste vara rootägd och skrivskyddad för andra konton." };
+    const releaseStat = await fs.lstat(releaseDirectory);
+    const attestationStat = await fs.lstat(attestationPath);
+    const artifactStat = await fs.lstat(artifactDirectory);
+    const keyStat = await fs.lstat(publicKeyPath);
+    const immutable = (stat, expectedType) => stat[expectedType]() && !stat.isSymbolicLink() &&
+      (stat.mode & 0o222) === 0 && stat.uid === verifierUid && stat.uid !== process.getuid?.();
+    if (!immutable(releaseStat, "isDirectory") || !immutable(attestationStat, "isFile") ||
+        !immutable(artifactStat, "isDirectory") || !keyStat.isFile() || keyStat.isSymbolicLink() ||
+        keyStat.uid !== 0 || (keyStat.mode & 0o022) !== 0)
+      return { valid: false, reason: "Signerad release eller verifieringsnyckel har osäker ägare eller rättigheter." };
+    const record = JSON.parse(await fs.readFile(attestationPath, "utf8"));
+    const publicKey = crypto.createPublicKey(await fs.readFile(publicKeyPath));
+    const checked = verifyReleaseAttestation(record, publicKey, { revision });
+    if (!checked.valid) return { valid: false, reason: checked.reason };
+    await assertImmutableTree(artifactDirectory, { expectedOwnerUid: verifierUid, ancestorLevels: 3 });
+    const artifact = await hashTree(artifactDirectory);
+    if (artifact.sha256 !== checked.payload.artifact.sha256 ||
+        JSON.stringify(artifact.files) !== JSON.stringify(checked.payload.artifact.files))
+      return { valid: false, reason: "Byggartefakten matchar inte verifierarens signerade attestering." };
+    const attestationSha256 = crypto.createHash("sha256").update(JSON.stringify(record)).digest("hex");
+    if (approval && (approval.revision !== revision || approval.action !== "deploy" ||
+        approval.artifactSha256 !== artifact.sha256 || approval.sourceTreeSha256 !== checked.payload.sourceTreeSha256 ||
+        approval.attestationSha256 !== attestationSha256))
+      return { valid: false, reason: "Operatörsgodkännandet gäller en annan revision, attestering eller byggartefakt." };
+    return { valid: true, reason: null, revision, verifiedAt: checked.payload.verifiedAt,
+      tests: checked.payload.tests, backupTests: checked.payload.backupTests, build: checked.payload.build,
+      environment: checked.payload.environment, artifact: checked.payload.artifact,
+      artifactDirectory, attestationSha256, sourceTreeSha256: checked.payload.sourceTreeSha256 };
+  } catch (error) {
+    if (error.code === "ENOENT") return { valid: false, reason: "Betrodd signerad verifieringsrelease saknas." };
+    return { valid: false, reason: "Signerad verifieringsrelease kunde inte läsas." };
+  }
+}
 
 async function subprocess(command,args,cwd,env) {
   const child=spawn(command,args,{cwd,env,stdio:"inherit"});
@@ -236,7 +325,7 @@ async function realAdapter() {
         correctDirectory:current.WorkingDirectory===prod && processDir===prod,ancestor,pushed,
         environment:{platform:process.platform,architecture:process.arch,...processNode}};
     },
-    verifyRelease:revision=>verifyReleaseEvidence(root,revision,{requirePushed:true}),
+    verifyRelease:revision=>verifyProtectedRelease(revision,authorityApproval),
     assessRisk:async(from,to)=>{
       const files=run("git",["diff","--name-only",from,to],root).split("\n").filter(Boolean);
       const diff=run("git",["diff","--unified=0",from,to],root);
@@ -302,11 +391,10 @@ async function realAdapter() {
         selectedArtifact=rollbackPath;
       } else if(artifactDirectory && artifact) {
         const artifactPath=await fs.realpath(artifactDirectory);
-        if(!artifactPath.startsWith(`${path.resolve(root,".local/verified-releases")}${path.sep}`))
-          throw new Error("Byggartefakten ligger utanför den privata verifieringskatalogen.");
-        const verified=await verifyReleaseEvidence(root,revision,{requirePushed:true});
-        if(!verified.valid || verified.artifact.sha256!==artifact.sha256)
-          throw new Error("Byggartefakten ändrades efter verifieringen.");
+        const verified=await verifyProtectedRelease(revision,authorityApproval);
+        if(!verified.valid || artifactPath!==await fs.realpath(verified.artifactDirectory) ||
+            verified.artifact.sha256!==artifact.sha256)
+          throw new Error("Byggartefakten ändrades eller saknar verifierarens signerade attestering.");
       } else throw new Error("Verifierad byggartefakt saknas.");
       const previousLock=crypto.createHash("sha256").update(run("git",["show",`${before}:package-lock.json`],prod)).digest("hex");
       const nextLock=crypto.createHash("sha256").update(run("git",["show",`${revision}:package-lock.json`],prod)).digest("hex");

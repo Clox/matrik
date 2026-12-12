@@ -179,3 +179,19 @@ test("simulation refuses an unmarked directory and symlinked state", async () =>
     assert.match(linked.output, /Simuleringsstatus måste vara en vanlig fil/);
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
+
+test("DEV exact confirmation and admin session markers cannot bypass separate operator signature", async () => {
+  const target = "f".repeat(40);
+  const child = spawn(process.execPath, ["scripts/production-action.js", "deploy", "--target", target, "--confirm", target], {
+    cwd: root,
+    env: { PATH: process.env.PATH, HOME: process.env.HOME,
+      MATRIK_PRODUCTION_ACTION: `deploy:${target}` },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  for (const stream of [child.stdout, child.stderr]) stream.on("data", (part) => { output += part; });
+  const code = await new Promise((resolve) => child.on("close", resolve));
+  assert.notEqual(code, 0);
+  assert.match(output, /Driftauktoritetens privata kataloger|Separat rootinstallerad driftauktoritet/);
+  assert.doesNotMatch(output, /Startar tjänst|install:/);
+});

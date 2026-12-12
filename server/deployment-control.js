@@ -1,12 +1,11 @@
 import net from "node:net";
-import os from "node:os";
 import path from "node:path";
 
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
 export function createDeploymentControl({ socketPath = process.env.MATRIK_DEPLOYMENT_SOCKET ||
-  path.join(os.homedir(), ".local", "share", "matrik-production", "runner.sock"), timeoutMs = 30000 } = {}) {
-  async function request(accountId, operation) {
+  "/run/matrik-deployer/request.sock", timeoutMs = 30000 } = {}) {
+  async function request(operation) {
     return new Promise((resolve, reject) => {
       const socket = net.createConnection(socketPath);
       let response = "";
@@ -19,7 +18,7 @@ export function createDeploymentControl({ socketPath = process.env.MATRIK_DEPLOY
       };
       socket.setTimeout(timeoutMs);
       socket.once("connect", () => {
-        socket.write(`${JSON.stringify({ ...operation, accountId: String(accountId) })}\n`);
+        socket.write(`${JSON.stringify(operation)}\n`);
       });
       socket.on("data", (part) => {
         response += part.toString("utf8");
@@ -44,8 +43,7 @@ export function createDeploymentControl({ socketPath = process.env.MATRIK_DEPLOY
   }
 
   return {
-    status(account) { return request(account.id, { op: "status" }); },
-    job(account, id) { return request(account.id, { op: "job", id }); },
-    start(account, input) { return request(account.id, { op: "start", ...input }); },
+    status() { return request({ op: "status" }); },
+    propose(revision) { return request({ op: "propose", revision }); },
   };
 }

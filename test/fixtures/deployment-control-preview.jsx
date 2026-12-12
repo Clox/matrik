@@ -13,7 +13,7 @@ const previewState = {
   risk: { level: "normal", reasons: [] },
   backup: { ok: true },
   disk: { ok: true },
-  canDeploy: true,
+  canRequest: true,
   blockers: [],
 };
 if (view === "status") previewState.previewJob = {
@@ -28,7 +28,30 @@ if (view === "status") previewState.previewJob = {
       { name: "Installera kod", state: "completed" },
     ],
   };
-if (view === "status") previewState.canDeploy = false;
+if (view === "success") previewState.previewJob = {
+  id: "00000000-0000-4000-8000-000000000079",
+  status: "completed",
+  target: previewState.target,
+  startedAt: new Date(now - 31_000).toISOString(),
+  elapsedMs: 31_000,
+  result: { from: previewState.production.revision, to: previewState.target, totalMs: 31_000 },
+  steps: [
+    { name: "Kontrollera signerad attestering", state: "completed" },
+    { name: "Installera verifierad byggartefakt", state: "completed" },
+    { name: "Hälsokontroll", state: "completed" },
+  ],
+};
+if (view === "blocked") {
+  previewState.canRequest = false;
+  previewState.blockers = ["Separat driftauktoritet saknas på den här datorn."];
+  previewState.previewJob = {
+    id: "00000000-0000-4000-8000-000000000080",
+    status: "failed",
+    target: previewState.target,
+    error: "Attesteringen saknar betrodd verifierarsignatur.",
+    steps: [],
+  };
+}
 
 createRoot(document.getElementById("deployment-preview")).render(createPortal(
   <DeploymentControl preview previewState={previewState} previewView={view} />,
