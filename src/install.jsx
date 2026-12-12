@@ -36,30 +36,34 @@ export function useInstall() {
   return { installed, help, setHelp, recommendation, setRecommendation, install, dismiss };
 }
 
+const installAppName = import.meta.env?.DEV ? "Matrik DEV" : "Matrik";
+const installAddress = import.meta.env?.DEV && typeof window !== "undefined"
+  ? window.location.origin
+  : "matrik.se";
 const copy = {
   sv: {
-    title: "Installera Matrik", now: "Inte nu", never: "Fråga inte igen",
+    title: `Installera ${installAppName}`, now: "Inte nu", never: "Fråga inte igen",
     benefit: "Ha din måltidsplanering nära till hands.",
     points: ["Öppna direkt från hemskärmen.", "Använd Matrik även offline.", "Få mer plats utan adressfältet."],
-    guide: "Installera från matrik.se", iphone: "iPhone", ipad: "iPad",
-    iosPhone: ["Öppna matrik.se i Safari.", "Tryck på Dela. Om knappen inte syns, öppna sidmenyn vid adressfältet och välj Dela.", "Bläddra till Lägg till på hemskärmen. Saknas valet, välj Redigera åtgärder och lägg till det.", "Slå på Öppna som webbapp om valet visas. Tryck på Lägg till."],
-    iosPad: ["Öppna matrik.se i Safari.", "Tryck på Dela vid adressfältet. Beroende på layout kan knappen finnas under Mer eller sidmenyn. Välj Lägg till på hemskärmen, eventuellt under Visa mer. Saknas valet, kontrollera Redigera åtgärder.", "Aktivera Öppna som webbapp om valet visas. Tryck på Lägg till."],
+    guide: `Installera från ${installAddress}`, iphone: "iPhone", ipad: "iPad",
+    iosPhone: [`Öppna ${installAddress} i Safari.`, "Tryck på Dela. Om knappen inte syns, öppna sidmenyn vid adressfältet och välj Dela.", "Bläddra till Lägg till på hemskärmen. Saknas valet, välj Redigera åtgärder och lägg till det.", "Slå på Öppna som webbapp om valet visas. Tryck på Lägg till."],
+    iosPad: [`Öppna ${installAddress} i Safari.`, "Tryck på Dela vid adressfältet. Beroende på layout kan knappen finnas under Mer eller sidmenyn. Välj Lägg till på hemskärmen, eventuellt under Visa mer. Saknas valet, kontrollera Redigera åtgärder.", "Aktivera Öppna som webbapp om valet visas. Tryck på Lägg till."],
     android: "Öppna webbläsarens meny (⋮) och välj Installera och skapa genväg eller Lägg till på startskärmen, sedan Installera. Menynamnen varierar mellan versioner och webbläsare. Om valet saknas kan du fortsätta använda Matrik här.",
     mac: "I Safari: välj Arkiv → Lägg till i Dock om valet finns (macOS Sonoma eller senare). Bekräfta med Lägg till. I andra webbläsare finns installation i menyn eller vid adressfältet.",
-    desktop: "Öppna webbläsarens meny på matrik.se och välj Installera app om alternativet finns. Installationsalternativet kan också finnas vid adressfältet.",
-    source: "Apples officiella guide", note: "Installera från den öppna sidan matrik.se, inte från supportsidan.",
+    desktop: `Öppna webbläsarens meny på ${installAddress} och välj Installera app om alternativet finns. Installationsalternativet kan också finnas vid adressfältet.`,
+    source: "Apples officiella guide", note: `Installera från den öppna sidan ${installAddress}, inte från supportsidan.`,
   },
   es: {
-    title: "Instalar Matrik", now: "Ahora no", never: "No volver a preguntar",
+    title: `Instalar ${installAppName}`, now: "Ahora no", never: "No volver a preguntar",
     benefit: "Ten tu planificación de comidas a mano.",
     points: ["Ábrelo desde la pantalla de inicio.", "Usa Matrik sin conexión.", "Aprovecha más espacio sin la barra del navegador."],
-    guide: "Instala desde matrik.se", iphone: "iPhone", ipad: "iPad",
-    iosPhone: ["Abre matrik.se en Safari.", "Toca Compartir. Si no ves el botón, abre Menú de página junto a la barra de direcciones y elige Compartir.", "Busca Agregar a Inicio. Si no aparece, toca Editar acciones para añadirlo.", "Activa Abrir como app web si aparece y toca Agregar."],
-    iosPad: ["Abre matrik.se en Safari.", "Toca Compartir junto a la barra de direcciones; según el diseño, puede estar en Más o en el menú de página. Elige Agregar a Inicio, si es necesario desde Más. Si no aparece, revisa Editar acciones.", "Activa Abrir como app web si aparece y toca Agregar."],
+    guide: `Instala desde ${installAddress}`, iphone: "iPhone", ipad: "iPad",
+    iosPhone: [`Abre ${installAddress} en Safari.`, "Toca Compartir. Si no ves el botón, abre Menú de página junto a la barra de direcciones y elige Compartir.", "Busca Agregar a Inicio. Si no aparece, toca Editar acciones para añadirlo.", "Activa Abrir como app web si aparece y toca Agregar."],
+    iosPad: [`Abre ${installAddress} en Safari.`, "Toca Compartir junto a la barra de direcciones; según el diseño, puede estar en Más o en el menú de página. Elige Agregar a Inicio, si es necesario desde Más. Si no aparece, revisa Editar acciones.", "Activa Abrir como app web si aparece y toca Agregar."],
     android: "Abre el menú del navegador (⋮) y elige Instalar y crear acceso directo o Agregar a la pantalla de inicio y después Instalar. Los nombres varían según la versión y el navegador. Si no aparece la opción, puedes seguir usando Matrik aquí.",
     mac: "En Safari: elige Archivo → Agregar al Dock si está disponible (macOS Sonoma o posterior) y confirma. En otros navegadores, busca la instalación en el menú o junto a la barra de direcciones.",
-    desktop: "En matrik.se, abre el menú del navegador y elige Instalar aplicación si está disponible. La opción también puede aparecer junto a la barra de direcciones.",
-    source: "Guía oficial de Apple", note: "Instala desde la página abierta matrik.se, no desde la página de ayuda.",
+    desktop: `En ${installAddress}, abre el menú del navegador y elige Instalar aplicación si está disponible. La opción también puede aparecer junto a la barra de direcciones.`,
+    source: "Guía oficial de Apple", note: `Instala desde la página abierta ${installAddress}, no desde la página de ayuda.`,
   },
 };
 

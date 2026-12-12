@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import argon2 from "argon2";
 import { database, transaction } from "./db.js";
 import { normalizeEmail, approvedEntries } from "./family-access.js";
-import { publicOrigin } from "./origins.js";
+import { publicOrigin, privateOrigin } from "./origins.js";
 import { mailConfigured, sendTransactional, MailDeliveryError } from "./mail.js";
 import { renderMail } from "./mail-template.js";
 
@@ -27,8 +27,10 @@ function limit(key, maximum = 5) {
   attempts.set(key, next);
   if (next.count > maximum) throw bad("För många försök. Vänta en stund och försök igen.", 429);
 }
-const mailOrigin = publicOrigin || (process.env.MATRIK_ENVIRONMENT === "development" && process.env.MATRIK_DEV_WEB_PORT
-  ? `http://127.0.0.1:${process.env.MATRIK_DEV_WEB_PORT}` : null);
+const mailOrigin = publicOrigin || (process.env.MATRIK_ENVIRONMENT === "development"
+  ? privateOrigin || (process.env.MATRIK_DEV_WEB_PORT
+    ? `http://127.0.0.1:${process.env.MATRIK_DEV_WEB_PORT}` : null)
+  : null);
 function mailReady() { return mailConfigured() && Boolean(mailOrigin) && process.env.MATRIK_EMAIL_REGISTRATION_ENABLED === "true"; }
 export const emailRegistrationReady = mailReady;
 export async function notifySecurityChange(email, subject) {

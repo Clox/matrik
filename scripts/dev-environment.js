@@ -47,14 +47,23 @@ function dbUrl(role, password, database, port) {
 function environment(data) {
   // Explicit values override .env; no production key, token or URL is inherited.
   const env = { ...process.env };
+  const nodeBin = path.dirname(process.execPath);
+  env.PATH = [nodeBin, env.PATH].filter(Boolean).join(path.delimiter);
+  const publicHost = String(env.MATRIK_DEV_PUBLIC_HOST || "").toLowerCase().replace(/\.$/, "");
+  const publicPort = Number(env.MATRIK_DEV_PUBLIC_PORT || 8444);
+  const allowedHost = String(env.MATRIK_DEV_ALLOWED_HOST || publicHost).toLowerCase().replace(/\.$/, "");
   for (const key of Object.keys(env))
     if (/^(MATRIK_|GOOGLE_|PORT$)/.test(key)) delete env[key];
+  const httpsOrigin = publicHost && Number.isInteger(publicPort) && publicPort > 0 && publicPort < 65536
+    ? `https://${publicHost}:${publicPort}` : "";
   Object.assign(env, {
     MATRIK_ENVIRONMENT: "development", MATRIK_DEV_DB_PASSWORD: data.dbPassword,
     MATRIK_DEV_HOME: home,
     MATRIK_DEV_DB_PORT: String(data.dbPort), MATRIK_DEV_SMTP_PORT: String(data.smtpPort),
     MATRIK_DEV_MAIL_PORT: String(data.mailPort), MATRIK_DEV_API_PORT: String(data.apiPort),
     MATRIK_DEV_WEB_PORT: String(data.webPort), PORT: String(data.apiPort),
+    MATRIK_DEV_PUBLIC_HOST: publicHost, MATRIK_DEV_PUBLIC_PORT: String(publicPort),
+    MATRIK_DEV_ALLOWED_HOST: allowedHost,
     MATRIK_DATABASE_URL: dbUrl("matrik_dev_app", data.appPassword, "matrik_dev", data.dbPort),
     MATRIK_MIGRATION_DATABASE_URL: dbUrl("matrik_dev_owner", data.dbPassword, "matrik_dev", data.dbPort),
     MATRIK_DB_APP_ROLE: "matrik_dev_app", MATRIK_INVITE_SECRET: data.inviteSecret,
@@ -72,7 +81,7 @@ function environment(data) {
     MATRIK_SMTP_HOST: "127.0.0.1", MATRIK_SMTP_PORT: String(data.smtpPort),
     MATRIK_EMAIL_REGISTRATION_ENABLED: "true",
     MATRIK_FAMILY_ACCESS_MODE: "open",
-    MATRIK_PUBLIC_ORIGIN: "", MATRIK_HTTPS_ORIGIN: "",
+    MATRIK_PUBLIC_ORIGIN: "", MATRIK_HTTPS_ORIGIN: httpsOrigin,
     GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", GOOGLE_SPREADSHEET_ID: "", GOOGLE_DRIVE_FOLDER_ID: "",
   });
   return env;
@@ -147,15 +156,23 @@ async function freePort(port) {
   await new Promise(resolve => server.close(resolve));
 }
 async function start() {
+  const serviceFile = path.join(os.homedir(), ".config/systemd/user/matrik-dev.service");
+  if (process.platform === "linux" && fs.existsSync(serviceFile)) {
+    const result = spawnSync("systemctl", ["--user", "start", "matrik-dev.service"], { cwd: root, stdio: "inherit" });
+    if (result.error) throw result.error;
+    if (result.status !== 0) throw new Error("Kunde inte starta matrik-dev.service.");
+    console.log("DEV startad via matrik-dev.service.");
+    return;
+  }
   const { data, env } = await setup();
   const current = processes();
   if (current && (alive(current.api) || alive(current.web))) throw new Error("En utvecklingsserver kör redan. Använd dev:status.");
   await freePort(data.apiPort); await freePort(data.webPort);
   const log = fs.openSync(path.join(home, "server.log"), "a", 0o600);
-  const api = spawn(process.execPath, ["server/index.js"], { cwd: root, env, detached: true, stdio: ["ignore", log, log] });
+  const api = spawn(process.execPath, ["--watch", "server/index.js"], { cwd: root, env, detached: true, stdio: ["ignore", log, log] });
   const web = spawn(path.join(root, "node_modules/.bin/vite"), ["--host", "127.0.0.1"], { cwd: root, env, detached: true, stdio: ["ignore", log, log], shell: process.platform === "win32" });
   fs.closeSync(log); api.unref(); web.unref();
-  fs.writeFileSync(processFile, JSON.stringify({ api: api.pid, web: web.pid, root, schemaFingerprint: schemaFingerprint(), revision: spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout.trim() }), { mode: 0o600 });
+  fs.writeFileSync(processFile, JSON.stringify({ api: api.pid, web: web.pid, root, schemaFingerprint: schemaFingerprint(), revision: spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout.trim(), publicHost: env.MATRIK_DEV_PUBLIC_HOST, publicPort: env.MATRIK_DEV_PUBLIC_PORT }), { mode: 0o600 });
   for (let attempt = 0; attempt < 30; attempt++) {
     try { if ((await fetch(`http://127.0.0.1:${data.apiPort}/api/status`, { signal: AbortSignal.timeout(1000) })).ok) break; }
     catch {}
@@ -164,8 +181,89 @@ async function start() {
   }
   console.log(`Matrik: http://127.0.0.1:${data.webPort}/  API: http://127.0.0.1:${data.apiPort}/  Mailpit: http://127.0.0.1:${data.mailPort}/`);
 }
-function stop() {
+function delay(milliseconds) { return new Promise(resolve => setTimeout(resolve, milliseconds)); }
+async function waitForUrl(url, children) {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    if (children.some(child => child.exitCode !== null || child.signalCode !== null))
+      throw new Error("En utvecklingsprocess avslutades under start.");
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(1000) });
+      if (response.ok) return;
+    } catch {}
+    await delay(250);
+  }
+  throw new Error(`Tjänsten svarade inte under start: ${url}`);
+}
+async function runDevelopment() {
+  const { data, env } = await setup();
   const current = processes();
+  if (current && (alive(current.api) || alive(current.web)))
+    throw new Error("En utvecklingsserver kör redan. Använd dev:status.");
+  await freePort(data.apiPort); await freePort(data.webPort);
+  const children = [];
+  let stopping = false;
+  let shutdownPromise = null;
+  const composeStarted = true;
+  const shutdown = () => {
+    if (shutdownPromise) return shutdownPromise;
+    shutdownPromise = (async () => {
+      for (const child of children)
+        if (child.exitCode === null && child.signalCode === null) child.kill("SIGTERM");
+      await Promise.race([
+        Promise.all(children.map(child => new Promise(resolve => {
+          if (child.exitCode !== null || child.signalCode !== null) return resolve();
+          child.once("exit", resolve);
+        }))),
+        delay(15000),
+      ]);
+      const registered = processes();
+      if (registered?.supervisor === process.pid) fs.rmSync(processFile, { force: true });
+      if (composeStarted) {
+        try { compose(["stop"], env); }
+        catch (error) { console.error(`Utvecklingscontainrarna stoppades inte: ${error.message}`); }
+      }
+    })();
+    return shutdownPromise;
+  };
+  const onSignal = () => { stopping = true; void shutdown(); };
+  process.once("SIGTERM", onSignal);
+  process.once("SIGINT", onSignal);
+  try {
+    const api = spawn(process.execPath, ["--watch", "server/index.js"], { cwd: root, env, stdio: "inherit" });
+    const web = spawn(path.join(root, "node_modules/.bin/vite"), ["--host", "127.0.0.1"], { cwd: root, env, stdio: "inherit", shell: process.platform === "win32" });
+    children.push(api, web);
+    const revision = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout.trim();
+    fs.writeFileSync(processFile, JSON.stringify({ api: api.pid, web: web.pid, supervisor: process.pid, root, schemaFingerprint: schemaFingerprint(), revision, publicHost: env.MATRIK_DEV_PUBLIC_HOST, publicPort: env.MATRIK_DEV_PUBLIC_PORT }), { mode: 0o600 });
+    await Promise.all([
+      waitForUrl(`http://127.0.0.1:${data.apiPort}/api/status`, children),
+      waitForUrl(`http://127.0.0.1:${data.webPort}/`, children),
+    ]);
+    console.log(`DEV redo: http://127.0.0.1:${data.webPort}/  API: http://127.0.0.1:${data.apiPort}/`);
+    if (env.MATRIK_DEV_PUBLIC_HOST)
+      console.log(`Privat HTTPS: https://${env.MATRIK_DEV_PUBLIC_HOST}:${env.MATRIK_DEV_PUBLIC_PORT}/`);
+    const unexpectedExit = await Promise.race(children.map(child => new Promise(resolve =>
+      child.once("exit", (code, signal) => resolve({ code, signal })))));
+    if (!stopping) {
+      console.error(`En utvecklingsprocess avslutades oväntat (${unexpectedExit.signal || unexpectedExit.code}).`);
+      process.exitCode = 1;
+    }
+  } finally {
+    process.removeListener("SIGTERM", onSignal);
+    process.removeListener("SIGINT", onSignal);
+    await shutdown();
+  }
+}
+async function stop() {
+  const current = processes();
+  if (current?.supervisor && alive(current.supervisor)) {
+    const stopped = spawnSync("systemctl", ["--user", "stop", "matrik-dev.service"], { cwd: root, stdio: "inherit" });
+    if (stopped.error) throw stopped.error;
+    if (stopped.status !== 0) throw new Error("Kunde inte stoppa matrik-dev.service; använd systemctl --user stop matrik-dev.service.");
+    for (let attempt = 0; attempt < 60 && processes()?.supervisor === current.supervisor; attempt++) await delay(250);
+    if (processes()?.supervisor === current.supervisor) throw new Error("DEV-tjänsten avslutades inte inom 15 sekunder.");
+    console.log("DEV-tjänsten stoppad; data och Docker-volymer bevarade.");
+    return;
+  }
   if (current && (alive(current.api) || alive(current.web)) && current.root !== root)
     throw new Error(`Utvecklingsservern kör från ${current.root}; stoppa den från rätt arbetskopia.`);
   if (current) for (const pid of [current.api, current.web]) if (pid && alive(pid)) process.kill(pid, "SIGTERM");
@@ -183,6 +281,8 @@ function status() {
   console.log(`Databas: 127.0.0.1:${data.dbPort}/matrik_dev; server: ${current && alive(current.api) ? "kör" : "stoppad"}; webb: ${current && alive(current.web) ? "kör" : "stoppad"}`);
   if (current && (alive(current.api) || alive(current.web))) console.log(`Aktiv kod: ${current.root} @ ${current.revision}`);
   console.log(`App: http://127.0.0.1:${data.webPort}/; e-post: http://127.0.0.1:${data.mailPort}/`);
+  if (current?.publicHost && current.publicPort)
+    console.log(`Privat HTTPS: https://${current.publicHost}:${current.publicPort}/`);
   try { const catalog = JSON.parse(fs.readFileSync(path.join(home, "published/catalog.json"), "utf8")); console.log(`Katalog: ${catalog.publishedAt || "okänd revision"}, ${catalog.catalog?.recipes?.length || 0} recept`); }
   catch { console.log("Katalog: saknas"); }
   compose(["ps"], environment(data));
@@ -257,9 +357,10 @@ async function resetPlans() {
 try {
   if (action === "setup") await setup();
   else if (action === "start") await start();
-  else if (action === "stop") stop();
+  else if (action === "run") await runDevelopment();
+  else if (action === "stop") await stop();
   else if (action === "status") status();
   else if (action === "test") await fullTest();
   else if (action === "reset") await resetPlans();
-  else throw new Error("Använd setup, start, stop, status, test eller reset.");
+  else throw new Error("Använd setup, start, run, stop, status, test eller reset.");
 } catch (error) { console.error(error.message); process.exitCode = 1; }

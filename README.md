@@ -2,6 +2,8 @@
 
 För den beständiga lokala utvecklingsmiljön med PostgreSQL, testkonton, receptkatalog och Mailpit, se [utvecklingsmanualen](docs/utvecklingsmiljo.md).
 
+> På datorn som även kör PROD ska du använda den separata DEV-tjänsten i utvecklingsmanualen. Den generella fristående installationen nedan konfigurerar inte DEV/PROD-separationen.
+
 Lokal webbapp för familjens recept i Google Sheets och tryckbara matkort. Namnet uttalas **ma-TRIK** och anspelar på att vara rik på mat. Google Sheet är datakällan. Appen lagrar OAuth-token lokalt i `.local/token.json` och lägger inte recept, bilder eller exporter i repot.
 
 ## Kom igång (Linux)
@@ -76,14 +78,9 @@ En separat krypterad Restic-pilot till Google Drive och återställningsprov bes
 
 #### Öppna på mobilen
 
-Ett alternativ är Tailscale på datorn och mobilen. Matrik kan fortsätta lyssna på `127.0.0.1` och Tailscale Serve ger den en privat HTTPS-adress, även via mobilnät. HTTPS behövs för QR-skanning direkt i webbläsaren.
+För daglig utveckling på den här datorn använder du DEV, inte PROD-tjänsten. Installera och logga in på Tailscale på datorn och mobilen. Öppna `https://lenovard.tailc13527.ts.net:8444/` på mobilen; USB behövs inte. Adressen är privat för tailnet och DEV fortsätter lyssna lokalt på `127.0.0.1:5184`. Kontrollera tjänsten med `npm run dev:status` och Tailscale-routen med `tailscale serve status`. Starta DEV vid behov med `npm run dev:start`.
 
-1. Anslut båda enheterna till samma Tailscale-nät. Aktivera HTTPS för Tailscale Serve om du får en uppmaning.
-2. Kör `tailscale serve --bg 4173` på datorn. Om Matrik använder en annan port, ange den i stället.
-3. Sätt `MATRIK_HTTPS_ORIGIN` i Matrik-mappens `.env` till den HTTPS-adress kommandot visar. Starta om med `systemctl --user restart matrik.service`.
-4. Logga in mot Google från datorns lokala Matrik-adress. Öppna därefter HTTPS-adressen på mobilen. Lägg gärna måltidsplanen på hemskärmen från webbläsarens meny.
-
-Använd Tailscale Serve med åtkomst begränsad till dina betrodda enheter. De som har tillgång till adressen får tillgång till Matrik och dess upplåsta Google-anslutning.
+DEV kör sin egen databas och visar en orange DEV-markering. HTTPS ger en säker webbläsarkontext för kamera/QR; ge kameratillstånd för DEV-adressen när webbläsaren frågar. PWA-installationen får namnet **Matrik DEV**. `dev.matrik.se` har inte konfigurerats. Ändra inte PROD-tjänstens `.env` eller starta om `matrik.service` för att öppna DEV på mobilen. Se [utvecklingsmiljön](docs/utvecklingsmiljo.md) för portar, tjänster, dataseparation och publiceringsflöde.
 
 ### Ingredienser och alternativ
 

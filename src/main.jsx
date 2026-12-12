@@ -99,6 +99,8 @@ import {
   photoQualityRule,
 } from "../shared/photo-quality.js";
 
+const DEVELOPMENT_APP_URL = "https://lenovard.tailc13527.ts.net:8444/";
+
 function NavIcon({ name }) {
   if (name === "settings") {
     return (
@@ -3210,6 +3212,12 @@ function App() {
             className={`settings-link ${section === "admin" ? "active" : ""}`}
             onClick={() => openSection("admin")}
           >{t("Administration")}</button>}
+          {status.systemAdmin && !import.meta.env.DEV && <a
+            className="settings-link environment-navigation-link"
+            href={DEVELOPMENT_APP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          ><span aria-hidden="true">DEV</span>{t("Öppna Matrik DEV")}</a>}
         </div>
       </aside>
       <main className="main">

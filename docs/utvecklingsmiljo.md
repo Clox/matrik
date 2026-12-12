@@ -10,9 +10,9 @@ använder fortfarande befintliga lokala verifierade backupkataloger och deras
 skyddsmarkörer. En extern återställningspunkt ersätter inte dessa sökvägar i
 nuvarande driftsättningsjournal.
 
-## Läget på Lenovard den 10 december 2026
+## Läget på Lenovard den 12 december 2026
 
-Utvecklingskopian `/home/oscar/projects/matrik` är skild från tjänstens katalog `/home/oscar/projects/matrik-production`. `matrik.service` körde revision `680217e` från produktionskatalogen när detta arbete påbörjades. Produktionsdatabasen använder port 55433. De nya lokala kommandona använder en annan PostgreSQL-instans på port 55434 och en privat datakatalog under `~/.matrik-development`. Varken `.env` i arbetskopian eller produktionens miljöfil används av kommandona.
+Utvecklingskopian `/home/oscar/projects/matrik` på branchen `codex/matrik-backup-infrastructure` är skild från tjänstens produktionskatalog `/home/oscar/projects/matrik-production`. Den aktiva användartjänsten `matrik.service` kör produktionens revision `f0aeccd6d72f822a44d47fdbd9ad7b452a59f139` från produktionskatalogen. DEV kör en annan användartjänst, `matrik-dev.service`, och en separat databas. Båda tjänsterna är aktiva och aktiverade för start vid datorstart; användarens systemd-linger är på. Produktionsdatabasen använder loopback-port 55433. DEV använder PostgreSQL-port 55434 och en privat datakatalog under `~/.matrik-development`. DEV-starten läser inte arbetskopians `.env` eller produktionens miljöfil. Tjänsterna kör under samma Linux-konto, men DEV-tjänstens systemd-mount-namespace gör produktionskatalogen otillgänglig för DEV-processerna. DEV:s applikationsroll har bara behörighet i `matrik_dev`.
 
 Windowsmiljön som beskrivits tidigare, med 76 recept och testkonton under `.local/install-image-test/production-copy/`, fanns inte på den här Linuxarbetskopian. På Lenovard importerades **enbart den publicerade katalogen** från produktionskatalogens `.local/published/`. Inga produktionskonton, hushåll, sessioner eller OAuth-uppgifter kopierades.
 
@@ -23,7 +23,10 @@ Kräver Node.js 22 eller senare och Docker Compose. Kör från en utvecklingsarb
 | Kommando | Verkan |
 | --- | --- |
 | `npm run dev:setup` | Installerar npm-beroenden vid behov, startar separat PostgreSQL 17 och Mailpit, migrerar den lokala databasen och skapar två beständiga syntetiska konton och hushåll. Kan köras om. |
-| `npm run dev:start` | Kör setup och startar API på `127.0.0.1:4184` och Vite på `127.0.0.1:5184` utan att nollställa data. |
+| `npm run dev:start` | På Linux med installerad tjänst startar `matrik-dev.service` i dess avgränsade systemd-mount-namespace. Annars kör kommandot setup och startar API på `127.0.0.1:4184` och Vite på `127.0.0.1:5184` utan att nollställa data. Vite laddar om frontendändringar och Node watch startar om API:t när serverfiler ändras. |
+| `npm run dev:service:install` | Installerar och aktiverar användartjänsten `matrik-dev.service` för automatisk start. Hämtar Tailscale-värdnamnet och förbereder Vite/API för den privata HTTPS-adressen. Starta tjänsten separat efter installation. |
+| `systemctl --user start matrik-dev.service` / `stop` / `status` | Startar, stoppar eller visar status för den automatiska DEV-tjänsten. Stopp bevarar databasvolym och lokala data. |
+| `journalctl --user -u matrik-dev.service -f` | Följer DEV:s uppstarts- och utvecklingslogg. |
 | `npm run dev:status` | Visar kodkatalog, revision, processer, portar och katalogstatus utan lösenord. |
 | `npm run dev:stop` | Stoppar de egna processerna och Compose-tjänsterna men bevarar volymer och filer. |
 | `npm run dev:reset -- --plans` | Återställer endast de två syntetiska hushållens planer och skapar en ny exempelplan. Konton, katalog och bilder bevaras. |
@@ -37,7 +40,42 @@ Kräver Node.js 22 eller senare och Docker Compose. Kör från en utvecklingsarb
 
 `npm run build` är den separata produktionsbyggkontrollen. Inloggningsuppgifter för de två syntetiska kontona finns endast i `~/.matrik-development/test-accounts.json` med privata filrättigheter. Skriv inte in dem i rapporter eller Git. Mailpit finns på `http://127.0.0.1:8026/`; meddelanden skickas bara till lokal SMTP på port 1026. Google-inloggning och redaktionell Google-åtkomst är inte simulerade; testa dem separat med riktiga testuppgifter vid behov.
 
-API och webbsida har egna portar. Vite vidarebefordrar `/api` och `/auth` till port 4184. Vid Androidtest, kontrollera `adb devices` och kör `adb -s SERIAL reverse tcp:5184 tcp:5184` samt `adb -s SERIAL reverse tcp:4184 tcp:4184`. Öppna `http://127.0.0.1:5184/` på enheten.
+### Adresser, privat HTTPS och tjänster
+
+| Miljö | På serverdatorn | Från mobil eller annan dator |
+| --- | --- | --- |
+| DEV | `http://127.0.0.1:5184/` eller den privata HTTPS-adressen nedan | `https://lenovard.tailc13527.ts.net:8444/` när enheten är ansluten till samma Tailscale-nätverk |
+| PROD | `https://matrik.se/`; lokalt API/webb finns på `http://127.0.0.1:4173/` | `https://matrik.se/` |
+
+DEV:s Vite- och API-processer binder endast till loopback: webb `127.0.0.1:5184`, API `127.0.0.1:4184`. PostgreSQL 17 körs separat via Docker Compose på `127.0.0.1:55434`, databasen `matrik_dev` och rollerna `matrik_dev_owner`/`matrik_dev_app`. Mailpit är lokal på SMTP `127.0.0.1:1026` och webbgränssnitt `127.0.0.1:8026`. Produktions-API:t kör från `/home/oscar/projects/matrik-production` på `127.0.0.1:4173`; dess separata PostgreSQL-instans använder port 55433. Tailscale Serve vidarebefordrar privata HTTPS-portar 8444 → DEV-webb 5184 och 8443 → PROD-webb 4173. Båda visas av Tailscale som **tailnet only**. Inga DEV-portar öppnas på hemnätverkets gränssnitt.
+
+På den här datorn innehåller tailnet just nu bara ditt användarkonto och dina anslutna enheter. Tailscale-appen måste vara installerad och inloggad på mobilen eller den andra datorn; USB behövs inte. Tailscale Serve låter bara tailnet-enheter nå tjänsten och tillämpar tailnetets åtkomstregler ([Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve)). Granska åtkomstreglerna igen om fler personer eller identiteter läggs till i tailnet. Om datorns Tailscale-värdnamn ändras, kör `npm run dev:service:install` igen och uppdatera DEV-länken i appen. Vite godkänner bara det konfigurerade värdnamnet och använder WSS för HMR via HTTPS ([Vite server options](https://v6.vite.dev/config/server-options)). HTTPS gör adressen till en säker webbläsarkontext; webbläsare som stöder kamera-API:t kan då be om kameraåtkomst, som användaren godkänner separat för DEV-origin ([MDN: getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)).
+
+`dev.matrik.se` är inte konfigurerad. Den skulle kräva ändringar i extern DNS och en uttryckligt vald åtkomstkontroll, därför används den privata Tailscale-adressen tills ett separat beslut fattas. För Android via USB finns fortfarande alternativet: kontrollera `adb devices`, vidarebefordra `tcp:5184` och `tcp:4184` och öppna `http://127.0.0.1:5184/`. Det behövs inte för Tailscale-adressen.
+
+Kör `npm run dev:service:install` en gång från den avsedda DEV-arbetskopian. Aktivera därefter tjänsten med `systemctl --user start matrik-dev.service`. Tjänsten är aktiverad i användarens systemd och `loginctl`-linger är på, vilket låter den starta även före interaktiv inloggning. Den startar bara DEV-databasen/Mailpit och kod från DEV-katalogen. Vite hanterar frontendens automatiska omladdning; `node --watch server/index.js` startar om DEV-API:t vid ändringar i dess importerade serverkod. Systemd startar om DEV-supervisorn om den avslutas oväntat. Dessa processer har ingen anslutning till PROD:s databas eller tjänst.
+
+Tailscale Serve-konfigurationen är en separat maskininställning. Den aktuella routen för DEV är `tailscale serve --bg --https=8444 http://127.0.0.1:5184`; den befintliga PROD-routen på 8443 lämnas orörd. Inspektera med `tailscale serve status`. Stoppa DEV med `systemctl --user stop matrik-dev.service` eller `npm run dev:stop`; detta bevarar utvecklingsdata och Docker-volymer.
+
+### Visuell och lokal dataseparation
+
+DEV lägger en fast orange **DEV · Utvecklingsmiljö · testdata**-rad ovanför appen och en länk tillbaka till PROD. Fliknamn, favicon, installationsnamn och separat ikon visar också DEV. PWA-manifestet heter **Matrik DEV**. DEV registrerar sin service worker på en separat skript-URL och använder egna cache-prefix, IndexedDB-databasen `matrik-dev-offline-v1` och DEV-origin. PROD behåller `Matrik`, ordinarie favicon/manifest, cache-prefix och IndexedDB-namn. Webbläsarens origin-isolering håller även service worker, Cache Storage, localStorage och installerad PWA skilda mellan `matrik.se` och Tailscale-värdnamnet. DEV/API-länken i PROD visas bara för systemadministratörer i den nya produktionskoden; den blir synlig först efter en separat uttryckligen godkänd publicering. Vanliga PROD-användare ser den inte. Länkarna navigerar mellan två origins och växlar aldrig API eller databas inne i samma instans.
+
+Utvecklingsstarten använder en slumpmässig separat databashemlighet och applikationsroll, privat filkatalog, syntetiska testkonton och lokal Mailpit. Den rensar `MATRIK_*`- och Google-variabler ur den ärvda processen och sätter DEV-anslutningen uttryckligen. På den här Linuxdatorn döljer systemd dessutom hela `/home/oscar/projects/matrik-production` för DEV-tjänsten med `InaccessiblePaths`; `npm run dev:start` använder tjänsten när den är installerad. PostgreSQL/Compose publicerar bara DEV-port 55434 på loopback. `dev:status` visar aktuell katalog, revision, databasadress och portar utan lösenord. Ändra inte dessa spärrar för att testa mot produktionsdata.
+
+## Normalt utvecklings- och publiceringsflöde
+
+1. Be Codex ändra funktionen i den överenskomna utvecklingsbranchen. Kontrollera branch, produktionsrevision och remote innan implementation; befintliga utvecklingsdata och ocommittade ändringar bevaras.
+2. Codex ändrar koden i `/home/oscar/projects/matrik` och kör relevanta tester. När tjänsten är igång laddas frontend om direkt; serverfiler startar om DEV-API:t. Vid behov kontrollera `npm run dev:status` och `journalctl --user -u matrik-dev.service -f`.
+3. Öppna DEV på datorn eller på Tailscale-ansluten mobil. Testa de berörda flödena, inklusive offline- eller kamera/QR-funktioner om ändringen berör dem. DEV använder syntetiska konton, `matrik_dev` och lokal Mailpit.
+4. Granska ändringen och godkänn den separat. Codex kan därefter pusha utvecklingsändringen om du ber om det; Git push startar ingen publicering.
+5. Publicering sker endast efter en uttrycklig separat beställning. Före bytet verifierar Codex aktiv produktionsrevision och arbetskatalog på nytt, kontrollerar att målrevisionen innehåller produktionsändringarna och granskar diff/migreringar. `prod:deploy` kör Linux/PostgreSQL-testsvit och bygge, kräver verifierad komplett backup, och utför därefter migrering, installation och produktionskontroller. Nya migrationsfiler kräver en separat exakt kompatibilitetsbedömning. Ingen färdig utvecklingsändring driftsätts automatiskt.
+
+Se också avsnittet [Produktion och säker kodåtergång](#produktion-och-säker-kodåtergång) för exakta spärrar, backup, migrering och rollback. En lyckad `prod:check` är en läskontroll; den är inte ett godkännande att publicera.
+
+### Framtida kontrollerad produktionsdatakopia
+
+Vid framtida behov kan ett separat arbete utreda export av ett begränsat och uttryckligen valt dataset från PROD, sanering av personuppgifter, kontrollerad import till `matrik_dev`, verifiering av att inga identifierare/hemligheter följer med och dokumenterad borttagning/uppdatering av DEV-kopian. En sådan kopia ska kräva separat uttryckligt godkännande och får inte omfatta OAuth-token, sessioner, lösenord eller återställningsmaterial. Detta är dokumenterat som framtida utvecklingsarbete; inget sådant export- eller importflöde är implementerat här.
 
 ## Isolering och flera worktrees
 
@@ -74,5 +112,3 @@ Nya migrationsfiler kräver `--migration-assessment /privat/bedomning.json` med 
 Om kommandot avbryts **efter** tjänststart men målrevisionen faktiskt körs, gör ingen automatisk rollback. Kontrollera tjänst, processkatalog, revision, webb, API, databas och backup. En saknad åtgärdsjournal kan därefter stämmas av med `MATRIK_PRODUCTION_ACTION=reconcile:MÅL_SHA node scripts/production-action.js reconcile --target MÅL_SHA --confirm MÅL_SHA --from TIDIGARE_SHA --backup-dir ABSOLUT_BACKUPKATALOG`. Avstämningen kräver verifierad produktionsrevision och backup, tom eller annan senaste journalpost samt inga migreringar; den ändrar endast journalen. Använd den aldrig för att dölja ett faktiskt driftfel.
 
 `prod:rollback` är bara för den senast registrerade driftsättningen. Den kräver samma exakta markörer, `--queues-clear` efter faktisk kontroll av frånkopplade enheter och en ny komplett backup. Databasens 15 tabellavtryck, lokalt arkiverade filer och externa backupfiler jämförs mot backupen före bytet. En skillnad eller migration stoppar automatisk kodåtergång; ingen äldre databas återställs automatiskt. Vid lika data återinstalleras tidigare kod och driftkontrollerna upprepas. Backupmappen och åtgärdsloggen är privata. Simuleringsläget (`--simulate SÖKVÄG`) accepterar endast en markerad katalog under systemets temporära katalog, avvisar symboliska länkar för statusfilerna och använder en helt separat adapter utan `systemctl`, Docker, produktionsbackup eller produktionsarbetskopia.
-
-Fjärråtkomst från Windows är en separat fråga. Ingen ny fjärrtjänst eller nätverksregel har införts.

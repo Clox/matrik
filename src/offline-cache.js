@@ -1,9 +1,13 @@
 import { recipeImageUrl } from "./recipe-display-image.js";
 
 export async function registerOfflineWorker() {
-  if (!("serviceWorker" in navigator) || !import.meta.env.PROD) return;
+  if (!("serviceWorker" in navigator) || !import.meta.env.PROD && !import.meta.env.DEV) return;
   try {
-    await navigator.serviceWorker.register("/sw.js");
+    const development = import.meta.env.DEV;
+    await navigator.serviceWorker.register(
+      development ? "/__matrik_dev__/sw.js" : "/sw.js",
+      development ? { scope: "/" } : undefined,
+    );
     if (navigator.storage?.persist) void navigator.storage.persist().catch(() => {});
   } catch (error) {
     console.warn("Offlinecache kunde inte starta:", error);
@@ -11,7 +15,7 @@ export async function registerOfflineWorker() {
 }
 
 export function warmRecipeImages(recipes) {
-  if (!("serviceWorker" in navigator) || !import.meta.env.PROD) return;
+  if (!("serviceWorker" in navigator) || !import.meta.env.PROD && !import.meta.env.DEV) return;
   const warm = async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.onLine) return;

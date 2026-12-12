@@ -101,7 +101,14 @@ export default function CardScanner({
     return () => {
       closed = true;
       clearTimeout(timer);
-      stream?.getTracks().forEach((track) => track.stop());
+      const video = videoRef.current;
+      const activeStream = video?.srcObject;
+      video?.pause();
+      if (video) video.srcObject = null;
+      for (const mediaStream of new Set([stream, activeStream])) {
+        if (typeof mediaStream?.getTracks === "function")
+          mediaStream.getTracks().forEach((track) => track.stop());
+      }
       trackRef.current = null;
     };
   }, []);

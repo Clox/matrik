@@ -1,4 +1,7 @@
-const DATABASE = "matrik-offline-v1";
+const DEVELOPMENT = import.meta.env?.DEV === true;
+const DATABASE = DEVELOPMENT ? "matrik-dev-offline-v1" : "matrik-offline-v1";
+const DATA_CACHE_PREFIX = DEVELOPMENT ? "matrik-dev-data-" : "matrik-data-";
+const IMAGE_CACHE_PREFIX = DEVELOPMENT ? "matrik-dev-images-" : "matrik-images-";
 const STORE = "responses";
 import { householdContext, mealPlanUrl } from "./household-context.js";
 const PENDING_ACTIONS = "/local/pending-meal-actions";
@@ -75,7 +78,7 @@ export async function saveCatalogSnapshot(value) {
   if (typeof caches === "undefined") return;
   try {
     for (const name of await caches.keys())
-      if (name.startsWith("matrik-data-"))
+      if (name.startsWith(DATA_CACHE_PREFIX))
         await (await caches.open(name)).put("/api/catalog", Response.json(value));
   } catch { /* Offline persistence is best effort when storage is full. */ }
 }
@@ -115,7 +118,7 @@ export async function purgeHouseholdOfflineData(accountId, householdId) {
   }
   if ("caches" in window) {
     for (const name of await caches.keys())
-      if (name.startsWith("matrik-data-"))
+      if (name.startsWith(DATA_CACHE_PREFIX))
         await (await caches.open(name)).delete(planKey);
   }
   localStorage.removeItem(`matrik.pendingMealChecks:${accountId}:${householdId}`);
@@ -143,7 +146,7 @@ export async function clearOfflineData() {
   try {
     if ("caches" in window)
       for (const key of await caches.keys())
-        if (key.startsWith("matrik-data-") || key.startsWith("matrik-images-"))
+        if (key.startsWith(DATA_CACHE_PREFIX) || key.startsWith(IMAGE_CACHE_PREFIX))
           await caches.delete(key);
   } catch (error) {
     failure ||= error;

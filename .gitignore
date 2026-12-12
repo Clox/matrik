@@ -20,3 +20,5 @@ uploads/
 coverage/
 __pycache__/
 *.pyc
+!src/dev-assets/*.png
+!src/dev-assets/*.svg
