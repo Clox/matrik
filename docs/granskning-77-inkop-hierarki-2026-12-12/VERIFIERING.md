@@ -30,6 +30,22 @@ Utgångsrevision: `d7db6815af68760ed828c24c9dcf6a3084252035`
 - `npm run dev:status` bekräftade beständig utvecklingsdatabas och katalog.
 - `npm run prod:status` rapporterade att tjänsten kör från `/home/oscar/projects/matrik-production` på revision `f0aeccd6d72f822a44d47fdbd9ad7b452a59f139`. Ingen produktionsdriftsättning gjordes.
 
+## Produktionsdriftsättning 2026-12-12
+
+- Före driftsättning: `origin` hämtades på nytt. Produktionsrevisionen `f0aeccd6d72f822a44d47fdbd9ad7b452a59f139` var ren, rätt tjänst/katalog verifierades och målrevisionen `fb306f5ed5c16dfd59a776909ce0c334895100e9` var pushad och härstammade från produktion. Inga migreringsfiler hade tillkommit. Inga senare relevanta ändringar på remote gick förlorade.
+- Standardflödet passerade `npm run test:full` och `npm run build`, skapade den fullständiga lokala backupen `/home/oscar/.local/share/matrik-production-backups/2026-12-12T10-28-20-663Z` och verifierade den med hashkontroll samt isolerad PostgreSQL-återställning. Backupen innehåller redaktionellt underlag och databasfingerprints.
+- Den särskilda skyddade deploy-snapshoten klarade Drive- och Dropbox-flödena: Restic-kontroll, full återställning, filhashar och databasfingerprints verifierades mot isolerad PostgreSQL. `.matrik-deployment-hold` finns kvar på snapshoten. Det temporära `matrik-restore-test`-containret stoppades efter kontrollerna.
+- Efter bytet är `matrik.service` aktiv i `/home/oscar/projects/matrik-production` på exakt `fb306f5ed5c16dfd59a776909ce0c334895100e9`; arbetskopian är ren. `npm run prod:check` passerade. Deployflödet verifierade `/` och `/api/status`, konfigurerat API samt `SELECT 1`. Journalposten anger `from=f0aeccd6d72f822a44d47fdbd9ad7b452a59f139`, `to=fb306f5ed5c16dfd59a776909ce0c334895100e9`, backupvägen ovan och `migrations=[]`.
+- En ny fingerprintjämförelse av `household_plans` mot förebackupen gav identiskt resultat. Därmed är inventeringens aktiva tillstånd, inköpslistan och historiken oförändrade. Backupens aggregerade räknare är 24 måltider och 16 historikposter.
+- Produktionsvyn granskades i fysisk Android Chrome vid 1240 × 2772: kostnaden stängd/öppen, historiken stängd/öppen och inventeringen i befintligt blandat läge (`25 av 39`). Den gröna separatorn är den enda linjen efter `Alla`. Kontrollen var skrivskyddad.
+- Produktionsspecifik desktopbild kunde inte tas: Codex browser-anslutningen nekades av lokal nätverkspolicy. Desktopbilderna ovan är från den före driftsättning godkända granskningen av samma kodversion. Produktionskontrollen gjordes på fysisk Android.
+
+## Produktionsbilder
+
+- `mobile-production-inventering.png` — Inköp i produktion, kostnad och historik stängda, `Alla` delvis markerad och en enda grön separator.
+- `mobile-production-kostnad-oppnad.png` — expanderad Planeringskostnad i produktion.
+- `mobile-production-historik-oppnad.png` — Inköpshistorik öppen i produktion.
+
 ## Skärmbilder
 
 - `desktop-urval-kostnad-oppnad.png` — kostnadsrad öppen i Urval.
