@@ -1,25 +1,16 @@
-# Matrik #78 – terminaldriftsättning
+# Matrik #78 – manuella driftkommandon
 
-## Resultat
+Manuell rollback och reconcile är återställda som lokala terminalkommandon. Kodrevisionen `eebed3168490fb01527a1f5a2a2d20f1ce04489d` har fullständigt verifierats och pushats till `codex/matrik-shopping-hierarchy`.
 
-Det lokala terminalflödet är färdigt i verifierad kodrevision `8adc9660f6cf4ef44d3a397532f0382e9615fb1c` (`codex/matrik-shopping-hierarchy`, pushad till origin). Kommandot är `npm run prod:deploy`. Det väljer aktuell ren HEAD, kontrollerar driftgrindar och visar exakt produktions- och målrevision. Operatören bekräftar en gång genom att skriva `DRIFTSÄTT`; ingen SHA behöver anges. Ingen verklig produktionssättning kördes.
+## Kommandon
 
-Webbknappen och API-rutterna är bortkopplade. DEV-runnern och dess kommunikationsuttag startas inte. Den tidigare portal-, TOTP-, signerartjänst- och Linux-identitetsimplementationen finns kvar i Git men är pausad och påverkar inte terminalflödet.
+- `npm run prod:rollback -- --target fb306f5ed5c16dfd59a776909ce0c334895100e9 --queues-clear` – använd efter en senare driftsättning vars senaste journalpost anger `fb306f5...` som `from`. Kräver kontrollerade offlineköer och lokal bekräftelse `ROLLBACK`.
+- `npm run prod:reconcile -- --target TARGET_SHA --from PREVIOUS_SHA [--backup-dir PATH]` – endast när exakt målrevision redan kör friskt och dess journalpost saknas. Kräver lokal bekräftelse `AVSTÄM`; utökad risk kräver komplett markerad backup.
 
-## Kontroller
-
-Kommandot kräver ren, committad HEAD som finns på origin och innehåller nuvarande produktionsrevision. Det verifierar aktiv tjänst och processkatalog, giltigt verifieringsunderlag för exakt SHA, att `source.tar` motsvarar Git-arkivet, hash för varje artefaktfil, målmiljö, risk, migreringar, diskutrymme och befintligt lokalt/externt backupskydd. Giltiga tester, bygge och artefakt återanvänds.
-
-Normal kodrisk skapar ingen ny full backup. Utökad risk kräver en ny komplett backup och kontroll före kodbyte. Efter kodbyte kontrolleras tjänst, webb, API och databas. Säker kodrollback körs automatiskt vid felaktig hälsa endast när normal risk och avsaknad av migrering gör den säker. Äldre produktionsdata återställs aldrig automatiskt.
+Rollback kontrollerar senaste journalpostens exakta revisionspar, frånvaro av migreringar, produktionsstatus och hash för den privata sparade kodartefakten. Vid utökad risk tas en ny komplett backup och jämförs med backupen från före driftsättningen. Ett fel vid kodbyte, hälsa eller journalföring försöker återställa och hälsokontrollera den tidigare aktiva koden. Inget kommando återställer äldre produktionsdata. Reconcile skriver endast journalen efter kontroll av aktiv revision, frisk tjänst, verifieringsunderlag, installerad byggnad och rollbackartefakt.
 
 ## Verifiering
 
-- Slutverifiering för exakt revision: 234 tester, 233 godkända, 1 villkorligt UID-test överhoppat; backuptester 12/12; produktionsbygge och `npm ci --omit=dev` godkända. Total tid 43,321 s. En andra verifieringskörning återanvände underlag och artefakt (`reused: true`). Artefaktens SHA-256 är `2a18e35cbf4a4d1ab3b291b9db2844a549925baabb6c5ea644f24ebb3744897b`.
-- Isolerat flödestest använde riktiga filkopior, en Node-tjänsteprocess, omstart och HTTP-hälsokontroll utan injicerade väntetider. Koduppdateringen tog 197 ms: verifiering 45 ms, filinstallation 26 ms, omstart 112 ms, hälsokontroll 14 ms, övriga mätta moment under 1 ms. Setup och städning ingår inte. Hälsoprovsfel återställde endast kod och bevarade datakontrollfilen.
-- DEV-tjänsten kör nu revision `8adc966…`; dess privata testdata bevarades. Produktion är oförändrad och aktiv på `fb306f5ed5c16dfd59a776909ce0c334895100e9` i `/home/oscar/projects/matrik-production`.
-
-## Begränsningar
-
-Verifieringsunderlaget och artefakten är lokala och hashkontrollerade men inte signerade av en separat identitet. Skyddet följer den befintliga enanvändarmodellen och skyddar inte mot en komprometterad process under samma Linux-konto. Migreringsreleaser kräver en exakt granskad kompatibilitetsbedömning; manuella rollback- och reconcile-kommandon är pausade. Inga administratörsåtgärder krävs för terminalflödet.
-
-Quire-statusar ändrades inte.
+- Full verifiering för `eebed3168490fb01527a1f5a2a2d20f1ce04489d`: 238 tester, 237 godkända och 1 villkorligt överhoppat; backuptester 12/12; produktionsbygge och runtimeinstallation godkända. Total tid 35,185 s.
+- Isolerade driftprov: 17/17 fokuserade test godkända. En riktig separat tjänsteprocess installerades, startades om och hälsokontrollerades med temporära filer. Rollback till `fb306f5ed5c16dfd59a776909ce0c334895100e9` lyckades utan backup för normal kodrisk och bevarade datakontrollfilen. Ett simulerat hälsoproblem under rollback återställde den nyare aktiva koden och lämnade data oförändrad.
+- Produktion kontrollerades före och efter och är fortsatt aktiv på `fb306f5ed5c16dfd59a776909ce0c334895100e9` i `/home/oscar/projects/matrik-production`. Ingen verklig driftsättning eller rollback kördes. Quire-statusar ändrades inte.
