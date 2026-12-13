@@ -33,13 +33,21 @@ i loggar:
 export MATRIK_RESTIC_REPOSITORY='rclone:matrik-drive:Backups/Matrik/restic'
 export MATRIK_RESTIC_PASSWORD_FILE="$HOME/.config/matrik-backup/restic-password"
 export MATRIK_RCLONE_CONFIG="$HOME/.config/matrik-backup/rclone.conf"
-export MATRIK_RESTORE_TEST_CONTAINER=matrik-restore-test
 ```
 
-`MATRIK_RESTORE_TEST_CONTAINER` måste vara en separat PostgreSQL-container,
-aldrig `matrik-db`. Ett tillfälligt nätverksisolerat prov kan startas med
-`docker run -d --rm --name matrik-restore-test --network none
--e POSTGRES_HOST_AUTH_METHOD=trust postgres:17-alpine` och stoppas efteråt.
+Återställningskontroller startar själva en tillfällig PostgreSQL-container med
+unikt namn, Docker-etikett och `--network none`. Containern har inga publicerade
+portar; PostgreSQL-data ligger på en tillfällig tmpfs och inväntar
+`pg_isready`. Containern tas bort efter provet.
+Alla Matrik-offsitejobb delar ett icke-blockerande lås; ett överlappande jobb
+avvisas och kan inte använda eller ta bort en aktiv kontrolls container.
+Efter ett avbrott städar nästa backup- eller restore-testjobb endast
+kvarlämnade containrar med den egna etiketten. Någon beständig
+`matrik-restore-test`-container eller motsvarande miljövariabel behövs inte.
+PostgreSQL-imagen är pinnad till
+`postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73`
+och körs med `--pull never`; en ny driftmaskin måste hämta exakt den imagen
+innan offsite-jobben aktiveras.
 
 ```bash
 python3 scripts/backup-offsite.py backup --backup-dir /absolut/verifierad/backup
@@ -54,10 +62,13 @@ kontrollerar dess SHA-256, packar upp `files.tar.gz` i en tillfällig privat
 katalog och skickar de enskilda filerna, den byteidentiska kopian
 `source-manifest.json`, databasdumpen och redaktionella originalen till Restic.
 Den temporära katalogen städas efter körningen.
-Restic-snapshotet återläses direkt från repositoryt till en annan temporär
-katalog; alla filhashar kontrolleras och `database.dump` återställs i en
-temporär databas i den separata testcontainern. Den ursprungliga backupen och
-produktionen ändras inte. Före tillfällig staging krävs minst 3 GiB ledigt,
+Om ett snapshot redan finns med rätt backupklass, källtagg och exakt hash av
+källmanifestet återanvänds det efter samma fjärråterställning och
+databasprov. Annars skapas ett nytt snapshot. Restic-snapshotet återläses till
+en temporär katalog; alla filhashar kontrolleras och `database.dump`
+återställs i en temporär databas i den isolerade testcontainern. Den
+ursprungliga backupen och produktionen ändras inte. Före tillfällig staging
+krävs minst 3 GiB ledigt,
 eller två gånger beräknad uppackad datamängd plus 1 GiB om det är mer.
 Avbrutna körningar städar sin temporära katalog; vid nästa körning tas även
 egna kvarlämnade temporära kataloger bort direkt under det gemensamma låset.
@@ -268,9 +279,9 @@ förkontroll kräver motsvarande snapshot hos båda leverantörerna. De äldre
 31 lokala kandidaterna berörs inte.
 
 Privat `~/.config/matrik-backup/production.env` innehåller sökvägar till
-targets, återställningscontainer, journal och aktiveringsstämpel samt ett
-lokalt tak på 30 GiB. Den innehåller inga lösenord; deras separata filer är
-0600. Överstiger den skyddade historiken taket stoppas nästa nya export
+targets, journal och aktiveringsstämpel samt ett lokalt tak på 30 GiB. Den
+innehåller inga lösenord; deras separata filer är 0600. Överstiger den
+skyddade historiken taket stoppas nästa nya export
 hellre än att gallra fungerande backupper. `matrik-backup-monitor.timer`
 kontrollerar varje timme de två statusfilerna: operativ punkt högst 48 timmar,
 redaktionell högst åtta dagar, full integritetskontroll högst åtta dagar,

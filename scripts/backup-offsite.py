@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Archive an existing verified Matrik backup as individual encrypted Restic files.
+"""Upload or verify an existing Matrik backup as encrypted Restic files.
 
-No production service, database, local retention or source backup is modified.
-Configuration is explicit so a development test can use a separate local repo.
+This never changes production data or local retention. Each restore check uses a
+temporary, network-isolated PostgreSQL container owned by the current run.
 """
 import argparse
 import fcntl
@@ -10,13 +10,21 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import secrets
 import shutil
 import signal
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from datetime import datetime, timezone
+
+
+RESTORE_TEST_LABEL = "com.matrik.backup.restore-test=true"
+RESTORE_TEST_IMAGE = (
+    "postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73"
+)
 
 
 def fail(message):
@@ -149,21 +157,104 @@ def verify_files(stage):
     return manifest
 
 
+def matching_source_snapshots(snapshots, source_name, kind, required_tags):
+    required = {"matrik", kind, "source:" + source_name, *required_tags}
+    matches = [item for item in snapshots
+               if required.issubset(set(item.get("tags") or [])) and item.get("id")]
+    return sorted(matches, key=lambda item: item.get("time") or "", reverse=True)
+
+
+def restored_snapshot_root(restored):
+    matches = [item.parent for item in restored.rglob("manifest.json")
+               if item.parent.name == "snapshot"]
+    if len(matches) != 1:
+        fail("Expected exactly one restored Matrik snapshot")
+    return matches[0]
+
+
+def docker(args):
+    return run(["docker", *args])
+
+
+def remove_restore_test_container(name):
+    try:
+        docker(["rm", "--force", name])
+    except RuntimeError as error:
+        if "No such container" not in str(error):
+            raise
+
+
+def clean_stale_restore_test_containers():
+    """Remove only our managed test containers while holding the offsite lock."""
+    identifiers = docker(["ps", "--all", "--quiet", "--filter",
+                          "label=" + RESTORE_TEST_LABEL]).split()
+    for identifier in identifiers:
+        docker(["rm", "--force", identifier])
+
+
+def start_restore_test_container():
+    name = f"matrik-restore-test-{os.getpid()}-{secrets.token_hex(6)}"
+    docker(["run", "--detach", "--rm", "--pull", "never", "--name", name,
+            "--label", RESTORE_TEST_LABEL, "--network", "none",
+            "--tmpfs", "/var/lib/postgresql/data:rw,nosuid,nodev,size=512m",
+            "--env", "POSTGRES_HOST_AUTH_METHOD=trust", RESTORE_TEST_IMAGE])
+    deadline = time.monotonic() + 60
+    last_error = "PostgreSQL has not become ready yet"
+    try:
+        while time.monotonic() < deadline:
+            try:
+                docker(["exec", name, "pg_isready", "-U", "postgres"])
+                return name
+            except RuntimeError as error:
+                last_error = str(error)
+                time.sleep(0.5)
+        fail(f"Isolated PostgreSQL restore test did not become ready within 60 seconds: {last_error[-500:]}")
+    except Exception:
+        try:
+            remove_restore_test_container(name)
+        except RuntimeError:
+            pass
+        raise
+
+
 def verify_database(stage):
-    container = os.environ.get("MATRIK_RESTORE_TEST_CONTAINER")
-    if not container or container == "matrik-db":
-        fail("MATRIK_RESTORE_TEST_CONTAINER must name an isolated non-production PostgreSQL container")
+    container = start_restore_test_container()
     env = dict(os.environ)
     env["MATRIK_PG_CONTAINER"] = container
-    run(["node", str(Path(__file__).with_name("verify-backup.js")),
-         "--backup-dir", str(stage)], env=env)
+    try:
+        run(["node", str(Path(__file__).with_name("verify-backup.js")),
+             "--backup-dir", str(stage)], env=env)
+    finally:
+        remove_restore_test_container(container)
+
+
+def reuse_existing_snapshot(env, source, kind, required_tags):
+    snapshots = json.loads(restic(env, "snapshots", "--json"))
+    candidates = matching_source_snapshots(snapshots, source.name, kind, required_tags)
+    expected_source_hash = sha256(source / "manifest.json")
+    for candidate in candidates:
+        with tempfile.TemporaryDirectory(prefix="matrik-offsite-reuse-") as temporary:
+            restored = Path(temporary)
+            restic(env, "restore", candidate["id"], "--target", str(restored))
+            recovered = restored_snapshot_root(restored)
+            offsite_manifest = verify_files(recovered)
+            if offsite_manifest.get("sourceManifestSha256") != expected_source_hash:
+                continue
+            verify_database(recovered)
+        restic(env, "check")
+        return candidate["id"]
+    return None
 
 
 def lock():
     lock_file = Path(os.environ.get("MATRIK_OFFSITE_LOCK", Path.home() / ".local/share/matrik-offsite.lock"))
     lock_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     handle = lock_file.open("a+")
-    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        raise
     return handle
 
 
@@ -246,6 +337,8 @@ def main():
     args = parser.parse_args()
     env = config()
     with lock():
+        if args.action in ("backup", "restore-test"):
+            clean_stale_restore_test_containers()
         clean_stale_temporary()
         if args.action == "init":
             restic(env, "init")
@@ -279,6 +372,28 @@ def main():
             source, manifest = source_manifest(args.backup_dir)
             kind = "editorial" if manifest["includesEditorial"] else "operational"
             require_space(tempfile.gettempdir(), staging_space(source))
+            protected = args.protect_deployment or (source / ".matrik-deployment-hold").exists()
+            required_tags = set()
+            if args.historical:
+                required_tags.update(("historical", "source-time:" + source.name))
+            if protected:
+                required_tags.add("deployment")
+            existing = reuse_existing_snapshot(env, source, kind, required_tags)
+            if existing:
+                now = datetime.now(timezone.utc).isoformat()
+                if args.historical:
+                    record_status(lastHistoricalMigration=now,
+                                  lastHistoricalSnapshot=existing,
+                                  lastRestoreTest=now)
+                else:
+                    record_status(**{f"last{kind.capitalize()}":now,
+                                     f"last{kind.capitalize()}Snapshot":existing,
+                                     "lastRestoreTest":now})
+                print(json.dumps({"snapshot": existing, "source": str(source), "type": kind,
+                                  "sourceCreatedAt": manifest.get("createdAt"),
+                                  "sourceManifestSha256": sha256(source / "manifest.json"),
+                                  "historical":args.historical, "restored": True, "reused": True}))
+                return
             with tempfile.TemporaryDirectory(prefix="matrik-offsite-") as temporary:
                 stage = Path(temporary) / "snapshot"
                 stage.mkdir(mode=0o700)
@@ -289,7 +404,7 @@ def main():
                     if not manifest.get("createdAt"):
                         fail("Historical backup has no original createdAt")
                     tags += ["--tag", "source-time:" + source.name]
-                if args.protect_deployment or (source / ".matrik-deployment-hold").exists():
+                if protected:
                     tags += ["--tag", "deployment"]
                 backup_env = dict(env)
                 time_args = []
@@ -306,11 +421,14 @@ def main():
                 verify_files(recovered)
                 verify_database(recovered)
                 if args.historical:
-                    record_status(lastHistoricalMigration=datetime.now(timezone.utc).isoformat(),
-                                  lastHistoricalSnapshot=snap)
+                    now = datetime.now(timezone.utc).isoformat()
+                    record_status(lastHistoricalMigration=now,
+                                  lastHistoricalSnapshot=snap, lastRestoreTest=now)
                 else:
-                    record_status(**{f"last{kind.capitalize()}":datetime.now(timezone.utc).isoformat(),
-                                     f"last{kind.capitalize()}Snapshot":snap})
+                    now = datetime.now(timezone.utc).isoformat()
+                    record_status(**{f"last{kind.capitalize()}":now,
+                                     f"last{kind.capitalize()}Snapshot":snap,
+                                     "lastRestoreTest":now})
                 print(json.dumps({"snapshot": snap, "source": str(source), "type": kind,
                                   "sourceCreatedAt": manifest.get("createdAt"),
                                   "sourceManifestSha256": sha256(source / "manifest.json"),
@@ -322,12 +440,9 @@ def main():
         with tempfile.TemporaryDirectory(prefix="matrik-offsite-restore-") as temporary:
             restored = Path(temporary)
             restic(env, "restore", args.snapshot, "--target", str(restored))
-            stages = list(restored.rglob("manifest.json"))
-            matches = [p.parent for p in stages if p.parent.name == "snapshot"]
-            if len(matches) != 1:
-                fail("Expected exactly one restored Matrik snapshot")
-            result = verify_files(matches[0])
-            verify_database(matches[0])
+            recovered = restored_snapshot_root(restored)
+            result = verify_files(recovered)
+            verify_database(recovered)
             record_status(lastRestoreTest=datetime.now(timezone.utc).isoformat())
             print(json.dumps({"snapshot": args.snapshot, "source": result["source"],
                               "files": len(result["files"]), "restored": True}))

@@ -2,9 +2,13 @@
 
 ## Extern backup under övergången
 
-En separat krypterad Restic-pilot, filbaserad återställning och katastrofkit
-beskrivs i [`backupinfrastruktur.md`](backupinfrastruktur.md). Den befintliga
-dagliga och veckovisa produktionsbackupen är fortsatt aktiv och oförändrad.
+Det permanenta krypterade tvåmålsflödet, återställning och katastrofkit
+beskrivs i [`backupinfrastruktur.md`](backupinfrastruktur.md). De dagliga och
+veckovisa jobben skapar en lokal verifierad punkt en gång och använder sedan
+`backup-multi.py` för oberoende Drive- och Dropbox-verifiering. Ett återförsök
+bevarar väntande punkter och exporterar inte en ny lokal backup. Offsite-proven
+startar en tillfällig unik PostgreSQL-container utan nätverk eller portar och
+med databasfiler på tmpfs; de kräver ingen permanent testcontainer.
 Ingen lokal driftsättningsbackup som journalen pekar på får flyttas även om
 den finns i det externa repositoryt; terminalflödets förkontroll kräver dess
 ursprungliga katalog som skydd för kodåtergång. Före framtida aktivering av extern retention eller
@@ -18,6 +22,37 @@ Den normala, riskklassade koddriftsättningen från `production-action.js` kontr
 Ändringar som klassas som utökad risk kräver en ny komplett redaktionell backup och kontroll av återställningsunderlaget före kodbyte. Om produktionskonfigurationen kräver extern överföring ska båda målen verifieras av den befintliga backupvägen. En normal kodändring skapar ingen ny backup, men kräver att aktuell journalrefererad lokal kodrollback och status för båda externa backupmålen passerar. Det sparas en separat tidigare byggnad så att kod kan återställas utan att återställa databasen. Detta använder befintliga tjänster och repositoryn; driftsättningskoden kör aldrig retention eller lokal radering. De dagliga/veckovisa backupjobben och deras oberoende kontroller fortsätter oförändrade.
 
 `npm run prod:deploy` är det lokala terminalflödet. Det använder ren HEAD som mål, återanvänder `release:verify`-underlag och artefakt för exakt samma SHA, visar revisionerna och kräver att den lokala operatören skriver `DRIFTSÄTT` i en interaktiv terminal. DEV-servern, dess API och driftuttag innehåller ingen väg till detta kommando. Webben, TOTP-portalen, driftauktoritetens tjänst och extra Linux-identiteter är pausade.
+
+Slutlig releaseverifiering körs **efter sista committen**, även när den sista ändringen bara gäller dokumentation. Kör `npm run release:verify -- --target FULL_SHA` mot ren slutlig `HEAD` och kontrollera att verifieringsunderlag och artefakt gäller samma fullständiga SHA. Varje efterföljande commit kräver en ny slutverifiering. Push efter verifieringen ändrar inte den verifierade committen.
+
+Manuella lokala driftkommandon kräver en ren kontrollarbetskopia och interaktiv terminal:
+
+```bash
+npm run prod:deploy
+npm run prod:rollback -- --target FULL_SHA --queues-clear
+npm run prod:reconcile -- --target FULL_SHA --from FULL_SHA [--backup-dir PATH]
+```
+
+`prod:deploy` återanvänder testresultat och bygge för exakt målrevision och
+kräver lokal inmatning `DRIFTSÄTT`. Rollback kräver att senaste journalposten
+binder revisionsparet, att inga migreringar kördes, att offlineköerna granskats
+och att rollbackartefaktens hash stämmer; den kräver `ROLLBACK`. Reconcile
+kräver redan frisk aktiv målrevision, samma verifierade revisionspar och
+artefakter samt `AVSTÄM`; den skriver bara journalen. Utökad risk kräver den
+markerade kompletta backupen. Inget av kommandona återställer äldre
+produktionsdata automatiskt. Kör aldrig `--simulate` i en verklig arbetskopia
+och gör ingen verklig produktionsändring utan separat uttryckligt godkännande.
+
+Kontrollera backupstatus och väntande återförsök med:
+
+```bash
+systemctl --user status matrik-backup.timer matrik-editorial-backup.timer matrik-backup-retry.timer
+journalctl --user -u matrik-backup.service -u matrik-editorial-backup.service -u matrik-backup-retry.service
+systemctl --user start matrik-backup-retry.service
+```
+
+Den sista raden återförsöker endast privata väntande punkter; den skapar ingen
+ny lokal export. Ändra eller radera inte journalrefererad lokal backup.
 
 ## Datamodell och åtkomst
 
