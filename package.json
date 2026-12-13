@@ -25,6 +25,7 @@
     "release:verify": "node scripts/verify-release.js",
     "prod:deploy": "node scripts/production-action.js deploy",
     "prod:rollback": "node scripts/production-action.js rollback",
+    "prod:reconcile": "node scripts/production-action.js reconcile",
     "build": "vite build && node scripts/build-sw.js",
     "start": "node server/index.js",
     "db:migrate": "node scripts/migrate-db.js",

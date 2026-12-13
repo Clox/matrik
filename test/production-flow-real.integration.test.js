@@ -1,16 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import http from "node:http";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import os from "node:os";
 import path from "node:path";
-import { deploy } from "../scripts/production-flow.js";
+import { deploy, rollback } from "../scripts/production-flow.js";
 import { artifactCompatibility, hashTree } from "../scripts/release-evidence.js";
 import { verifyReleaseEvidence } from "../scripts/release-evidence.js";
 
 const root = path.resolve(import.meta.dirname, "..");
+const productionRevision = "fb306f5ed5c16dfd59a776909ce0c334895100e9";
 
 async function unusedPort() {
   const server = http.createServer();
@@ -36,7 +38,7 @@ async function waitForProcess(port, { requireHealthy = true } = {}) {
   throw lastError || new Error("Isolerad testprocess startade inte.");
 }
 
-async function fixture({ failHealth = false } = {}) {
+async function fixture({ failHealth = false, failRollbackHealth = false } = {}) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "matrik-local-flow-"));
   const production = path.join(directory, "production");
   const source = path.join(directory, "source");
@@ -51,7 +53,7 @@ async function fixture({ failHealth = false } = {}) {
   await fs.writeFile(path.join(source, "package-lock.json"), '{"name":"matrik-isolated","lockfileVersion":3,"packages":{}}\n');
   git("add", ".gitignore", "server.js", "package.json", "package-lock.json");
   git("commit", "-qm", "isolated production base");
-  const previous = git("rev-parse", "HEAD");
+  const previous = productionRevision;
   await fs.writeFile(path.join(source, "release-marker.txt"), "verified target\n");
   git("add", "release-marker.txt");
   git("commit", "-qm", "isolated verified release");
@@ -89,6 +91,7 @@ async function fixture({ failHealth = false } = {}) {
   let child = null;
   let recorded = null;
   let backupCalls = 0;
+  const rejectProductionRevisionHealth = failRollbackHealth;
   const dataPath = path.join(directory, "production-data.json");
   await fs.writeFile(dataPath, "unchanged-production-data\n");
 
@@ -129,21 +132,29 @@ async function fixture({ failHealth = false } = {}) {
     artifactCompatibility: artifactCompatibility,
     async checkDiskSpace() { return { ok: true, availableBytes: 2 ** 32, requiredBytes: 2 ** 28 }; },
     async checkBackupProtection() { return { ok: true, localRollback: true, providers: ["drive", "dropbox"] }; },
+    async isAncestor() { return true; },
     async migrations() { return []; },
     async completeBackup() { backupCalls += 1; return path.join(directory, "backup"); },
     async verifyBackup() {},
     async migrate() { throw new Error("Migrering ska inte köras i kod-only-provet."); },
-    async install(requested, { artifactDirectory: source, artifact }) {
-      assert.equal(requested, target);
-      const actual = await hashTree(source);
-      assert.equal(actual.sha256, artifact.sha256);
+    async install(requested, { artifactDirectory: source, artifact, rollbackArtifactDirectory }) {
       await stop();
-      const rollbackArtifactDirectory = path.join(directory, "rollback-dist");
-      await fs.cp(path.join(production, "dist"), rollbackArtifactDirectory, { recursive: true });
+      const savedCurrentArtifact = path.join(directory, `rollback-dist-${crypto.randomUUID()}`);
+      await fs.cp(path.join(production, "dist"), savedCurrentArtifact, { recursive: true });
+      let selectedArtifact = rollbackArtifactDirectory;
+      if (source) {
+        assert.equal(requested, target);
+        const actual = await hashTree(source);
+        assert.equal(actual.sha256, artifact.sha256);
+        selectedArtifact = path.join(source, "dist");
+      } else {
+        assert.equal(requested, previous);
+        assert.ok(rollbackArtifactDirectory);
+      }
       await fs.rm(path.join(production, "dist"), { recursive: true });
-      await fs.cp(path.join(source, "dist"), path.join(production, "dist"), { recursive: true });
+      await fs.cp(selectedArtifact, path.join(production, "dist"), { recursive: true });
       revision = requested;
-      return { rollbackArtifactDirectory };
+      return { rollbackArtifactDirectory: savedCurrentArtifact };
     },
     async recover(oldRevision, { rollbackArtifactDirectory }) {
       await stop();
@@ -155,6 +166,8 @@ async function fixture({ failHealth = false } = {}) {
     async restart() { await start(); },
     async verifyRunning(expectedRevision) {
       assert.equal(revision, expectedRevision);
+      if (rejectProductionRevisionHealth && expectedRevision === previous)
+        throw new Error("Isolated rollback health failure.");
       const cwd = await fs.realpath(`/proc/${child.pid}/cwd`);
       assert.equal(cwd, production);
       const response = await waitForProcess(port);
@@ -210,4 +223,50 @@ test("realistic health failure restores only previous code and keeps data unchan
   assert.equal(page.status, 200);
   assert.equal(await page.text(), "OLD_RELEASE\n");
   assert.equal(isolated.backupCalls, 0);
+});
+
+test("manual rollback restores the current production revision and preserves user data", {
+  skip: process.platform !== "linux",
+}, async (t) => {
+  const isolated = await fixture();
+  t.after(() => isolated.close());
+  const dataBefore = await fs.readFile(isolated.dataPath, "utf8");
+  await deploy(isolated.adapter, isolated.target);
+  const activePid = isolated.pid;
+  let confirmations = 0;
+  const result = await rollback(isolated.adapter, productionRevision, true, { confirm: async (summary) => {
+    confirmations += 1;
+    assert.equal(summary.from, isolated.target);
+    assert.equal(summary.to, productionRevision);
+    assert.equal(summary.backupRequired, false);
+    assert.equal(isolated.pid, activePid);
+  } });
+
+  assert.equal(confirmations, 1);
+  assert.equal(result.to, productionRevision);
+  assert.notEqual(isolated.pid, activePid);
+  assert.equal(await fs.readFile(isolated.dataPath, "utf8"), dataBefore);
+  assert.equal(isolated.backupCalls, 0);
+  const page = await fetch(`http://127.0.0.1:${isolated.port}/`);
+  assert.equal(page.status, 200);
+  assert.equal(await page.text(), "OLD_RELEASE\n");
+  assert.equal(isolated.recorded.kind, "rollback");
+  assert.equal(isolated.recorded.to, productionRevision);
+});
+
+test("failed manual rollback restores the active code and leaves production data untouched", {
+  skip: process.platform !== "linux",
+}, async (t) => {
+  const isolated = await fixture({ failRollbackHealth: true });
+  t.after(() => isolated.close());
+  const dataBefore = await fs.readFile(isolated.dataPath, "utf8");
+  await deploy(isolated.adapter, isolated.target);
+  await assert.rejects(() => rollback(isolated.adapter, productionRevision, true, { confirm: async () => {} }),
+    /Manuell rollback misslyckades; tidigare kod/);
+  assert.equal((await isolated.adapter.inspect()).revision, isolated.target);
+  assert.equal(await fs.readFile(isolated.dataPath, "utf8"), dataBefore);
+  const page = await fetch(`http://127.0.0.1:${isolated.port}/`);
+  assert.equal(page.status, 200);
+  assert.equal(await page.text(), "NEW_RELEASE\n");
+  assert.equal(isolated.recorded.to, isolated.target);
 });

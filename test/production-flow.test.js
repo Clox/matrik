@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
-import { deploy } from "../scripts/production-flow.js";
+import { deploy, reconcile } from "../scripts/production-flow.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 const old = "a".repeat(40);
@@ -200,6 +200,73 @@ test("extended rollback uses its saved build only after backup data matches", as
   } finally { await fs.rm(changed.directory, { recursive: true, force: true }); }
 });
 
+test("reconcile records only an already healthy exact release after local confirmation", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "matrik-reconcile-test-"));
+  try {
+    const backupRoot = path.join(directory, "backups");
+    const backup = path.join(backupRoot, "complete-point");
+    await fs.mkdir(backup, { recursive: true });
+    await fs.writeFile(path.join(backup, ".matrik-deployment-hold"), JSON.stringify({ action: "deploy", target: next }));
+    await fs.writeFile(path.join(backup, "manifest.json"), JSON.stringify({ includesEditorial: true, stateFingerprints: { db: "f" } }));
+    const artifactSha256 = "d".repeat(64);
+    const records = [];
+    const calls = [];
+    const adapter = {
+      async inspect() { calls.push("inspect"); return { revision: next, active: true, clean: true, correctDirectory: true, pushed: true }; },
+      async isAncestor(ancestor, revision) { return ancestor === old && revision === next; },
+      async migrations() { return []; },
+      async lastDeployment() { return null; },
+      async findRollbackArtifact(from, to) {
+        assert.equal(from, old);
+        assert.equal(to, next);
+        return { directory: path.join(directory, "rollback-dist"), mode: "extended", artifactSha256 };
+      },
+      async verifyRelease(revision) { return { valid: revision === next, artifact: { sha256: artifactSha256 } }; },
+      async verifyInstalledArtifact(revision) { assert.equal(revision, next); },
+      async backupRoot() { return backupRoot; },
+      async verifyBackupContents(value) { assert.equal(value, backup); calls.push("verify-backup"); },
+      async verifyRunning(revision) { assert.equal(revision, next); calls.push("verify-running"); },
+      async record(entry) { records.push(entry); calls.push("record"); },
+    };
+
+    const result = await reconcile(adapter, { target: next, from: old, backupPath: backup, confirm: async (summary) => {
+      calls.push("confirm");
+      assert.equal(summary.from, old);
+      assert.equal(summary.to, next);
+      assert.equal(summary.mode, "extended");
+      assert.equal(summary.backup, backup);
+      assert.deepEqual(calls, ["inspect", "verify-backup", "verify-running", "confirm"]);
+    } });
+    assert.equal(result.reconciled, true);
+    assert.equal(records.length, 1);
+    assert.equal(records[0].kind, "deploy");
+    assert.equal(records[0].from, old);
+    assert.equal(records[0].to, next);
+    assert.equal(records[0].backup, backup);
+    assert.equal(records[0].rollbackArtifactDirectory, path.join(directory, "rollback-dist"));
+    assert.equal(calls.at(-1), "record");
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
+
+test("reconcile rejects extended releases without their verified complete backup", async () => {
+  let recorded = false;
+  let confirmed = false;
+  const adapter = {
+    async inspect() { return { revision: next, active: true, clean: true, correctDirectory: true, pushed: true }; },
+    async isAncestor(ancestor, revision) { return ancestor === old && revision === next; },
+    async migrations() { return []; },
+    async lastDeployment() { return null; },
+    async findRollbackArtifact() { return { directory: "/private/rollback", mode: "extended", artifactSha256: "d".repeat(64) }; },
+    async verifyRelease() { return { valid: true, artifact: { sha256: "d".repeat(64) } }; },
+    async verifyInstalledArtifact() {},
+    async record() { recorded = true; },
+  };
+  await assert.rejects(() => reconcile(adapter, { target: next, from: old, confirm: async () => { confirmed = true; } }),
+    /Utökad driftsättning kräver --backup-dir/);
+  assert.equal(confirmed, false);
+  assert.equal(recorded, false);
+});
+
 test("simulation refuses an unmarked directory and symlinked state", async () => {
   const unmarked = await call("deploy", root, next);
   assert.notEqual(unmarked.code, 0);
@@ -216,16 +283,22 @@ test("simulation refuses an unmarked directory and symlinked state", async () =>
 });
 
 test("environment and session markers cannot bypass the local interactive terminal requirement", async () => {
-  const child = spawn(process.execPath, ["scripts/production-action.js", "deploy"], {
-    cwd: root,
-    env: { PATH: process.env.PATH, HOME: process.env.HOME,
-      MATRIK_PRODUCTION_ACTION: `deploy:${"f".repeat(40)}`, MATRIK_SYSTEM_ADMIN: "1" },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  let output = "";
-  for (const stream of [child.stdout, child.stderr]) stream.on("data", (part) => { output += part; });
-  const code = await new Promise((resolve) => child.on("close", resolve));
-  assert.notEqual(code, 0);
-  assert.match(output, /interaktivt lokalt terminalfönster/);
-  assert.doesNotMatch(output, /request\.sock|approval\.json|Startar tjänst|install:/);
+  for (const [action, args] of [
+    ["deploy", []],
+    ["rollback", ["--target", old, "--queues-clear"]],
+    ["reconcile", ["--target", next, "--from", old]],
+  ]) {
+    const child = spawn(process.execPath, ["scripts/production-action.js", action, ...args], {
+      cwd: root,
+      env: { PATH: process.env.PATH, HOME: process.env.HOME,
+        MATRIK_PRODUCTION_ACTION: `${action}:${"f".repeat(40)}`, MATRIK_SYSTEM_ADMIN: "1" },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let output = "";
+    for (const stream of [child.stdout, child.stderr]) stream.on("data", (part) => { output += part; });
+    const code = await new Promise((resolve) => child.on("close", resolve));
+    assert.notEqual(code, 0);
+    assert.match(output, /interaktivt lokalt terminalfönster/);
+    assert.doesNotMatch(output, /request\.sock|approval\.json|Startar tjänst|install:/);
+  }
 });

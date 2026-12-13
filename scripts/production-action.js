@@ -7,7 +7,7 @@ import readline from "node:readline/promises";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { parse as parseEnv } from "dotenv";
-import { deploy, inspectDeployment, rollback } from "./production-flow.js";
+import { deploy, inspectDeployment, reconcile as reconcileProduction, rollback } from "./production-flow.js";
 import { classifyDeploymentRisk } from "./deployment-risk.js";
 import { artifactCompatibility as compareArtifact, hashTree, verifyReleaseEvidence } from "./release-evidence.js";
 import { readDeploymentJob, validDeploymentJobId, writeDeploymentJob } from "./deployment-jobs.js";
@@ -22,15 +22,17 @@ const target = option("--target") || (!simulationRoot && action === "deploy" ? r
 if (jobId && !validDeploymentJobId(jobId)) throw new Error("Ogiltigt driftsättnings-ID.");
 if (!["status","deploy","rollback","reconcile"].includes(action) || !/^[a-f0-9]{40}$/.test(target || ""))
   throw new Error("Intern produktionskontroll kräver --target med fullständig 40-teckens Git-SHA.");
-if (!simulationRoot && action === "deploy" && !process.stdin.isTTY)
-  throw new Error("Driftsättning kräver ett interaktivt lokalt terminalfönster.");
+if (!simulationRoot && ["deploy","rollback","reconcile"].includes(action) &&
+    (!process.stdin.isTTY || !process.stdout.isTTY))
+  throw new Error("Driftsättning, rollback och avstämning kräver ett interaktivt lokalt terminalfönster.");
 if (jobId && !simulationRoot)
   throw new Error("Webbaserade driftsättningsjobb är pausade.");
-if (!simulationRoot && ["rollback","reconcile"].includes(action))
-  throw new Error("Manuell rollback och avstämning är pausade; automatisk kodrollback vid misslyckad hälsokontroll är kvar.");
+if (simulationRoot && action === "reconcile")
+  throw new Error("Avstämning gäller bara en faktisk driftsättning.");
 const head = run("git",["rev-parse","HEAD"],root);
 if (!simulationRoot && ["deploy","status"].includes(action) && head !== target) throw new Error("Målrevisionen måste vara denna arbetskopias HEAD.");
-if (!simulationRoot && action === "deploy" && run("git",["status","--porcelain=v1"],root)) throw new Error("Utvecklingsarbetskopian har ocommittade ändringar.");
+if (!simulationRoot && ["deploy","rollback","reconcile"].includes(action) && run("git",["status","--porcelain=v1"],root))
+  throw new Error("Utvecklingsarbetskopian har ocommittade ändringar.");
 
 async function confirmLocalOperator({ from, to, risk, migrations, verification, backup }) {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
@@ -50,6 +52,37 @@ async function confirmLocalOperator({ from, to, risk, migrations, verification, 
   } finally {
     prompt.close();
   }
+}
+async function confirmLocalAction({ heading, from, to, details, phrase }) {
+  if (!process.stdin.isTTY || !process.stdout.isTTY)
+    throw new Error("Åtgärden kräver ett interaktivt lokalt terminalfönster.");
+  console.log(`\n${heading}`);
+  console.log(`  Aktuell revision: ${from}`);
+  console.log(`  Målrevision:      ${to}`);
+  for (const detail of details) console.log(`  ${detail}`);
+  const prompt = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const answer = await prompt.question(`Skriv ${phrase} för att fortsätta: `);
+    if (answer.trim() !== phrase) throw new Error("Operatören avbröt åtgärden.");
+  } finally {
+    prompt.close();
+  }
+}
+async function confirmLocalRollback({ from, to, mode, backupRequired }) {
+  return confirmLocalAction({ heading: "Manuell kodrollback – kontrollera revisionerna:", from, to,
+    details: [
+      `Läge: ${mode === "extended" ? "utökad risk" : "kod-only"}`,
+      backupRequired ? "En ny komplett backup och datakontroll körs före kodbytet." : "Sparad verifierad byggkod återanvänds; ingen ny full backup skapas.",
+      "Produktionsdata återställs aldrig av detta kommando.",
+    ], phrase: "ROLLBACK" });
+}
+async function confirmLocalReconcile({ from, to, mode, backup }) {
+  return confirmLocalAction({ heading: "Avstämning – journalpost för redan aktiv kod:", from, to,
+    details: [
+      `Läge: ${mode === "extended" ? "utökad risk" : "kod-only"}`,
+      `Backup: ${backup || "ingen ny backup krävs för kod-only"}`,
+      "Endast driftsättningsjournalen ändras; kod och produktionsdata lämnas orörda.",
+    ], phrase: "AVSTÄM" });
 }
 const verifyLocalRelease = (revision) => verifyReleaseEvidence(root, revision, { requirePushed: true });
 
@@ -83,6 +116,7 @@ async function fakeAdapter(dir) {
       ? { valid:false, reason:state.evidenceReason || "Simulerat verifieringsunderlag saknas.", revision }
       : { valid:true, revision, verifiedAt:new Date().toISOString(), artifact:{sha256:"a".repeat(64),files:[]},
           artifactDirectory:resolved, environment:{platform:process.platform,architecture:process.arch,nodeMajor:Number(process.versions.node.split(".")[0])} }),
+    isAncestor:async()=>state.ancestor !== false,
     assessRisk:async()=>state.risk || {level:"normal",reasons:[]},
     artifactCompatibility:async evidence=>state.artifactCompatible === false
       ? {compatible:false,reasons:["Simulerad byggmiljö avviker från målmiljön."]}
@@ -144,6 +178,59 @@ async function realAdapter() {
   async function lastDeployment() {
     const entries=await productionEntries();
     return [...entries].reverse().find(item=>item.to===run("git",["rev-parse","HEAD"],prod)) || entries.at(-1) || null;
+  }
+  async function verifyRollbackArtifact(directory,from,to,allowExtended=false) {
+    const rootStat=await fs.lstat(deploymentRollbackRoot);
+    const suppliedStat=await fs.lstat(directory);
+    if(!rootStat.isDirectory() || rootStat.isSymbolicLink() || (rootStat.mode & 0o077)!==0 ||
+        !suppliedStat.isDirectory() || suppliedStat.isSymbolicLink())
+      throw new Error("Privat kodrollbackartefakt har osäker katalogtyp eller behörighet.");
+    const rollbackRoot=await fs.realpath(deploymentRollbackRoot);
+    const artifactPath=await fs.realpath(directory);
+    const relative=path.relative(rollbackRoot,artifactPath);
+    if(!relative || relative.startsWith(`..${path.sep}`) || relative===".." || path.isAbsolute(relative))
+      throw new Error("Kodrollbackartefakten ligger utanför den privata återställningskatalogen.");
+    const parent=path.dirname(artifactPath);
+    const parentStat=await fs.lstat(parent);
+    const metadataPath=path.join(parent,"metadata.json");
+    const metadataStat=await fs.lstat(metadataPath);
+    if(!parentStat.isDirectory() || parentStat.isSymbolicLink() || (parentStat.mode & 0o077)!==0 ||
+        !metadataStat.isFile() || metadataStat.isSymbolicLink() || (metadataStat.mode & 0o077)!==0)
+      throw new Error("Kodrollbackens katalog eller metadatafil har osäkra behörigheter.");
+    const metadata=JSON.parse(await fs.readFile(metadataPath,"utf8"));
+    const supportedMode=metadata.mode==="code-only" || allowExtended && metadata.mode==="extended";
+    if(metadata.from!==from || metadata.to!==to || !supportedMode ||
+        !/^[a-f0-9]{64}$/.test(metadata.previousDistSha256 || "") ||
+        !/^[a-f0-9]{64}$/.test(metadata.artifactSha256 || "") ||
+        (await hashTree(artifactPath)).sha256!==metadata.previousDistSha256)
+      throw new Error("Sparad byggartefakt kan inte verifieras för exakt rollbackrevision.");
+    return { ...metadata, directory:artifactPath };
+  }
+  async function findRollbackArtifact(from,to) {
+    const rootStat=await fs.lstat(deploymentRollbackRoot).catch(error=>{if(error.code==="ENOENT")return null;throw error;});
+    if(!rootStat)return null;
+    if(!rootStat.isDirectory() || rootStat.isSymbolicLink() || (rootStat.mode & 0o077)!==0)
+      throw new Error("Privat kodrollbackkatalog saknas eller har osäkra rättigheter.");
+    const rollbackRoot=await fs.realpath(deploymentRollbackRoot);
+    const candidates=[];
+    for(const entry of await fs.readdir(rollbackRoot,{withFileTypes:true})) {
+      if(entry.isSymbolicLink())throw new Error("Kodrollbackkatalogen innehåller en symbolisk länk.");
+      if(!entry.isDirectory())continue;
+      const directory=path.join(rollbackRoot,entry.name);
+      const directoryStat=await fs.lstat(directory);
+      if((directoryStat.mode & 0o077)!==0)throw new Error("Kodrollbackartefakten har osäkra katalogrättigheter.");
+      const metadataPath=path.join(directory,"metadata.json");
+      const metadataStat=await fs.lstat(metadataPath).catch(error=>{if(error.code==="ENOENT")return null;throw error;});
+      if(!metadataStat)continue;
+      if(!metadataStat.isFile() || metadataStat.isSymbolicLink() || (metadataStat.mode & 0o077)!==0)
+        throw new Error("Kodrollbackens metadatafil har osäkra filrättigheter.");
+      const metadata=JSON.parse(await fs.readFile(metadataPath,"utf8"));
+      if(metadata.from!==from || metadata.to!==to)continue;
+      const artifactDirectory=path.join(directory,"previous-dist");
+      candidates.push(await verifyRollbackArtifact(artifactDirectory,from,to,true));
+    }
+    if(candidates.length>1)throw new Error("Flera kodrollbackartefakter matchar samma revisionspar.");
+    return candidates[0] || null;
   }
   async function treeBytes(directory, { skipLinks = false } = {}) {
     let total = 0;
@@ -246,6 +333,11 @@ async function realAdapter() {
   }
   return {
     backupRoot:async()=>backupRoot,
+    isAncestor:async(ancestor,revision)=>{
+      try{return run("git",["merge-base",ancestor,revision],prod)===ancestor;}catch{return false;}
+    },
+    verifyRollbackArtifact,
+    findRollbackArtifact,
     refreshRemote:async()=>{
       await subprocess("git",["fetch","origin","--no-tags"],root,process.env);
       await subprocess("git",["fetch","origin","--no-tags"],prod,process.env);
@@ -263,6 +355,13 @@ async function realAdapter() {
         environment:{platform:process.platform,architecture:process.arch,...processNode}};
     },
     verifyRelease:verifyLocalRelease,
+    verifyInstalledArtifact:async(revision,evidence)=>{
+      if(run("git",["rev-parse","HEAD"],prod)!==revision)throw new Error("Produktions-HEAD stämmer inte med den verifierade målrevisionen.");
+      const installed=await fs.realpath(path.join(prod,"dist"));
+      const verified=await fs.realpath(path.join(evidence.artifactDirectory,"dist"));
+      if((await hashTree(installed)).sha256!==(await hashTree(verified)).sha256)
+        throw new Error("Installerad produktionsbyggnad stämmer inte med verifierad artefakt.");
+    },
     assessRisk:async(from,to)=>{
       const files=run("git",["diff","--name-only",from,to],root).split("\n").filter(Boolean);
       const diff=run("git",["diff","--unified=0",from,to],root);
@@ -317,15 +416,10 @@ async function realAdapter() {
         throw new Error("Produktionsrevisionen eller arbetskopian ändrades före kodbyte.");
       if(run("git",["rev-parse",revision],prod)!==revision)throw new Error("Målrevisionen saknas på produktionsservern efter Git-hämtning.");
       let selectedArtifact=artifactDirectory;
+      let rollbackMetadata=null;
       if(rollbackArtifactDirectory) {
-        const rollbackRoot=await fs.realpath(deploymentRollbackRoot);
-        const rollbackPath=await fs.realpath(rollbackArtifactDirectory);
-        if(path.relative(rollbackRoot,rollbackPath).startsWith(".."))throw new Error("Kodrollbackartefakten ligger utanför den privata återställningskatalogen.");
-        const metadata=JSON.parse(await fs.readFile(path.join(path.dirname(rollbackPath),"metadata.json"),"utf8"));
-        const supportedRollbackMode=metadata.mode==="code-only" || allowExtendedRollback && metadata.mode==="extended";
-        if(metadata.from!==revision || metadata.to!==before || !supportedRollbackMode)
-          throw new Error("Tidigare byggartefakt kan inte kopplas till en kompatibel kodrollback.");
-        selectedArtifact=rollbackPath;
+        rollbackMetadata=await verifyRollbackArtifact(rollbackArtifactDirectory,revision,before,allowExtendedRollback);
+        selectedArtifact=rollbackMetadata.directory;
       } else if(artifactDirectory && artifact) {
         const artifactPath=await fs.realpath(artifactDirectory);
         const verified=await verifyLocalRelease(revision);
@@ -341,11 +435,25 @@ async function realAdapter() {
         rollbackDirectory=path.join(deploymentRollbackRoot,rollbackName);
         await fs.mkdir(deploymentRollbackRoot,{recursive:true,mode:0o700});
         const rollbackStat=await fs.lstat(deploymentRollbackRoot);
-        if(!rollbackStat.isDirectory() || rollbackStat.isSymbolicLink())throw new Error("Kodrollbackkatalogen är inte en privat vanlig katalog.");
+        if(!rollbackStat.isDirectory() || rollbackStat.isSymbolicLink() || (rollbackStat.mode & 0o077)!==0)
+          throw new Error("Kodrollbackkatalogen är inte en privat vanlig katalog.");
         await fs.mkdir(rollbackDirectory,{mode:0o700});
         previousArtifactDirectory=path.join(rollbackDirectory,"previous-dist");
         await fs.cp(path.join(prod,"dist"),previousArtifactDirectory,{recursive:true,errorOnExist:true,force:false});
-        await fs.writeFile(path.join(rollbackDirectory,"metadata.json"),`${JSON.stringify({from:before,to:revision,artifactSha256:artifact.sha256,mode:risk?.level==="normal"?"code-only":"extended",createdAt:new Date().toISOString()},null,2)}\n`,{mode:0o600});
+        const previousDistSha256=(await hashTree(previousArtifactDirectory)).sha256;
+        await fs.writeFile(path.join(rollbackDirectory,"metadata.json"),`${JSON.stringify({from:before,to:revision,
+          artifactSha256:artifact.sha256,previousDistSha256,mode:risk?.level==="normal"?"code-only":"extended",
+          createdAt:new Date().toISOString()},null,2)}\n`,{mode:0o600});
+      } else {
+        const rollbackRoot=await fs.realpath(deploymentRollbackRoot);
+        const currentRollbackDirectory=path.join(rollbackRoot,`${before}-rollback-${jobId || crypto.randomUUID()}`);
+        await fs.mkdir(currentRollbackDirectory,{mode:0o700});
+        previousArtifactDirectory=path.join(currentRollbackDirectory,"previous-dist");
+        await fs.cp(path.join(prod,"dist"),previousArtifactDirectory,{recursive:true,errorOnExist:true,force:false});
+        const previousDistSha256=(await hashTree(previousArtifactDirectory)).sha256;
+        await fs.writeFile(path.join(currentRollbackDirectory,"metadata.json"),`${JSON.stringify({from:before,to:revision,
+          artifactSha256:rollbackMetadata.artifactSha256,previousDistSha256,mode:rollbackMetadata.mode,
+          createdAt:new Date().toISOString()},null,2)}\n`,{mode:0o600});
       }
       let stageStarted=performance.now();
       await onStep?.({name:"stop-service",state:"running",startedAt:new Date().toISOString()});
@@ -357,22 +465,14 @@ async function realAdapter() {
       await fs.rm(path.join(prod,"dist"),{recursive:true,force:true});
       await fs.cp(selectedArtifact,path.join(prod,"dist"),{recursive:true,errorOnExist:true,force:false});
       await onStep?.({name:"install-code",state:"completed",elapsedMs:Math.round(performance.now()-stageStarted)});
-      if(rollbackArtifactDirectory) {
-        const currentRollbackDirectory=path.join(deploymentRollbackRoot,`${revision}-rollback-${jobId || crypto.randomUUID()}`);
-        await fs.mkdir(currentRollbackDirectory,{mode:0o700});
-        const currentArtifact=path.join(currentRollbackDirectory,"previous-dist");
-        await fs.cp(path.join(prod,"dist"),currentArtifact,{recursive:true,errorOnExist:true,force:false});
-        await fs.writeFile(path.join(currentRollbackDirectory,"metadata.json"),`${JSON.stringify({from:revision,to:before,mode:"code-only",createdAt:new Date().toISOString()},null,2)}\n`,{mode:0o600});
-        return {rollbackArtifactDirectory:currentArtifact};
-      }
       return {previousArtifactDirectory,rollbackArtifactDirectory:previousArtifactDirectory};
     },
     recover:async(revision,{safeCodeRollback=false,rollbackArtifactDirectory=null}={})=>{
+      const installedRevision=run("git",["rev-parse","HEAD"],prod);
       if(service().ActiveState==="active") {
-        const currentRevision=run("git",["rev-parse","HEAD"],prod);
-        if(currentRevision===revision)return;
+        if(installedRevision===revision)return;
         if(!safeCodeRollback)throw new Error("Automatisk kodåtergång avbruten eftersom den nya tjänsten kan ha tagit emot skrivningar.");
-        if(currentRevision!==target)throw new Error("Produktionsrevisionen ändrades efter kodbytet.");
+        if(installedRevision!==target)throw new Error("Produktionsrevisionen ändrades efter kodbytet.");
         await subprocess("systemctl",["--user","stop","matrik.service"],prod,process.env);
       }
       await subprocess("git",["checkout","--detach",revision],prod,process.env);
@@ -381,9 +481,9 @@ async function realAdapter() {
       const currentDist=path.join(prod,"dist");
       await fs.rm(currentDist,{recursive:true,force:true});
       await fs.cp(artifactPath,currentDist,{recursive:true,errorOnExist:true,force:false});
-      const oldLock=crypto.createHash("sha256").update(run("git",["show",`${revision}:package-lock.json`],prod)).digest("hex");
-      const previousLock=crypto.createHash("sha256").update(run("git",["show",`${before}:package-lock.json`],prod)).digest("hex");
-      if(oldLock!==previousLock)
+      const restoreLock=crypto.createHash("sha256").update(run("git",["show",`${revision}:package-lock.json`],prod)).digest("hex");
+      const installedLock=crypto.createHash("sha256").update(run("git",["show",`${installedRevision}:package-lock.json`],prod)).digest("hex");
+      if(restoreLock!==installedLock)
         await subprocess("npm",["ci"],prod,env);
       await subprocess("systemctl",["--user","start","matrik.service"],prod,process.env);
       const current=service();
@@ -449,31 +549,6 @@ const adapter=simulationRoot ? await fakeAdapter(simulationRoot) : await realAda
 const lock=simulationRoot ? path.join(await fs.realpath(simulationRoot),"deploy.lock") : path.join(os.homedir(),".local/share/matrik-production-deploy.lock");
 const assessmentPath=option("--migration-assessment");
 const assessment=assessmentPath ? JSON.parse(await fs.readFile(path.resolve(assessmentPath),"utf8")) : null;
-const reconcile=async()=>{
-  if(simulationRoot)throw new Error("Avstämning gäller bara en faktisk driftsättning.");
-  const from=option("--from");
-  const backupPath=option("--backup-dir");
-  if(!/^[a-f0-9]{40}$/.test(from||"") || !backupPath)throw new Error("Avstämning kräver --from och --backup-dir.");
-  const release=await adapter.inspect();
-  if(release.revision!==target || !release.active || !release.clean || !release.correctDirectory || !release.pushed)
-    throw new Error("Produktionsrevision eller driftstatus avviker vid avstämning.");
-  if(run("git",["merge-base",from,target],root)!==from || (await adapter.migrations(from,target)).length)
-    throw new Error("Tidigare revision eller migreringar kan inte verifieras.");
-  const existing=await adapter.lastDeployment();
-  if(existing?.to===target)throw new Error("Driftsättningen är redan journalförd.");
-  const backup=await fs.realpath(backupPath);
-  const backupRoot=await fs.realpath(path.dirname(backup));
-  if(backupRoot!==await fs.realpath(await adapter.backupRoot()))
-    throw new Error("Backupkatalogen kan inte verifieras.");
-  const marker=JSON.parse(await fs.readFile(path.join(backup,".matrik-deployment-hold"),"utf8"));
-  const manifest=JSON.parse(await fs.readFile(path.join(backup,"manifest.json"),"utf8"));
-  if(marker.action!=="deploy" || marker.target!==target || !manifest.includesEditorial || !manifest.stateFingerprints)
-    throw new Error("Driftsättningsbackupen kan inte verifieras.");
-  await adapter.verifyBackupContents(backup);
-  await adapter.verifyRunning(target);
-  await adapter.record({kind:"deploy",from,to:target,backup,migrations:[]});
-  return {from,to:target,backup,reconciled:true};
-};
 async function updateJob(event) {
   const safeEvent={...event,at:new Date().toISOString()};
   if(!jobId) {
@@ -525,15 +600,18 @@ async function main() {
   const started=performance.now();
   try {
     const result=await withLock(lock,async()=>{
-      if(action==="deploy" && adapter.refreshRemote) {
+      if(["deploy","reconcile"].includes(action) && adapter.refreshRemote) {
         const remoteStart=performance.now();
-        await updateJob({name:"refresh-origin",state:"running",startedAt:new Date().toISOString()});
+        if(action==="deploy")await updateJob({name:"refresh-origin",state:"running",startedAt:new Date().toISOString()});
         await adapter.refreshRemote();
-        await updateJob({name:"refresh-origin",state:"completed",elapsedMs:Math.round(performance.now()-remoteStart)});
+        if(action==="deploy")await updateJob({name:"refresh-origin",state:"completed",elapsedMs:Math.round(performance.now()-remoteStart)});
       }
       return action==="deploy" ? deploy(adapter,target,assessment,{onStep:updateJob,
         confirm:simulationRoot ? null : confirmLocalOperator}) :
-        action==="rollback" ? rollback(adapter,target,process.argv.includes("--queues-clear")) : reconcile();
+        action==="rollback" ? rollback(adapter,target,process.argv.includes("--queues-clear"),
+          {confirm:simulationRoot ? async()=>{} : confirmLocalRollback}) :
+        reconcileProduction(adapter,{target,from:option("--from"),backupPath:option("--backup-dir"),
+          confirm:confirmLocalReconcile});
     });
     if(jobId) {
       const job=await readDeploymentJob(jobId);

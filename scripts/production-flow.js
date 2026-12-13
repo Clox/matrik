@@ -1,3 +1,6 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+
 async function measured(name, work, options, timings) {
   const startedAt = new Date().toISOString();
   const start = performance.now();
@@ -138,7 +141,9 @@ export async function deploy(adapter, target, assessment = null, options = {}) {
     mode: result.mode, risk: readiness.risk, timings, totalElapsedMs: timings.reduce((sum, item) => sum + item.elapsedMs, 0) };
 }
 
-export async function rollback(adapter, target, queuesClear) {
+export async function rollback(adapter, target, queuesClear, options = {}) {
+  if (!/^[a-f0-9]{40}$/.test(target || ""))
+    throw new Error("Rollback kräver en fullständig 40-teckens Git-SHA.");
   const release = await adapter.inspect();
   if (!release.active || !release.clean || !release.correctDirectory)
     throw new Error("Produktionskontroll misslyckades före rollback.");
@@ -148,29 +153,116 @@ export async function rollback(adapter, target, queuesClear) {
       !Array.isArray(deployment.migrations) || deployment.migrations.length ||
       !["code-only", "extended"].includes(deployment.mode))
     throw new Error("Säker kodrollback kan inte fastställas för dessa revisioner.");
-  if (deployment.mode === "code-only" && deployment.risk?.level === "normal") {
-    if (!deployment.rollbackArtifactDirectory) throw new Error("Verifierad kodrollbackartefakt saknas.");
-    const installed = await adapter.install(target, { rollbackArtifactDirectory: deployment.rollbackArtifactDirectory, risk: { level: "normal" } });
-    await adapter.restart();
-    await adapter.verifyRunning(target);
-    await adapter.record({ kind: "rollback", mode: "code-only", from: release.revision, to: target,
-      backup: null, migrations: [], risk: deployment.risk,
-      rollbackArtifactDirectory: installed?.rollbackArtifactDirectory || null });
-    return { from: release.revision, to: target, backup: null, mode: "code-only" };
-  }
-  if (!deployment.backup)
-    throw new Error("Driftsättningen saknar en godkänd kod- eller dataåterställningspunkt.");
   if (!deployment.rollbackArtifactDirectory)
     throw new Error("Verifierad kodrollbackartefakt saknas.");
-  const currentBackup = await adapter.completeBackup();
-  await adapter.verifyBackup(currentBackup);
-  if (!await adapter.sameData(deployment.backup,currentBackup))
-    throw new Error("Produktionsdata har ändrats efter driftsättningen. Rollback avbruten; ny backup bevarad.");
-  const installed = await adapter.install(target, { rollbackArtifactDirectory: deployment.rollbackArtifactDirectory,
-    risk: deployment.risk, allowExtendedRollback: true });
-  await adapter.restart();
+  if (adapter.isAncestor && !await adapter.isAncestor(target, release.revision))
+    throw new Error("Rollbackrevisionen är inte en förfader till aktuell produktion.");
+  if (typeof options.confirm !== "function")
+    throw new Error("Rollback kräver uttrycklig lokal operatörsbekräftelse.");
+
+  const normalCodeOnly = deployment.mode === "code-only" && deployment.risk?.level === "normal";
+  if (adapter.verifyRollbackArtifact) {
+    const savedArtifact = await adapter.verifyRollbackArtifact(deployment.rollbackArtifactDirectory, target,
+      release.revision, !normalCodeOnly);
+    if (savedArtifact.mode !== deployment.mode)
+      throw new Error("Sparad kodartefakts riskläge stämmer inte med driftsättningsjournalen.");
+  }
+  if (!normalCodeOnly && !deployment.backup)
+    throw new Error("Driftsättningen saknar en godkänd kod- eller dataåterställningspunkt.");
+  await options.confirm({ from: release.revision, to: target, mode: normalCodeOnly ? "code-only" : "extended",
+    backupRequired: !normalCodeOnly, risk: deployment.risk });
+
+  let currentBackup = null;
+  if (!normalCodeOnly) {
+    currentBackup = await adapter.completeBackup();
+    await adapter.verifyBackup(currentBackup);
+    if (!await adapter.sameData(deployment.backup, currentBackup))
+      throw new Error("Produktionsdata har ändrats efter driftsättningen. Rollback avbruten; ny backup bevarad.");
+  }
+
+  let installed = null;
+  const recoverCurrentCode = async () => {
+    await adapter.recover(release.revision, { safeCodeRollback: true,
+      rollbackArtifactDirectory: installed?.rollbackArtifactDirectory || adapter.previousArtifactDirectory });
+    await adapter.verifyRunning(release.revision);
+  };
+  try {
+    installed = await adapter.install(target, { rollbackArtifactDirectory: deployment.rollbackArtifactDirectory,
+      risk: deployment.risk, allowExtendedRollback: !normalCodeOnly });
+    await adapter.restart();
+    await adapter.verifyRunning(target);
+  } catch (error) {
+    try { await recoverCurrentCode(); }
+    catch (recoveryError) {
+      throw new AggregateError([error, recoveryError], "Manuell rollback misslyckades och den tidigare produktionskoden kunde inte återställas.");
+    }
+    throw new Error(`Manuell rollback misslyckades; tidigare kod ${release.revision} återställd. Produktionsdata återställdes inte. ${safeMessage(error)}`);
+  }
+
+  const result = { kind: "rollback", mode: normalCodeOnly ? "code-only" : "extended",
+    from: release.revision, to: target, backup: currentBackup, migrations: [], risk: deployment.risk,
+    rollbackArtifactDirectory: installed?.rollbackArtifactDirectory || null };
+  try { await adapter.record(result); }
+  catch (error) {
+    try { await recoverCurrentCode(); }
+    catch (recoveryError) {
+      throw new AggregateError([error, recoveryError], "Rollbackjournalen kunde inte skrivas och tidigare produktionskod kunde inte återställas.");
+    }
+    throw new Error(`Rollbackjournalen kunde inte skrivas; tidigare kod ${release.revision} återställd. Produktionsdata återställdes inte.`);
+  }
+  return { from: release.revision, to: target, backup: currentBackup, mode: result.mode };
+}
+
+export async function reconcile(adapter, { target, from, backupPath = null, confirm } = {}) {
+  if (!/^[a-f0-9]{40}$/.test(target || "") || !/^[a-f0-9]{40}$/.test(from || ""))
+    throw new Error("Avstämning kräver fullständiga 40-teckens Git-SHA-värden.");
+  if (typeof confirm !== "function")
+    throw new Error("Avstämning kräver uttrycklig lokal operatörsbekräftelse.");
+
+  const release = await adapter.inspect();
+  if (release.revision !== target || !release.active || !release.clean || !release.correctDirectory || !release.pushed)
+    throw new Error("Produktionsrevision eller driftstatus avviker vid avstämning.");
+  if (!await adapter.isAncestor(from, target) || (await adapter.migrations(from, target)).length)
+    throw new Error("Tidigare revision eller migreringar kan inte verifieras.");
+  const existing = await adapter.lastDeployment();
+  if (existing?.to === target) throw new Error("Driftsättningen är redan journalförd.");
+
+  const rollbackArtifact = await adapter.findRollbackArtifact(from, target);
+  if (!rollbackArtifact || !["code-only", "extended"].includes(rollbackArtifact.mode))
+    throw new Error("Verifierad tidigare kodartefakt saknas för avstämningen.");
+  const evidence = await adapter.verifyRelease(target);
+  if (!evidence.valid || evidence.artifact?.sha256 !== rollbackArtifact.artifactSha256)
+    throw new Error("Verifierad målrevision och sparad kodartefakt stämmer inte överens.");
+  await adapter.verifyInstalledArtifact(target, evidence);
+  let backup = null;
+  if (backupPath) {
+    const backupRoot = await fs.realpath(await adapter.backupRoot());
+    const suppliedBackup = path.resolve(backupPath);
+    const suppliedStat = await fs.lstat(suppliedBackup);
+    const verifiedBackup = await fs.realpath(suppliedBackup);
+    if (suppliedStat.isSymbolicLink() || !suppliedStat.isDirectory() || path.dirname(verifiedBackup) !== backupRoot)
+      throw new Error("Backupkatalogen kan inte verifieras under produktionsbackuproten.");
+    const readRegularJson = async (file) => {
+      const fileStat = await fs.lstat(file);
+      if (!fileStat.isFile() || fileStat.isSymbolicLink()) throw new Error("Backupens verifieringsfil är inte en vanlig fil.");
+      return JSON.parse(await fs.readFile(file, "utf8"));
+    };
+    const marker = await readRegularJson(path.join(verifiedBackup, ".matrik-deployment-hold"));
+    const manifest = await readRegularJson(path.join(verifiedBackup, "manifest.json"));
+    if (marker.action !== "deploy" || marker.target !== target || manifest.includesEditorial !== true ||
+        !manifest.stateFingerprints || typeof manifest.stateFingerprints !== "object")
+      throw new Error("Driftsättningsbackupen kan inte verifieras.");
+    await adapter.verifyBackupContents(verifiedBackup);
+    backup = verifiedBackup;
+  }
+  if (rollbackArtifact.mode === "extended" && !backupPath)
+    throw new Error("Utökad driftsättning kräver --backup-dir för avstämning.");
+  if (backupPath) backup = await fs.realpath(backupPath);
   await adapter.verifyRunning(target);
-  await adapter.record({kind:"rollback",mode:"extended",from:release.revision,to:target,backup:currentBackup,
-    migrations:[],risk:deployment.risk,rollbackArtifactDirectory:installed?.rollbackArtifactDirectory||null});
-  return {from:release.revision,to:target,backup:currentBackup,mode:"extended"};
+  const summary = { from, to: target, mode: rollbackArtifact.mode, backup };
+  await confirm(summary);
+  await adapter.record({ kind: "deploy", from, to: target, backup, migrations: [],
+    mode: rollbackArtifact.mode, risk: { level: rollbackArtifact.mode === "extended" ? "extended" : "normal", reasons: ["reconciled deployment"] },
+    rollbackArtifactDirectory: rollbackArtifact.directory });
+  return { from, to: target, backup, mode: rollbackArtifact.mode, reconciled: true };
 }
