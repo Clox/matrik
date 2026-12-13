@@ -101,8 +101,8 @@ def main():
     parser.add_argument("--receipts", type=Path, default=DEFAULT_RECEIPTS)
     parser.add_argument("--extras", action="store_true", help="Also migrate two D backups and the preserved first deployment")
     args = parser.parse_args()
-    if not all(os.environ.get(name) for name in ("MATRIK_RESTIC_REPOSITORY", "MATRIK_RESTIC_PASSWORD_FILE", "MATRIK_RCLONE_CONFIG", "MATRIK_RESTORE_TEST_CONTAINER")):
-        raise RuntimeError("Private Matrik Restic and isolated restore-container variables are required")
+    if not all(os.environ.get(name) for name in ("MATRIK_RESTIC_REPOSITORY", "MATRIK_RESTIC_PASSWORD_FILE", "MATRIK_RCLONE_CONFIG")):
+        raise RuntimeError("Private Matrik Restic repository and credential variables are required")
     sources = plan(args.plan)
     if args.extras:
         if not all(source.is_dir() for source in EXTRA_SOURCES):
