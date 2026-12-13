@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
@@ -119,6 +120,22 @@ export async function verifyReleaseEvidence(root, revision, options = {}) {
     if (!requiredFiles.has("source.tar") || !requiredFiles.has("runtime-modules.tar.gz") ||
         !digest.files.some((file) => file.path.startsWith("dist/")))
       return invalid("Releasepaketet saknar källsnapshot, runtimeberoenden eller webbbygge.");
+    const sourceArchive = path.join(artifact, "source.tar");
+    const expectedSource = execFileSync("git", ["archive", "--format=tar", revision], {
+      cwd: root, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 128 * 1024 * 1024,
+    });
+    const packagedSource = await fs.readFile(sourceArchive);
+    if (!packagedSource.equals(expectedSource))
+      return invalid("Källsnapshotens innehåll matchar inte den exakta Git-revisionen.");
+    const sourceCheck = await fs.mkdtemp(path.join(os.tmpdir(), "matrik-verified-source-"));
+    try {
+      execFileSync("tar", ["-xf", sourceArchive, "-C", sourceCheck], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+      const sourceTree = await hashTree(sourceCheck);
+      if (sourceTree.sha256 !== evidence.sourceTreeSha256)
+        return invalid("Källträdets hash stämmer inte med verifieringsunderlaget.");
+    } finally {
+      await fs.rm(sourceCheck, { recursive: true, force: true });
+    }
     return { valid: true, reason: null, revision, verifiedAt: evidence.verifiedAt,
       sourceTreeSha256: evidence.sourceTreeSha256,
       tests: evidence.tests, backupTests: evidence.backupTests, build: evidence.build,

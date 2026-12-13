@@ -51,7 +51,6 @@ import argon2 from "argon2";
 import { database, transaction } from "./db.js";
 import { googleReauthResult } from "./google-reauth.js";
 import { requestChallenge, verifyChallenge, consumeChallenge, cancelChallenge } from "./account-challenge.js";
-import { createDeploymentControl } from "./deployment-control.js";
 
 import { imageDisplayStore } from "./image-display.js";
 import { webImageFields, webImageOptions } from "../shared/web-image.js";
@@ -64,11 +63,6 @@ import {
 
 const app = express();
 const port = Number(process.env.PORT || 4173);
-const deploymentControl = createDeploymentControl({
-  root: path.resolve(import.meta.dirname, ".."),
-  devHome: process.env.MATRIK_DEV_HOME,
-});
-const deploymentControlAvailable = process.env.MATRIK_ENVIRONMENT === "development" && Boolean(process.env.MATRIK_DEV_HOME);
 const states = new Map();
 const completedStates = new Map();
 const pendingGoogleLinks = new Map();
@@ -398,15 +392,6 @@ app.use("/api", asyncRoute(async (req, res, next) => {
 function systemAdmin(req, res, next) {
   if (!req.account?.systemAdmin) return res.status(403).json({ error: "Systemadministratör krävs." });
   next();
-}
-if (deploymentControlAvailable) {
-  app.get("/api/deployment/status", systemAdmin, asyncRoute(async (req,res) => {
-    res.set("Cache-Control", "no-store").json(await deploymentControl.status());
-  }));
-  app.post("/api/deployment/jobs", sameOrigin, systemAdmin, asyncRoute(async (req,res) => {
-    const proposal = await deploymentControl.propose(req.body?.target);
-    res.set("Cache-Control", "no-store").status(202).json(proposal);
-  }));
 }
 app.post("/api/account/register", sameOrigin, asyncRoute(async (req,res) => {
   res.json(await registerAccount(req.account.id, req.body.displayName));

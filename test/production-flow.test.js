@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import { deploy } from "../scripts/production-flow.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 const old = "a".repeat(40);
@@ -42,6 +43,40 @@ test("normal code-only deployment reuses evidence and artifact without full test
       `install:${next}`, "restart", "verify:service,web,api,db", "record",
     ]);
   } finally { await fs.rm(sim.directory, { recursive: true, force: true }); }
+});
+
+test("operator confirmation happens after readiness and before any backup or code change", async () => {
+  let installs = 0;
+  let backups = 0;
+  let confirmed = false;
+  const adapter = {
+    async inspect() { return { revision: old, active: true, clean: true, correctDirectory: true,
+      ancestor: true, pushed: true, environment: { platform: "linux", architecture: "x64", nodeMajor: 22 } }; },
+    async verifyRelease(revision) { return { valid: true, revision, verifiedAt: new Date().toISOString(),
+      artifact: { sha256: "c".repeat(64), files: [] }, artifactDirectory: "/verified/artifact",
+      environment: { platform: "linux", architecture: "x64", nodeMajor: 22 },
+      tests: { result: "passed" }, backupTests: { result: "passed" }, build: { result: "passed" } }; },
+    async assessRisk() { return { level: "normal", reasons: [] }; },
+    async migrations() { return []; },
+    async artifactCompatibility() { return { compatible: true, reasons: [] }; },
+    async checkDiskSpace() { return { ok: true }; },
+    async checkBackupProtection() { return { ok: true, providers: ["drive", "dropbox"], localRollback: true }; },
+    async completeBackup() { backups += 1; },
+    async install() { installs += 1; },
+    async restart() {},
+    async verifyRunning() {},
+    async record() {},
+  };
+  await assert.rejects(() => deploy(adapter, next, null, { confirm: async (summary) => {
+    confirmed = true;
+    assert.equal(summary.from, old);
+    assert.equal(summary.to, next);
+    assert.equal(summary.risk.level, "normal");
+    throw new Error("local operator cancelled");
+  } }), /local operator cancelled/);
+  assert.equal(confirmed, true);
+  assert.equal(backups, 0);
+  assert.equal(installs, 0);
 });
 
 test("extended risk takes a complete backup and verifies it before installing", async () => {
@@ -180,18 +215,17 @@ test("simulation refuses an unmarked directory and symlinked state", async () =>
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
 
-test("DEV exact confirmation and admin session markers cannot bypass the fixed installer boundary", async () => {
-  const target = "f".repeat(40);
-  const child = spawn(process.execPath, ["scripts/production-action.js", "deploy", "--target", target, "--confirm", target], {
+test("environment and session markers cannot bypass the local interactive terminal requirement", async () => {
+  const child = spawn(process.execPath, ["scripts/production-action.js", "deploy"], {
     cwd: root,
     env: { PATH: process.env.PATH, HOME: process.env.HOME,
-      MATRIK_PRODUCTION_ACTION: `deploy:${target}` },
+      MATRIK_PRODUCTION_ACTION: `deploy:${"f".repeat(40)}`, MATRIK_SYSTEM_ADMIN: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (part) => { output += part; });
   const code = await new Promise((resolve) => child.on("close", resolve));
   assert.notEqual(code, 0);
-  assert.match(output, /Direkt produktionsändring är avstängd|Driftauktoritetens privata kataloger|Separat rootinstallerad driftauktoritet/);
-  assert.doesNotMatch(output, /Startar tjänst|install:/);
+  assert.match(output, /interaktivt lokalt terminalfönster/);
+  assert.doesNotMatch(output, /request\.sock|approval\.json|Startar tjänst|install:/);
 });

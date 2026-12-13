@@ -3,120 +3,55 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import crypto from "node:crypto";
+import readline from "node:readline/promises";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { parse as parseEnv } from "dotenv";
 import { deploy, inspectDeployment, rollback } from "./production-flow.js";
 import { classifyDeploymentRisk } from "./deployment-risk.js";
-import { artifactCompatibility as compareArtifact, hashTree } from "./release-evidence.js";
-import { assertImmutableTree, verifyReleaseAttestation } from "./deployment-security.js";
+import { artifactCompatibility as compareArtifact, hashTree, verifyReleaseEvidence } from "./release-evidence.js";
 import { readDeploymentJob, validDeploymentJobId, writeDeploymentJob } from "./deployment-jobs.js";
-import { verifyAuthorityApproval } from "./deployment-authority.js";
 
 const action = process.argv[2];
 const option = name => { const i=process.argv.indexOf(name); return i<0 ? null : process.argv[i+1]; };
-const target = option("--target");
 const simulationRoot = option("--simulate");
 const jobId = option("--job-id");
+const root = path.resolve(import.meta.dirname,"..");
+const run = (command,args,cwd,env) => execFileSync(command,args,{cwd,env,encoding:"utf8",stdio:["ignore","pipe","pipe"],maxBuffer:8*1024*1024}).trim();
+const target = option("--target") || (!simulationRoot && action === "deploy" ? run("git",["rev-parse","HEAD"],root) : null);
 if (jobId && !validDeploymentJobId(jobId)) throw new Error("Ogiltigt driftsättnings-ID.");
 if (!["status","deploy","rollback","reconcile"].includes(action) || !/^[a-f0-9]{40}$/.test(target || ""))
   throw new Error("Intern produktionskontroll kräver --target med fullständig 40-teckens Git-SHA.");
-if (!simulationRoot && action !== "status")
-  throw new Error("Direkt produktionsändring är avstängd. Använd npm run prod:deploy för att skapa en begäran; endast den root-skyddade installationskomponenten får byta produktionskod.");
-if (action !== "status" && !simulationRoot && (option("--confirm") !== target || process.env.MATRIK_PRODUCTION_ACTION !== `${action}:${target}`))
-  throw new Error("Produktionsåtgärd kräver exakt --confirm och MATRIK_PRODUCTION_ACTION=åtgärd:revision efter uttrycklig beställning.");
-const run = (command,args,cwd,env) => execFileSync(command,args,{cwd,env,encoding:"utf8",stdio:["ignore","pipe","pipe"],maxBuffer:8*1024*1024}).trim();
-const root = path.resolve(import.meta.dirname,"..");
-let authorityApproval = null;
-if (action !== "status" && !simulationRoot) {
-  if (action !== "deploy") throw new Error("Den här åtgärden saknar en separat signerad behörighetsväg och är blockerad.");
-  const approvalDirectory = "/run/matrik-deployer";
-  const keyDirectory = "/etc/matrik-deployer";
-  const approvalPath = "/run/matrik-deployer/approval.json";
-  const publicKeyPath = "/etc/matrik-deployer/approval-public.pem";
-  const approvalDirectoryStat = await fs.lstat(approvalDirectory).catch(() => null);
-  const keyDirectoryStat = await fs.lstat(keyDirectory).catch(() => null);
-  if (!approvalDirectoryStat?.isDirectory() || approvalDirectoryStat.isSymbolicLink() ||
-      approvalDirectoryStat.uid !== process.getuid?.() || (approvalDirectoryStat.mode & 0o777) !== 0o700 ||
-      !keyDirectoryStat?.isDirectory() || keyDirectoryStat.isSymbolicLink() || keyDirectoryStat.uid !== 0 ||
-      (keyDirectoryStat.mode & 0o022) !== 0)
-    throw new Error("Driftauktoritetens privata kataloger saknas eller har osäker ägare och rättigheter.");
-  let approvalStat;
-  let publicKeyStat;
-  try {
-    approvalStat = await fs.lstat(approvalPath);
-    publicKeyStat = await fs.lstat(publicKeyPath);
-  } catch {
-    throw new Error("Separat rootinstallerad driftauktoritet och ett engångsgodkännande från Oscar krävs.");
-  }
-  if (!approvalStat.isFile() || approvalStat.isSymbolicLink() || (approvalStat.mode & 0o777) !== 0o600 ||
-      (typeof process.getuid === "function" && approvalStat.uid !== process.getuid()) ||
-      !publicKeyStat.isFile() || publicKeyStat.isSymbolicLink() || publicKeyStat.uid !== 0 ||
-      (publicKeyStat.mode & 0o022) !== 0)
-    throw new Error("Operatörsgodkännande eller verifieringsnyckel har osäker ägare eller rättigheter.");
-  const record = JSON.parse(await fs.readFile(approvalPath, "utf8"));
-  const publicKey = crypto.createPublicKey(await fs.readFile(publicKeyPath));
-  const checked = verifyAuthorityApproval(record, publicKey, { action, revision: target });
-  if (!checked.valid || Date.parse(checked.payload?.expiresAt || "") <= Date.now())
-    throw new Error(checked.reason || "Operatörsgodkännandet har gått ut.");
-  authorityApproval = checked.payload;
-  await fs.unlink(approvalPath);
-}
+if (!simulationRoot && action === "deploy" && !process.stdin.isTTY)
+  throw new Error("Driftsättning kräver ett interaktivt lokalt terminalfönster.");
+if (jobId && !simulationRoot)
+  throw new Error("Webbaserade driftsättningsjobb är pausade.");
+if (!simulationRoot && ["rollback","reconcile"].includes(action))
+  throw new Error("Manuell rollback och avstämning är pausade; automatisk kodrollback vid misslyckad hälsokontroll är kvar.");
 const head = run("git",["rev-parse","HEAD"],root);
 if (!simulationRoot && ["deploy","status"].includes(action) && head !== target) throw new Error("Målrevisionen måste vara denna arbetskopias HEAD.");
 if (!simulationRoot && action === "deploy" && run("git",["status","--porcelain=v1"],root)) throw new Error("Utvecklingsarbetskopian har ocommittade ändringar.");
 
-async function verifyProtectedRelease(revision, approval = null) {
-  const releaseDirectory = path.join("/var/lib/matrik-deployer/releases", revision);
-  const attestationPath = path.join(releaseDirectory, "attestation.json");
-  const artifactDirectory = path.join(releaseDirectory, "artifact");
-  const publicKeyPath = "/etc/matrik-deployer/release-public.pem";
+async function confirmLocalOperator({ from, to, risk, migrations, verification, backup }) {
+  if (!process.stdin.isTTY || !process.stdout.isTTY)
+    throw new Error("Driftsättning kräver ett interaktivt lokalt terminalfönster.");
+  console.log("\nDriftsättningskontroll klar:");
+  console.log(`  Produktion:  ${from}`);
+  console.log(`  Målrevision: ${to}`);
+  console.log(`  Risk:        ${risk.level}${risk.reasons.length ? ` (${risk.reasons.join("; ")})` : ""}`);
+  console.log(`  Migreringar: ${migrations.length ? migrations.join(", ") : "inga"}`);
+  console.log(`  Verifiering: återanvänd ${verification.verifiedAt}; tester, backuptester och bygge ${verification.tests.result}/${verification.backupTests.result}/${verification.build.result}`);
+  console.log(`  Artefakt:    SHA-256 ${verification.artifact.sha256}`);
+  console.log(`  Backup:      ${risk.level === "extended" ? "ny komplett backup före kodbyte" : `ingen ny backup; lokal rollbackpunkt och ${backup.providers.join(" + ")} kontrollerade`}`);
+  const prompt = readline.createInterface({ input: process.stdin, output: process.stdout });
   try {
-    const verifierEntries = (await fs.readFile("/etc/passwd", "utf8")).split("\n")
-      .map((line) => line.split(":"))
-      .filter((fields) => fields[0] === "matrik-verify");
-    if (verifierEntries.length !== 1 || !/^[1-9]\d*$/.test(verifierEntries[0][2] || ""))
-      return { valid: false, reason: "Den separata verifieraridentiteten kunde inte identifieras." };
-    const verifierUid = Number(verifierEntries[0][2]);
-    if (!Number.isSafeInteger(verifierUid) || verifierUid === process.getuid?.())
-      return { valid: false, reason: "Verifieraren och deployern måste ha olika Linux-identiteter." };
-    const protectedDirectory = await fs.lstat("/etc/matrik-deployer");
-    if (!protectedDirectory.isDirectory() || protectedDirectory.isSymbolicLink() || protectedDirectory.uid !== 0 ||
-        (protectedDirectory.mode & 0o022) !== 0)
-      return { valid: false, reason: "Driftkonfigurationen måste vara rootägd och skrivskyddad för andra konton." };
-    const releaseStat = await fs.lstat(releaseDirectory);
-    const attestationStat = await fs.lstat(attestationPath);
-    const artifactStat = await fs.lstat(artifactDirectory);
-    const keyStat = await fs.lstat(publicKeyPath);
-    const immutable = (stat, expectedType) => stat[expectedType]() && !stat.isSymbolicLink() &&
-      (stat.mode & 0o222) === 0 && stat.uid === verifierUid && stat.uid !== process.getuid?.();
-    if (!immutable(releaseStat, "isDirectory") || !immutable(attestationStat, "isFile") ||
-        !immutable(artifactStat, "isDirectory") || !keyStat.isFile() || keyStat.isSymbolicLink() ||
-        keyStat.uid !== 0 || (keyStat.mode & 0o022) !== 0)
-      return { valid: false, reason: "Signerad release eller verifieringsnyckel har osäker ägare eller rättigheter." };
-    const record = JSON.parse(await fs.readFile(attestationPath, "utf8"));
-    const publicKey = crypto.createPublicKey(await fs.readFile(publicKeyPath));
-    const checked = verifyReleaseAttestation(record, publicKey, { revision });
-    if (!checked.valid) return { valid: false, reason: checked.reason };
-    await assertImmutableTree(artifactDirectory, { expectedOwnerUid: verifierUid, ancestorLevels: 3 });
-    const artifact = await hashTree(artifactDirectory);
-    if (artifact.sha256 !== checked.payload.artifact.sha256 ||
-        JSON.stringify(artifact.files) !== JSON.stringify(checked.payload.artifact.files))
-      return { valid: false, reason: "Byggartefakten matchar inte verifierarens signerade attestering." };
-    const attestationSha256 = crypto.createHash("sha256").update(JSON.stringify(record)).digest("hex");
-    if (approval && (approval.revision !== revision || approval.action !== "deploy" ||
-        approval.artifactSha256 !== artifact.sha256 || approval.sourceTreeSha256 !== checked.payload.sourceTreeSha256 ||
-        approval.attestationSha256 !== attestationSha256))
-      return { valid: false, reason: "Operatörsgodkännandet gäller en annan revision, attestering eller byggartefakt." };
-    return { valid: true, reason: null, revision, verifiedAt: checked.payload.verifiedAt,
-      tests: checked.payload.tests, backupTests: checked.payload.backupTests, build: checked.payload.build,
-      environment: checked.payload.environment, artifact: checked.payload.artifact,
-      artifactDirectory, attestationSha256, sourceTreeSha256: checked.payload.sourceTreeSha256 };
-  } catch (error) {
-    if (error.code === "ENOENT") return { valid: false, reason: "Betrodd signerad verifieringsrelease saknas." };
-    return { valid: false, reason: "Signerad verifieringsrelease kunde inte läsas." };
+    const answer = await prompt.question("Skriv DRIFTSÄTT för att fortsätta: ");
+    if (answer.trim() !== "DRIFTSÄTT") throw new Error("Operatören avbröt driftsättningen.");
+  } finally {
+    prompt.close();
   }
 }
+const verifyLocalRelease = (revision) => verifyReleaseEvidence(root, revision, { requirePushed: true });
 
 async function subprocess(command,args,cwd,env) {
   const child=spawn(command,args,{cwd,env,stdio:"inherit"});
@@ -327,7 +262,7 @@ async function realAdapter() {
         correctDirectory:current.WorkingDirectory===prod && processDir===prod,ancestor,pushed,
         environment:{platform:process.platform,architecture:process.arch,...processNode}};
     },
-    verifyRelease:revision=>verifyProtectedRelease(revision,authorityApproval),
+    verifyRelease:verifyLocalRelease,
     assessRisk:async(from,to)=>{
       const files=run("git",["diff","--name-only",from,to],root).split("\n").filter(Boolean);
       const diff=run("git",["diff","--unified=0",from,to],root);
@@ -393,7 +328,7 @@ async function realAdapter() {
         selectedArtifact=rollbackPath;
       } else if(artifactDirectory && artifact) {
         const artifactPath=await fs.realpath(artifactDirectory);
-        const verified=await verifyProtectedRelease(revision,authorityApproval);
+        const verified=await verifyLocalRelease(revision);
         if(!verified.valid || artifactPath!==await fs.realpath(verified.artifactDirectory) ||
             verified.artifact.sha256!==artifact.sha256)
           throw new Error("Byggartefakten ändrades eller saknar verifierarens signerade attestering.");
@@ -596,7 +531,8 @@ async function main() {
         await adapter.refreshRemote();
         await updateJob({name:"refresh-origin",state:"completed",elapsedMs:Math.round(performance.now()-remoteStart)});
       }
-      return action==="deploy" ? deploy(adapter,target,assessment,{onStep:updateJob}) :
+      return action==="deploy" ? deploy(adapter,target,assessment,{onStep:updateJob,
+        confirm:simulationRoot ? null : confirmLocalOperator}) :
         action==="rollback" ? rollback(adapter,target,process.argv.includes("--queues-clear")) : reconcile();
     });
     if(jobId) {

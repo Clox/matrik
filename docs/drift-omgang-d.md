@@ -6,8 +6,8 @@ En separat krypterad Restic-pilot, filbaserad återställning och katastrofkit
 beskrivs i [`backupinfrastruktur.md`](backupinfrastruktur.md). Den befintliga
 dagliga och veckovisa produktionsbackupen är fortsatt aktiv och oförändrad.
 Ingen lokal driftsättningsbackup som journalen pekar på får flyttas även om
-den finns i det externa repositoryt; nuvarande `prod:rollback` kräver dess
-ursprungliga katalog. Före framtida aktivering av extern retention eller
+den finns i det externa repositoryt; terminalflödets förkontroll kräver dess
+ursprungliga katalog som skydd för kodåtergång. Före framtida aktivering av extern retention eller
 lokal gallring krävs ny granskning av återställningsprovet, skyddade punkter,
 diskutrymme och den oberoende andra kopian.
 
@@ -15,7 +15,9 @@ diskutrymme och den oberoende andra kopian.
 
 Den normala, riskklassade koddriftsättningen från `production-action.js` kontrollerar att den journalrefererade lokala rollbackpunkten finns kvar och att både Google Drive och Dropbox har aktuella operativa och redaktionella kopior. Den skapar ingen ny fullständig export, laddar inte ned repositoryn och kör inte om fulla integritets- eller återställningsprov. Föregående verifierade webbbyggnad sparas separat så att kod kan återställas utan att återställa databasen.
 
-Ändringar som klassas som utökad risk kräver en ny komplett redaktionell backup och kontroll av återställningsunderlaget före kodbyte. Om produktionskonfigurationen kräver extern överföring ska båda målen verifieras av den befintliga backupvägen. Detta använder befintliga tjänster och repositoryn; driftsättningskoden kör aldrig retention eller lokal radering. De dagliga/veckovisa backupjobben och deras oberoende kontroller fortsätter oförändrade.
+Ändringar som klassas som utökad risk kräver en ny komplett redaktionell backup och kontroll av återställningsunderlaget före kodbyte. Om produktionskonfigurationen kräver extern överföring ska båda målen verifieras av den befintliga backupvägen. En normal kodändring skapar ingen ny backup, men kräver att aktuell journalrefererad lokal kodrollback och status för båda externa backupmålen passerar. Det sparas en separat tidigare byggnad så att kod kan återställas utan att återställa databasen. Detta använder befintliga tjänster och repositoryn; driftsättningskoden kör aldrig retention eller lokal radering. De dagliga/veckovisa backupjobben och deras oberoende kontroller fortsätter oförändrade.
+
+`npm run prod:deploy` är det lokala terminalflödet. Det använder ren HEAD som mål, återanvänder `release:verify`-underlag och artefakt för exakt samma SHA, visar revisionerna och kräver att den lokala operatören skriver `DRIFTSÄTT` i en interaktiv terminal. DEV-servern, dess API och driftuttag innehåller ingen väg till detta kommando. Webben, TOTP-portalen, driftauktoritetens tjänst och extra Linux-identiteter är pausade.
 
 ## Datamodell och åtkomst
 

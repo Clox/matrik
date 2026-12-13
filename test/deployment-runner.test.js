@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
@@ -9,6 +10,19 @@ import { createDeploymentAuthoritySocketServer } from "../server/deployment-auth
 import { createDeploymentControl } from "../server/deployment-control.js";
 
 const root = path.resolve(import.meta.dirname, "..");
+
+test("paused runner cannot create its communication socket", async () => {
+  const child = spawn(process.execPath, ["scripts/deployment-runner.js"], {
+    cwd: root,
+    env: { PATH: process.env.PATH, HOME: process.env.HOME },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  for (const stream of [child.stdout, child.stderr]) stream.on("data", (part) => { output += part; });
+  const code = await new Promise((resolve) => child.once("close", resolve));
+  assert.notEqual(code, 0);
+  assert.match(output, /Webbaserad driftsättning är pausad/);
+});
 const revision = "a".repeat(40);
 
 async function setup({ fakeDevAuthorization = false } = {}) {

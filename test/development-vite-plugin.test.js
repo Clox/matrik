@@ -32,7 +32,7 @@ test("DEV html and service worker are marked and namespaced separately", () => {
   const worker = devServiceWorker();
   assert.match(html, /<title>Matrik DEV<\/title>/);
   assert.match(html, /matrik-dev-banner/);
-  assert.match(html, /id="matrik-deploy-root"/);
+  assert.doesNotMatch(html, /matrik-deploy-root/);
   assert.match(html, /__matrik_dev__\/manifest\.webmanifest/);
   assert.match(html, /__matrik_dev__\/favicon\.svg/);
   assert.match(html, /https:\/\/matrik\.se\//);
@@ -42,4 +42,11 @@ test("DEV html and service worker are marked and namespaced separately", () => {
   assert.match(worker, /matrik-dev-images-v1/);
   assert.match(worker, /request\.destination === "script"/);
   assert.doesNotMatch(worker, /matrik-shell-/);
+});
+
+test("paused web deployment has no DEV mount or API/socket connection", () => {
+  const server = fs.readFileSync(path.join(root, "server/index.js"), "utf8");
+  const entry = fs.readFileSync(path.join(root, "src/main.jsx"), "utf8");
+  assert.doesNotMatch(server, /\/api\/deployment\/(?:status|jobs)|createDeploymentControl/);
+  assert.doesNotMatch(entry, /DeploymentPortal|DeploymentControl|matrik-deploy-root/);
 });

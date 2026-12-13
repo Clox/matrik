@@ -3,9 +3,8 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDeploymentRunnerCore, runnerError } from "./deployment-runner-core.js";
+import { runnerError } from "./deployment-runner-core.js";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const socketPath = process.env.MATRIK_DEPLOYMENT_SOCKET ||
   path.join(os.homedir(), ".local", "share", "matrik-production", "runner.sock");
 const maxRequestBytes = 16 * 1024;
@@ -98,17 +97,7 @@ export function createDeploymentRunnerServer({ core, socketPath: address = socke
 }
 
 async function main() {
-  const devHome = process.env.MATRIK_DEV_HOME || path.join(os.homedir(), ".matrik-development");
-  const core = createDeploymentRunnerCore({ root, devHome });
-  const runner = createDeploymentRunnerServer({ core });
-  await runner.listen();
-  console.log(`Matrik local deployment runner listening on ${socketPath}`);
-  const close = async () => {
-    await runner.close();
-    process.exit(0);
-  };
-  process.once("SIGINT", close);
-  process.once("SIGTERM", close);
+  throw new Error("Webbaserad driftsättning är pausad; runnern och dess kommunikationsuttag startas inte.");
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))

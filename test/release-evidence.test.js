@@ -27,14 +27,18 @@ async function makeEvidence(root, revision, verifiedAt = new Date().toISOString(
   const artifactDirectory = path.join(directory, "artifact");
   await fs.mkdir(path.join(artifactDirectory, "dist"), { recursive: true, mode: 0o700 });
   await fs.writeFile(path.join(artifactDirectory, "dist", "index.html"), "<h1>Matrik</h1>");
-  await fs.writeFile(path.join(artifactDirectory, "source.tar"), "source archive");
+  execFileSync("git", ["archive", "--format=tar", `--output=${path.join(artifactDirectory, "source.tar")}`, revision], { cwd: root });
+  const sourceCheck = await fs.mkdtemp(path.join(os.tmpdir(), "matrik-evidence-source-"));
+  execFileSync("tar", ["-xf", path.join(artifactDirectory, "source.tar"), "-C", sourceCheck]);
+  const sourceTreeSha256 = (await hashTree(sourceCheck)).sha256;
+  await fs.rm(sourceCheck, { recursive: true, force: true });
   await fs.writeFile(path.join(artifactDirectory, "runtime-modules.tar.gz"), "runtime archive");
   const artifact = await hashTree(artifactDirectory);
   await fs.writeFile(path.join(directory, "verification.json"), JSON.stringify({
     schema: 2,
     revision,
     verifiedAt,
-    sourceTreeSha256: "d".repeat(64),
+    sourceTreeSha256,
     environment: { platform: "linux", architecture: "x64", nodeMajor: 22, nodeVersion: "v22.1.0", npmVersion: "10.0.0", packageLockSha256: "lock", viteVersion: "6.0.0", environment: "development" },
     tests: { command: "npm run test:full", result: "passed", elapsedMs: 2000 },
     backupTests: { command: "npm run test:backup", result: "passed", elapsedMs: 300 },

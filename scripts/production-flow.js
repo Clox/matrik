@@ -69,6 +69,16 @@ export async function deploy(adapter, target, assessment = null, options = {}) {
       JSON.stringify(migrationAssessment.files) !== JSON.stringify(migrations)))
     throw new Error("Nya migreringar kräver en exakt, granskad kompatibilitetsbedömning.");
 
+  if (options.confirm)
+    await measured("operator-confirmation", () => options.confirm({
+      from: release.revision,
+      to: target,
+      risk: readiness.risk,
+      migrations,
+      verification: readiness.evidence,
+      backup: readiness.backup,
+    }), options, timings);
+
   let backup = null;
   if (readiness.risk.level === "extended") {
     backup = await measured("complete-backup", () => adapter.completeBackup(), options, timings);
