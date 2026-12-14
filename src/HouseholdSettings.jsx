@@ -30,6 +30,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState(null);
+  const [accountDetails, setAccountDetails] = useState(null);
   const base = `/api/households/${householdId}`;
 
   async function api(url, method = "GET", body) {
@@ -112,7 +113,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
     localStorage.setItem(preferredHouseholdKey(status.accountId), id);
     window.location.reload();
   }
-  const people = (plan?.people || roster.people).map((person) => ({
+  const people = (roster.people.length ? roster.people : (plan?.people || [])).map((person) => ({
     ...person, ...(roster.people.find((row) => row.id === person.id) || {}), name: person.name,
   })).filter((person) => !person.archivedAt);
   const copy = (value) => navigator.clipboard.writeText(value).catch(() => setError("Kunde inte kopiera."));
@@ -160,7 +161,7 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
         {joinPreview.alreadyMember ? <><h3 id="household-join-confirm-title">{t("Du är redan medlem i")} {joinPreview.householdName}</h3><p>{t("Inget medlemskap ändrades.")}</p></> : <>
           <h3 id="household-join-confirm-title">{t("Gå med i")} {joinPreview.householdName}?</h3>
           <p>{t("Du blir")} {t(roleName[joinPreview.role])?.toLowerCase() || joinPreview.role}{t(". Bekräfta för att skapa medlemskapet.")}</p>
-          {joinPreview.preparedPersonId && <p>{t("Inbjudan föreslår en befintlig personpost. Den kopplas inte automatiskt.")}</p>}
+          {joinPreview.preparedPersonId && <p>{t("Inbjudan föreslår en befintlig person. Kontot kopplas inte automatiskt.")}</p>}
           <button type="button" className="primary" disabled={busy} onClick={() => void acceptJoin()}>{t("Bekräfta och gå med")}</button>
         </>}
         <button type="button" className="secondary" onClick={() => setJoinPreview(null)}>{t("Avbryt")}</button>
@@ -199,21 +200,16 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
           <div><strong>{person.name}</strong><small>{person.role ? `${t(roleName[person.role])}${t(" · Eget konto")}` : person.linkedAccountId ? t("Eget konto · Ej aktiv medlem") : t("Utan konto")}</small></div>
           <details className="household-action-menu"><summary aria-label={`${t("Åtgärder för")} ${person.name}`}><Ellipsis size={20} /></summary><div>
             <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.editPerson, inputLabel: dialogCopy.household.name, initialValue: person.name, confirmLabel: dialogCopy.household.save, onConfirm: (next) => { if (next.trim() !== person.name) void action(() => personAction({ operation: "rename", id: person.id, name: next.trim() })); } })}>{t("Redigera person")}</button>
-            <button type="button" onClick={() => void action(() => personAction({ operation: "archive", id: person.id }))}>{t("Ta bort från aktiv lista")}</button>
-            {!person.linkedAccountId && <button type="button" onClick={() => void action(async () => { await api(`${base}/people/${person.id}/link`, "POST", {}); await refresh(); })}>{t("Koppla mitt konto")}</button>}
-            {person.linkedAccountId === status.accountId && <button type="button" onClick={() => void action(async () => { await api(`${base}/people/${person.id}/link`, "DELETE"); await refresh(); })}>{t("Koppla loss mitt konto")}</button>}
+            {!person.membershipId && <button type="button" onClick={() => void action(() => personAction({ operation: "archive", id: person.id }))}>{t("Ta bort från aktiv lista")}</button>}
+            {!person.linkedAccountId && <button type="button" onClick={() => void action(async () => { await api(`${base}/people/${person.id}/link`, "POST", {}); window.location.reload(); })}>{t("Koppla mitt konto")}</button>}
+            {person.linkOrigin === "selected" && person.membershipId && (person.linkedAccountId === status.accountId || isOwner) && <button type="button" onClick={() => void action(async () => { await api(`${base}/people/${person.id}/link`, "DELETE"); window.location.reload(); })}>{t("Ångra personkoppling")}</button>}
+            {isOwner && person.membershipId && <button type="button" onClick={() => setAccountDetails(person)}>{t("Visa kontouppgifter")}</button>}
             {isOwner && !person.linkedAccountId && <button type="button" onClick={() => void action(() => createInvite(person.id))}>{t("Bjud in och föreslå koppling")}</button>}
             {isOwner && person.membershipId && <button type="button" onClick={() => void action(async () => { await api(`${base}/members/${person.membershipId}`, "PATCH", { role: person.role === "owner" ? "member" : "owner" }); window.location.reload(); })}>{t("Ändra behörighet")}</button>}
             {isOwner && person.membershipId && person.linkedAccountId !== status.accountId && <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.removeMemberTitle, body: dialogCopy.household.removePersonMember(person.accountName || person.name), confirmLabel: dialogCopy.household.removeMemberConfirm, destructive: true, onConfirm: () => void action(async () => { await api(`${base}/members/${person.membershipId}`, "DELETE"); await refresh(); }) })}>{t("Ta bort medlemskap")}</button>}
           </div></details>
         </div>)}
-        {roster.unlinkedMembers.map((member) => <div className="household-settings-person" key={member.membershipId}>
-          <div><strong>{member.name}</strong><small>{t(roleName[member.role])} {t("· Eget konto · Ingen personpost kopplad")}</small></div>
-          {isOwner && <details className="household-action-menu"><summary aria-label={`${t("Åtgärder för")} ${member.name}`}><Ellipsis size={20} /></summary><div>
-            <button type="button" onClick={() => void action(async () => { await api(`${base}/members/${member.membershipId}`, "PATCH", { role: member.role === "owner" ? "member" : "owner" }); window.location.reload(); })}>{t("Ändra behörighet")}</button>
-            {member.accountId !== status.accountId && <button type="button" onClick={() => setConfirmation({ title: dialogCopy.household.removeMemberTitle, body: dialogCopy.household.removeUnlinkedMember(member.name), confirmLabel: dialogCopy.household.removeMemberConfirm, destructive: true, onConfirm: () => void action(async () => { await api(`${base}/members/${member.membershipId}`, "DELETE"); await refresh(); }) })}>{t("Ta bort medlemskap")}</button>}
-          </div></details>}
-        </div>)}
+
       </div>
       <div className="household-settings-actions">
         <button type="button" className="secondary" onClick={() => chooseForm("person")}><Plus size={18} /> {t("Lägg till person")}</button>
@@ -252,6 +248,12 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
         {isOwner && <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmation({ title: dialogCopy.household.closeTitle(membership?.name), body: dialogCopy.household.closeBody, inputLabel: dialogCopy.household.closeInput, matchValue: membership?.name, confirmLabel: dialogCopy.household.closeConfirm, destructive: true, onConfirm: (value) => void action(async () => { await api(`${base}/close`, "POST", { confirmation: value.trim() }); window.location.replace("/?plan=1"); }) })}>{t("Avsluta hushållet")}</button>}
       </div>
     </section>
+    {accountDetails && <MatrikDialog title={t("Kontouppgifter")} confirmLabel={t("Stäng")} onCancel={() => setAccountDetails(null)} onConfirm={() => setAccountDetails(null)}>
+      <p><strong>{accountDetails.accountName || accountDetails.name}</strong></p>
+      {accountDetails.email && <p>{t("E-post")}: {accountDetails.email}</p>}
+      {(accountDetails.googleLogin || accountDetails.emailLogin) && <p>{t("Inloggningsmetod")}: {[accountDetails.googleLogin && "Google", accountDetails.emailLogin && t("E-post")].filter(Boolean).join(", ")}</p>}
+      {accountDetails.joinedAt && <p>{t("Anslöt till hushållet")}: {new Date(accountDetails.joinedAt).toLocaleDateString(document.documentElement.lang === "es" ? "es" : "sv-SE")}</p>}
+    </MatrikDialog>}
     {error && <p className="notice" role="alert">{error}</p>}
     {confirmation && <MatrikDialog title={confirmation.title} confirmLabel={confirmation.confirmLabel} destructive={confirmation.destructive} inputLabel={confirmation.inputLabel} initialValue={confirmation.initialValue} matchValue={confirmation.matchValue} onCancel={() => setConfirmation(null)} onConfirm={(value) => { setConfirmation(null); confirmation.onConfirm(value); }}>{confirmation.body && <p>{confirmation.body}</p>}</MatrikDialog>}
   </main>;

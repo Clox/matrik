@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { database, transaction } from "./db.js";
 import { requireMembership } from "./households.js";
+import { createAutomaticPerson, bumpPeopleRevision } from "./membership-person.js";
 
 const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const bad = (message, status = 400) => Object.assign(new Error(message), { status });
@@ -154,14 +155,24 @@ export async function acceptInvitation(rawCode, accountId, ip, linkPersonConfirm
         throw bad("Du är redan medlem i hushållet.", 409);
       throw error;
     }
+    await client.query("SELECT 1 FROM household_plans WHERE household_id=$1 FOR UPDATE", [invitation.householdId]);
+    const previous = await client.query("SELECT id,person_id FROM person_account_links WHERE account_id=$1 AND household_id=$2 AND revoked_at IS NULL FOR UPDATE", [accountId, invitation.householdId]);
     if (invitation.preparedPersonId && linkPersonConfirmed) {
+      if (previous.rowCount) await client.query("UPDATE person_account_links SET revoked_at=now() WHERE id=$1", [previous.rows[0].id]);
+      const person = await client.query("SELECT id FROM people WHERE id=$1 AND household_id=$2 AND archived_at IS NULL FOR UPDATE", [invitation.preparedPersonId, invitation.householdId]);
+      if (!person.rowCount) throw bad("Personen är inte längre aktiv.", 409);
       const { rowCount } = await client.query(
         "SELECT 1 FROM person_account_links WHERE person_id=$1 AND revoked_at IS NULL",
         [invitation.preparedPersonId]);
       if (rowCount) throw bad("Personposten har redan kopplats. Kontakta hushållets ägare.", 409);
-      await client.query("INSERT INTO person_account_links(id,person_id,account_id,household_id) VALUES($1,$2,$3,$4)",
+      await client.query("INSERT INTO person_account_links(id,person_id,account_id,household_id,origin) VALUES($1,$2,$3,$4,'selected')",
         [crypto.randomUUID(), invitation.preparedPersonId, accountId, invitation.householdId]);
+    } else if (previous.rowCount) {
+      await client.query("UPDATE people SET archived_at=NULL WHERE id=$1", [previous.rows[0].person_id]);
+    } else {
+      await createAutomaticPerson(client, accountId, invitation.householdId);
     }
+    await bumpPeopleRevision(client, invitation.householdId);
     await client.query("UPDATE invites SET used_at=now(),used_by=$2 WHERE id=$1", [invitation.id,accountId]);
     return { householdId: invitation.householdId, householdName: invitation.householdName,
       role: invitation.role, linkedPerson: Boolean(invitation.preparedPersonId && linkPersonConfirmed) };

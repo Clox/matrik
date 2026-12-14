@@ -73,7 +73,8 @@ test("hushåll, medlemskap, engångskod och plan isoleras i PostgreSQL", { skip:
   await assert.rejects(removeMember(outsider.id, first.id, (await membershipsFor(member.id)).find((m) => m.householdId === first.id).id), /åtkomst|behörighet/);
   await setMembershipVisibility(member.id, second.id, true);
   assert.equal((await membershipsFor(member.id)).find((m) => m.householdId === second.id).visible, true);
-  const changed = await postgresMealPlanStore.update(owner.id, first.id, 0,
+  const currentRevision = (await postgresMealPlanStore.read(owner.id, first.id)).revision;
+  const changed = await postgresMealPlanStore.update(owner.id, first.id, currentRevision,
     { type:"settings", servings:6 }, async () => [], crypto.randomUUID());
   assert.equal(changed.settings.servings, 6);
   assert.equal((await postgresMealPlanStore.read(member.id, first.id)).settings.servings, 6);
@@ -81,14 +82,15 @@ test("hushåll, medlemskap, engångskod och plan isoleras i PostgreSQL", { skip:
   await assert.rejects(postgresMealPlanStore.update(member.id, first.id, 0,
     { type:"settings", servings:7 }, async () => []), (error) => error.status === 409);
   const personId = crypto.randomUUID();
-  await postgresMealPlanStore.update(owner.id, first.id, 1,
+  await postgresMealPlanStore.update(owner.id, first.id, changed.revision,
     { type:"person", operation:"add", name:"Familjemedlem" }, async () => [], crypto.randomUUID(), [personId]);
   await linkPerson(member.id, first.id, personId);
   const rating = { type:"rating", personId, recipeId:"M001", stars:5, comment:"Bra" };
   const recipes = [{id:"M001",name:"Testrecept",ingredients:[]}];
-  await assert.rejects(postgresMealPlanStore.update(owner.id, first.id, 2, rating, async () => recipes),
+  const linkedRevision = (await postgresMealPlanStore.read(member.id, first.id)).revision;
+  await assert.rejects(postgresMealPlanStore.update(owner.id, first.id, linkedRevision, rating, async () => recipes),
     /kontoinnehavaren/);
-  await postgresMealPlanStore.update(member.id, first.id, 2, rating, async () => recipes);
+  await postgresMealPlanStore.update(member.id, first.id, linkedRevision, rating, async () => recipes);
   assert.equal((await postgresMealPlanStore.read(owner.id, first.id)).ratings[0].personId, personId);
   await assert.rejects(linkPerson(owner.id, first.id, personId), /redan kopplad/);
   await unlinkPerson(member.id, first.id, personId);
@@ -118,9 +120,10 @@ test("samtidiga försök kan inte använda samma inbjudan två gånger", { skip:
   ]);
   assert.equal(outcomes.filter((item) => item.status === "fulfilled").length, 1);
   assert.equal(outcomes.filter((item) => item.status === "rejected").length, 1);
+  const revision = (await postgresMealPlanStore.read(owner.id, household.id)).revision;
   const changes = await Promise.allSettled([
-    postgresMealPlanStore.update(owner.id, household.id, 0, {type:"settings",servings:5}, async () => []),
-    postgresMealPlanStore.update(owner.id, household.id, 0, {type:"settings",servings:6}, async () => []),
+    postgresMealPlanStore.update(owner.id, household.id, revision, {type:"settings",servings:5}, async () => []),
+    postgresMealPlanStore.update(owner.id, household.id, revision, {type:"settings",servings:6}, async () => []),
   ]);
   assert.equal(changes.filter((item) => item.status === "fulfilled").length, 1);
   assert.equal(changes.filter((item) => item.status === "rejected" && item.reason.status === 409).length, 1);
@@ -180,4 +183,71 @@ test("två samtidiga koder till samma hushåll ger ett medlemskap och sparar den
   const { rows } = await database().query("SELECT id, used_at FROM invites WHERE id=ANY($1)", [[first.id, second.id]]);
   assert.equal(rows.filter((item) => item.used_at !== null).length, 1);
   assert.equal(rows.filter((item) => item.used_at === null).length, 1);
+});
+
+test("konton får varsin person och valda kopplingar kan ångras utan att omdömen försvinner", { skip: !databaseAvailable }, async () => {
+  const suffix = crypto.randomUUID();
+  const owner = await accountFromGoogle(`people-owner-${suffix}`, "Ägare");
+  const first = await accountFromGoogle(`people-first-${suffix}`, "Samma namn");
+  const second = await accountFromGoogle(`people-second-${suffix}`, "Samma namn");
+  const h = await createHousehold(owner.id, "Personmodell");
+  const invite = await createInvitation(owner.id, h.id, "member", null, "http://127.0.0.1:4173");
+  const race = await Promise.allSettled([acceptInvitation(invite.code, first.id, `one-${suffix}`), acceptInvitation(invite.code, first.id, `two-${suffix}`)]);
+  assert.equal(race.filter(x => x.status === "fulfilled").length, 1);
+  const invite2 = await createInvitation(owner.id, h.id, "member", null, "http://127.0.0.1:4173");
+  await acceptInvitation(invite2.code, second.id, `three-${suffix}`);
+  const links = await database().query("SELECT account_id,person_id,origin FROM person_account_links WHERE household_id=$1 AND revoked_at IS NULL", [h.id]);
+  assert.equal(links.rowCount, 3);
+  const automatic = links.rows.find(x => x.account_id === first.id);
+  assert.notEqual(automatic.person_id, links.rows.find(x => x.account_id === second.id).person_id);
+  await assert.rejects(unlinkPerson(first.id, h.id, automatic.person_id), e => e.status === 409);
+  const recipes = [{id:"M001",name:"Testrecept",ingredients:[]}];
+  let plan = await postgresMealPlanStore.read(first.id, h.id);
+  plan = await postgresMealPlanStore.update(first.id, h.id, plan.revision, {type:"rating",personId:automatic.person_id,recipeId:"M001",stars:4,comment:"Eget"}, async () => recipes);
+  const selected = crypto.randomUUID();
+  plan = await postgresMealPlanStore.update(owner.id, h.id, plan.revision, {type:"person",operation:"add",name:"Fristående"}, async () => [], null, [selected]);
+  plan = await postgresMealPlanStore.update(owner.id, h.id, plan.revision, {type:"rating",personId:selected,recipeId:"M001",stars:3,comment:"Tidigare"}, async () => recipes);
+  await linkPerson(first.id, h.id, selected);
+  plan = await postgresMealPlanStore.read(first.id, h.id);
+  await assert.rejects(postgresMealPlanStore.update(owner.id, h.id, plan.revision, {type:"rating",personId:selected,recipeId:"M001",stars:2}, async () => recipes), e => e.status === 403);
+  plan = await postgresMealPlanStore.update(first.id, h.id, plan.revision, {type:"rating",personId:selected,recipeId:"M001",stars:5,comment:"Ny"}, async () => recipes);
+  await unlinkPerson(first.id, h.id, selected);
+  plan = await postgresMealPlanStore.read(first.id, h.id);
+  assert.equal(plan.ratings.find(x => x.personId === selected).stars, 5);
+  assert.equal(plan.ratingHistory.find(x => x.personId === selected).stars, 3);
+  assert.equal(plan.ratings.find(x => x.personId === automatic.person_id).stars, 4);
+  const replacement = await database().query("SELECT person_id,origin FROM person_account_links WHERE account_id=$1 AND household_id=$2 AND revoked_at IS NULL", [first.id,h.id]);
+  assert.equal(replacement.rows[0].origin, "automatic");
+  assert.notEqual(replacement.rows[0].person_id, selected);
+  assert.ok(plan.people.some(p => p.id === selected && !p.archivedAt));
+  await assert.rejects(postgresMealPlanStore.update(first.id,h.id,plan.revision,{type:"person",operation:"archive",id:replacement.rows[0].person_id},async()=>[]), e=>e.status===409);
+  const ownerRoster = await (await import('../server/households.js')).householdPeople(owner.id,h.id);
+  const memberRoster = await (await import('../server/households.js')).householdPeople(first.id,h.id);
+  assert.ok(ownerRoster.people.find(p => p.linkedAccountId === first.id).joinedAt);
+  assert.equal(memberRoster.people.find(p => p.linkedAccountId === owner.id).joinedAt,null);
+  const membership = (await membershipsFor(first.id)).find(x => x.householdId === h.id);
+  await removeMember(owner.id,h.id,membership.id);
+  const saved = await postgresMealPlanStore.read(owner.id,h.id);
+  assert.equal(saved.ratings.find(x => x.personId === selected).stars,5);
+  assert.equal(saved.ratingHistory.find(x => x.personId === selected).stars,3);
+});
+
+test("inbjudan till befintlig person behåller personens tidigare omdömen", {skip: !databaseAvailable}, async () => {
+  const suffix = crypto.randomUUID();
+  const owner = await accountFromGoogle(`selected-owner-${suffix}`, "Ägare");
+  const guest = await accountFromGoogle(`selected-guest-${suffix}`, "Gäst");
+  const h = await createHousehold(owner.id, "Vald person");
+  const personId = crypto.randomUUID();
+  let plan = await postgresMealPlanStore.read(owner.id,h.id);
+  plan = await postgresMealPlanStore.update(owner.id,h.id,plan.revision,{type:'person',operation:'add',name:'Fristående'},async()=>[],null,[personId]);
+  plan = await postgresMealPlanStore.update(owner.id,h.id,plan.revision,{type:'rating',personId,recipeId:'M001',stars:4,comment:''},async()=>[{id:'M001',name:'Test',ingredients:[]}]);
+  const invitation = await createInvitation(owner.id,h.id,'member',personId,'http://127.0.0.1:4173');
+  const result = await acceptInvitation(invitation.code,guest.id,`selected-${suffix}`,true);
+  assert.equal(result.linkedPerson,true);
+  const link = await database().query('SELECT person_id,origin FROM person_account_links WHERE account_id=$1 AND household_id=$2 AND revoked_at IS NULL',[guest.id,h.id]);
+  assert.deepEqual(link.rows[0],{person_id:personId,origin:'selected'});
+  await unlinkPerson(guest.id,h.id,personId);
+  plan = await postgresMealPlanStore.read(guest.id,h.id);
+  assert.equal(plan.ratings.find(x=>x.personId===personId).stars,4);
+  assert.ok(plan.people.some(x=>x.id===personId && !x.archivedAt));
 });

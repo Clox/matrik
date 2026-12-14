@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { database, transaction } from "./db.js";
+import { createAutomaticPerson, bumpPeopleRevision } from "./membership-person.js";
 import { applyMealPlanAction, emptyMealPlan, mealActionNeedsRecipes } from "../shared/meal-plan.js";
 
 const bad = (message, status = 400) => Object.assign(new Error(message), { status });
@@ -103,6 +104,7 @@ export async function createHousehold(accountId, inputName) {
     const householdId = crypto.randomUUID();
     await client.query("INSERT INTO households(id,name,created_by) VALUES($1,$2,$3)", [householdId, name, accountId]);
     await client.query("INSERT INTO memberships(id,account_id,household_id,role) VALUES($1,$2,$3,'owner')", [crypto.randomUUID(), accountId, householdId]);
+    await createAutomaticPerson(client, accountId, householdId);
     const plan = emptyMealPlan();
     await client.query("INSERT INTO household_plans(household_id,revision,document) VALUES($1,0,$2)", [householdId, JSON.stringify(stripPeople(plan))]);
     return { id: householdId, name, role: "owner", visible: true };
@@ -132,16 +134,20 @@ export async function setMembershipVisibility(accountId, householdId, visible) {
 
 export async function householdPeople(accountId, householdId) {
   return transaction(async (client) => {
-    await requireMembership(client, accountId, householdId);
+    const viewer = await requireMembership(client, accountId, householdId);
     const { rows } = await client.query(
       `SELECT p.id, p.name, p.created_at AS "createdAt", p.archived_at AS "archivedAt",
         l.account_id AS "linkedAccountId", a.display_name AS "accountName",
-        m.id AS "membershipId", m.role
+        m.id AS "membershipId", m.role, l.origin AS "linkOrigin",
+        CASE WHEN $2 AND m.id IS NOT NULL THEN COALESCE(a.email,a.google_email) END AS email,
+        CASE WHEN $2 AND m.id IS NOT NULL THEN a.google_sub IS NOT NULL END AS "googleLogin",
+        CASE WHEN $2 AND m.id IS NOT NULL THEN a.password_hash IS NOT NULL END AS "emailLogin",
+        CASE WHEN $2 THEN m.joined_at END AS "joinedAt"
        FROM people p
        LEFT JOIN person_account_links l ON l.person_id=p.id AND l.revoked_at IS NULL
        LEFT JOIN accounts a ON a.id=l.account_id
        LEFT JOIN memberships m ON m.account_id=l.account_id AND m.household_id=p.household_id AND m.left_at IS NULL
-       WHERE p.household_id=$1 ORDER BY p.created_at,p.id`, [householdId]);
+       WHERE p.household_id=$1 ORDER BY p.created_at,p.id`, [householdId, viewer.role === "owner"]);
     const { rows: unlinked } = await client.query(
       `SELECT m.id AS "membershipId", m.role, a.id AS "accountId", a.display_name AS name
        FROM memberships m JOIN accounts a ON a.id=m.account_id
@@ -212,21 +218,36 @@ export async function closeHousehold(accountId, householdId, confirmation) {
 export async function linkPerson(accountId, householdId, personId) {
   return transaction(async (client) => {
     await requireMembership(client, accountId, householdId);
+    // Serialize person changes with plan writes and other link operations.
+    await client.query("SELECT 1 FROM household_plans WHERE household_id=$1 FOR UPDATE", [householdId]);
     const { rows } = await client.query("SELECT id FROM people WHERE id=$1 AND household_id=$2 AND archived_at IS NULL FOR UPDATE", [personId, householdId]);
     if (!rows[0]) throw bad("Personen saknas.", 404);
-    const { rowCount } = await client.query("SELECT 1 FROM person_account_links WHERE person_id=$1 AND revoked_at IS NULL", [personId]);
-    if (rowCount) throw bad("Personen är redan kopplad till ett konto.", 409);
-    await client.query("INSERT INTO person_account_links(id,person_id,account_id,household_id) VALUES($1,$2,$3,$4)", [crypto.randomUUID(), personId, accountId, householdId]);
+    const occupied = await client.query("SELECT 1 FROM person_account_links WHERE person_id=$1 AND revoked_at IS NULL", [personId]);
+    if (occupied.rowCount) throw bad("Personen är redan kopplad till ett konto.", 409);
+    const current = await client.query("SELECT id,person_id,origin FROM person_account_links WHERE account_id=$1 AND household_id=$2 AND revoked_at IS NULL FOR UPDATE", [accountId, householdId]);
+    if (current.rows[0]?.origin !== "automatic") throw bad("Ångra först den befintliga personkopplingen.", 409);
+    await client.query("UPDATE person_account_links SET revoked_at=now() WHERE id=$1", [current.rows[0].id]);
+    // Keep the automatically created person's ratings and history, but hide it
+    // from the active list after the user explicitly selects another person.
+    await client.query("UPDATE people SET archived_at=now() WHERE id=$1", [current.rows[0].person_id]);
+    await client.query("INSERT INTO person_account_links(id,person_id,account_id,household_id,origin) VALUES($1,$2,$3,$4,'selected')", [crypto.randomUUID(), personId, accountId, householdId]);
+    await bumpPeopleRevision(client, householdId);
   });
 }
 
 export async function unlinkPerson(actorId, householdId, personId) {
   return transaction(async (client) => {
     const member = await requireMembership(client, actorId, householdId);
-    const { rows } = await client.query("SELECT account_id FROM person_account_links l JOIN people p ON p.id=l.person_id WHERE p.id=$1 AND p.household_id=$2 AND l.revoked_at IS NULL FOR UPDATE OF l", [personId, householdId]);
+    await client.query("SELECT 1 FROM household_plans WHERE household_id=$1 FOR UPDATE", [householdId]);
+    const { rows } = await client.query("SELECT l.id,l.account_id,l.origin FROM person_account_links l JOIN people p ON p.id=l.person_id WHERE p.id=$1 AND p.household_id=$2 AND l.revoked_at IS NULL FOR UPDATE OF l", [personId, householdId]);
     if (!rows[0]) throw bad("Kontokopplingen saknas.", 404);
     if (rows[0].account_id !== actorId && member.role !== "owner") throw bad("Du saknar behörighet för åtgärden.", 403);
-    await client.query("UPDATE person_account_links SET revoked_at=now() WHERE person_id=$1 AND revoked_at IS NULL", [personId]);
+    if (rows[0].origin !== "selected") throw bad("Den automatiska kopplingen kan inte ångras.", 409);
+    const active = await client.query("SELECT 1 FROM memberships WHERE account_id=$1 AND household_id=$2 AND left_at IS NULL", [rows[0].account_id, householdId]);
+    if (!active.rowCount) throw bad("Medlemskapet är inte aktivt.", 409);
+    await client.query("UPDATE person_account_links SET revoked_at=now() WHERE id=$1", [rows[0].id]);
+    await createAutomaticPerson(client, rows[0].account_id, householdId);
+    await bumpPeopleRevision(client, householdId);
   });
 }
 
@@ -293,6 +314,12 @@ export const postgresMealPlanStore = {
         }
       }
       if (revision !== current.revision) throw Object.assign(bad("Planen ändrades på en annan enhet.", 409), { plan: current });
+      if (action?.type === "person" && action.operation === "archive") {
+        const linked = await client.query(`SELECT 1 FROM person_account_links l
+          JOIN memberships m ON m.account_id=l.account_id AND m.household_id=l.household_id AND m.left_at IS NULL
+          WHERE l.person_id=$1 AND l.household_id=$2 AND l.revoked_at IS NULL`, [action.id, householdId]);
+        if (linked.rowCount) throw bad("En aktiv medlem kan inte tas bort från personlistan.", 409);
+      }
       if (action?.type === "rating") {
         const linked = await client.query(
           `SELECT l.account_id FROM person_account_links l JOIN people p ON p.id=l.person_id
