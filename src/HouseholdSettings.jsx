@@ -248,11 +248,13 @@ export default function HouseholdSettings({ status, householdId, onBack }) {
         {isOwner && <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmation({ title: dialogCopy.household.closeTitle(membership?.name), body: dialogCopy.household.closeBody, inputLabel: dialogCopy.household.closeInput, matchValue: membership?.name, confirmLabel: dialogCopy.household.closeConfirm, destructive: true, onConfirm: (value) => void action(async () => { await api(`${base}/close`, "POST", { confirmation: value.trim() }); window.location.replace("/?plan=1"); }) })}>{t("Avsluta hushållet")}</button>}
       </div>
     </section>
-    {accountDetails && <MatrikDialog title={t("Kontouppgifter")} confirmLabel={t("Stäng")} onCancel={() => setAccountDetails(null)} onConfirm={() => setAccountDetails(null)}>
-      <p><strong>{accountDetails.accountName || accountDetails.name}</strong></p>
-      {accountDetails.email && <p>{t("E-post")}: {accountDetails.email}</p>}
-      {(accountDetails.googleLogin || accountDetails.emailLogin) && <p>{t("Inloggningsmetod")}: {[accountDetails.googleLogin && "Google", accountDetails.emailLogin && t("E-post")].filter(Boolean).join(", ")}</p>}
-      {accountDetails.joinedAt && <p>{t("Anslöt till hushållet")}: {new Date(accountDetails.joinedAt).toLocaleDateString(document.documentElement.lang === "es" ? "es" : "sv-SE")}</p>}
+    {accountDetails && <MatrikDialog title={t("Kontouppgifter")} confirmLabel={t("Stäng")} showCancel={false} onCancel={() => setAccountDetails(null)} onConfirm={() => setAccountDetails(null)}>
+      <dl className="household-account-details">
+        <div><dt>{t("Visningsnamn")}</dt><dd>{accountDetails.accountName || accountDetails.name}</dd></div>
+        {accountDetails.email && <div><dt>{t("E-post")}</dt><dd>{accountDetails.email}</dd></div>}
+        {(accountDetails.googleLogin || accountDetails.emailLogin) && <div><dt>{t("Inloggningsmetod")}</dt><dd>{[accountDetails.googleLogin && "Google", accountDetails.emailLogin && t("E-post")].filter(Boolean).join(", ")}</dd></div>}
+        {accountDetails.joinedAt && <div><dt>{t("Anslöt till hushållet")}</dt><dd>{new Date(accountDetails.joinedAt).toLocaleDateString(document.documentElement.lang === "es" ? "es" : "sv-SE")}</dd></div>}
+      </dl>
     </MatrikDialog>}
     {error && <p className="notice" role="alert">{error}</p>}
     {confirmation && <MatrikDialog title={confirmation.title} confirmLabel={confirmation.confirmLabel} destructive={confirmation.destructive} inputLabel={confirmation.inputLabel} initialValue={confirmation.initialValue} matchValue={confirmation.matchValue} onCancel={() => setConfirmation(null)} onConfirm={(value) => { setConfirmation(null); confirmation.onConfirm(value); }}>{confirmation.body && <p>{confirmation.body}</p>}</MatrikDialog>}

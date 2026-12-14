@@ -4772,6 +4772,10 @@ select:not([multiple]) {
 .matrik-dialog-content p { margin: 0; }
 .matrik-dialog-content p + p { margin-top: 8px; }
 .matrik-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.household-account-details { display: grid; gap: 12px; margin: 0; }
+.household-account-details > div { display: grid; gap: 3px; min-width: 0; }
+.household-account-details dt { color: #647563; font-size: 12px; font-weight: 600; line-height: 1.35; }
+.household-account-details dd { margin: 0; color: #233a29; overflow-wrap: anywhere; }
 .matrik-destructive { padding: 9px 14px; border: 1px solid #a34a3b; border-radius: 7px; background: #a34a3b; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .matrik-destructive:disabled { opacity: .5; cursor: not-allowed; }
 .meal-reopen-inventory { display: inline-flex; align-items: center; gap: 7px; }
