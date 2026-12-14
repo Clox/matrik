@@ -84,6 +84,29 @@ test("expired, changed, dirty, or unpushed evidence is rejected", async () => {
   } finally { await fs.rm(repo.root, { recursive: true, force: true }); }
 });
 
+test("historical release evidence is accepted only for a clean ancestor revision", async () => {
+  const repo = await repository();
+  try {
+    const historicalRevision = repo.revision;
+    await makeEvidence(repo.root, historicalRevision);
+    await fs.appendFile(path.join(repo.root, "source.txt"), "later commit\n");
+    git(repo.root, "add", "source.txt");
+    git(repo.root, "commit", "-qm", "later release");
+    assert.match((await verifyReleaseEvidence(repo.root, historicalRevision, { requirePushed: true })).reason, /HEAD/);
+    const accepted = await verifyReleaseEvidence(repo.root, historicalRevision,
+      { requirePushed: true, allowHistorical: true });
+    assert.equal(accepted.valid, true, accepted.reason);
+
+    git(repo.root, "checkout", "--orphan", "unrelated");
+    git(repo.root, "rm", "-rf", ".");
+    await fs.writeFile(path.join(repo.root, "other.txt"), "unrelated\n");
+    git(repo.root, "add", "other.txt");
+    git(repo.root, "commit", "-qm", "unrelated history");
+    assert.match((await verifyReleaseEvidence(repo.root, historicalRevision,
+      { requirePushed: true, allowHistorical: true })).reason, /HEAD/);
+  } finally { await fs.rm(repo.root, { recursive: true, force: true }); }
+});
+
 test("artifact hashing rejects symbolic links and target compatibility checks platform, architecture and Node", async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "matrik-hash-test-"));
   try {
