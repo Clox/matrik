@@ -1,6 +1,6 @@
 # Slutresultat
 
-Uppdraget är slutfört. PROD driftsattes 2026-12-14 på revision `bdb01461e1a082f84f32eb9de6390fae271cb6d6`. Tjänsten kör från rätt produktionskatalog, produktionskopian är ren och webb, API och databas passerar hälsokontrollen.
+Uppdraget är slutfört. PROD driftsattes 2026-12-14 på revision `bdb01461e1a082f84f32eb9de6390fae271cb6d6`. Tjänsten kör från rätt produktionskatalog, produktionskopian är ren och webb, API och databas passerar hälsokontrollen. Efter integrationen startades DEV om till den fullständiga slutrevisionen; webben och API:t svarade `200`, PostgreSQL och Mailpit var friska och den separata utvecklingsdatan bevarades.
 
 ## Migrering och produktionsdata
 
@@ -22,10 +22,10 @@ Den kompletta redaktionella backupen `2026-12-14T22-16-54-658Z` återlästes och
 
 `prod:status` hade `EACCES` i Codex körmiljö när den läste `/proc/<pid>/cwd`. En separat utvecklingsverktygsfix återkör endast detta fall i en `systemd --user`-enhet under samma konto och gör sedan samma processkatalogkontroll. `prod:status` och `prod:check` passerar; inga rättigheter breddades. Fixen ingår inte i hushållsreleasens produktionskod.
 
-Slutlig `release:verify` kördes mot exakt den pushade, rena HEAD: 252 tester totalt, 251 passerade, 0 misslyckades och 1 avsiktlig skip; backupverktygstester, produktionsbygge och runtime-installation passerade. Skippen är det separata root-only-testet för den pausade fleridentitetsinstallatören; det kräver root och `MATRIK_INSTALLER_UID_TEST=1`. Den installeraren ingår inte i hushållsreleasen eller `prod:deploy` och påverkar inte de testade migrationerna, kontomodellen eller driftsättningen. Vite gav en icke-blockerande varning om huvud-JavaScript-filen (960,86 kB minifierad, 286,80 kB gzip); bygget passerade.
+Slutlig `release:verify` kördes efter att kod och dokumentation var committade och pushade, mot exakt den rena HEAD-revisionen: 252 tester totalt, 251 passerade, 0 misslyckades och 1 avsiktlig skip; backupverktygstester, produktionsbygge och runtime-installation passerade. Skippen är det separata root-only-testet för den pausade fleridentitetsinstallatören; det kräver root och `MATRIK_INSTALLER_UID_TEST=1`. Den installeraren ingår inte i hushållsreleasen eller `prod:deploy` och påverkar inte de testade migrationerna, kontomodellen eller driftsättningen. Vite gav en icke-blockerande varning om huvud-JavaScript-filen (960,86 kB minifierad, 286,80 kB gzip); bygget passerade.
 
 ## Repo och kvarstående begränsningar
 
 Hushållsreleasen byggdes separat från PROD:s `4dee47c` och pushades på `codex/household-prod-release`; pausad portal-/identitetskod följde inte med. Ändringarna integrerades och pushades även till utvecklingsgrenen `codex/matrik-shopping-hierarchy`. Befintliga ocommittade backup- och hemlighetshanteringsändringar i utvecklingskopian bevarades. PROD:s appkod står på `bdb0146`.
 
-Den enda UI-begränsningen är att kontouppgiftsdialogen verifierades i DEV med syntetisk ägarinloggning, inte i en personlig PROD-session. `systemctl --user --failed` visade två orelaterade PDF-rensningstjänster; inga Matrik-tjänster var i felläge och Matriks ordinarie hälsokontroller passerade.
+Den enda UI-begränsningen är att kontouppgiftsdialogen verifierades i DEV med syntetisk ägarinloggning, inte i en personlig PROD-session. ADB hittade både USB- och trådlös Android-enhet; när flera enheter är anslutna måste rätt enhet väljas uttryckligen. `systemctl --user --failed` visade två orelaterade PDF-rensningstjänster; inga Matrik-tjänster var i felläge och Matriks ordinarie hälsokontroller passerade.
