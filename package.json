@@ -37,7 +37,10 @@
     "import:dry": "node scripts/import-recipes.js dry-run",
     "import:apply": "node scripts/import-recipes.js apply",
     "print:deck": "node scripts/export-print-deck.js",
-    "format": "prettier --write server shared src test vite.config.js"
+    "format": "prettier --write server shared src test vite.config.js",
+    "test:backup": "python3 -m unittest discover -s test -p \"test_backup*.py\"",
+    "release:verify": "node scripts/verify-release.js",
+    "prod:reconcile": "node scripts/production-action.js reconcile"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",
