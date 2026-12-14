@@ -1,6 +1,6 @@
 # Slutresultat
 
-Uppdraget är slutfört. PROD driftsattes 2026-12-14 på revision `bdb01461e1a082f84f32eb9de6390fae271cb6d6`. Tjänsten kör från rätt produktionskatalog, produktionskopian är ren och webb, API och databas passerar hälsokontrollen. Efter integrationen startades DEV om till den fullständiga slutrevisionen; webben och API:t svarade `200`, PostgreSQL och Mailpit var friska och den separata utvecklingsdatan bevarades.
+Uppdraget är slutfört. PROD driftsattes 2026-12-14 på revision `bdb01461e1a082f84f32eb9de6390fae271cb6d6`. Tjänsten kör från rätt produktionskatalog, produktionskopian är ren och webb, API och databas passerar hälsokontrollen. DEV startades om till den integrerade appkoden på `77b075c`; webben och API:t svarade `200`, PostgreSQL och Mailpit var friska och den separata utvecklingsdatan bevarades. Efter omstarten har utvecklingsgrenen fått endast dokumentationscommitten; den ändrade inte appkoden som körs i DEV.
 
 ## Migrering och produktionsdata
 
@@ -27,5 +27,7 @@ Slutlig `release:verify` kördes efter att kod och dokumentation var committade 
 ## Repo och kvarstående begränsningar
 
 Hushållsreleasen byggdes separat från PROD:s `4dee47c` och pushades på `codex/household-prod-release`; pausad portal-/identitetskod följde inte med. Ändringarna integrerades och pushades även till utvecklingsgrenen `codex/matrik-shopping-hierarchy`. Befintliga ocommittade backup- och hemlighetshanteringsändringar i utvecklingskopian bevarades. PROD:s appkod står på `bdb0146`.
+
+Statuskontrollen av den integrerade utvecklingsgrenen klassade den som utökad risk på grund av befintliga pausade och skyddade drift-/behörighetsändringar. Från utvecklingsarbetskopian är den inte redo som direkt produktionsmål: produktionskatalogen/processen kunde inte verifieras för målrevisionen och Node.js-huvudversionen skiljer sig från målmiljön. Den grenen driftsattes inte. Hushållskorrigeringen driftsattes från den isolerade releasegrenen ovan.
 
 Den enda UI-begränsningen är att kontouppgiftsdialogen verifierades i DEV med syntetisk ägarinloggning, inte i en personlig PROD-session. ADB hittade både USB- och trådlös Android-enhet; när flera enheter är anslutna måste rätt enhet väljas uttryckligen. `systemctl --user --failed` visade två orelaterade PDF-rensningstjänster; inga Matrik-tjänster var i felläge och Matriks ordinarie hälsokontroller passerade.
