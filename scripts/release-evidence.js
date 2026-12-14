@@ -79,7 +79,15 @@ export async function verifyReleaseEvidence(root, revision, options = {}) {
   if (!/^[a-f0-9]{40}$/.test(revision || "")) return invalid("Revisionen måste vara en fullständig Git-SHA.");
   try {
     const head = run("git", ["rev-parse", "HEAD"], root);
-    if (head !== revision) return invalid("Arbetskopians HEAD har ändrats efter verifieringen.");
+    if (head !== revision) {
+      let isAncestor = false;
+      if (options.allowHistorical) {
+        try { isAncestor = run("git", ["merge-base", revision, head], root) === revision; }
+        catch { /* An unrelated history cannot supply historical release evidence. */ }
+      }
+      if (!isAncestor)
+        return invalid("Arbetskopians HEAD har ändrats efter verifieringen.");
+    }
     if (run("git", ["status", "--porcelain=v1", "--untracked-files=normal"], root))
       return invalid("Arbetskopian har ocommittade ändringar.");
     if (options.requirePushed) {

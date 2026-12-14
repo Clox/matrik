@@ -266,6 +266,79 @@ test("reconcile records only an already healthy exact release after local confir
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
 
+test("reconcile of an applied migration requires exact assessment and a fresh verified backup", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "matrik-reconcile-migration-"));
+  try {
+    const backupRoot = path.join(directory, "backups");
+    const backup = path.join(backupRoot, "post-migration-point");
+    await fs.mkdir(backup, { recursive: true });
+    await fs.writeFile(path.join(backup, "manifest.json"), JSON.stringify({
+      includesEditorial: true, stateFingerprints: { db: "post-migration" },
+    }));
+    const files = ["migrations/006_membership_people.sql"];
+    const artifactSha256 = "e".repeat(64);
+    const records = [];
+    const calls = [];
+    const adapter = {
+      async inspect() { return { revision: next, active: true, clean: true, correctDirectory: true, pushed: true }; },
+      async isAncestor(ancestor, revision) { return ancestor === old && revision === next; },
+      async migrations() { return files; },
+      async migrationAssessment(from, to, migrations) {
+        return { valid: from === old && to === next && JSON.stringify(migrations) === JSON.stringify(files),
+          from, to, files, backwardCompatible: true };
+      },
+      async verifyAppliedMigrations(migrations) { assert.deepEqual(migrations, files); calls.push("verify-migrations"); return true; },
+      async lastDeployment() { return null; },
+      async findRollbackArtifact(from, to) {
+        assert.equal(from, old); assert.equal(to, next);
+        return { directory: path.join(directory, "rollback-dist"), mode: "extended", artifactSha256 };
+      },
+      async verifyRelease(revision) { return { valid: revision === next, artifact: { sha256: artifactSha256 } }; },
+      async verifyInstalledArtifact(revision) { assert.equal(revision, next); },
+      async verifyRunning(revision) { assert.equal(revision, next); calls.push("verify-running"); },
+      async completeBackup() { calls.push("complete-backup"); return backup; },
+      async verifyBackup(value) {
+        assert.equal(value, backup); calls.push("verify-backup");
+        await fs.writeFile(path.join(value, ".matrik-deployment-hold"), JSON.stringify({ action: "deploy", target: next }));
+      },
+      async backupRoot() { return backupRoot; },
+      async verifyBackupContents(value) { assert.equal(value, backup); calls.push("verify-backup-contents"); },
+      async record(entry) { records.push(entry); calls.push("record"); },
+    };
+
+    const result = await reconcile(adapter, { target: next, from: old, confirm: async (summary) => {
+      calls.push("confirm");
+      assert.equal(summary.backup, backup);
+      assert.deepEqual(summary.migrations, files);
+      assert.deepEqual(calls, ["verify-migrations", "verify-running", "complete-backup", "verify-backup", "verify-backup-contents",
+        "verify-running", "confirm"]);
+    } });
+    assert.equal(result.reconciled, true);
+    assert.deepEqual(result.migrations, files);
+    assert.equal(records.length, 1);
+    assert.deepEqual(records[0].migrations, files);
+    assert.equal(records[0].mode, "extended");
+    assert.equal(records[0].backup, backup);
+    assert.equal(calls.at(-1), "record");
+
+    const unassessed = { ...adapter,
+      async migrationAssessment() { return null; },
+      async completeBackup() { throw new Error("must not create a backup without assessment"); },
+      async record() { throw new Error("must not record without assessment"); },
+    };
+    await assert.rejects(() => reconcile(unassessed, { target: next, from: old,
+      confirm: async () => { throw new Error("must not confirm without assessment"); } }), /granskad kompatibilitetsbedömning/);
+
+    const unapplied = { ...adapter,
+      async verifyAppliedMigrations() { return false; },
+      async completeBackup() { throw new Error("must not create a backup before migration verification"); },
+      async record() { throw new Error("must not record before migration verification"); },
+    };
+    await assert.rejects(() => reconcile(unapplied, { target: next, from: old,
+      confirm: async () => { throw new Error("must not confirm before migration verification"); } }), /aktiva databasstatus/);
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
+
 test("reconcile rejects extended releases without their verified complete backup", async () => {
   let recorded = false;
   let confirmed = false;

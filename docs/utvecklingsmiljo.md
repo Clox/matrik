@@ -2,13 +2,12 @@
 
 ## Backupövergång #74
 
-Den externa Restic-piloten och återställningsordningen finns i
-[`backupinfrastruktur.md`](backupinfrastruktur.md). Den nya koden för låst
-lokal backup och filbaserad extern backup finns endast i utvecklingsgrenen
-tills ett separat produktionsbeslut fattas. `prod:deploy` och `prod:rollback`
-använder fortfarande befintliga lokala verifierade backupkataloger och deras
-skyddsmarkörer. En extern återställningspunkt ersätter inte dessa sökvägar i
-nuvarande driftsättningsjournal.
+Backupmål, återställningsordning och historik finns i
+[`backupinfrastruktur.md`](backupinfrastruktur.md). Produktionsflödet behåller
+den journalrefererade lokala rollbackpunkten. Vid utökad risk skapar
+`prod:deploy` dessutom en ny komplett redaktionell backup och kräver att samma
+punkt verifieras hos både Google Drive och Dropbox. Kör aldrig
+`retention-apply` som test mot det verkliga repositoryt.
 
 ## Läget på Lenovard den 12 december 2026
 
@@ -35,8 +34,10 @@ Kräver Node.js 22 eller senare och Docker Compose. Kör från en utvecklingsarb
 | `npm run catalog:export -- MÅL [PUBLICERAD_KATALOG [REDAKTIONELL_BACKUP]]` | Skapar ett portabelt, verifierat paket av publicerad katalog och befintlig redaktionell Sheet/Drive-export. Utan sista argument används `exportEditorial` och redaktionell Google-åtkomst. |
 | `npm run test:full` | Skapar en unik PostgreSQL-testdatabas och kör hela Node-testsviten, därefter tas databasen bort. På Windows används `node:22-bookworm` i Docker för Unix-filrättighetssemantik. |
 | `npm run prod:status` / `npm run prod:check` | Läser aktiv Linux-tjänst, arbetskatalog, revision och kodhistorik. Ändrar inte produktion. |
-| `npm run prod:deploy -- --target SHA --confirm SHA` | Kör det uttryckligt beställda produktionsflödet, med extra `MATRIK_PRODUCTION_ACTION=deploy:SHA`. |
-| `npm run prod:rollback -- --target SHA --confirm SHA --queues-clear` | Gör kodåtergång endast efter kontroll av offlineköer och jämförelse av ny verifierad backup med backupen före bytet; kräver `MATRIK_PRODUCTION_ACTION=rollback:SHA`. |
+| `npm run release:verify -- --target FULL_SHA` | Kör full Linux/PostgreSQL-testsvit, backupverktygstester, produktionsbygge och runtime-installation för exakt ren HEAD; skriver privat, hashverifierat releaseunderlag. Körs efter sista committen. |
+| `npm run prod:deploy` | Använder pushad, ren HEAD och dess verifierade underlag. Kontrollerar aktuell produktion, migreringar, backup och diskutrymme och kräver lokal `DRIFTSÄTT` innan byte. Körs utan argument från den committade releasekopian. |
+| `npm run prod:rollback -- --target FULL_SHA --queues-clear` | Gör kodåtergång först efter kontroll av offlineköer och vid utökad risk ny verifierad backup som matchar aktuell data; kräver lokal `ROLLBACK`. Produktionsdata återställs inte. |
+| `npm run prod:reconcile -- --target FULL_SHA --from FULL_SHA [--backup-dir PATH]` | Journalför en redan aktiv och frisk release efter hashkontroll och lokal `AVSTÄM`. Med redan körda migreringar krävs exakt privat migreringsbedömning och en ny komplett backup som återställningsverifieras hos båda leverantörerna. |
 
 `npm run build` är den separata produktionsbyggkontrollen. Inloggningsuppgifter för de två syntetiska kontona finns endast i `~/.matrik-development/test-accounts.json` med privata filrättigheter. Skriv inte in dem i rapporter eller Git. Mailpit finns på `http://127.0.0.1:8026/`; meddelanden skickas bara till lokal SMTP på port 1026. Google-inloggning och redaktionell Google-åtkomst är inte simulerade; testa dem separat med riktiga testuppgifter vid behov.
 
@@ -107,10 +108,10 @@ Det publicerade API:t lämnar recept, ingredienser, relationer, texter, priser, 
 
 ## Produktion och säker kodåtergång
 
-Vanlig commit, push och Git-sammanslagning startar ingen driftsättning i detta repo. `prod:status` och `prod:check` är läsbara. För en **uttrycklig beställning**, kontrollera server, aktiv process, arbetskatalog, revision, remote och ändringar på nytt. Kör på verifierad Linuxserver från utvecklingskopian med exakt pushad målrevision; `prod:deploy` kräver två oberoende explicita markörer (`--confirm SHA` och `MATRIK_PRODUCTION_ACTION=deploy:SHA`). Ett separat kataloglås avvisar parallella körningar. Kommandot kör full Linux/PostgreSQL-svit och bygge, beställer befintlig komplett redaktionell backup via systemd, kontrollerar återställningen igen och håller undan backupen från gallring. Därefter stoppas tjänsten, koden byts, `npm ci` och bygge körs i produktionskatalogen, tjänsten startas och faktisk revision, processkatalog, webb, API och databas kontrolleras. HTTP-kontrollerna väntar upp till 30 sekunder på att tjänsten ska börja lyssna. Fel före start utan migration försöker återställa tidigare kod. Vid fel efter start avbryts automatisk återgång för att skydda eventuella nya skrivningar.
+Vanlig commit, push och Git-sammanslagning startar ingen driftsättning i detta repo. `prod:status` och `prod:check` är läsbara. Inför en uttryckligt beställd publicering kontrolleras server, aktiv process, arbetskatalog, produktionsrevision och remote på nytt. `release:verify` körs efter den sista committen. Därefter används `prod:deploy` från den rena, committade releasekopian; ett separat kataloglås avvisar parallella körningar och operatören bekräftar exakt revisionspar med `DRIFTSÄTT`. Kommandot verifierar releaseunderlaget, migreringar, backupskydd och diskutrymme. Vid utökad risk skapar det en komplett backup och kontrollerar samma punkt hos båda externa målen. Därefter stoppas tjänsten, koden byts, tjänsten startas och faktisk revision, processkatalog, webb, API och databas verifieras. Fel efter start stoppar automatisk kodåtergång när den nya servern kan ha tagit emot skrivningar.
 
-Nya migrationsfiler kräver `--migration-assessment /privat/bedomning.json` med exakt `from`, `to`, `files` (samma ordning som Git-diffen) och `backwardCompatible: true` efter separat teknisk granskning. Ändrade eller borttagna migrationer avvisas. Den nya migrationen körs transaktionellt med produktionsägarens separata miljöfil efter verifierad backup och före kodbyte. En misslyckad migration stoppar bytet. Bedömningen är ett manuellt ansvar; kommandot kan inte bevisa semantisk bakåtkompatibilitet.
+Nya migrationsfiler kräver `--migration-assessment /privat/bedomning.json` med exakt `from`, `to`, `files` (samma ordning som Git-diffen) och `backwardCompatible: true` efter separat teknisk granskning. Ändrade eller borttagna migrationer avvisas. Migreringen körs transaktionellt med produktionsägarens separata miljöfil efter verifierad backup och före kodbyte. En misslyckad migration stoppar bytet. Bedömningen är ett manuellt ansvar; kommandot kan inte bevisa semantisk bakåtkompatibilitet.
 
-Om kommandot avbryts **efter** tjänststart men målrevisionen faktiskt körs, gör ingen automatisk rollback. Kontrollera tjänst, processkatalog, revision, webb, API, databas och backup. En saknad åtgärdsjournal kan därefter stämmas av med `MATRIK_PRODUCTION_ACTION=reconcile:MÅL_SHA node scripts/production-action.js reconcile --target MÅL_SHA --confirm MÅL_SHA --from TIDIGARE_SHA --backup-dir ABSOLUT_BACKUPKATALOG`. Avstämningen kräver verifierad produktionsrevision och backup, tom eller annan senaste journalpost samt inga migreringar; den ändrar endast journalen. Använd den aldrig för att dölja ett faktiskt driftfel.
+Om kommandot avbryts **efter** tjänststart men målrevisionen faktiskt körs, gör ingen automatisk rollback. Kontrollera tjänst, processkatalog, revision, webb, API, databas och backup. En saknad åtgärdsjournal kan stämmas av först när exakt releaseartefakt och sparad rollbackbyggnad matchar, processen är frisk och målrevisionen är pushad. Vanlig avstämning verifierar en befintlig komplett backup. Om en migrering redan körts krävs dessutom exakt privat kompatibilitetsbedömning och att migreringen finns i `schema_migrations`; verktyget skapar då en aktuell komplett redaktionell backup och verifierar den hos båda målen innan lokal `AVSTÄM`. Avstämningen kör aldrig om migreringen och återställer aldrig produktionsdata. Den bevarar migreringslistan i journalen, vilket fortsätter att blockera en osäker rollback till äldre kod.
 
 `prod:rollback` är bara för den senast registrerade driftsättningen. Den kräver samma exakta markörer, `--queues-clear` efter faktisk kontroll av frånkopplade enheter och en ny komplett backup. Databasens 15 tabellavtryck, lokalt arkiverade filer och externa backupfiler jämförs mot backupen före bytet. En skillnad eller migration stoppar automatisk kodåtergång; ingen äldre databas återställs automatiskt. Vid lika data återinstalleras tidigare kod och driftkontrollerna upprepas. Backupmappen och åtgärdsloggen är privata. Simuleringsläget (`--simulate SÖKVÄG`) accepterar endast en markerad katalog under systemets temporära katalog, avvisar symboliska länkar för statusfilerna och använder en helt separat adapter utan `systemctl`, Docker, produktionsbackup eller produktionsarbetskopia.

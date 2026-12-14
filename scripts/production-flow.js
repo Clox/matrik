@@ -222,22 +222,44 @@ export async function reconcile(adapter, { target, from, backupPath = null, conf
   const release = await adapter.inspect();
   if (release.revision !== target || !release.active || !release.clean || !release.correctDirectory || !release.pushed)
     throw new Error("Produktionsrevision eller driftstatus avviker vid avstämning.");
-  if (!await adapter.isAncestor(from, target) || (await adapter.migrations(from, target)).length)
-    throw new Error("Tidigare revision eller migreringar kan inte verifieras.");
+  if (!await adapter.isAncestor(from, target))
+    throw new Error("Tidigare revision kan inte verifieras.");
+  const migrations = await adapter.migrations(from, target);
+  const migrationAssessment = await adapter.migrationAssessment?.(from, target, migrations);
+  if (migrations.length && (!migrationAssessment?.valid || migrationAssessment.from !== from ||
+      migrationAssessment.to !== target || migrationAssessment.backwardCompatible !== true ||
+      JSON.stringify(migrationAssessment.files) !== JSON.stringify(migrations)))
+    throw new Error("Redan körda migreringar kräver en exakt granskad kompatibilitetsbedömning.");
+  if (migrations.length && (typeof adapter.verifyAppliedMigrations !== "function" ||
+      !await adapter.verifyAppliedMigrations(migrations)))
+    throw new Error("Migreringarnas aktiva databasstatus kunde inte verifieras.");
   const existing = await adapter.lastDeployment();
   if (existing?.to === target) throw new Error("Driftsättningen är redan journalförd.");
 
   const rollbackArtifact = await adapter.findRollbackArtifact(from, target);
   if (!rollbackArtifact || !["code-only", "extended"].includes(rollbackArtifact.mode))
     throw new Error("Verifierad tidigare kodartefakt saknas för avstämningen.");
+  if (migrations.length && rollbackArtifact.mode !== "extended")
+    throw new Error("En driftsättning med migrering kräver en utökad rollbackartefakt.");
   const evidence = await adapter.verifyRelease(target);
   if (!evidence.valid || evidence.artifact?.sha256 !== rollbackArtifact.artifactSha256)
     throw new Error("Verifierad målrevision och sparad kodartefakt stämmer inte överens.");
   await adapter.verifyInstalledArtifact(target, evidence);
+  if (migrations.length) await adapter.verifyRunning(target);
   let backup = null;
-  if (backupPath) {
+  if (migrations.length) {
+    if (backupPath)
+      throw new Error("Avstämning med migrering skapar en ny backup från aktuella produktionsdata.");
+    if (typeof adapter.completeBackup !== "function" || typeof adapter.verifyBackup !== "function")
+      throw new Error("Komplett backup och återställningskontroll saknas för migreringsavstämning.");
+    backup = await adapter.completeBackup();
+    await adapter.verifyBackup(backup);
+  } else if (backupPath) {
+    backup = backupPath;
+  }
+  if (backup) {
     const backupRoot = await fs.realpath(await adapter.backupRoot());
-    const suppliedBackup = path.resolve(backupPath);
+    const suppliedBackup = path.resolve(backup);
     const suppliedStat = await fs.lstat(suppliedBackup);
     const verifiedBackup = await fs.realpath(suppliedBackup);
     if (suppliedStat.isSymbolicLink() || !suppliedStat.isDirectory() || path.dirname(verifiedBackup) !== backupRoot)
@@ -255,14 +277,16 @@ export async function reconcile(adapter, { target, from, backupPath = null, conf
     await adapter.verifyBackupContents(verifiedBackup);
     backup = verifiedBackup;
   }
-  if (rollbackArtifact.mode === "extended" && !backupPath)
-    throw new Error("Utökad driftsättning kräver --backup-dir för avstämning.");
-  if (backupPath) backup = await fs.realpath(backupPath);
+  if (rollbackArtifact.mode === "extended" && !backup)
+    throw new Error(migrations.length
+      ? "Utökad migreringsavstämning kräver en komplett verifierad backup."
+      : "Utökad driftsättning kräver --backup-dir för avstämning.");
   await adapter.verifyRunning(target);
-  const summary = { from, to: target, mode: rollbackArtifact.mode, backup };
+  const summary = { from, to: target, mode: rollbackArtifact.mode, backup, migrations };
   await confirm(summary);
-  await adapter.record({ kind: "deploy", from, to: target, backup, migrations: [],
-    mode: rollbackArtifact.mode, risk: { level: rollbackArtifact.mode === "extended" ? "extended" : "normal", reasons: ["reconciled deployment"] },
+  await adapter.record({ kind: "deploy", from, to: target, backup, migrations,
+    mode: rollbackArtifact.mode, risk: { level: rollbackArtifact.mode === "extended" ? "extended" : "normal",
+      reasons: [migrations.length ? "reconciled after verified migration" : "reconciled deployment"] },
     rollbackArtifactDirectory: rollbackArtifact.directory });
-  return { from, to: target, backup, mode: rollbackArtifact.mode, reconciled: true };
+  return { from, to: target, backup, migrations, mode: rollbackArtifact.mode, reconciled: true };
 }

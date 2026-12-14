@@ -13,6 +13,7 @@ import { artifactCompatibility as compareArtifact, hashTree, verifyReleaseEviden
 import { readDeploymentJob, validDeploymentJobId, writeDeploymentJob } from "./deployment-jobs.js";
 import { quietSubprocess } from "./quiet-subprocess.js";
 import { isBackupOnlyCheckout } from "./backup-checkpoint.js";
+import { removeInstallDirectory, resolveInstallDirectory } from "./install-artifact.js";
 
 const action = process.argv[2];
 const option = name => { const i=process.argv.indexOf(name); return i<0 ? null : process.argv[i+1]; };
@@ -78,15 +79,17 @@ async function confirmLocalRollback({ from, to, mode, backupRequired }) {
       "Produktionsdata återställs aldrig av detta kommando.",
     ], phrase: "ROLLBACK" });
 }
-async function confirmLocalReconcile({ from, to, mode, backup }) {
+async function confirmLocalReconcile({ from, to, mode, backup, migrations = [] }) {
   return confirmLocalAction({ heading: "Avstämning – journalpost för redan aktiv kod:", from, to,
     details: [
       `Läge: ${mode === "extended" ? "utökad risk" : "kod-only"}`,
+      `Migreringar: ${migrations.length ? migrations.join(", ") : "inga"}`,
       `Backup: ${backup || "ingen ny backup krävs för kod-only"}`,
       "Endast driftsättningsjournalen ändras; kod och produktionsdata lämnas orörda.",
     ], phrase: "AVSTÄM" });
 }
-const verifyLocalRelease = (revision) => verifyReleaseEvidence(root, revision, { requirePushed: true });
+const verifyLocalRelease = (revision, options = {}) =>
+  verifyReleaseEvidence(root, revision, { requirePushed: true, ...options });
 
 async function subprocess(command,args,cwd,env) {
   const child=spawn(command,args,{cwd,env,stdio:"inherit"});
@@ -367,7 +370,7 @@ async function realAdapter() {
         correctDirectory:current.WorkingDirectory===prod && processDir===prod,ancestor,pushed,
         environment:{platform:process.platform,architecture:process.arch,...processNode}};
     },
-    verifyRelease:verifyLocalRelease,
+    verifyRelease:revision=>verifyLocalRelease(revision,{allowHistorical:action==="reconcile"}),
     verifyInstalledArtifact:async(revision,evidence)=>{
       if(run("git",["rev-parse","HEAD"],prod)!==revision)throw new Error("Produktions-HEAD stämmer inte med den verifierade målrevisionen.");
       const installed=await fs.realpath(path.join(prod,"dist"));
@@ -393,6 +396,19 @@ async function realAdapter() {
       if(lines.some(line=>!line.startsWith("A\t"))) throw new Error("Ändrade eller borttagna migreringar kräver manuell driftsättningsplan.");
       return lines.map(line=>line.slice(2));
     },
+    verifyAppliedMigrations:async files=>{
+      const expected=files.map(file=>{
+        const name=path.posix.basename(file);
+        if(!/^\d{3}_[a-z0-9_]+\.sql$/.test(name))throw new Error("Migreringsnamn har ett ogiltigt format.");
+        return name;
+      }).sort();
+      if(!expected.length)return true;
+      const list=expected.map(name=>`'${name}'`).join(",");
+      const query=`SELECT name FROM schema_migrations WHERE name = ANY (ARRAY[${list}]) ORDER BY name`;
+      const actual=run("docker",["exec",runtime.MATRIK_PG_CONTAINER,"psql","-U",runtime.MATRIK_PG_OWNER_ROLE||"matrik_owner",
+        "-d",runtime.MATRIK_PG_DB||"matrik","-At","-c",query],prod).split("\n").filter(Boolean);
+      return JSON.stringify(actual)===JSON.stringify(expected);
+    },
     testFull:async()=>subprocess("npm",["run","test:full"],root,process.env),
     build:async()=>subprocess("npm",["run","build"],root,process.env),
     completeBackup:async()=>{
@@ -417,7 +433,8 @@ async function realAdapter() {
           ? [path.join(root,"scripts/backup-multi.py"),"--protect-deployment","--backup-dir",backup]
           : [path.join(root,"scripts/backup-offsite.py"),"backup","--protect-deployment","--backup-dir",backup],{cwd:root,env});
       }
-      await fs.writeFile(path.join(backup,".matrik-deployment-hold"),JSON.stringify({action,target,at:new Date().toISOString()}),{mode:0o600});
+      const markerAction=action==="rollback"?"rollback":"deploy";
+      await fs.writeFile(path.join(backup,".matrik-deployment-hold"),JSON.stringify({action:markerAction,target,at:new Date().toISOString()}),{mode:0o600});
     },
     verifyBackupContents:async backup=>quietSubprocess(process.execPath,["scripts/verify-backup.js","--backup-dir",backup],{cwd:prod,env}),
     migrate:async()=>subprocess(process.execPath,["scripts/migrate-db.js"],root,{...env,...provision}),
@@ -428,17 +445,18 @@ async function realAdapter() {
       if(run("git",["rev-parse","HEAD"],prod)!==before || run("git",["status","--porcelain=v1"],prod))
         throw new Error("Produktionsrevisionen eller arbetskopian ändrades före kodbyte.");
       if(run("git",["rev-parse",revision],prod)!==revision)throw new Error("Målrevisionen saknas på produktionsservern efter Git-hämtning.");
-      let selectedArtifact=artifactDirectory;
+      let selectedArtifact=null;
       let rollbackMetadata=null;
       if(rollbackArtifactDirectory) {
         rollbackMetadata=await verifyRollbackArtifact(rollbackArtifactDirectory,revision,before,allowExtendedRollback);
-        selectedArtifact=rollbackMetadata.directory;
+        selectedArtifact=await resolveInstallDirectory({rollbackArtifactDirectory:rollbackMetadata.directory});
       } else if(artifactDirectory && artifact) {
         const artifactPath=await fs.realpath(artifactDirectory);
         const verified=await verifyLocalRelease(revision);
         if(!verified.valid || artifactPath!==await fs.realpath(verified.artifactDirectory) ||
             verified.artifact.sha256!==artifact.sha256)
           throw new Error("Byggartefakten ändrades eller saknar verifierarens signerade attestering.");
+        selectedArtifact=await resolveInstallDirectory({artifactDirectory});
       } else throw new Error("Verifierad byggartefakt saknas.");
       const previousLock=crypto.createHash("sha256").update(run("git",["show",`${before}:package-lock.json`],prod)).digest("hex");
       const nextLock=crypto.createHash("sha256").update(run("git",["show",`${revision}:package-lock.json`],prod)).digest("hex");
@@ -475,7 +493,7 @@ async function realAdapter() {
       stageStarted=performance.now();
       await subprocess("git",["checkout","--detach",revision],prod,process.env);
       if(previousLock!==nextLock)await subprocess("npm",["ci"],prod,env);
-      await fs.rm(path.join(prod,"dist"),{recursive:true,force:true});
+      await removeInstallDirectory(path.join(prod,"dist"));
       await fs.cp(selectedArtifact,path.join(prod,"dist"),{recursive:true,errorOnExist:true,force:false});
       await onStep?.({name:"install-code",state:"completed",elapsedMs:Math.round(performance.now()-stageStarted)});
       return {previousArtifactDirectory,rollbackArtifactDirectory:previousArtifactDirectory};
@@ -492,7 +510,7 @@ async function realAdapter() {
       const artifactPath=rollbackArtifactDirectory || previousArtifactDirectory;
       if(!artifactPath)throw new Error("Tidigare verifierad webbbyggnad saknas för kodrollback.");
       const currentDist=path.join(prod,"dist");
-      await fs.rm(currentDist,{recursive:true,force:true});
+      await removeInstallDirectory(currentDist);
       await fs.cp(artifactPath,currentDist,{recursive:true,errorOnExist:true,force:false});
       const restoreLock=crypto.createHash("sha256").update(run("git",["show",`${revision}:package-lock.json`],prod)).digest("hex");
       const installedLock=crypto.createHash("sha256").update(run("git",["show",`${installedRevision}:package-lock.json`],prod)).digest("hex");
