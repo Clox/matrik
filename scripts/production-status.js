@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { retryStatusInUserSystemd } from "./prod-status-systemd.js";
 
 const action = process.argv[2] || "status";
 if (!["status", "check"].includes(action)) throw new Error("Använd status eller check.");
@@ -10,7 +12,25 @@ const values = Object.fromEntries(props.split("\n").map(line => line.split(/=(.*
 const serviceDir = values.WorkingDirectory && path.resolve(values.WorkingDirectory);
 if (!serviceDir || !fs.existsSync(path.join(serviceDir, ".git"))) throw new Error("Produktionskatalogen kunde inte verifieras från matrik.service.");
 const pid = Number(values.MainPID);
-const processDir = pid > 0 && process.platform === "linux" ? fs.realpathSync(`/proc/${pid}/cwd`) : null;
+let processDir = null;
+if (pid > 0 && process.platform === "linux") {
+  try {
+    processDir = fs.realpathSync(`/proc/${pid}/cwd`);
+  } catch (error) {
+    const status = retryStatusInUserSystemd({
+      error,
+      action,
+      cwd: process.cwd(),
+      scriptPath: fileURLToPath(import.meta.url),
+      alreadyRetried: process.env.MATRIK_PROD_STATUS_SYSTEMD === "1",
+    });
+    if (status !== null) {
+      process.exitCode = status;
+      process.exit();
+    }
+    throw error;
+  }
+}
 const production = run("git", ["rev-parse", "HEAD"], serviceDir);
 const dirty = run("git", ["status", "--porcelain=v1"], serviceDir);
 const target = run("git", ["rev-parse", "HEAD"], process.cwd());
