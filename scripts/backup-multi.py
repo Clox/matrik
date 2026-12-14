@@ -141,7 +141,11 @@ def perform(root, targets, include_editorial, local_runner=run, uploader=upload)
 def perform_existing(root, targets, source, uploader=upload):
     source = validate_source(root, source)
     pending = read_pending(root, targets)
-    pending = {name: pending.get(name, source) for name in targets}
+    if set(targets) != {"drive", "dropbox"}:
+        raise RuntimeError("Protected deployment backups require both independent providers")
+    if any(pending_source != source for pending_source in pending.values()):
+        raise RuntimeError("An older backup remains pending; protected deployment was refused")
+    pending = {name: source for name in targets}
     save_pending(root, pending)
     errors = {}
     for name, target in targets.items():
@@ -151,6 +155,8 @@ def perform_existing(root, targets, source, uploader=upload):
         except RuntimeError as error:
             errors[name] = str(error)
         save_pending(root, pending)
+    if errors or pending:
+        raise RuntimeError("Both providers must verify the protected deployment backup")
     return {"backup": str(source), "protectedDeployment": True,
             "verifiedTargets": sorted(set(targets) - set(pending)),
             "pendingTargets": sorted(pending), "errors": errors}

@@ -39,15 +39,17 @@ test("bild-API kräver systemadministratör och sparar appval separat från publ
     const catalogText = JSON.stringify(catalog);
     await fs.writeFile(path.join(dir, "catalog.json"), catalogText);
     await fs.writeFile(env.MATRIK_IMAGE_DISPLAY_FILE, JSON.stringify({ M001: { x: 42, y: 25, zoom: 1.2 } }));
-    child = spawn(process.execPath, ["server/index.js"], { env, stdio: ["ignore", "pipe", "pipe"] });
-    let logs = "";
-    child.stdout.on("data", (value) => { logs += value; });
-    child.stderr.on("data", (value) => { logs += value; });
-    for (let attempt = 0; attempt < 100; attempt++) {
-      if (child.exitCode !== null) throw Error(logs);
-      if (logs.includes("Matrik API")) break;
+    child = spawn(process.execPath, ["server/index.js"], { env, stdio: "ignore" });
+    let ready = false;
+    for (let attempt = 0; attempt < 300; attempt++) {
+      if (child.exitCode !== null) throw new Error("Testservern avslutades före start.");
+      try {
+        const response = await fetch(`${origin}/api/status`);
+        if (response.ok) { ready = true; break; }
+      } catch {}
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
+    assert.ok(ready, "Testservern svarade inte inom 15 sekunder.");
     const login = async (id) => {
       const response = await fetch(`${origin}/auth/email/login`, { method: "POST", headers: { origin, "Content-Type": "application/json" },
         body: JSON.stringify({ email: `${id}@example.invalid`, password }) });

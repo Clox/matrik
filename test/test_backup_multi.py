@@ -71,12 +71,31 @@ class MultiDestinationTest(unittest.TestCase):
                 if target["name"] == "drive":
                     raise RuntimeError("Drive unavailable")
 
-            outcome = MODULE.perform_existing(root, targets, source, upload)
+            with self.assertRaisesRegex(RuntimeError, "Both providers must verify"):
+                MODULE.perform_existing(root, targets, source, upload)
             self.assertEqual(called, [("drive", True), ("dropbox", True)])
-            self.assertEqual(outcome["verifiedTargets"], ["dropbox"])
-            self.assertEqual(outcome["pendingTargets"], ["drive"])
             self.assertEqual(json.loads(MODULE.pending_path(root).read_text()),
                              {"drive": str(source)})
+
+    def test_deployment_protection_refuses_older_pending_backup(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            old = root / "old"
+            current = root / "deployment"
+            for source in (old, current):
+                source.mkdir()
+                (source / "manifest.json").write_text("{}")
+            targets = {"drive": {"name": "drive"}, "dropbox": {"name": "dropbox"}}
+            MODULE.save_pending(root, {"drive": old})
+            uploads = []
+
+            with self.assertRaisesRegex(RuntimeError, "older backup remains pending"):
+                MODULE.perform_existing(root, targets, current,
+                                        lambda *args: uploads.append(args))
+
+            self.assertEqual(uploads, [])
+            self.assertEqual(json.loads(MODULE.pending_path(root).read_text()),
+                             {"drive": str(old)})
 
     def test_failed_new_upload_keeps_older_pending_point_protected(self):
         with tempfile.TemporaryDirectory() as temporary:
