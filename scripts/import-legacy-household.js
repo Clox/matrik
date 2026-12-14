@@ -4,6 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import { database, transaction } from "../server/db.js";
+import { createAutomaticPerson } from "../server/membership-person.js";
 
 const sourceArg = process.argv.indexOf("--source-dir");
 if (sourceArg < 0 || !process.argv[sourceArg + 1])
@@ -51,6 +52,7 @@ const result = await transaction(async (client) => {
   for (const operation of appliedOperations || []) await client.query(
     "INSERT INTO applied_operations(household_id,operation_id,digest) VALUES($1,$2,$3)",
     [householdId,operation.id,operation.digest]);
+  await createAutomaticPerson(client, ownerId, householdId);
   await client.query("INSERT INTO migration_imports(source_key,household_id,source_digest) VALUES('legacy-first-household',$1,$2)",
     [householdId,digest]);
   return { householdId, alreadyImported: false };
@@ -66,14 +68,15 @@ const { rows } = await database().query(
    FROM household_plans p WHERE p.household_id=$1`, [result.householdId]);
 const actual = rows[0];
 for (const [key, count] of Object.entries({ meals:plan.entries.length,
-  shopping_history:(plan.history || []).length, people:(people || []).length,
+  shopping_history:(plan.history || []).length, people:(people || []).length + 1,
   ratings:(ratings || []).length, rating_history:(ratingHistory || []).length,
   operations:(appliedOperations || []).length }))
   if (Number(actual[key]) !== count) throw new Error(`Importkontrollen misslyckades: ${key}.`);
 if (Number(actual.revision) !== plan.revision) throw new Error("Planrevisionen ändrades vid import.");
 const importedDocument = await database().query("SELECT document FROM household_plans WHERE household_id=$1", [result.householdId]);
 assert.deepStrictEqual(importedDocument.rows[0].document, document, "Planeringsaggregatet ändrades vid import.");
-const importedPeople = await database().query("SELECT id,name,created_at AS \"createdAt\",archived_at AS \"archivedAt\" FROM people WHERE household_id=$1", [result.householdId]);
+const importedPeople = await database().query(`SELECT id,name,created_at AS "createdAt",archived_at AS "archivedAt" FROM people WHERE household_id=$1 AND id NOT IN
+  (SELECT person_id FROM person_account_links WHERE household_id=$1 AND origin='automatic')`, [result.householdId]);
 const iso = (value) => value ? new Date(value).toISOString() : null;
 assert.deepStrictEqual(
   importedPeople.rows.map((row) => [row.id,row.name,iso(row.createdAt),iso(row.archivedAt)]).sort(),

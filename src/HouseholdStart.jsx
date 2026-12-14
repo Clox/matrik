@@ -187,7 +187,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
             <p>{t("Du blir")} {t(roleName[preview.role]) || preview.role}.</p>
             {preview.preparedPersonId && <label className="household-join-choice">
               <input type="checkbox" checked={linkPersonConfirmed} onChange={(event) => setLinkPersonConfirmed(event.target.checked)} />
-              <span>{t("Koppla mitt konto till den föreslagna personposten och behåll dess omdömen.")}</span>
+              <span>{t("Koppla mitt konto till den föreslagna personen och behåll omdömena.")}</span>
             </label>}
             {hasVisiblePrevious && <div className="household-join-visibility">
               <label className="household-join-choice">

@@ -987,6 +987,12 @@ app.use((error, req, res, next) => {
         : error.message,
   });
 });
+// The previous server is stopped by deployment before this process starts.
+// Complete the backfill and turn on enforcement atomically before accepting requests.
+if (process.env.MATRIK_DATABASE_URL) {
+  const { database } = await import("./db.js");
+  await database().query("SELECT activate_membership_people()");
+}
 app.listen(port, "127.0.0.1", () =>
   console.log(`Matrik API på http://127.0.0.1:${port}`),
 );

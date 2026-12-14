@@ -238,6 +238,8 @@ test("isolated HTTP: password session, CSRF, registration step and household iso
         await client.query("DELETE FROM invites WHERE household_id=$1",[householdId]);
         await client.query("DELETE FROM household_plans WHERE household_id=$1",[householdId]);
         await client.query("DELETE FROM memberships WHERE household_id=$1",[householdId]);
+        await client.query("DELETE FROM person_account_links WHERE household_id=$1",[householdId]);
+        await client.query("DELETE FROM people WHERE household_id=$1",[householdId]);
         await client.query("DELETE FROM households WHERE id=$1",[householdId]);
       }
       await client.query("DELETE FROM account_challenges WHERE account_id=ANY($1)",[ids]);

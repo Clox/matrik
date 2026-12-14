@@ -11,6 +11,8 @@ import { deploy, inspectDeployment, reconcile as reconcileProduction, rollback }
 import { classifyDeploymentRisk } from "./deployment-risk.js";
 import { artifactCompatibility as compareArtifact, hashTree, verifyReleaseEvidence } from "./release-evidence.js";
 import { readDeploymentJob, validDeploymentJobId, writeDeploymentJob } from "./deployment-jobs.js";
+import { quietSubprocess } from "./quiet-subprocess.js";
+import { isBackupOnlyCheckout } from "./backup-checkpoint.js";
 
 const action = process.argv[2];
 const option = name => { const i=process.argv.indexOf(name); return i<0 ? null : process.argv[i+1]; };
@@ -272,7 +274,18 @@ async function realAdapter() {
     const problems=[];
     const currentRevision=run("git",["rev-parse","HEAD"],prod);
     const entries=await productionEntries();
-    const deployment=[...entries].reverse().find(item=>item.to===currentRevision);
+    let deployment=[...entries].reverse().find(item=>item.to===currentRevision);
+    if (!deployment) {
+      const latest=entries.at(-1);
+      if (latest?.to && ["deploy","rollback"].includes(latest.kind)) {
+        let ancestor=false, changedFiles=[];
+        try {
+          ancestor=run("git",["merge-base",latest.to,currentRevision],prod)===latest.to;
+          changedFiles=run("git",["diff","--name-only","--no-renames",latest.to,currentRevision],prod).split("\n").filter(Boolean);
+        } catch { /* An unverifiable history is not a valid checkpoint. */ }
+        if (isBackupOnlyCheckout({journalRevision:latest.to,currentRevision,ancestor,changedFiles})) deployment=latest;
+      }
+    }
     const checkpoint=deployment?.backup ? deployment : [...entries].reverse().find(item=>item.backup);
     let localRollback=false;
     let localBackupAt=null;
@@ -384,9 +397,9 @@ async function realAdapter() {
     build:async()=>subprocess("npm",["run","build"],root,process.env),
     completeBackup:async()=>{
       const previous=new Set(await fs.readdir(backupRoot).catch(()=>[]));
-      await subprocess("systemctl",["--user","start","matrik-editorial-backup.service"],prod,process.env);
-      if(run("systemctl",["--user","show","matrik-editorial-backup.service","-p","Result","--value"],prod)!=="success")
-        throw new Error("Komplett backup avslutades inte framgångsrikt.");
+      // Run the same backup program with the same configuration, but do not
+      // forward provider diagnostics, which may contain credentials.
+      await quietSubprocess("python3",["scripts/backup-multi.py","--include-editorial"],{cwd:prod,env});
       const added=(await fs.readdir(backupRoot,{withFileTypes:true}))
         .filter(entry=>entry.isDirectory() && /^\d{4}-\d{2}-\d{2}T/.test(entry.name) && !previous.has(entry.name))
         .map(entry=>entry.name).sort();
@@ -397,16 +410,16 @@ async function realAdapter() {
       return backup;
     },
     verifyBackup:async backup=>{
-      await subprocess(process.execPath,["scripts/verify-backup.js","--backup-dir",backup],prod,env);
+      await quietSubprocess(process.execPath,["scripts/verify-backup.js","--backup-dir",backup],{cwd:prod,env});
       if (env.MATRIK_DEPLOY_OFFSITE_REQUIRED === "1") {
         const dual=Boolean(env.MATRIK_OFFSITE_TARGETS_FILE);
-        await subprocess("python3",dual
+        await quietSubprocess("python3",dual
           ? [path.join(root,"scripts/backup-multi.py"),"--protect-deployment","--backup-dir",backup]
-          : [path.join(root,"scripts/backup-offsite.py"),"backup","--protect-deployment","--backup-dir",backup],root,env);
+          : [path.join(root,"scripts/backup-offsite.py"),"backup","--protect-deployment","--backup-dir",backup],{cwd:root,env});
       }
       await fs.writeFile(path.join(backup,".matrik-deployment-hold"),JSON.stringify({action,target,at:new Date().toISOString()}),{mode:0o600});
     },
-    verifyBackupContents:async backup=>subprocess(process.execPath,["scripts/verify-backup.js","--backup-dir",backup],prod,env),
+    verifyBackupContents:async backup=>quietSubprocess(process.execPath,["scripts/verify-backup.js","--backup-dir",backup],{cwd:prod,env}),
     migrate:async()=>subprocess(process.execPath,["scripts/migrate-db.js"],root,{...env,...provision}),
     install:async(revision,{artifactDirectory,artifact,rollbackArtifactDirectory,risk,allowExtendedRollback=false,onStep}={})=>{
       const current=service();
@@ -547,8 +560,17 @@ async function realAdapter() {
 
 const adapter=simulationRoot ? await fakeAdapter(simulationRoot) : await realAdapter();
 const lock=simulationRoot ? path.join(await fs.realpath(simulationRoot),"deploy.lock") : path.join(os.homedir(),".local/share/matrik-production-deploy.lock");
-const assessmentPath=option("--migration-assessment");
-const assessment=assessmentPath ? JSON.parse(await fs.readFile(path.resolve(assessmentPath),"utf8")) : null;
+const assessmentPath=option("--migration-assessment") || process.env.MATRIK_MIGRATION_ASSESSMENT || null;
+let assessment = null;
+if (assessmentPath) {
+  const file = path.resolve(assessmentPath);
+  if (!simulationRoot) {
+    const info = await fs.lstat(file);
+    if (!info.isFile() || info.isSymbolicLink() || (info.mode & 0o077) !== 0 || info.uid !== process.getuid())
+      throw new Error("Migreringsbedömningen måste vara en privat vanlig fil som ägs av operatören.");
+  }
+  assessment = JSON.parse(await fs.readFile(file,"utf8"));
+}
 async function updateJob(event) {
   const safeEvent={...event,at:new Date().toISOString()};
   if(!jobId) {

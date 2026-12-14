@@ -10,9 +10,9 @@ const root = path.resolve(import.meta.dirname, "..");
 const old = "a".repeat(40);
 const next = "b".repeat(40);
 
-async function call(action, dir, target, extra = []) {
+async function call(action, dir, target, extra = [], environment = process.env) {
   const child = spawn(process.execPath, ["scripts/production-action.js", action, "--target", target, "--simulate", dir, ...extra], {
-    cwd: root, env: process.env, stdio: ["ignore", "pipe", "pipe"],
+    cwd: root, env: environment, stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (part) => { output += part; });
@@ -111,6 +111,17 @@ test("migration changes require an exact compatibility assessment and remain ext
       "backup:complete", "backup:verify", "db:migrate", `install:${next}`, "restart", "verify:service,web,api,db", "record",
     ]);
   } finally { await fs.rm(sim.directory, { recursive: true, force: true }); }
+});
+
+test("migration assessment can be supplied from the local environment without CLI arguments", async () => {
+  const sim = await simulation({migrations:["migrations/999_additive.sql"],risk:{level:"extended",reasons:["migration"]},assessment:{from:old,to:next,files:["migrations/999_additive.sql"],backwardCompatible:true}});
+  try {
+    const assessmentFile=path.join(sim.directory,"assessment.json");
+    await fs.writeFile(assessmentFile,JSON.stringify((await sim.state()).assessment),{mode:0o600});
+    const result=await call("deploy",sim.directory,next,[],{...process.env,MATRIK_MIGRATION_ASSESSMENT:assessmentFile});
+    assert.equal(result.code,0,result.output);
+    assert.ok((await sim.operations()).includes("db:migrate"));
+  } finally { await fs.rm(sim.directory,{recursive:true,force:true}); }
 });
 
 test("missing evidence, changed ancestry, insufficient backup, and disk shortage block before install", async () => {

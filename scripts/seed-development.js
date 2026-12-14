@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import argon2 from "argon2";
 import { database } from "../server/db.js";
 import { emptyMealPlan } from "../shared/meal-plan.js";
+import { createAutomaticPerson, bumpPeopleRevision } from "../server/membership-person.js";
 
 if (process.env.MATRIK_ENVIRONMENT !== "development" || !process.env.MATRIK_DEV_HOME)
   throw new Error("Utvecklingsmarkör och privat datakatalog krävs.");
@@ -48,7 +49,11 @@ try {
     }
     for (const [accountId, role] of [[owner, "owner"], [member, memberRole]]) {
       result = await client.query("SELECT 1 FROM memberships WHERE account_id=$1 AND household_id=$2 AND left_at IS NULL", [accountId, id]);
-      if (!result.rowCount) await client.query("INSERT INTO memberships(id,account_id,household_id,role) VALUES($1,$2,$3,$4)", [crypto.randomUUID(), accountId, id, role]);
+      if (!result.rowCount) {
+        await client.query("INSERT INTO memberships(id,account_id,household_id,role) VALUES($1,$2,$3,$4)", [crypto.randomUUID(), accountId, id, role]);
+        await createAutomaticPerson(client, accountId, id);
+        await bumpPeopleRevision(client, id);
+      }
     }
   }
   await household("Utvecklingshem", ids[accounts[0].email], ids[accounts[1].email], "member");
@@ -76,13 +81,8 @@ try {
         await update({ type: "finalizeInventory", id: plan.draft.id });
       }
     }
-    const person = await client.query("SELECT id FROM people WHERE household_id=$1 AND name='Testadministratör' AND archived_at IS NULL", [householdId]);
-    const personId = person.rows[0]?.id || crypto.randomUUID();
-    if (!person.rowCount) {
-      await client.query("INSERT INTO people(id,household_id,name,created_at) VALUES($1,$2,'Testadministratör',now())", [personId, householdId]);
-    }
-    const link = await client.query("SELECT 1 FROM person_account_links WHERE person_id=$1 AND revoked_at IS NULL", [personId]);
-    if (!link.rowCount) await client.query("INSERT INTO person_account_links(id,person_id,account_id,household_id) VALUES($1,$2,$3,$4)", [crypto.randomUUID(), personId, ids[accounts[0].email], householdId]);
+    const person = await client.query("SELECT person_id AS id FROM person_account_links WHERE household_id=$1 AND account_id=$2 AND revoked_at IS NULL", [householdId, ids[accounts[0].email]]);
+    const personId = person.rows[0].id;
     if (recipes.length) {
       const rating = await client.query("SELECT 1 FROM ratings WHERE person_id=$1 AND recipe_id=$2", [personId, recipes[0].id]);
       if (!rating.rowCount) {

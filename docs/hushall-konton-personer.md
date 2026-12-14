@@ -1,0 +1,17 @@
+# Hushåll, konton och personliga omdömen
+
+Ett aktivt medlemskap har exakt en aktiv person i samma hushåll. En unik databasindexering begränsar kontot till en aktiv koppling per hushåll och en person till ett aktivt konto. Uppskjutna databaskontroller avvisar en transaktion som lämnar ett aktivt medlemskap utan aktiv person. Skapande av hushåll och accepterad inbjudan skapar medlemskap och person i samma transaktion, om inte en explicit vald befintlig person används. Inbjudnings- och medlemskapslås samt unika index skyddar samtidiga försök.
+
+En person kan finnas utan konto. En medlem kan uttryckligen välja en sådan aktiv person. Den automatiska personen arkiveras då, med sina omdömen och sin historik bevarade; den valda personens omdömen ändras inte. `origin` på kopplingen skiljer automatiska personer från uttryckligt valda personer. En vald koppling kan ångras av kontoinnehavaren eller hushållsägaren: personen och historiken finns kvar och kontot får en ny automatisk person i samma transaktion. En automatisk koppling kan inte ångras på det sättet. En aktiv medlems person kan inte arkiveras. Om medlemskapet avslutas bevaras person, koppling och omdömen. Vid återinträde utan nytt personval återanvänds kopplingen och eventuell arkivering hävs.
+
+Personlistans ändringar höjer planrevisionen för att förhindra att en gammal klient skriver över en nyare plan. Omdömen för en kopplad person kan bara ändras av kontoinnehavaren; befintliga regler för personer utan konto gäller fortsatt. Endast hushållsägare får kontouppgifterna i personlistans API: tillgänglig e-post, inloggningsmetoder och datum för medlemskapet. Inga autentiseringshemligheter lämnas ut.
+
+Migrering 006 installerar först kontrollen i vilande läge, utan att hindra den gamla serverns skrivningar. Först när den gamla servern är stoppad och den nya startar, låses tabellerna och aktiveringen återaktiverar arkiverade kopplade personer, skapar en ny person för varje aktivt medlemskap som saknar koppling och slår på kontrollen atomärt före webbserverns start. Den matchar aldrig på namn eller flyttar omdömen. Äldre aktiva kopplingar klassas som valda eftersom det tidigare flödet krävde ett uttryckligt val. Aktiveringen är idempotent och rullas tillbaka i sin helhet om den misslyckas. Namnlösa konton får reservnamnet Medlem.
+
+## Ordning före framtida produktionsmigrering
+
+Ändra inte produktionen under utveckling. Efter att implementationen har godkänts för produktion ska operatören, före någon körning av migrering 006 och före driftsättning, kontrollera att `iphone-test@matrik.se` fortfarande är den identifierade medlemmen i **Mitt hushåll**, att det inte tillkommit personkopplingar eller andra relevanta beroenden och att rätt ägarkonto är inloggat. Avsluta endast det medlemskapet med den befintliga produktionsfunktionens meny för medlemskap; behåll kontot och dess övriga medlemskap. Kontrollera efteråt att just medlemskapet har `left_at` och att kontot fortfarande finns. Kontrollera offlineköer och backup enligt driftinstruktionerna. Först därefter får migrering och driftsättning ske enligt separat driftbeslut. Om kontrollen avviker: avbryt och undersök, matcha inte på visningsnamn. Denna ordning är en operatörsrutin och inte en automatisk produktionsspärr.
+
+## Övergång och återgång
+
+Efter aktivering är den gamla servern inte fullt kompatibel med den nya kontrollen. Den får inte startas som automatisk kodrollback. En separat granskad återgång och verifierad backup behövs; se [utkastet för övergång](hushall-overgang.md).

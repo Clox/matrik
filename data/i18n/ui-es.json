@@ -888,5 +888,12 @@
   "Testadministratör": "Administrador de prueba",
   "Testmedlem": "Miembro de prueba",
   "Du loggas in direkt när du väljer ett konto.": "Iniciarás sesión directamente al elegir una cuenta.",
-  "DEV-inloggningen är inte tillgänglig.": "El inicio de sesión de DEV no está disponible."
+  "DEV-inloggningen är inte tillgänglig.": "El inicio de sesión de DEV no está disponible.",
+  "Ångra personkoppling": "Deshacer vínculo con la persona",
+  "Visa kontouppgifter": "Ver datos de la cuenta",
+  "Kontouppgifter": "Datos de la cuenta",
+  "Inloggningsmetod": "Método de acceso",
+  "Anslöt till hushållet": "Se unió al hogar",
+  "Inbjudan föreslår en befintlig person. Kontot kopplas inte automatiskt.": "La invitación sugiere una persona existente. La cuenta no se vincula automáticamente.",
+  "Koppla mitt konto till den föreslagna personen och behåll omdömena.": "Vincular mi cuenta a la persona propuesta y conservar sus valoraciones."
 }
