@@ -1,6 +1,6 @@
 # Resultat
 
-Dialogen **Kontouppgifter** under **Personer i hushållet** är justerad och verifierad i DEV. Ingen PROD-driftsättning gjordes; ändringen följer med nästa ordinarie release.
+Dialogen **Kontouppgifter** under **Personer i hushållet** är justerad och verifierad i DEV. UI-ändringen committades som `5e1e6ca` och pushades till `codex/matrik-shopping-hierarchy`. DEV-tjänsten startades om och rapporterar nu samma aktiva apprevision. Ingen PROD-driftsättning gjordes; ändringen följer med nästa ordinarie release.
 
 - Dialogen visar endast knappen **Stäng**. Den gemensamma dialogkomponenten behåller avbrytknappen som standard för andra dialoger.
 - Fälten använder rubrik ovanför värdet: mindre, diskret rubrik och tydligt värde. Värden kan radbrytas på smala skärmar.
