@@ -22,7 +22,7 @@ Den kompletta redaktionella backupen `2026-12-14T22-16-54-658Z` återlästes och
 
 `prod:status` hade `EACCES` i Codex körmiljö när den läste `/proc/<pid>/cwd`. En separat utvecklingsverktygsfix återkör endast detta fall i en `systemd --user`-enhet under samma konto och gör sedan samma processkatalogkontroll. `prod:status` och `prod:check` passerar; inga rättigheter breddades. Fixen ingår inte i hushållsreleasens produktionskod.
 
-Slutlig `release:verify` kördes mot exakt den pushade, rena HEAD: 252 tester totalt, 251 passerade, 0 misslyckades och 1 avsiktlig skip; backupverktygstester, produktionsbygge och runtime-installation passerade. Skippen är det separata root-only-testet för den pausade fleridentitetsinstallatören; det kräver root och `MATRIK_INSTALLER_UID_TEST=1`. Den installeraren ingår inte i hushållsreleasen eller `prod:deploy` och påverkar inte de testade migrationerna, kontomodellen eller driftsättningen.
+Slutlig `release:verify` kördes mot exakt den pushade, rena HEAD: 252 tester totalt, 251 passerade, 0 misslyckades och 1 avsiktlig skip; backupverktygstester, produktionsbygge och runtime-installation passerade. Skippen är det separata root-only-testet för den pausade fleridentitetsinstallatören; det kräver root och `MATRIK_INSTALLER_UID_TEST=1`. Den installeraren ingår inte i hushållsreleasen eller `prod:deploy` och påverkar inte de testade migrationerna, kontomodellen eller driftsättningen. Vite gav en icke-blockerande varning om huvud-JavaScript-filen (960,86 kB minifierad, 286,80 kB gzip); bygget passerade.
 
 ## Repo och kvarstående begränsningar
 

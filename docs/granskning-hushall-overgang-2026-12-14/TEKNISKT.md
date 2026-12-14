@@ -45,3 +45,5 @@ Direkt `npm run prod:status` i Codex körmiljö gav `EACCES` vid läsning av `/p
 Den fullständiga testkörningen efter integrationen rapporterade 252 tester: 251 godkända, 0 misslyckade och 1 avsiktligt överhoppat enligt ovan. Slutlig `release:verify` körs efter committen av detta underlag mot den exakta, pushade HEAD-revisionen och upprepar testerna, backupverktygstesterna, produktionsbygget och runtime-installationen.
 
 Den första slutverifieringen hittade även dubbla identiska npm-skriptdefinitioner efter Git-sammanslagningen av release- och utvecklingsgrenen. De tre dubblerade nycklarna (`test:backup`, `release:verify`, `prod:reconcile`) togs bort från `package.json`; de befintliga definitionerna behölls. Detta var endast en integrationsstädning i DEV och ändrade inte PROD.
+
+Slutbygget passerade utan dubbla npm-skriptvarningar. Vite gav en icke-blockerande varning om huvud-JavaScript-filen på 960,86 kB minifierad (286,80 kB gzip); runtime-installationen passerade och npm rapporterade 0 sårbarheter.
