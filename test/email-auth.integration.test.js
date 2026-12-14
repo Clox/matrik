@@ -101,11 +101,18 @@ test("isolated HTTP: password session, CSRF, registration step and household iso
   const os = await import("node:os");
   const path = await import("node:path");
   const { spawn } = await import("node:child_process");
+  const net = await import("node:net");
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),"matrik-auth-http-"));
   const ids=[crypto.randomUUID(),crypto.randomUUID()];
   const emails=ids.map(id=>`auth-${id}@example.invalid`);
   const passwords=ids.map(()=>crypto.randomBytes(24).toString("base64url"));
-  const port=41761;
+  const portReservation=net.createServer();
+  await new Promise((resolve,reject)=>{
+    portReservation.once("error",reject);
+    portReservation.listen(0,"127.0.0.1",resolve);
+  });
+  const port=portReservation.address().port;
+  await new Promise((resolve,reject)=>portReservation.close(error=>error?reject(error):resolve()));
   const origin=`http://127.0.0.1:${port}`;
   let child, householdId;
   try {
@@ -116,11 +123,13 @@ test("isolated HTTP: password session, CSRF, registration step and household iso
       env:{...process.env,MATRIK_DATABASE_URL:databaseUrl,MATRIK_FAMILY_ACCESS_FILE:path.join(dir,"family.txt"),
         MATRIK_SESSION_FILE:path.join(dir,"sessions.json"),MATRIK_INVITE_SECRET:"isolated-test-secret-that-is-long-enough-123456",
         PORT:String(port),MATRIK_PUBLIC_ORIGIN:"",MATRIK_HTTPS_ORIGIN:""},stdio:"ignore"});
-    for(let i=0;i<50;i++) {
-      try { const r=await fetch(`${origin}/api/status`); if(r.ok) break; } catch {}
+    let serverReady=false;
+    for(let i=0;i<300;i++) {
+      if(child.exitCode!==null) throw new Error("Testservern avslutades före start.");
+      try { const r=await fetch(`${origin}/api/status`); if(r.ok) {serverReady=true;break;} } catch {}
       await new Promise(resolve=>setTimeout(resolve,100));
-      if(i===49) throw new Error("Testservern startade inte.");
     }
+    assert.ok(serverReady,"Testservern svarade inte inom 30 sekunder.");
     async function login(i) {
       const response=await fetch(`${origin}/auth/email/login`,{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:JSON.stringify({email:emails[i],password:passwords[i]})});
       assert.equal(response.status,200);
