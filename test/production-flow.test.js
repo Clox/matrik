@@ -155,10 +155,17 @@ test("a failed health check restores code automatically without restoring data",
 });
 
 test("simultaneous attempts are serialized by the deployment lock", async () => {
-  const sim = await simulation({ inspectDelayMs: 120, installDelayMs: 600 });
+  const sim = await simulation({ inspectDelayMs: 120, installDelayMs: 1500 });
   try {
     const first = call("deploy", sim.directory, next);
-    await new Promise((resolve) => setTimeout(resolve, 220));
+    const lock = path.join(sim.directory, "deploy.lock");
+    let held = false;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      held = await fs.stat(lock).then((value) => value.isDirectory()).catch(() => false);
+      if (held) break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.ok(held, "First deployment did not acquire its lock.");
     const second = await call("deploy", sim.directory, next);
     const completed = await first;
     assert.equal(completed.code, 0, completed.output);
