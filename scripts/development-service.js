@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { processWorkingDirectory } from "./process-cwd.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const unitPath = path.join(os.homedir(), ".config/systemd/user/matrik-dev.service");
@@ -33,9 +34,9 @@ catch { throw new Error("PROD-arbetskatalogen kan inte verifieras."); }
 if (productionService.ActiveState === "active") {
   const pid = Number(productionService.MainPID);
   let processRoot;
-  try { processRoot = fs.realpathSync(`/proc/${pid}/cwd`); }
+  try { processRoot = processWorkingDirectory(pid); }
   catch { throw new Error("PROD-processens arbetskatalog kan inte verifieras."); }
-  if (processRoot !== productionRoot || fs.realpathSync(configuredProductionRoot) !== productionRoot)
+  if (!processRoot || processRoot !== productionRoot || fs.realpathSync(configuredProductionRoot) !== productionRoot)
     throw new Error("PROD-processen och tjänstens konfigurerade arbetskatalog skiljer sig åt.");
 }
 const productionGitRoot = fs.realpathSync(output("git", ["rev-parse", "--show-toplevel"], productionRoot));
