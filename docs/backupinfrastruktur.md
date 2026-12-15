@@ -233,11 +233,24 @@ operativt dagligen, redaktionellt veckovis och 14 dagliga, 8 veckovisa,
 ledig kvot för denna historik. Perioderna kan justeras separat efter uppmätt
 tillväxt och återställningsbehov; `historical` och `deployment` är skyddade
 tills särskild bevarandeplan godkänts. Under opt-in-spärren för
-`prod:deploy` försöker `backup-multi.py` skyddad uppladdning
-till båda; minst en fullständigt verifierad extern punkt krävs för att den
-spärren ska passeras. Båda fel innebär stopp före kodbyte. `prod:rollback`
-fortsätter att använda befintliga lokala journal- och dataskyddskontroller.
-Den journalrefererade rollbackpunkten flyttas inte.
+`prod:deploy` skapar först en komplett lokalt verifierad redaktionell punkt
+med `backup-local-runner.py`. Den lokala punkten märks sedan som skyddad innan
+`backup-multi.py` skickar den direkt till båda externa målen. Varje mål får en
+egen Restic-uppladdning, repositorykontroll, återläsning, filkontroll och
+isolerad PostgreSQL-återställning. Kodbytet blockeras tills **båda** målen har
+verifierat samma punkt. Det undviker att först ladda upp och återställa en
+oskyddad kopia som därefter skickas igen med deployment-tagg. Om körningen
+avbryts efter att punkten har skyddsmärkts finns den lokala kopian kvar och
+ett väntande mål kan återförsökas utan ny export. `prod:rollback` fortsätter att använda befintliga
+lokala journal- och dataskyddskontroller. Den journalrefererade rollbackpunkten
+flyttas inte.
+
+Backupkörningarnas JSON-resultat innehåller nu tidsmätningar för export,
+uppladdning och verifieringssteg. Vid tvåmålsdriftsättning redovisas per mål
+även repositorykontroll, återläsning, filverifiering och databasverifiering.
+Tiderna är endast diagnostik; de påverkar inte vad som räknas som godkänd
+backup eller återställningskontroll. Leverantörernas råa diagnostikutdata
+fortsätter att hållas borta från terminal och journal.
 
 För framtida driftsättningar ska `deployment`-skyddet omprövas först när
 journalen inte längre refererar punkten, en nyare komplett punkt har

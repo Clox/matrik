@@ -83,9 +83,11 @@ export async function deploy(adapter, target, assessment = null, options = {}) {
     }), options, timings);
 
   let backup = null;
+  let backupTimings = null;
   if (readiness.risk.level === "extended") {
     backup = await measured("complete-backup", () => adapter.completeBackup(), options, timings);
-    await measured("verify-backup", () => adapter.verifyBackup(backup), options, timings);
+    const backupVerification = await measured("verify-backup", () => adapter.verifyBackup(backup), options, timings);
+    backupTimings = await adapter.backupTimings?.() || backupVerification?.timingsMs || null;
   }
   if (migrations.length)
     await measured("migrate", () => adapter.migrate(target), options, timings);
@@ -130,6 +132,7 @@ export async function deploy(adapter, target, assessment = null, options = {}) {
     from: release.revision,
     to: target,
     backup,
+    backupTimings,
     migrations,
     risk: readiness.risk,
     verification: { verifiedAt: readiness.evidence.verifiedAt, artifactSha256: readiness.evidence.artifact.sha256 },
@@ -137,7 +140,7 @@ export async function deploy(adapter, target, assessment = null, options = {}) {
     timings,
   };
   await measured("record", () => adapter.record(result), options, timings);
-  return { from: release.revision, to: target, backup, migrations,
+  return { from: release.revision, to: target, backup, backupTimings, migrations,
     mode: result.mode, risk: readiness.risk, timings, totalElapsedMs: timings.reduce((sum, item) => sum + item.elapsedMs, 0) };
 }
 

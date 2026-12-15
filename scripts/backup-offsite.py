@@ -378,7 +378,9 @@ def main():
                 required_tags.update(("historical", "source-time:" + source.name))
             if protected:
                 required_tags.add("deployment")
+            phase_started = time.perf_counter()
             existing = reuse_existing_snapshot(env, source, kind, required_tags)
+            reuse_check_ms = round((time.perf_counter() - phase_started) * 1000)
             if existing:
                 now = datetime.now(timezone.utc).isoformat()
                 if args.historical:
@@ -392,12 +394,17 @@ def main():
                 print(json.dumps({"snapshot": existing, "source": str(source), "type": kind,
                                   "sourceCreatedAt": manifest.get("createdAt"),
                                   "sourceManifestSha256": sha256(source / "manifest.json"),
-                                  "historical":args.historical, "restored": True, "reused": True}))
+                                  "historical":args.historical, "restored": True, "reused": True,
+                                  "timingsMs": {"reuseCheck": reuse_check_ms, "staging": 0, "upload": 0,
+                                                "repositoryCheck": 0, "restore": 0,
+                                                "files": 0, "database": 0}}))
                 return
             with tempfile.TemporaryDirectory(prefix="matrik-offsite-") as temporary:
                 stage = Path(temporary) / "snapshot"
                 stage.mkdir(mode=0o700)
+                phase_started = time.perf_counter()
                 stage_backup(source, manifest, stage)
+                staging_ms = round((time.perf_counter() - phase_started) * 1000)
                 tags = ["--tag", "matrik", "--tag", kind, "--tag", "source:" + source.name]
                 if args.historical:
                     tags += ["--tag", "historical"]
@@ -412,14 +419,24 @@ def main():
                     backup_env["TZ"] = "UTC"
                     original_time = datetime.fromisoformat(manifest["createdAt"].replace("Z", "+00:00"))
                     time_args = ["--time", original_time.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")]
+                phase_started = time.perf_counter()
                 output = restic(backup_env, "backup", "--json", *time_args, *tags, str(stage))
+                upload_ms = round((time.perf_counter() - phase_started) * 1000)
                 snap = snapshot_id(output)
+                phase_started = time.perf_counter()
                 restic(env, "check")
+                repository_check_ms = round((time.perf_counter() - phase_started) * 1000)
                 restored = Path(temporary) / "restored"
+                phase_started = time.perf_counter()
                 restic(env, "restore", snap, "--target", str(restored))
+                restore_ms = round((time.perf_counter() - phase_started) * 1000)
                 recovered = restored / stage.relative_to("/")
+                phase_started = time.perf_counter()
                 verify_files(recovered)
+                files_ms = round((time.perf_counter() - phase_started) * 1000)
+                phase_started = time.perf_counter()
                 verify_database(recovered)
+                database_ms = round((time.perf_counter() - phase_started) * 1000)
                 if args.historical:
                     now = datetime.now(timezone.utc).isoformat()
                     record_status(lastHistoricalMigration=now,
@@ -432,7 +449,11 @@ def main():
                 print(json.dumps({"snapshot": snap, "source": str(source), "type": kind,
                                   "sourceCreatedAt": manifest.get("createdAt"),
                                   "sourceManifestSha256": sha256(source / "manifest.json"),
-                                  "historical":args.historical, "restored": True}))
+                                  "historical":args.historical, "restored": True,
+                                  "timingsMs": {"reuseCheck": reuse_check_ms, "staging": staging_ms,
+                                                "upload": upload_ms, "repositoryCheck": repository_check_ms,
+                                                "restore": restore_ms, "files": files_ms,
+                                                "database": database_ms}}))
             return
         if not args.snapshot:
             fail("--snapshot is required")

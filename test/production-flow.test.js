@@ -45,6 +45,19 @@ test("normal code-only deployment reuses evidence and artifact without full test
   } finally { await fs.rm(sim.directory, { recursive: true, force: true }); }
 });
 
+test("code-only deployment is blocked when either external backup target or the local rollback point is missing", async () => {
+  for (const state of [{ backupProviders: ["drive"] }, { localRollback: false }]) {
+    const sim = await simulation(state);
+    try {
+      const result = await call("deploy", sim.directory, next);
+      assert.notEqual(result.code, 0, result.output);
+      assert.match(result.output, /backupskydd|rollbackpunkt/i);
+      assert.equal((await sim.state()).revision, old);
+      assert.deepEqual(await sim.operations(), []);
+    } finally { await fs.rm(sim.directory, { recursive: true, force: true }); }
+  }
+});
+
 test("operator confirmation happens after readiness and before any backup or code change", async () => {
   let installs = 0;
   let backups = 0;

@@ -72,10 +72,33 @@ class MultiDestinationTest(unittest.TestCase):
                     raise RuntimeError("Drive unavailable")
 
             with self.assertRaisesRegex(RuntimeError, "Both providers must verify"):
-                MODULE.perform_existing(root, targets, source, upload)
+                try:
+                    MODULE.perform_existing(root, targets, source, upload)
+                except RuntimeError as error:
+                    self.assertEqual(set(error.timings_ms["targets"]), {"drive", "dropbox"})
+                    self.assertIn("elapsedMs", error.timings_ms["targets"]["drive"])
+                    raise
             self.assertEqual(called, [("drive", True), ("dropbox", True)])
             self.assertEqual(json.loads(MODULE.pending_path(root).read_text()),
                              {"drive": str(source)})
+
+    def test_deployment_timing_report_separates_each_provider_and_restore_phase(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "deployment"
+            source.mkdir()
+            (source / "manifest.json").write_text("{}")
+            targets = {"drive": {"name": "drive"}, "dropbox": {"name": "dropbox"}}
+
+            def upload(_backup, target, protected):
+                self.assertTrue(protected)
+                return {"timingsMs": {"staging": 2, "upload": 11 if target["name"] == "drive" else 17,
+                                       "repositoryCheck": 3, "restore": 19, "files": 5, "database": 23}}
+
+            result = MODULE.perform_existing(root, targets, source, upload)
+            self.assertEqual(result["timingsMs"]["targets"]["drive"]["upload"], 11)
+            self.assertEqual(result["timingsMs"]["targets"]["dropbox"]["restore"], 19)
+            self.assertEqual(result["timingsMs"]["targets"]["drive"]["database"], 23)
 
     def test_deployment_protection_refuses_older_pending_backup(self):
         with tempfile.TemporaryDirectory() as temporary:
