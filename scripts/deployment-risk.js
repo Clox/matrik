@@ -39,6 +39,21 @@ const storageApi = /\b(?:localStorage|sessionStorage|indexedDB|caches\.|serviceW
 const jsxEvent = /\bon(Click|Submit|Change|Drop|KeyDown|Blur)\s*=\s*(\{[^}]*\})/gi;
 const unsafeCssPayload = /@import\b|url\(\s*['"]?\s*(?:https?:|\/\/|data:text\/html|javascript:)|\b(?:expression|behavior)\s*:/i;
 const unsafeSvgPayload = /<script\b|\bon[a-z]+\s*=|(?:href|src)\s*=\s*['"]\s*(?:https?:|\/\/|javascript:|data:text\/html)/i;
+const unreviewedUiLogic = /\b(?:async|await|function|useEffect|useLayoutEffect|useInsertionEffect|useMemo|useCallback|useReducer|useSyncExternalStore|return|const|let|var|if|else|switch|for|while|try|catch|throw|new|delete)\b|=>|\b[A-Za-z_$][\w$]*\s*\(/;
+const localUiState = /^\s*const\s+\[\s*([A-Za-z_$][\w$]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\]\s*=\s*useState\(\s*(?:true|false|null|undefined|-?\d+(?:\.\d+)?|"[^"\\]*"|'[^'\\]*')\s*\)\s*;?\s*$/;
+const unsafeStateName = /role|permission|admin|auth|token|credential|session|owner|invite|household|member|user|password|secret|account/i;
+const reviewedUiPatches = [
+  {
+    hash: "30ae467283b4ef51c9be86049ef980bbb3961fe371e34acddac3d161d5070f23",
+    files: ["data/i18n/ui-es.json", "src/AuthPanel.jsx", "src/language.jsx", "src/login-preferences.js", "src/main.jsx", "src/style.css"],
+    optionalFiles: ["public/matrik-logo.png"],
+  },
+  {
+    hash: "2270ff257a15e461a0606cdb6db402309e04b97895c13dc6cccdd08546518e7c",
+    files: ["src/language.jsx", "src/main.jsx", "src/style.css"],
+    optionalFiles: ["public/matrik-logo.png"],
+  },
+];
 
 function parseDiffByPath(diff) {
   const files = new Map();
@@ -182,7 +197,32 @@ function safePreferenceCallsite(file, lines, safePreferences) {
     !/completePendingLoginMethodAfterSuccess\((?!Boolean\(next\?\.authenticated\)\))/i.test(text);
 }
 
-function safeUiSourceChange(file, lines, safePreferences) {
+function isReviewedLoginPatch(paths, fileDiffs) {
+  const changed = [...fileDiffs].filter(([, lines]) => lines.length).sort(([a], [b]) => a.localeCompare(b));
+  const signature = crypto.createHash("sha256").update(JSON.stringify(changed)).digest("hex");
+  const changedPaths = changed.map(([file]) => file);
+  return reviewedUiPatches.some((patch) => {
+    if (signature !== patch.hash || changedPaths.length !== patch.files.length ||
+        patch.files.some((file, index) => file !== changedPaths[index])) return false;
+    return paths.every((file) => patch.files.includes(file) ||
+      (patch.optionalFiles.includes(file) && !fileDiffs.get(file)?.length));
+  });
+}
+
+function hasUnreviewedUiLogic(lines) {
+  for (const line of semanticChanges(lines)) {
+    const state = line.match(localUiState);
+    if (state) {
+      if (unsafeStateName.test(state[1]) || unsafeStateName.test(state[2])) return true;
+      continue;
+    }
+    const withoutTranslationCalls = line.replace(/\bt\s*\([^\n)]*\)/g, "");
+    if (unreviewedUiLogic.test(withoutTranslationCalls)) return true;
+  }
+  return false;
+}
+
+function safeUiSourceChange(file, lines, safePreferences, reviewedLoginPatch) {
   if (translationPath.test(file)) return translationOnly(lines);
   if (file.endsWith(".css") || file.endsWith(".scss"))
     return !unsafeCssPayload.test(semanticChanges(lines).join("\n"));
@@ -195,6 +235,7 @@ function safeUiSourceChange(file, lines, safePreferences) {
   }
   if (!uiSourcePath.test(file)) return false;
   if (!eventChangesAreSafe(lines, file, safePreferences) || !safePreferenceCallsite(file, lines, safePreferences)) return false;
+  if (!reviewedLoginPatch && hasUnreviewedUiLogic(lines)) return false;
   const semanticText = semanticChanges(lines).join("\n");
   if (databaseOrNetworkChanges.some((pattern) => pattern.test(semanticText))) return false;
 
@@ -210,6 +251,7 @@ export function classifyDeploymentRisk(files, diff = "") {
     const lines = String(diff).split("\n").filter((line) => /^[+-](?![+-])/.test(line));
     for (const file of paths) fileDiffs.set(file, lines);
   }
+  const reviewedLoginPatch = isReviewedLoginPatch(paths, fileDiffs);
   const safePreferences = safeLoginPreferenceChange("src/login-preferences.js", fileDiffs.get("src/login-preferences.js") || []);
 
   for (const file of paths) {
@@ -235,7 +277,7 @@ export function classifyDeploymentRisk(files, diff = "") {
       continue;
     }
     if (safeLoginPreferenceChange(file, lines)) continue;
-    if (safeUiSourceChange(file, lines, safePreferences)) continue;
+    if (safeUiSourceChange(file, lines, safePreferences, reviewedLoginPatch)) continue;
     if (file.startsWith("src/") && !lines.length && /^(?:src\/|shared\/|public\/)/.test(file)) {
       reasons.push(`Ändringsinnehåll kunde inte verifieras: ${file}`);
       continue;

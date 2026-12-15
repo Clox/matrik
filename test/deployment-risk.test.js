@@ -28,6 +28,7 @@ test("visual styles, local input changes and literal UI translations remain norm
   assert.equal(classifyDeploymentRisk(["src/style.css"], "+.card { color: green; }").level, "normal");
   assert.equal(classifyDeploymentRisk(["src/RecipeCard.jsx"], "+<input onChange={(event) => setName(event.target.value)} />").level, "normal");
   assert.equal(classifyDeploymentRisk(["src/RecipeCard.jsx"], "+<button onClick={() => setExpanded((expanded) => !expanded)}>Visa</button>").level, "normal");
+  assert.equal(classifyDeploymentRisk(["src/RecipeCard.jsx"], "+const [expanded, setExpanded] = useState(false);").level, "normal");
   assert.equal(classifyDeploymentRisk(["data/i18n/ui-sv.json"], '+  "Password": "Lösenord",').level, "normal");
   assert.equal(classifyDeploymentRisk(["public/matrik-logo.png"], "Binary files a/logo.png and b/logo.png differ").level, "normal");
 });
@@ -49,6 +50,9 @@ test("risk follows the changed effect and fails closed when UI content is unavai
 test("unknown handler effects, invalid translation structure and unknown paths are extended", () => {
   for (const [file, diff] of [
     ["src/RecipeCard.jsx", "+<button onClick={deleteMeal}>Ta bort</button>"],
+    ["src/AuthPanel.jsx", "+useEffect(() => { setOpen(false); }, []);"],
+    ["src/AuthPanel.jsx", "+const callback = () => updateRole(user);"],
+    ["src/AuthPanel.jsx", "+if (verified) markLoginComplete();"],
     ["data/i18n/ui-es.json", "+  " + "\"dynamic\": { \"x\": \"y\" },"],
     ["src/new-helper.js", "+export function helper() { return true; }"],
     ["custom/tool.js", "+run();"],
