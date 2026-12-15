@@ -248,6 +248,8 @@ flyttas inte.
 Backupkörningarnas JSON-resultat innehåller nu tidsmätningar för export,
 uppladdning och verifieringssteg. Vid tvåmålsdriftsättning redovisas per mål
 även repositorykontroll, återläsning, filverifiering och databasverifiering.
+Offsite-återläsning begränsas till snapshotens exakta Matrik-underkatalog; den
+återställer inte metadata för värddatorns `/tmp`-katalog.
 Tiderna är endast diagnostik; de påverkar inte vad som räknas som godkänd
 backup eller återställningskontroll. Leverantörernas råa diagnostikutdata
 fortsätter att hållas borta från terminal och journal.

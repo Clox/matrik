@@ -167,8 +167,32 @@ def matching_source_snapshots(snapshots, source_name, kind, required_tags):
 def restored_snapshot_root(restored):
     matches = [item.parent for item in restored.rglob("manifest.json")
                if item.parent.name == "snapshot"]
+    root_manifest = restored / "manifest.json"
+    if not matches and root_manifest.is_file():
+        try:
+            if json.loads(root_manifest.read_text()).get("format") == "matrik-offsite-v1":
+                return restored
+        except (OSError, ValueError):
+            pass
     if len(matches) != 1:
         fail("Expected exactly one restored Matrik snapshot")
+    return matches[0]
+
+
+def snapshot_subfolder(snapshot):
+    """Restore only the Matrik snapshot directory, never temp-directory metadata."""
+    paths = snapshot.get("paths")
+    if not isinstance(paths, list):
+        fail("Snapshot has no source path metadata")
+    matches = []
+    for value in paths:
+        if not isinstance(value, str):
+            continue
+        candidate = Path(value)
+        if candidate.is_absolute() and candidate.name == "snapshot" and ".." not in candidate.parts:
+            matches.append(candidate.relative_to("/").as_posix())
+    if len(matches) != 1:
+        fail("Snapshot does not have one unambiguous Matrik source directory")
     return matches[0]
 
 
@@ -229,21 +253,33 @@ def verify_database(stage):
 
 
 def reuse_existing_snapshot(env, source, kind, required_tags):
+    timings = {"reuseCheck": 0, "restore": 0, "files": 0, "database": 0, "repositoryCheck": 0}
+    phase_started = time.perf_counter()
     snapshots = json.loads(restic(env, "snapshots", "--json"))
     candidates = matching_source_snapshots(snapshots, source.name, kind, required_tags)
     expected_source_hash = sha256(source / "manifest.json")
+    timings["reuseCheck"] += round((time.perf_counter() - phase_started) * 1000)
     for candidate in candidates:
         with tempfile.TemporaryDirectory(prefix="matrik-offsite-reuse-") as temporary:
             restored = Path(temporary)
-            restic(env, "restore", candidate["id"], "--target", str(restored))
+            reference = f"{candidate['id']}:{snapshot_subfolder(candidate)}"
+            phase_started = time.perf_counter()
+            restic(env, "restore", reference, "--target", str(restored))
+            timings["restore"] += round((time.perf_counter() - phase_started) * 1000)
             recovered = restored_snapshot_root(restored)
+            phase_started = time.perf_counter()
             offsite_manifest = verify_files(recovered)
+            timings["files"] += round((time.perf_counter() - phase_started) * 1000)
             if offsite_manifest.get("sourceManifestSha256") != expected_source_hash:
                 continue
+            phase_started = time.perf_counter()
             verify_database(recovered)
+            timings["database"] += round((time.perf_counter() - phase_started) * 1000)
+        phase_started = time.perf_counter()
         restic(env, "check")
-        return candidate["id"]
-    return None
+        timings["repositoryCheck"] += round((time.perf_counter() - phase_started) * 1000)
+        return {"snapshot": candidate["id"], "timingsMs": timings}
+    return {"snapshot": None, "timingsMs": timings}
 
 
 def lock():
@@ -378,9 +414,10 @@ def main():
                 required_tags.update(("historical", "source-time:" + source.name))
             if protected:
                 required_tags.add("deployment")
-            phase_started = time.perf_counter()
-            existing = reuse_existing_snapshot(env, source, kind, required_tags)
-            reuse_check_ms = round((time.perf_counter() - phase_started) * 1000)
+            reuse = reuse_existing_snapshot(env, source, kind, required_tags)
+            existing = reuse["snapshot"]
+            reuse_timings = reuse["timingsMs"]
+            reuse_check_ms = reuse_timings["reuseCheck"]
             if existing:
                 now = datetime.now(timezone.utc).isoformat()
                 if args.historical:
@@ -395,9 +432,7 @@ def main():
                                   "sourceCreatedAt": manifest.get("createdAt"),
                                   "sourceManifestSha256": sha256(source / "manifest.json"),
                                   "historical":args.historical, "restored": True, "reused": True,
-                                  "timingsMs": {"reuseCheck": reuse_check_ms, "staging": 0, "upload": 0,
-                                                "repositoryCheck": 0, "restore": 0,
-                                                "files": 0, "database": 0}}))
+                                  "timingsMs": {**reuse_timings, "staging": 0, "upload": 0}}))
                 return
             with tempfile.TemporaryDirectory(prefix="matrik-offsite-") as temporary:
                 stage = Path(temporary) / "snapshot"
@@ -428,9 +463,10 @@ def main():
                 repository_check_ms = round((time.perf_counter() - phase_started) * 1000)
                 restored = Path(temporary) / "restored"
                 phase_started = time.perf_counter()
-                restic(env, "restore", snap, "--target", str(restored))
+                reference = f"{snap}:{stage.relative_to('/').as_posix()}"
+                restic(env, "restore", reference, "--target", str(restored))
                 restore_ms = round((time.perf_counter() - phase_started) * 1000)
-                recovered = restored / stage.relative_to("/")
+                recovered = restored_snapshot_root(restored)
                 phase_started = time.perf_counter()
                 verify_files(recovered)
                 files_ms = round((time.perf_counter() - phase_started) * 1000)
@@ -457,10 +493,15 @@ def main():
             return
         if not args.snapshot:
             fail("--snapshot is required")
+        snapshots = json.loads(restic(env, "snapshots", "--json"))
+        matches = [item for item in snapshots if item.get("id") == args.snapshot]
+        if len(matches) != 1:
+            fail("Restore-test snapshot is missing or ambiguous")
         require_space(tempfile.gettempdir())
         with tempfile.TemporaryDirectory(prefix="matrik-offsite-restore-") as temporary:
             restored = Path(temporary)
-            restic(env, "restore", args.snapshot, "--target", str(restored))
+            reference = f"{args.snapshot}:{snapshot_subfolder(matches[0])}"
+            restic(env, "restore", reference, "--target", str(restored))
             recovered = restored_snapshot_root(restored)
             result = verify_files(recovered)
             verify_database(recovered)
