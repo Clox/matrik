@@ -40,4 +40,4 @@ Releaseverifieringen bestod av 37,264 s full Linux/PostgreSQL-testning, 0,700 s 
 
 Detaljerade DOM-mätningar och verifieringsgränser finns i [VERIFIERING.md](VERIFIERING.md). Skärmbilder togs och granskades i webbläsaren för mobil- och datorformat, men browserverktygets säkerhetspolicy blockerade export till lokala PNG-filer. Därför innehåller granskningsmappen mätvärden och testrapport, inte bildfiler.
 
-Den här svarsfärdiga rapporten skapades efter driftsättningen för att kunna ange uppmätt tidsåtgång. Den är lokal granskningsdokumentation och ingår inte i den driftsatta committen.
+Den här rapporten skapades efter driftsättningen för att kunna ange uppmätt tidsåtgång. Den har pushats i en separat dokumentationscommit och ingår inte i PROD:s driftsatta runtime-revision `2cf2b02ad7a078f9bb9616e8ac8aa38b2f27d0b5`.
