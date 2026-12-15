@@ -2830,27 +2830,29 @@ function App() {
     return (
       <div className="welcome">
         <LanguageSelect className="welcome-language" compact language={language} onChange={changeLanguage} />
-        <img className="welcome-logo" src="/matrik-logo.png" alt="Matrik" />
-        <p className="eyebrow welcome-tagline">{translate(language, "welcomeTagline")}</p>
-        <p className="welcome-intro">{translate(language, "loginPrompt")}</p>
-        <AuthPanel status={status} startLogin={startLogin} />
-        {!installState.installed && <InstallControl install={installState.install} language={language} subtle />}
-        <InstallDialogs state={installState} language={language} />
-        {initialParams.has("login_error") && initialParams.get("login_error") !== "link_required" && (
-          <div className="notice" role="alert">
-            {initialParams.get("login_error") === "cancelled"
-              ? t("Inloggningen avbröts. Försök igen när du vill.")
-              : initialParams.get("login_error") === "not_allowed"
-                ? t("Det här Google-kontot är ännu inte godkänt för Matrik. Be systemadministratören lägga till det.")
-              : initialParams.get("login_error") === "identity_conflict"
-                ? t("Google-kontot är redan kopplat till ett annat Matrik-konto.")
-              : initialParams.get("login_error") === "expired"
-                ? t("Inloggningen tog för lång tid. Försök igen.")
-                : t("Inloggningen kunde inte slutföras. Försök igen eller kontakta den som sköter Matrik.")}
-          </div>
-        )}
-        {message && <div className="notice">{message}</div>}
-        <p className="welcome-info-links"><a href="/om/">{t("Om Matrik")}</a> · <a href="/integritet/">{t("Integritetspolicy")}</a></p>
+        <div className="welcome-content">
+          <img className="welcome-logo" src="/matrik-logo.png" alt="Matrik" />
+          <p className="eyebrow welcome-tagline">{translate(language, "welcomeTagline")}</p>
+          <p className="welcome-intro">{translate(language, "loginPrompt")}</p>
+          <AuthPanel status={status} startLogin={startLogin} />
+          {!installState.installed && <InstallControl install={installState.install} language={language} subtle />}
+          <InstallDialogs state={installState} language={language} />
+          {initialParams.has("login_error") && initialParams.get("login_error") !== "link_required" && (
+            <div className="notice" role="alert">
+              {initialParams.get("login_error") === "cancelled"
+                ? t("Inloggningen avbröts. Försök igen när du vill.")
+                : initialParams.get("login_error") === "not_allowed"
+                  ? t("Det här Google-kontot är ännu inte godkänt för Matrik. Be systemadministratören lägga till det.")
+                : initialParams.get("login_error") === "identity_conflict"
+                  ? t("Google-kontot är redan kopplat till ett annat Matrik-konto.")
+                : initialParams.get("login_error") === "expired"
+                  ? t("Inloggningen tog för lång tid. Försök igen.")
+                  : t("Inloggningen kunde inte slutföras. Försök igen eller kontakta den som sköter Matrik.")}
+            </div>
+          )}
+          {message && <div className="notice">{message}</div>}
+          <p className="welcome-info-links"><a href="/om/">{t("Om Matrik")}</a> · <a href="/integritet/">{t("Integritetspolicy")}</a></p>
+        </div>
       </div>
     );
   if (status.needsRegistration || location.pathname.startsWith("/join/"))
