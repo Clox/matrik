@@ -17,7 +17,11 @@ Datum: 2026-12-15
 - Språkbyte fungerade. DEV:s testkonto kunde logga in och loggas ut.
 - `npm run build` lyckades. Vite rapporterade den befintliga varningen om ett JS-chunk över 500 kB.
 - `git diff --check` lyckades.
-- `npm run dev:status`: DEV kör på separat databas och adress. PROD kör från `/home/oscar/projects/matrik-production` på revision `bdb01461e1a082f84f32eb9de6390fae271cb6d6`. Den revisionen är förfader till utvecklings-HEAD; inga produktionsåtgärder utfördes.
+- Originalcommiten `1c471aa` pushades till `codex/matrik-shopping-hierarchy`. Eftersom den branchen innehöll 67 filer sedan PROD skapades en scoped releasegren ovanpå produktionsrevisionen med endast inloggningsändringen och granskningsunderlaget: `codex/login-page-release`, commit `cd4b7a5`.
+- Slutverifieringen lyckades för releasecommit `cd4b7a5dd9dc4e660521f4d09ce45a3365c30859`: 252 tester, 251 passerade och ett skippat, 20 backuptester, bygget och runtime-installationen.
+- Deployflödet klassade ändringen som utökad risk. En ny komplett backup skapades och verifierades före kodbytet. Inga migreringar kördes. Hälsokontrollen passerade.
+- Efterkontroll med `npm run prod:check`: PROD kör rent på `cd4b7a5dd9dc4e660521f4d09ce45a3365c30859`; produktionskatalog och processkatalog stämmer.
+- `npm run dev:status`: DEV kör vidare med separat databas och adress.
 - PROD:s Google OAuth är inte konfigurerad i DEV, så Google-knappens OAuth-flöde kunde inte provas där. Dess kod lämnades orörd.
 
 Skärmbilder för skrivbord och mobil visades under den visuella granskningen i chatten. Webbläsarens skärmbildsgränssnitt lämnade inte ut en lokal PNG-sökväg, så PNG-filer kunde inte läggas i den här mappen.
