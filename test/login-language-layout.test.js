@@ -26,5 +26,10 @@ test("login language selector reserves its own row before the logo", () => {
   assert.doesNotMatch(selectorRule, /position:\s*(?:fixed|absolute)/);
   assert.match(selectorRule, /margin-left:\s*auto/);
   assert.match(selectorRule, /margin-right:\s*0/);
+  assert.match(selectorRule, /margin-bottom:\s*4px/);
   assert.match(contentRule, /width:\s*min\(100%,\s*462px\)/);
+  assert.match(login, /className="welcome-brand"/);
+  assert.doesNotMatch(login, /Logga in för att fortsätta/);
+  const logoRule = css.match(/\.welcome:has\(\.auth-panel\)\s+\.welcome-logo\s*\{([^}]+)\}/)?.[1] || "";
+  assert.match(logoRule, /margin-top:\s*0/);
 });

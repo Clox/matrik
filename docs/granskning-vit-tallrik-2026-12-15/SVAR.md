@@ -1,0 +1,7 @@
+Tallriken är nu **helt ogenomskinlig i [DEV](http://127.0.0.1:5185/)**. Jag missade tidigare att bakgrunden lyste igenom porslinet. De ljusaste partierna är rent vita, RGB 255, 255, 255. Brättets skuggning och den mjuka yttre skuggan finns kvar. Bakgrunden runt logotypen är fortfarande transparent.
+
+Jag kontrollerade alla 67 833 pixlar innanför tallrikens kant och lade till ett regressionstest. Alla åtta inloggningstester gick igenom. PROD är oförändrad.
+
+![Den korrigerade logotypen mot röd testbakgrund](/home/oscar/.local/share/codex-status/instances/rosetta/codex-home/worktrees/login-email-disclosure/matrik/docs/granskning-vit-tallrik-2026-12-15/rod.png)
+
+[Ordinarie bakgrund](/home/oscar/.local/share/codex-status/instances/rosetta/codex-home/worktrees/login-email-disclosure/matrik/docs/granskning-vit-tallrik-2026-12-15/ljus.png) · [Mobil](/home/oscar/.local/share/codex-status/instances/rosetta/codex-home/worktrees/login-email-disclosure/matrik/docs/granskning-vit-tallrik-2026-12-15/mobil.png) · [Dator](/home/oscar/.local/share/codex-status/instances/rosetta/codex-home/worktrees/login-email-disclosure/matrik/docs/granskning-vit-tallrik-2026-12-15/dator.png) · [Granskningsmapp](/home/oscar/.local/share/codex-status/instances/rosetta/codex-home/worktrees/login-email-disclosure/matrik/docs/granskning-vit-tallrik-2026-12-15) · [SVAR.md](/home/oscar/.local/share/codex-status/instances/rosetta/codex-home/worktrees/login-email-disclosure/matrik/docs/granskning-vit-tallrik-2026-12-15/SVAR.md)
