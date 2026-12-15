@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Locked, space-checked runner for Matrik's existing verified local backup."""
 import fcntl
+import json
 import os
 from pathlib import Path
 import shutil
 import signal
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone, timedelta
 
 
@@ -48,6 +50,7 @@ def main():
         stamp = now.strftime("%Y-%m-%dT%H-%M-%S-") + f"{now.microsecond // 1000:03d}Z"
         incomplete = root / (".incomplete-" + stamp)
         env = dict(os.environ, MATRIK_BACKUP_STAMP=stamp)
+        export_started = time.perf_counter()
         child = subprocess.Popen(["node",str(ROOT / "scripts/backup-instance.js"),*sys.argv[1:]],
                                  cwd=ROOT,env=env,start_new_session=True)
         def terminate(_signal, _frame):
@@ -69,7 +72,9 @@ def main():
                 shutil.rmtree(incomplete)
         if code:
             raise RuntimeError(f"Backup failed with exit code {code}")
+        export_ms = round((time.perf_counter() - export_started) * 1000)
         print(f"Verified local backup: {root / stamp}")
+        print("Matrik backup timings: " + json.dumps({"timingsMs": {"export": export_ms}}))
 
 
 if __name__ == "__main__":

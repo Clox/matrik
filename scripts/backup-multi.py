@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = "Verified local backup: "
@@ -97,26 +98,52 @@ def upload(source, target, protect_deployment=False):
                "backup", "--backup-dir", str(source)]
     if protect_deployment:
         command.append("--protect-deployment")
-    run(command, env=env)
+    output = run(command, env=env)
+    for line in reversed(output.splitlines()):
+        try:
+            result = json.loads(line)
+            if isinstance(result, dict):
+                return {"timingsMs": result.get("timingsMs", {}), "reused": bool(result.get("reused"))}
+        except json.JSONDecodeError:
+            continue
+    raise RuntimeError("Offsite backup returned no timing result")
+
+
+def elapsed_upload(source, target, protected, uploader, explicit_protection_argument=False):
+    started = time.perf_counter()
+    try:
+        result = uploader(source, target, protected) if explicit_protection_argument else \
+            uploader(source, target, True) if protected else uploader(source, target)
+    except RuntimeError as error:
+        error.elapsed_ms = round((time.perf_counter() - started) * 1000)
+        raise
+    elapsed_ms = round((time.perf_counter() - started) * 1000)
+    phase = result.get("timingsMs", {}) if isinstance(result, dict) else {}
+    return {"elapsedMs": elapsed_ms, "reused": bool(result.get("reused")) if isinstance(result, dict) else False,
+            **{key: value for key, value in phase.items()
+               if key in {"reuseCheck", "staging", "upload", "repositoryCheck", "restore", "files", "database"}
+               and isinstance(value, int) and value >= 0}}
 
 
 def perform(root, targets, include_editorial, local_runner=run, uploader=upload):
     pending = read_pending(root, targets)
     errors = {}
+    target_timings = {}
     for name, source in list(pending.items()):
         try:
-            if (source / ".matrik-deployment-hold").exists():
-                uploader(source, targets[name], True)
-            else:
-                uploader(source, targets[name])
+            target_timings[name] = elapsed_upload(source, targets[name],
+                                                  (source / ".matrik-deployment-hold").exists(), uploader)
             pending.pop(name)
             save_pending(root, pending)
         except RuntimeError as error:
+            target_timings[name] = {"elapsedMs": getattr(error, "elapsed_ms", 0)}
             errors[name] = str(error)
     command = [sys.executable, str(ROOT / "scripts/backup-local-runner.py")]
     if include_editorial:
         command.append("--include-editorial")
+    export_started = time.perf_counter()
     output = local_runner(command)
+    export_ms = round((time.perf_counter() - export_started) * 1000)
     lines = [line.removeprefix(PREFIX) for line in output.splitlines() if line.startswith(PREFIX)]
     if len(lines) != 1:
         raise RuntimeError("Local runner did not report one verified backup")
@@ -127,15 +154,17 @@ def perform(root, targets, include_editorial, local_runner=run, uploader=upload)
     save_pending(root, pending)
     for name, target in targets.items():
         try:
-            uploader(source, target)
+            target_timings[name] = elapsed_upload(source, target, False, uploader)
             pending.pop(name, None)
             errors.pop(name, None)
         except RuntimeError as error:
+            target_timings[name] = {"elapsedMs": getattr(error, "elapsed_ms", 0)}
             errors[name] = str(error)
         save_pending(root, pending)
     return {"backup": str(source), "editorial": include_editorial,
             "verifiedTargets": sorted(set(targets) - set(pending)),
-            "pendingTargets": sorted(pending), "errors": errors}
+            "pendingTargets": sorted(pending), "errors": errors,
+            "timingsMs": {"export": export_ms, "targets": target_timings}}
 
 
 def perform_existing(root, targets, source, uploader=upload):
@@ -148,31 +177,40 @@ def perform_existing(root, targets, source, uploader=upload):
     pending = {name: source for name in targets}
     save_pending(root, pending)
     errors = {}
+    target_timings = {}
     for name, target in targets.items():
         try:
-            uploader(source, target, True)
+            target_timings[name] = elapsed_upload(source, target, True, uploader)
             pending.pop(name, None)
         except RuntimeError as error:
+            target_timings[name] = {"elapsedMs": getattr(error, "elapsed_ms", 0)}
             errors[name] = str(error)
         save_pending(root, pending)
     if errors or pending:
-        raise RuntimeError("Both providers must verify the protected deployment backup")
+        error = RuntimeError("Both providers must verify the protected deployment backup")
+        error.timings_ms = {"targets": target_timings}
+        raise error
     return {"backup": str(source), "protectedDeployment": True,
             "verifiedTargets": sorted(set(targets) - set(pending)),
-            "pendingTargets": sorted(pending), "errors": errors}
+            "pendingTargets": sorted(pending), "errors": errors,
+            "timingsMs": {"targets": target_timings}}
 
 
 def perform_pending(root, targets, uploader=upload):
     pending = read_pending(root, targets)
     errors = {}
+    target_timings = {}
     for name, source in list(pending.items()):
         try:
-            uploader(source, targets[name], (source / ".matrik-deployment-hold").exists())
+            target_timings[name] = elapsed_upload(source, targets[name],
+                                                  (source / ".matrik-deployment-hold").exists(), uploader,
+                                                  explicit_protection_argument=True)
             pending.pop(name)
             save_pending(root, pending)
         except RuntimeError as error:
             errors[name] = str(error)
-    return {"retried": True, "pendingTargets": sorted(pending), "errors": errors}
+    return {"retried": True, "pendingTargets": sorted(pending), "errors": errors,
+            "timingsMs": {"targets": target_timings}}
 
 
 def main():
@@ -190,11 +228,17 @@ def main():
     root = Path(os.environ.get("MATRIK_BACKUP_DEST_DIR") or ROOT / ".local/backups/complete").resolve()
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     targets = load_targets()
-    with (root / ".matrik-automatic.lock").open("a+") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        outcome = perform_pending(root, targets) if args.retry_only else \
-                  perform_existing(root, targets, args.backup_dir) if args.backup_dir else \
-                  perform(root, targets, args.include_editorial)
+    try:
+        with (root / ".matrik-automatic.lock").open("a+") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            outcome = perform_pending(root, targets) if args.retry_only else \
+                      perform_existing(root, targets, args.backup_dir) if args.backup_dir else \
+                      perform(root, targets, args.include_editorial)
+    except RuntimeError as error:
+        timings = getattr(error, "timings_ms", None)
+        if timings:
+            print(json.dumps({"timingsMs": timings}))
+        raise
     errors = outcome.pop("errors")
     print(json.dumps(outcome))
     if errors:

@@ -21,6 +21,7 @@
     "catalog:export": "node scripts/export-catalog-package.js",
     "prod:status": "node scripts/production-status.js status",
     "prod:check": "node scripts/production-status.js check",
+    "release:scope": "node scripts/release-scope.js",
     "prod:deploy": "node scripts/production-action.js deploy",
     "prod:rollback": "node scripts/production-action.js rollback",
     "build": "vite build && node scripts/build-sw.js",

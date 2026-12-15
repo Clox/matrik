@@ -14,6 +14,7 @@ import { readDeploymentJob, validDeploymentJobId, writeDeploymentJob } from "./d
 import { quietSubprocess } from "./quiet-subprocess.js";
 import { isBackupOnlyCheckout } from "./backup-checkpoint.js";
 import { removeInstallDirectory, resolveInstallDirectory } from "./install-artifact.js";
+import { processWorkingDirectory } from "./process-cwd.js";
 
 const action = process.argv[2];
 const option = name => { const i=process.argv.indexOf(name); return i<0 ? null : process.argv[i+1]; };
@@ -127,9 +128,12 @@ async function fakeAdapter(dir) {
       ? {compatible:false,reasons:["Simulerad byggmiljö avviker från målmiljön."]}
       : {compatible:Boolean(evidence.valid),reasons:[]},
     checkDiskSpace:async()=>({ok:state.diskSpace !== false,problems:state.diskSpace === false ? ["Simulerat otillräckligt diskutrymme."] : [],availableBytes:8*1024*1024*1024,requiredBytes:256*1024*1024}),
-    checkBackupProtection:async()=>({ok:state.backupProtection !== false,
-      problems:state.backupProtection === false ? ["Simulerat otillräckligt backupskydd."] : [],
-      providers:["drive","dropbox"],localRollback:true}),
+    checkBackupProtection:async()=>{
+      const providers=state.backupProviders||["drive","dropbox"];
+      const localRollback=state.localRollback!==false;
+      const ok=state.backupProtection!==false && localRollback && providers.includes("drive") && providers.includes("dropbox");
+      return {ok,problems:ok?[]:["Simulerat otillräckligt backupskydd eller rollbackpunkt."],providers,localRollback};
+    },
     migrationAssessment:async(from,to,files)=>assessment && assessment.from===from && assessment.to===to &&
       assessment.backwardCompatible===true && JSON.stringify(assessment.files)===JSON.stringify(files)
       ? {valid:true,...assessment} : null,
@@ -180,6 +184,7 @@ async function realAdapter() {
     const contents=(await fs.readFile(logFile,"utf8").catch(error=>{if(error.code==="ENOENT")return "";throw error;})).trim();
     return contents ? contents.split("\n").map(line=>JSON.parse(line)) : [];
   }
+  let lastBackupTimings = {};
   async function lastDeployment() {
     const entries=await productionEntries();
     return [...entries].reverse().find(item=>item.to===run("git",["rev-parse","HEAD"],prod)) || entries.at(-1) || null;
@@ -362,7 +367,7 @@ async function realAdapter() {
       const current=service();
       const revision=run("git",["rev-parse","HEAD"],prod);
       const pid=Number(current.MainPID);
-      const processDir=pid>0 ? await fs.realpath(`/proc/${pid}/cwd`).catch(()=>null) : null;
+      const processDir=processWorkingDirectory(pid);
       const processNode=await productionNodeEnvironment(pid);
       const ancestor=run("git",["merge-base",revision,target],root)===revision;
       const pushed=Boolean(run("git",["for-each-ref","--contains",target,"--format=%(refname)","refs/remotes/origin"],root));
@@ -413,9 +418,12 @@ async function realAdapter() {
     build:async()=>subprocess("npm",["run","build"],root,process.env),
     completeBackup:async()=>{
       const previous=new Set(await fs.readdir(backupRoot).catch(()=>[]));
-      // Run the same backup program with the same configuration, but do not
-      // forward provider diagnostics, which may contain credentials.
-      await quietSubprocess("python3",["scripts/backup-multi.py","--include-editorial"],{cwd:prod,env});
+      // Export and verify the local point once. The protected two-target step
+      // below performs the only external uploads and restore checks.
+      const exportStarted=performance.now();
+      const output=await quietSubprocess("python3",["scripts/backup-local-runner.py","--include-editorial"],
+        {cwd:prod,env,captureStdout:true});
+      const exportElapsedMs=Math.round(performance.now()-exportStarted);
       const added=(await fs.readdir(backupRoot,{withFileTypes:true}))
         .filter(entry=>entry.isDirectory() && /^\d{4}-\d{2}-\d{2}T/.test(entry.name) && !previous.has(entry.name))
         .map(entry=>entry.name).sort();
@@ -423,25 +431,40 @@ async function realAdapter() {
       const backup=path.join(backupRoot,added[0]);
       const manifest=JSON.parse(await fs.readFile(path.join(backup,"manifest.json")));
       if(!manifest.includesEditorial || !manifest.stateFingerprints) throw new Error("Backupen saknar komplett redaktionellt underlag eller återställningsavtryck.");
+      const markerAction=action==="rollback"?"rollback":"deploy";
+      await fs.writeFile(path.join(backup,".matrik-deployment-hold"),
+        JSON.stringify({action:markerAction,target,at:new Date().toISOString()}),{mode:0o600});
+      lastBackupTimings={export:parseBackupTimings(output).export??exportElapsedMs,targets:{}};
       return backup;
     },
     verifyBackup:async backup=>{
       await quietSubprocess(process.execPath,["scripts/verify-backup.js","--backup-dir",backup],{cwd:prod,env});
       if (env.MATRIK_DEPLOY_OFFSITE_REQUIRED === "1") {
         const dual=Boolean(env.MATRIK_OFFSITE_TARGETS_FILE);
-        await quietSubprocess("python3",dual
-          ? [path.join(root,"scripts/backup-multi.py"),"--protect-deployment","--backup-dir",backup]
-          : [path.join(root,"scripts/backup-offsite.py"),"backup","--protect-deployment","--backup-dir",backup],{cwd:root,env});
+        let output="";
+        try {
+          output=await quietSubprocess("python3",dual
+            ? [path.join(root,"scripts/backup-multi.py"),"--protect-deployment","--backup-dir",backup]
+            : [path.join(root,"scripts/backup-offsite.py"),"backup","--protect-deployment","--backup-dir",backup],
+            {cwd:root,env,captureStdout:true});
+        } catch(error) {
+          lastBackupTimings={...lastBackupTimings,targets:parseBackupTimings(error.stdout).targets||{}};
+          throw error;
+        }
+        lastBackupTimings={...lastBackupTimings,targets:parseBackupTimings(output).targets||{}};
+        return {targets:lastBackupTimings.targets};
       }
       const markerAction=action==="rollback"?"rollback":"deploy";
       await fs.writeFile(path.join(backup,".matrik-deployment-hold"),JSON.stringify({action:markerAction,target,at:new Date().toISOString()}),{mode:0o600});
+      return {};
     },
+    backupTimings:()=>lastBackupTimings,
     verifyBackupContents:async backup=>quietSubprocess(process.execPath,["scripts/verify-backup.js","--backup-dir",backup],{cwd:prod,env}),
     migrate:async()=>subprocess(process.execPath,["scripts/migrate-db.js"],root,{...env,...provision}),
     install:async(revision,{artifactDirectory,artifact,rollbackArtifactDirectory,risk,allowExtendedRollback=false,onStep}={})=>{
       const current=service();
       if(current.ActiveState!=="active" || current.WorkingDirectory!==prod ||
-          await fs.realpath(`/proc/${current.MainPID}/cwd`).catch(()=>null)!==prod)throw new Error("Tjänsten ändrades före kodbyte.");
+          processWorkingDirectory(Number(current.MainPID))!==prod)throw new Error("Tjänsten ändrades före kodbyte.");
       if(run("git",["rev-parse","HEAD"],prod)!==before || run("git",["status","--porcelain=v1"],prod))
         throw new Error("Produktionsrevisionen eller arbetskopian ändrades före kodbyte.");
       if(run("git",["rev-parse",revision],prod)!==revision)throw new Error("Målrevisionen saknas på produktionsservern efter Git-hämtning.");
@@ -525,7 +548,7 @@ async function realAdapter() {
     verifyRunning:async revision=>{
       const current=service();
       if(current.ActiveState!=="active" || current.WorkingDirectory!==prod ||
-          await fs.realpath(`/proc/${current.MainPID}/cwd`)!==prod || run("git",["rev-parse","HEAD"],prod)!==revision)
+          processWorkingDirectory(Number(current.MainPID))!==prod || run("git",["rev-parse","HEAD"],prod)!==revision)
         throw new Error("Fel tjänst, katalog eller revision efter start.");
       const port=Number(runtime.PORT||4173);
       if(!Number.isInteger(port)||port<1||port>65535)throw new Error("Ogiltig produktionsport.");
@@ -612,6 +635,37 @@ function safeErrorMessage(error) {
   return message.length>240?`${message.slice(0,237)}…`:message;
 }
 
+function parseBackupTimings(output) {
+  for (const line of String(output || "").split("\n").reverse()) {
+    const json = line.startsWith("Matrik backup timings: ")
+      ? line.slice("Matrik backup timings: ".length) : line;
+    try {
+      const report = JSON.parse(json);
+      const source = report?.timingsMs;
+      if (!source || typeof source !== "object") continue;
+      const safeMilliseconds = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
+      const result = {};
+      for (const key of ["export", "localVerification"]) {
+        const value = safeMilliseconds(source[key]);
+        if (value !== null) result[key] = value;
+      }
+      let targets = source.targets && typeof source.targets === "object" ? source.targets : null;
+      if (!targets && ["upload", "restore", "database"].some(key => safeMilliseconds(source[key]) !== null))
+        targets = { offsite: source };
+      if (targets) result.targets = Object.fromEntries(Object.entries(targets).map(([name, value]) => {
+        const timing = {};
+        for (const key of ["elapsedMs", "reuseCheck", "staging", "upload", "repositoryCheck", "restore", "files", "database"]) {
+          const milliseconds = safeMilliseconds(value?.[key]);
+          if (milliseconds !== null) timing[key] = milliseconds;
+        }
+        return [name, timing];
+      }));
+      return result;
+    } catch { /* Ignore non-JSON progress lines; never forward provider diagnostics. */ }
+  }
+  return {};
+}
+
 async function main() {
   if(action==="status") {
     if(simulationRoot)throw new Error("Statuskontroll får inte använda simuleringsadapter.");
@@ -658,6 +712,7 @@ async function main() {
       await writeDeploymentJob({...job,status:"completed",currentStep:"Klart",completedAt:new Date().toISOString(),
         updatedAt:new Date().toISOString(),elapsedMs:Math.round(performance.now()-started),result:{from:result.from,to:result.to,
           mode:result.mode||null,backup:Boolean(result.backup),migrations:result.migrations||[],risk:result.risk||null,
+          backupTimings:result.backupTimings||null,
           totalMs:Math.round(performance.now()-started)}});
     }
     console.log(JSON.stringify({ok:true,action,...result}));

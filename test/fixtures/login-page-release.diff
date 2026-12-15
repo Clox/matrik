@@ -1,0 +1,85 @@
+diff --git a/src/language.jsx b/src/language.jsx
+index a1a8977..5ee2178 100644
+--- a/src/language.jsx
++++ b/src/language.jsx
+@@ -2 +2 @@ import { useEffect, useState } from "react";
+-import { Globe } from "lucide-react";
++import { ChevronDown, Globe } from "lucide-react";
+@@ -73 +73,9 @@ export function t(source) {
+-export function LanguageSelect({ language, onChange }) {
++export function LanguageSelect({ language, onChange, compact = false, className = "" }) {
++  if (compact) return <label className={`language-select language-select-compact ${className}`}>
++    <Globe size={16} aria-hidden="true" />
++    <span>{languages.find((item) => item.code === language)?.name || languages[0].name}</span>
++    <ChevronDown size={14} aria-hidden="true" />
++    <select value={language} onChange={(event) => onChange(event.target.value)} aria-label={translate(language, "language")}>
++      {languages.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
++    </select>
++  </label>;
+diff --git a/src/main.jsx b/src/main.jsx
+index ebeab6b..3b0f495 100644
+--- a/src/main.jsx
++++ b/src/main.jsx
+@@ -2832,5 +2832,3 @@ function App() {
+-        <div className="brand">
+-          <img src="/brand-mark.svg" alt="" />
+-        </div>
+-        <p className="eyebrow">{translate(language, "welcomeTagline")}</p>
+-        <h1>{t("Matrik")}</h1>
++        <LanguageSelect className="welcome-language" compact language={language} onChange={changeLanguage} />
++        <img className="welcome-logo" src="/matrik-logo.png" alt="Matrik" />
++        <p className="eyebrow welcome-tagline">{translate(language, "welcomeTagline")}</p>
+@@ -2838 +2835,0 @@ function App() {
+-        <LanguageSelect language={language} onChange={changeLanguage} />
+diff --git a/src/style.css b/src/style.css
+index 790608c..3c01a78 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -1757,0 +1758 @@ h3 {
++  position: relative;
+@@ -1771,0 +1773,10 @@ h3 {
++.welcome-logo {
++  display: block;
++  width: min(100%, 410px);
++  height: auto;
++  margin: 0 auto;
++}
++.welcome-tagline {
++  margin: 7px 0 0;
++  font-size: 15px;
++}
+@@ -4679 +4690,2 @@ select:not([multiple]) {
+-.auth-panel form > .primary { margin-top: .55rem; width: 100%; }
++.auth-panel form > .primary { margin-top: .9rem; width: 100%; background: #9b5b20; }
++.auth-panel form > .primary:hover { background: #905018; }
+@@ -4709,2 +4720,0 @@ select:not([multiple]) {
+-.welcome:has(.auth-panel) .brand img { width: 72px; height: 72px; }
+-.welcome:has(.auth-panel) h1 { margin-bottom: 4px; font-size: 40px; }
+@@ -4712,0 +4723,24 @@ select:not([multiple]) {
++.welcome:has(.auth-panel) .welcome-logo { margin-top: 24px; }
++.language-select-compact {
++  position: relative;
++  display: inline-flex;
++  align-items: center;
++  gap: 6px;
++  min-height: 36px;
++  padding: 2px 3px;
++  color: #536653;
++  font-size: 13px;
++  cursor: pointer;
++}
++.language-select-compact select {
++  position: absolute;
++  inset: 0;
++  width: 100%;
++  height: 100%;
++  margin: 0;
++  opacity: 0;
++  cursor: pointer;
++}
++.language-select-compact:focus-within { outline: 2px solid #5b8665; outline-offset: 2px; border-radius: 5px; }
++.welcome .welcome-language { position: fixed; top: 50px; right: 24px; }
++@media (max-width: 600px) { .welcome .welcome-language { right: 14px; } }
+@@ -4882 +4916 @@ select:not([multiple]) {
+-.welcome .install-link { margin: 1rem auto 0; }
++.welcome .install-link { min-height: 44px; margin: 1rem auto 0; padding: .55rem .5rem; color: #647563; font-size: .92rem; }
