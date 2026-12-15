@@ -4,41 +4,38 @@ Datum: 2026-12-15
 
 ## Ändringar
 
-- Inloggningssidan har en utfällbar e-postsektion med kuvertikon, pil, lösenordskontroll och glömt-lösenord-länk. Registreringen ligger utanför sektionen och förblir synlig.
-- Nya användare får sektionen stängd. Enbart metoden `email` eller `google` sparas lokalt efter lyckad inloggning. Google-försök markeras tillfälligt i session storage och räknas som lyckade först när en autentiserad status har kommit tillbaka. E-postadress och lösenord sparas inte av funktionen.
-- Formuläret använder `username` och `current-password` för automatisk ifyllning. Fälten ligger kvar monterade när sektionen stängs. Felmeddelanden stänger inte sektionen.
-- Den tidigare uppmaningen “Logga in för att fortsätta.” har tagits bort. Varumärkesdelen ligger samlad ovanför inloggningsalternativen.
-- Tallrikens ljusaste partier är vita, brättets befintliga neutrala skuggning förstärkt med cirka 3 % och en diskret yttre skugga tillagd. Logotypens 960 × 330-proportioner och transparens bevaras. Pixeljämförelsen begränsade ändringen till tallrikens behandling; M-symbolen, Matrik-ordmärket, gaffeln och kniven lämnades oförändrade. Favicon och appikoner ändrades inte.
-- Nya texter finns på svenska och spanska, de två språk som visas av språkvalet i DEV.
+- E-postinloggningen kan fällas ut och ihop. Formulärfält förblir monterade så värden behålls när panelen stängs; fel stänger inte panelen.
+- Nya användare får e-postpanelen stängd. Endast `email` eller `google` sparas lokalt efter lyckad inloggning. E-postadress och lösenord sparas inte av den nya funktionen.
+- Tangentbordsstyrning, reducerad rörelse, lösenordskontroll, autofyllningsnamn och översättningar täcks av tester och visuell kontroll.
+- Tallriken har helt ogenomskinligt porslin i sin yta, rent vita högdagrar och kvarvarande neutral skuggning. Omgivningen är transparent. Övrig logotyp, favicon och appikoner är oförändrade.
 
 ## Visuell kontroll
 
-Granskningen gjordes i den isolerade DEV-installationen på [http://127.0.0.1:5185/](http://127.0.0.1:5185/), med källrevision `0f40ea55fca5a481f97f401647b40787c270b66e`.
+DEV-förhandsvisningen kördes från den isolerade arbetskopian på `http://127.0.0.1:5185/`, med API på port 4185. Svenska och spanska kontrollerades i öppet och stängt läge vid 320, 360, 390 och 430 px samt desktop 1440 px. Ingen överlappning eller horisontell skrollning observerades. Registreringslänken låg kvar utanför panelen. Tangentbord, `aria-expanded`, fältvärden efter stängning/öppning och visa/dölj-lösenord kontrollerades.
 
-- Svenska och spanska kontrollerades i öppet och stängt läge vid 320, 360, 390 och 430 px.
-- Båda språken kontrollerades i öppet och stängt desktopläge vid 1440 px.
-- Språkväljarens och varumärkesdelens uppmätta mellanrum var 4 px i samtliga kontroller. Ingen överlappning eller horisontell skrollning observerades.
-- Registreringslänken förblev synlig i båda lägena. E-postväljaren fungerade med tangentbordets mellanslag och Enter, och uppdaterade `aria-expanded`.
-- Syntetiska testvärden fanns kvar efter att sektionen fällts ihop och öppnats igen. De rensades utan att skickas. Visa/dölj-lösenordet bytte fälttyp mellan `password` och `text`.
-- Inloggningsformulärets fält hade `username` och `current-password` som autofyllningsattribut. Ingen sparad inloggning skickades från webbläsaren; lösenordshanterarens externa autofyllningsförlopp verifierades inte separat.
+En separat autofyllning med sparade uppgifter skickades inte. Google OAuth är inte konfigurerat i DEV; ingen live Google-inloggning gjordes.
 
 ## Tester och bygge
 
-- `npm run test:full`: 272 tester, 271 godkända, 0 underkända, 1 skippat.
-- Inloggnings-, språk- och layouttester efter sista teständringen: 7/7 godkända.
-- `npm run build`: lyckades. Vite visar en storleksvarning för JavaScript-paketet `index` (cirka 964 kB okomprimerat); bygget är ändå godkänt.
-- Regressionstesterna täcker standardläget, metodminne efter lyckad autentisering, att endast metod sparas, misslyckade Google-försök, tangentbordstillgänglig struktur, bevarade kontrollerade formulärfält, lösenordskontrollen, felhantering, översättningar, färgkontrast och språkvalsplacering.
+För releasecommit `4375973a8d2fc3a3a6c5c7306bd08dd3fc94bbad` körde `npm run release:verify` hela testsviten, backuptester, bygge och runtime-installation:
 
-## Verifieringsgränser
+- 255 tester godkända, 0 fel, 0 skippade.
+- 23 backuptester godkända.
+- Produktionsbygge lyckades; Vite rapporterade att `index`-paketet är cirka 964 kB.
+- Runtime-installation godkänd; npm rapporterade 0 sårbarheter.
+- Total uppmätt verifieringstid: 48,606 sekunder.
 
-- Google OAuth är inte konfigurerat i den isolerade DEV-miljön. Därför visas inte Google-knappen i skärmbilderna och ingen OAuth-inloggning genomfördes. Koden visar knappen när serverstatus anger att Google är konfigurerat; backendens autentiseringslogik har inte ändrats.
-- Ingen sparad inloggning skickades från webbläsaren. E-postautentiseringens serverflöde ingår i hela testsviten; lösenordshanterarens externa autofyllningsförlopp är inte verifierat.
-- Ingen PROD-driftsättning, commit eller push gjordes. DEV-förhandsvisningen körs fortfarande för granskning.
+Fyra inloggningsrelaterade testfiler täcker panelen, språk/layout, logotypen och metodpreferensen. Ingen testfil togs bort i releaseomfånget.
 
-## Skärmbilder
+## Risk och driftsättning
 
-- [Mobil, 320 px, stängd (svenska)](./mobil-320-stangd.png)
-- [Mobil, 390 px, öppen (svenska)](./mobil-390-oppnad.png)
-- [Mobil, 430 px, öppen (spanska)](./spanska-mobil-430-oppnad.png)
-- [Desktop, 1440 px, stängd (svenska)](./dator-1440-stangd.png)
-- [Desktop, 1440 px, öppen (svenska)](./dator-1440-oppnad.png)
+Riskklassning: **utökad risk**. Full lokal backup och verifiering hos Drive och Dropbox genomfördes före kodbytet. Ingen migrering kördes. Hälsokontrollen verifierade tjänst, webb, API och databas.
+
+Första försöket stoppades innan backupexport eftersom den privata kvoten på 12 GiB understeg det beräknade utrymmet med cirka 55 MB. Den privata inställningen återställdes till dokumenterade 30 GiB med rättighet 0600; inga befintliga punkter togs bort. Därefter slutfördes driftsättningen till PROD.
+
+- Lokal export: 258,670 ms.
+- Drive totalt: 165,783 ms; återanvändningskontroll 9,877 ms, staging 12,197 ms, uppladdning 17,952 ms, repositorykontroll 61,298 ms, återläsning 38,217 ms, filer 4,937 ms, databas 13,325 ms.
+- Dropbox totalt: 233,465 ms; återanvändningskontroll 8,615 ms, staging 11,054 ms, uppladdning 21,015 ms, repositorykontroll 53,554 ms, återläsning 115,568 ms, filer 5,477 ms, databas 10,573 ms.
+- Verifiering av backup: 411,329 ms. Install, omstart och hälsa: 6,332 ms. Deployens tidsatta steg: 710,943 ms.
+- PROD kör `4375973a8d2fc3a3a6c5c7306bd08dd3fc94bbad`; `/` och `/api/status` svarade HTTP 200 efteråt.
+- DEV frontend och API svarade HTTP 200 efteråt.
