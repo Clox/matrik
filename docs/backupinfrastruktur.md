@@ -92,7 +92,7 @@ först när journalens aktuella rollbackreferens inte längre pekar på backupen
 offlineköer och data har bedömts och en ny fungerande återställningspunkt är
 verifierad. Gamla skyddade lokala mappar frigörs aldrig automatiskt.
 
-`backup-local-runner.py` är den framtida gemensamma ingången för manuell och
+`backup-local-runner.py` är den gemensamma ingången för manuell och
 schemalagd lokal backup. Den använder samma projektspecifika `flock` som
 `backup-offsite.py` och de historiska migreringsskripten, kontrollerar ledigt utrymme
 (minst 5 GiB eller dubbla största tidigare backupen), skapar en unik
@@ -100,9 +100,12 @@ schemalagd lokal backup. Den använder samma projektspecifika `flock` som
 egna kvarlämnade ofullständiga kataloger äldre än 24 timmar efter exempelvis
 strömavbrott. Övergångsgränsen skyddar den ännu aktiva äldre backupen, som
 inte använder det nya låset.
-`MATRIK_BACKUP_LOCAL_CAP_GIB` sätter ett övre tak för befintliga och nästa
-beräknade lokala backup tillsammans. Om skyddade punkter gör att taket överskrids stoppar
-ny körning utan att ta bort en fungerande backup.
+`config/backup-policy.json` är den enda auktoritativa konfigurationen för
+lokalkvoten. `backup-local-runner.py` validerar den fail-closed före export och
+stoppar ny körning om befintliga plus beräknade backupper överskrider taket.
+`npm run backup:check-policy` kontrollerar konfigurationen utan att starta en
+backup. Den äldre miljövariabeln `MATRIK_BACKUP_LOCAL_CAP_GIB` ignoreras av den
+nya runnern.
 `backup-instance.js` publicerar
 den slutliga backupmappen först efter två befintliga återställningskontroller.
 `backup-retention-plan.js` visar vilka ordinarie mappar som kan
@@ -294,10 +297,13 @@ förkontroll kräver motsvarande snapshot hos båda leverantörerna. De äldre
 31 lokala kandidaterna berörs inte.
 
 Privat `~/.config/matrik-backup/production.env` innehåller sökvägar till
-targets, journal och aktiveringsstämpel samt ett lokalt tak på 30 GiB. Den
-innehåller inga lösenord; deras separata filer är 0600. Överstiger den
-skyddade historiken taket stoppas nästa nya export
-hellre än att gallra fungerande backupper. `matrik-backup-monitor.timer`
+targets, journal och aktiveringsstämpel. Den innehåller inga lösenord; deras
+separata filer är 0600. Den aktiva äldre produktionsrevisionen använder ännu
+sin privata miljövariabel för bakåtkompatibilitet. Den nya runnern använder
+endast `config/backup-policy.json`; behåll den äldre privata inställningen tills
+den äldre produktionsrevisionen inte längre kan återställas. Överstiger den
+skyddade historiken den auktoritativa kvoten stoppas nästa nya export hellre
+än att gallra fungerande backupper. `matrik-backup-monitor.timer`
 kontrollerar varje timme de två statusfilerna: operativ punkt högst 48 timmar,
 redaktionell högst åtta dagar, full integritetskontroll högst åtta dagar,
 isolerat återställningsprov högst 35 dagar, retention högst 35 dagar efter
@@ -451,8 +457,8 @@ listan finns i `docs/granskning-74-backup-2026-12-10/RADERINGSKANDIDATER.md`.
 Två tidigare listade lokala redaktionella kataloger saknas redan; orsaken är
 ännu inte fastställd. Deras externa `historical`-punkter finns kvar.
 
-Det lokala taket på 30 GiB kan stoppa nya exporter tills den separat
-godkända historiska lokala städningen genomförs. Monitorn rapporterar då
+Den auktoritativa lokala kvoten kan stoppa nya exporter om skyddad historik
+överskrider den. Monitorn rapporterar då
 uteblivna körningar. Skrivbordsaviseringar kräver en aktiv grafisk session;
 systemd-journalen sparar alltid felorsaken.
 
@@ -478,10 +484,11 @@ kod och tidsföljd. Båda externa `historical`-kopiorna finns kvar. Nuvarande
 lokala gallring kräver en punkt senare än aktiveringsstämpeln, två verifierade
 externa motsvarigheter och avsaknad av skyddsmärke eller journalreferens.
 
-Takvärdet 30 GiB behålls tills vidare: efter rensningen finns stor marginal
-för nästa operativa och kompletta backup, medan taket fortfarande stoppar
-ackumulering av nya lokala punkter. Det bör följas upp efter några schemalagda
-körningar. Aviseringskanalen har provats från en systemd-tjänst mot den aktiva
+Kvoten behålls oförändrad efter rensningen: där finns marginal för nästa
+operativa och kompletta backup, samtidigt som taket stoppar ackumulering av
+nya lokala punkter. Den läses från `config/backup-policy.json` och kan ändras
+avsiktligt där. Följ upp efter några schemalagda körningar. Aviseringskanalen
+har provats från en systemd-tjänst mot den aktiva
 skrivbordsaviseringstjänsten; den återgav ett aviserings-ID och exitkod 0.
 Enhetstest verifierar att ett löst fel återställer spärren så att ett senare
 nytt fel åter kan aviseras. Skrivbordsavisering kräver fortfarande en aktiv

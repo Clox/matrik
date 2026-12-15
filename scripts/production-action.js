@@ -117,7 +117,7 @@ async function fakeAdapter(dir) {
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const log=async step=>fs.appendFile(logFile,`${step}\n`);
   return {
-    inspect:async()=>{if(state.inspectDelayMs)await wait(state.inspectDelayMs);return {revision:state.revision,active:state.active,clean:state.clean,correctDirectory:true,ancestor:state.ancestor,pushed:state.pushed};},
+    inspect:async()=>{if(state.inspectDelayMs)await wait(state.inspectDelayMs);return {revision:state.revision,active:state.active,clean:state.clean,correctDirectory:true,ancestor:state.ancestor,pushed:state.pushed,canonicalContainsProduction:state.canonicalContainsProduction!==false};},
     verifyRelease:async revision=>state.evidence || (state.evidenceValid === false
       ? { valid:false, reason:state.evidenceReason || "Simulerat verifieringsunderlag saknas.", revision }
       : { valid:true, revision, verifiedAt:new Date().toISOString(), artifact:{sha256:"a".repeat(64),files:[]},
@@ -370,8 +370,11 @@ async function realAdapter() {
       const processNode=await productionNodeEnvironment(pid);
       const ancestor=run("git",["merge-base",revision,target],root)===revision;
       const pushed=Boolean(run("git",["for-each-ref","--contains",target,"--format=%(refname)","refs/remotes/origin"],root));
+      let canonicalContainsProduction=false;
+      try { canonicalContainsProduction=run("git",["merge-base","--is-ancestor",revision,"refs/remotes/origin/codex/matrik-development"],root) === ""; }
+      catch { canonicalContainsProduction=false; }
       return {revision,active:current.ActiveState==="active",clean:!run("git",["status","--porcelain=v1"],prod),
-        correctDirectory:current.WorkingDirectory===prod && processDir===prod,ancestor,pushed,
+        correctDirectory:current.WorkingDirectory===prod && processDir===prod,ancestor,pushed,canonicalContainsProduction,
         environment:{platform:process.platform,architecture:process.arch,...processNode}};
     },
     verifyRelease:revision=>verifyLocalRelease(revision,{allowHistorical:action==="reconcile"}),
@@ -673,7 +676,8 @@ async function main() {
     console.log(JSON.stringify({
       target,
       production:{revision:readiness.release.revision,active:readiness.release.active,clean:readiness.release.clean,
-        correctDirectory:readiness.release.correctDirectory,ancestor:readiness.release.ancestor,pushed:readiness.release.pushed},
+        correctDirectory:readiness.release.correctDirectory,ancestor:readiness.release.ancestor,pushed:readiness.release.pushed,
+        canonicalContainsProduction:readiness.release.canonicalContainsProduction ?? null},
       verification:{valid:evidence.valid,reason:evidence.reason||null,verifiedAt:evidence.verifiedAt||null,
         tests:evidence.tests?{result:evidence.tests.result,elapsedMs:evidence.tests.elapsedMs}:null,
         backupTests:evidence.backupTests?{result:evidence.backupTests.result,elapsedMs:evidence.backupTests.elapsedMs}:null,

@@ -1,0 +1,241 @@
+diff --git a/data/i18n/ui-es.json b/data/i18n/ui-es.json
+index 85df2f9..f1fc5b0 100644
+--- a/data/i18n/ui-es.json
++++ b/data/i18n/ui-es.json
+@@ -333,0 +334,3 @@
++  "Inloggningsalternativ": "Opciones de inicio de sesión",
++  "Logga in med e-post": "Iniciar sesión con correo electrónico",
++  "Inget konto?": "¿No tienes cuenta?",
+diff --git a/src/AuthPanel.jsx b/src/AuthPanel.jsx
+index 313607d..ab341b1 100644
+--- a/src/AuthPanel.jsx
++++ b/src/AuthPanel.jsx
+@@ -1 +1 @@
+-import { t } from "./language.jsx";
++import { ChevronDown, Eye, EyeOff, Mail } from "lucide-react";
+@@ -3 +3,2 @@ import React, { useEffect, useState } from "react";
+-import { Eye, EyeOff } from "lucide-react";
++import { t } from "./language.jsx";
++import { emailLoginShouldStartExpanded, rememberSuccessfulLoginMethod } from "./login-preferences.js";
+@@ -13,0 +15 @@ export default function AuthPanel({ status, startLogin }) {
++  const [emailExpanded, setEmailExpanded] = useState(emailLoginShouldStartExpanded);
+@@ -20,0 +23 @@ export default function AuthPanel({ status, startLogin }) {
++
+@@ -27,0 +31 @@ export default function AuthPanel({ status, startLogin }) {
++
+@@ -32,0 +37 @@ export default function AuthPanel({ status, startLogin }) {
++        rememberSuccessfulLoginMethod("email");
+@@ -57,0 +63 @@ export default function AuthPanel({ status, startLogin }) {
++
+@@ -67,0 +74 @@ export default function AuthPanel({ status, startLogin }) {
++
+@@ -71,0 +79,48 @@ export default function AuthPanel({ status, startLogin }) {
++  const googleOption = <a className="google-login" href={`/auth/login?return=${encodeURIComponent(returnTo)}`} onClick={() => startLogin("google")}><img src="/google-g.png" alt="" />{t("Fortsätt med Google")}</a>;
++  const divider = <div className="auth-divider"><span>{t("eller")}</span></div>;
++
++  if (view === "login") return <section className="auth-panel" aria-label={t("Inloggningsalternativ")}>
++    {status.configured && <>{googleOption}{divider}</>}
++    <button className="auth-email-toggle" type="button" aria-expanded={emailExpanded}
++      aria-controls="auth-email-login-panel" disabled={busy}
++      onClick={() => setEmailExpanded((expanded) => !expanded)}>
++      <span className="auth-email-toggle-label"><Mail size={18} aria-hidden="true" />{t("Logga in med e-post")}</span>
++      <ChevronDown className={`auth-email-toggle-chevron${emailExpanded ? " is-open" : ""}`} size={18} aria-hidden="true" />
++    </button>
++    <div id="auth-email-login-panel" className={`auth-email-panel${emailExpanded ? " is-open" : ""}`}
++      aria-hidden={!emailExpanded} inert={!emailExpanded}>
++      <div className="auth-email-panel-inner">
++        <form className="auth-email-login-form" onSubmit={submit} autoComplete="on">
++          <label htmlFor="auth-email">{t("E-postadress")}</label>
++          <input id="auth-email" type="email" name="email" autoComplete="username" inputMode="email"
++            value={email} onChange={(e) => setEmail(e.target.value)} required />
++          <label htmlFor="auth-password">{t("Lösenord")}</label>
++          <div className="auth-password">
++            <input id="auth-password" type={showPassword ? "text" : "password"} name="password"
++              autoComplete="current-password" value={password}
++              onChange={(e) => setPassword(e.target.value)} required />
++            <button type="button" className="auth-show-password" onClick={() => setShowPassword(!showPassword)}
++              aria-label={showPassword ? t("Dölj lösenord") : t("Visa lösenord")}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
++          </div>
++          <button className="primary" disabled={busy}>{labels.login}</button>
++        </form>
++        <button type="button" className="auth-forgot-link" onClick={() => changeView("forgot")}>{t("Glömt lösenordet?")}</button>
++        {message && <p role="status">{message}</p>}
++        {error && <p className="notice" role="alert">{error}</p>}
++      </div>
++    </div>
++    <p className="auth-register-link"><span>{t("Inget konto?")}</span>{" "}<button type="button" onClick={() => changeView("register")}>{t("Registrera dig")}</button></p>
++    {status.devLoginAvailable && import.meta.env.DEV && <details className="dev-login-tools">
++      <summary>{t("Logga in direkt som testkonto")}</summary>
++      <div className="dev-login-picker">
++        <label htmlFor="dev-login-account">{t("Välj användare…")}</label>
++        <select id="dev-login-account" value={devAccount} disabled={busy}
++          onChange={(event) => { if (event.target.value) loginAsDevAccount(event.target.value); }}>
++          <option value="">{t("Välj användare…")}</option>
++          <option value="admin">{t("Testadministratör")}</option>
++          <option value="member">{t("Testmedlem")}</option>
++        </select>
++      </div>
++    </details>}
++  </section>;
++
+@@ -73 +128 @@ export default function AuthPanel({ status, startLogin }) {
+-    {view !== "verify" && status.configured && <><a className="google-login" href={`/auth/login?return=${encodeURIComponent(returnTo)}`} onClick={startLogin}><img src="/google-g.png" alt="" />{t("Fortsätt med Google")}</a><div className="auth-divider"><span>{t("eller")}</span></div></>}
++    {view !== "verify" && status.configured && <>{googleOption}{divider}</>}
+@@ -76,13 +131,3 @@ export default function AuthPanel({ status, startLogin }) {
+-    {view === "login" && status.devLoginAvailable && import.meta.env.DEV && <div className="dev-login-picker">
+-      <label htmlFor="dev-login-account">{t("Logga in direkt som testkonto")}</label>
+-      <select id="dev-login-account" value={devAccount} disabled={busy}
+-        onChange={(event) => { if (event.target.value) loginAsDevAccount(event.target.value); }}>
+-        <option value="">{t("Välj användare…")}</option>
+-        <option value="admin">{t("Testadministratör")}</option>
+-        <option value="member">{t("Testmedlem")}</option>
+-      </select>
+-      <p>{t("Du loggas in direkt när du väljer ett konto.")}</p>
+-    </div>}
+-    <form onSubmit={submit}>
+-      {needsEmail && <><label htmlFor="auth-email">{t("E-postadress")}</label><input id="auth-email" type="email" name="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></>}
+-      {needsPassword && <><label htmlFor="auth-password">{view === "reset" ? t("Nytt lösenord") : t("Lösenord")}</label><div className="auth-password"><input id="auth-password" type={showPassword ? "text" : "password"} name={view === "register" ? "new-password" : "password"} autoComplete={view === "register" || view === "reset" ? "new-password" : "current-password"} minLength={view === "register" || view === "reset" ? 12 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} required /><button type="button" className="auth-show-password" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? t("Dölj lösenord") : t("Visa lösenord")}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></>}
++    <form onSubmit={submit} autoComplete="on">
++      {needsEmail && <><label htmlFor="auth-email">{t("E-postadress")}</label><input id="auth-email" type="email" name="email" autoComplete={view === "login" ? "username" : "email"} inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></>}
++      {needsPassword && <><label htmlFor="auth-password">{view === "reset" ? t("Nytt lösenord") : t("Lösenord")}</label><div className="auth-password"><input id="auth-password" type={showPassword ? "text" : "password"} name={view === "register" || view === "reset" ? "new-password" : "password"} autoComplete={view === "register" || view === "reset" ? "new-password" : "current-password"} minLength={view === "register" || view === "reset" ? 12 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} required /><button type="button" className="auth-show-password" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? t("Dölj lösenord") : t("Visa lösenord")}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></>}
+@@ -94,2 +139 @@ export default function AuthPanel({ status, startLogin }) {
+-      {view !== "login" && <button type="button" onClick={() => changeView("login")}>{t("Logga in")}</button>}
+-      {view === "login" && <><button type="button" onClick={() => changeView("forgot")}>{t("Glömt lösenordet?")}</button><button type="button" onClick={() => changeView("register")}>{t("Registrera dig")}</button></>}
++      <button type="button" onClick={() => changeView("login")}>{t("Logga in")}</button>
+diff --git a/src/language.jsx b/src/language.jsx
+index 5ee2178..9d30fea 100644
+--- a/src/language.jsx
++++ b/src/language.jsx
+@@ -36 +35,0 @@ const messages = {
+-    loginPrompt: "Logga in för att fortsätta.",
+@@ -48 +46,0 @@ const messages = {
+-    loginPrompt: "Inicia sesión para continuar.",
+diff --git a/src/login-preferences.js b/src/login-preferences.js
+new file mode 100644
+index 0000000..1632bc0
+--- /dev/null
++++ b/src/login-preferences.js
+@@ -0,0 +1,60 @@
++export const LAST_SUCCESSFUL_LOGIN_METHOD_KEY = "matrik.login.lastSuccessfulMethod.v1";
++export const PENDING_LOGIN_METHOD_KEY = "matrik.login.pendingMethod.v1";
++
++const methods = new Set(["email", "google"]);
++
++export function lastSuccessfulLoginMethod(storage) {
++  try {
++    const target = storage ?? globalThis.localStorage;
++    const method = target?.getItem(LAST_SUCCESSFUL_LOGIN_METHOD_KEY);
++    return methods.has(method) ? method : null;
++  } catch {
++    return null;
++  }
++}
++
++export function rememberSuccessfulLoginMethod(method, storage) {
++  if (!methods.has(method)) return false;
++  try {
++    const target = storage ?? globalThis.localStorage;
++    target?.setItem(LAST_SUCCESSFUL_LOGIN_METHOD_KEY, method);
++    return Boolean(target);
++  } catch {
++    return false;
++  }
++}
++
++export function emailLoginShouldStartExpanded(storage) {
++  return lastSuccessfulLoginMethod(storage) === "email";
++}
++
++export function beginGoogleLoginAttempt(storage) {
++  try {
++    const target = storage ?? globalThis.sessionStorage;
++    target?.setItem(PENDING_LOGIN_METHOD_KEY, "google");
++  } catch {}
++}
++
++export function clearPendingLoginMethod(storage) {
++  try {
++    const target = storage ?? globalThis.sessionStorage;
++    target?.removeItem(PENDING_LOGIN_METHOD_KEY);
++  } catch {}
++}
++
++export function completePendingLoginMethodAfterSuccess(
++  authenticated,
++  localStorage,
++  sessionStorage,
++) {
++  if (!authenticated) return false;
++  try {
++    const session = sessionStorage ?? globalThis.sessionStorage;
++    if (session?.getItem(PENDING_LOGIN_METHOD_KEY) !== "google") return false;
++    const remembered = rememberSuccessfulLoginMethod("google", localStorage);
++    clearPendingLoginMethod(session);
++    return remembered;
++  } catch {
++    return false;
++  }
++}
+diff --git a/src/main.jsx b/src/main.jsx
+index 607029e..0d4a6e0 100644
+--- a/src/main.jsx
++++ b/src/main.jsx
+@@ -94,0 +95 @@ import HouseholdSwitcher from "./HouseholdSwitcher.jsx";
++import { beginGoogleLoginAttempt, clearPendingLoginMethod, completePendingLoginMethodAfterSuccess } from "./login-preferences.js";
+@@ -1759 +1760 @@ function App() {
+-  const startLogin = () => {
++  const startLogin = (method) => {
+@@ -1761,0 +1763 @@ function App() {
++    if (method === "google") beginGoogleLoginAttempt();
+@@ -1763,0 +1766,3 @@ function App() {
++  useEffect(() => {
++    if (initialParams.has("login_error")) clearPendingLoginMethod();
++  }, []);
+@@ -1879,0 +1885 @@ function App() {
++    completePendingLoginMethodAfterSuccess(Boolean(next?.authenticated));
+@@ -1926,0 +1933 @@ function App() {
++        clearPendingLoginMethod();
+@@ -2833,0 +2841 @@ function App() {
++          <div className="welcome-brand">
+@@ -2836 +2844 @@ function App() {
+-          <p className="welcome-intro">{translate(language, "loginPrompt")}</p>
++          </div>
+diff --git a/src/style.css b/src/style.css
+index 4286d6e..9317e4f 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -4721 +4720,0 @@ select:not([multiple]) {
+-.welcome:has(.auth-panel) .welcome-intro { margin: 0; }
+@@ -4724 +4723,2 @@ select:not([multiple]) {
+-.welcome:has(.auth-panel) .welcome-logo { margin-top: 24px; }
++.welcome:has(.auth-panel) .welcome-brand { margin: 0; }
++.welcome:has(.auth-panel) .welcome-logo { margin-top: 0; }
+@@ -4746 +4746 @@ select:not([multiple]) {
+-.welcome:has(.auth-panel) .welcome-language { display: flex; position: relative; width: fit-content; margin-right: 0; margin-left: auto; }
++.welcome:has(.auth-panel) .welcome-language { display: flex; position: relative; width: fit-content; margin-right: 0; margin-bottom: 4px; margin-left: auto; }
+@@ -4753,0 +4754,25 @@ select:not([multiple]) {
++.auth-email-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 16px; border: 0; border-radius: 6px; background: #9b5b20; color: #fff; font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
++.auth-email-toggle:hover:not(:disabled) { background: #905018; }
++.auth-email-toggle:focus-visible { outline: 2px solid #365b3d; outline-offset: 3px; }
++.auth-email-toggle:disabled { opacity: .7; cursor: wait; }
++.auth-email-toggle-label { display: inline-flex; align-items: center; gap: 10px; }
++.auth-email-toggle-label svg, .auth-email-toggle-chevron { flex: none; }
++.auth-email-toggle-chevron { transition: transform 180ms ease; }
++.auth-email-toggle-chevron.is-open { transform: rotate(180deg); }
++.auth-email-panel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 180ms ease, opacity 180ms ease; }
++.auth-email-panel.is-open { grid-template-rows: 1fr; opacity: 1; }
++.auth-email-panel-inner { min-height: 0; overflow: hidden; }
++.auth-email-panel.is-open .auth-email-panel-inner { padding-top: 12px; }
++.auth-email-login-form { margin: 0; }
++.auth-email-login-form > .primary { margin-top: .9rem; width: 100%; background: #9b5b20; }
++.auth-email-login-form > .primary:hover { background: #905018; }
++.auth-forgot-link { display: block; min-height: 44px; margin: 2px 0 0 auto; padding: .3rem .1rem; border: 0; background: transparent; color: #315d3b; font: inherit; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
++.auth-register-link { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 4px; min-height: 44px; margin: 12px 0 0; color: #536653; text-align: center; }
++.auth-register-link button { min-height: 44px; padding: .3rem .15rem; border: 0; background: transparent; color: #265c40; font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
++.auth-register-link button:focus-visible, .auth-forgot-link:focus-visible { outline: 2px solid #365b3d; outline-offset: 2px; border-radius: 3px; }
++.dev-login-tools { margin-top: 12px; color: #667568; font-size: .86rem; }
++.dev-login-tools summary { width: fit-content; min-height: 36px; display: flex; align-items: center; cursor: pointer; }
++.dev-login-picker { display: grid; gap: .45rem; margin-top: 4px; }
++@media (prefers-reduced-motion: reduce) {
++  .auth-email-panel, .auth-email-toggle-chevron { transition: none; }
++}

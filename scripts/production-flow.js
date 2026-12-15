@@ -39,6 +39,16 @@ export async function inspectDeployment(adapter, target, context = {}) {
   if (release.revision === target) blockers.push("Målrevisionen körs redan i produktion.");
   if (!release.ancestor || !release.pushed) blockers.push("Målrevisionen innehåller inte aktuell produktion eller finns inte på origin.");
 
+  // Stop before tests, build and backup checks if the canonical development
+  // branch has not yet absorbed the last deployed production revision.
+  if (release.canonicalContainsProduction === false) {
+    const message = "Kanoniska DEV-grenen innehåller inte den aktuella produktionsrevisionen. Integrera produktion i DEV före nästa release.";
+    return { target, release, evidence: { valid: false, reason: message }, risk: null,
+      migrations: [], migrationAssessment: null, compatibility: { compatible: false, reasons: [message] },
+      disk: { ok: false, problems: [message] }, backup: { ok: false, problems: [message] },
+      blockers: [message], ready: false };
+  }
+
   const evidence = await run("verify-release", () => adapter.verifyRelease(target));
   if (!evidence.valid) blockers.push(evidence.reason || "Verifieringsunderlag saknas eller är ogiltigt.");
   const risk = await run("risk-assessment", () => adapter.assessRisk(release.revision, target));

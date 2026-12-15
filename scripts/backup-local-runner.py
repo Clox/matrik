@@ -10,12 +10,17 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timezone, timedelta
+from backup_policy import load_backup_policy, would_exceed_local_cap
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    policy = load_backup_policy()
+    if sys.argv[1:] == ["--check-policy"]:
+        print(f"Backup policy valid (local cap: {policy['localCapGiB']} GiB).")
+        return
     root = Path(os.environ.get("MATRIK_BACKUP_DEST_DIR") or ROOT / ".local/backups/complete").resolve()
     root.mkdir(mode=0o700,parents=True,exist_ok=True)
     lock_path = root / ".matrik-backup.lock"
@@ -37,11 +42,8 @@ def main():
         prior = [p for p in root.iterdir() if p.is_dir() and p.name[:4].isdigit()]
         sizes = [sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) for p in prior]
         largest = max(sizes, default=0)
-        cap_gib = os.environ.get("MATRIK_BACKUP_LOCAL_CAP_GIB")
-        if cap_gib:
-            cap = int(cap_gib) * 1024 ** 3
-            if sum(sizes) + largest > cap:
-                raise RuntimeError("Local backup cap would be exceeded; retain existing verified and protected backups")
+        if would_exceed_local_cap(sizes, largest, policy):
+            raise RuntimeError("Local backup cap would be exceeded; retain existing verified and protected backups")
         required = max(minimum, largest * 2)
         free = shutil.disk_usage(root).free
         if free < required:

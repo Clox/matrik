@@ -14,6 +14,17 @@ const configFile = path.join(home, "config.json");
 const processFile = path.join(home, "processes.json");
 const composeFile = path.join(root, "deploy/development.compose.yml");
 const action = process.argv[2] || "status";
+const defaultHome = path.resolve(path.join(os.homedir(), ".matrik-development"));
+const canonicalBranch = "codex/matrik-development";
+
+function currentBranch() {
+  const result = spawnSync("git", ["branch", "--show-current"], { cwd: root, encoding: "utf8" });
+  return result.status === 0 ? result.stdout.trim() : "";
+}
+function requireIsolatedWorkspace() {
+  if (home === defaultHome && currentBranch() !== canonicalBranch)
+    throw new Error(`Persistent standard DEV data belongs to ${canonicalBranch}. Create a profile with npm run dev:profile:create for this worktree.`);
+}
 
 function run(command, args, env = process.env) {
   const result = spawnSync(command, args, { cwd: root, env, stdio: "inherit" });
@@ -137,6 +148,7 @@ async function assertSafeDatabase(data) {
   } finally { await client.end(); }
 }
 async function setup() {
+  requireIsolatedWorkspace();
   assertCompatibleProcess();
   const data = ensureConfig(); const env = environment(data);
   compose(["up", "-d"], env);
@@ -156,8 +168,12 @@ async function freePort(port) {
   await new Promise(resolve => server.close(resolve));
 }
 async function start() {
+  requireIsolatedWorkspace();
   const serviceFile = path.join(os.homedir(), ".config/systemd/user/matrik-dev.service");
-  if (process.platform === "linux" && fs.existsSync(serviceFile)) {
+  if (process.platform === "linux" && home === defaultHome && fs.existsSync(serviceFile)) {
+    const configured = spawnSync("systemctl", ["--user", "show", "matrik-dev.service", "-p", "WorkingDirectory", "--value"], { encoding: "utf8" });
+    if (configured.error || configured.status !== 0 || path.resolve(configured.stdout.trim()) !== root)
+      throw new Error("Standard-DEV-tjänsten är inte installerad från den här kanoniska arbetskopian. Kör npm run dev:service:install efter granskning.");
     const result = spawnSync("systemctl", ["--user", "start", "matrik-dev.service"], { cwd: root, stdio: "inherit" });
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error("Kunde inte starta matrik-dev.service.");
@@ -254,7 +270,10 @@ async function runDevelopment() {
   }
 }
 async function stop() {
+  requireIsolatedWorkspace();
   const current = processes();
+  if (current && (alive(current.api) || alive(current.web)) && current.root !== root)
+    throw new Error(`Utvecklingsservern kör från ${current.root}; stoppa den från rätt arbetskopia för att skydda dess miljö.`);
   if (current?.supervisor && alive(current.supervisor)) {
     const stopped = spawnSync("systemctl", ["--user", "stop", "matrik-dev.service"], { cwd: root, stdio: "inherit" });
     if (stopped.error) throw stopped.error;
@@ -264,8 +283,6 @@ async function stop() {
     console.log("DEV-tjänsten stoppad; data och Docker-volymer bevarade.");
     return;
   }
-  if (current && (alive(current.api) || alive(current.web)) && current.root !== root)
-    throw new Error(`Utvecklingsservern kör från ${current.root}; stoppa den från rätt arbetskopia.`);
   if (current) for (const pid of [current.api, current.web]) if (pid && alive(pid)) process.kill(pid, "SIGTERM");
   fs.rmSync(processFile, { force: true });
   if (fs.existsSync(configFile)) compose(["stop"], environment(config()));

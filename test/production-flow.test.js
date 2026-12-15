@@ -58,6 +58,17 @@ test("code-only deployment is blocked when either external backup target or the 
   }
 });
 
+test("a production release is blocked before verification when canonical DEV lacks current production", async () => {
+  const sim = await simulation({ canonicalContainsProduction: false });
+  try {
+    const result = await call("deploy", sim.directory, next);
+    assert.notEqual(result.code, 0, result.output);
+    assert.match(result.output, /Kanoniska DEV-grenen innehåller inte den aktuella produktionsrevisionen/);
+    assert.deepEqual(await sim.operations(), []);
+    assert.equal((await sim.state()).revision, old);
+  } finally { await fs.rm(sim.directory, { recursive: true, force: true }); }
+});
+
 test("operator confirmation happens after readiness and before any backup or code change", async () => {
   let installs = 0;
   let backups = 0;

@@ -6,8 +6,42 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const productionRoot = path.resolve(root, "../matrik-production");
 const unitPath = path.join(os.homedir(), ".config/systemd/user/matrik-dev.service");
+
+function output(command, args, cwd = root) {
+  const result = spawnSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  if (result.error || result.status !== 0) throw new Error(`${command} kunde inte verifieras.`);
+  return result.stdout.trim();
+}
+function systemdProperties(service) {
+  const raw = output("systemctl", ["--user", "show", service, "-p", "ActiveState", "-p", "MainPID", "-p", "WorkingDirectory", "--no-pager"]);
+  return Object.fromEntries(raw.split("\n").map(line => line.split(/=(.*)/s).slice(0, 2)));
+}
+const branch = output("git", ["branch", "--show-current"]);
+if (branch !== "codex/matrik-development")
+  throw new Error("Standard-DEV får bara installeras från codex/matrik-development.");
+if (output("git", ["status", "--porcelain=v1", "--untracked-files=normal"]))
+  throw new Error("Standard-DEV-tjänsten kräver en ren, committad kanonisk arbetskopia.");
+
+const productionService = systemdProperties("matrik.service");
+const configuredProductionRoot = productionService.WorkingDirectory;
+if (!configuredProductionRoot)
+  throw new Error("PROD-tjänstens arbetskatalog saknas; ange den verifierade MATRIK_PRODUCTION_ROOT vid behov.");
+let productionRoot = path.resolve(process.env.MATRIK_PRODUCTION_ROOT || configuredProductionRoot);
+try { productionRoot = fs.realpathSync(productionRoot); }
+catch { throw new Error("PROD-arbetskatalogen kan inte verifieras."); }
+if (productionService.ActiveState === "active") {
+  const pid = Number(productionService.MainPID);
+  let processRoot;
+  try { processRoot = fs.realpathSync(`/proc/${pid}/cwd`); }
+  catch { throw new Error("PROD-processens arbetskatalog kan inte verifieras."); }
+  if (processRoot !== productionRoot || fs.realpathSync(configuredProductionRoot) !== productionRoot)
+    throw new Error("PROD-processen och tjänstens konfigurerade arbetskatalog skiljer sig åt.");
+}
+const productionGitRoot = fs.realpathSync(output("git", ["rev-parse", "--show-toplevel"], productionRoot));
+if (productionGitRoot !== productionRoot)
+  throw new Error("PROD-tjänstens arbetskatalog är inte en Git-arbetskopia.");
+
 const tailscale = spawnSync("tailscale", ["status", "--json"], { encoding: "utf8" });
 if (tailscale.error || tailscale.status !== 0)
   throw new Error("Tailscale måste vara anslutet innan DEV-tjänsten installeras.");
