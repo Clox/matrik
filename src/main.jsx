@@ -2829,13 +2829,10 @@ function App() {
   if (!status.authenticated)
     return (
       <div className="welcome">
-        <div className="brand">
-          <img src="/brand-mark.svg" alt="" />
-        </div>
-        <p className="eyebrow">{translate(language, "welcomeTagline")}</p>
-        <h1>{t("Matrik")}</h1>
+        <LanguageSelect className="welcome-language" compact language={language} onChange={changeLanguage} />
+        <img className="welcome-logo" src="/matrik-logo.png" alt="Matrik" />
+        <p className="eyebrow welcome-tagline">{translate(language, "welcomeTagline")}</p>
         <p className="welcome-intro">{translate(language, "loginPrompt")}</p>
-        <LanguageSelect language={language} onChange={changeLanguage} />
         <AuthPanel status={status} startLogin={startLogin} />
         {!installState.installed && <InstallControl install={installState.install} language={language} subtle />}
         <InstallDialogs state={installState} language={language} />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Globe } from "lucide-react";
+import { ChevronDown, Globe } from "lucide-react";
 import uiEs from "../data/i18n/ui-es.json";
 
 export const languages = [
@@ -70,7 +70,15 @@ export function t(source) {
   return source;
 }
 
-export function LanguageSelect({ language, onChange }) {
+export function LanguageSelect({ language, onChange, compact = false, className = "" }) {
+  if (compact) return <label className={`language-select language-select-compact ${className}`}>
+    <Globe size={16} aria-hidden="true" />
+    <span>{languages.find((item) => item.code === language)?.name || languages[0].name}</span>
+    <ChevronDown size={14} aria-hidden="true" />
+    <select value={language} onChange={(event) => onChange(event.target.value)} aria-label={translate(language, "language")}>
+      {languages.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+    </select>
+  </label>;
   return <label className="language-select"><Globe size={18} aria-hidden="true" /><span>{translate(language, "language")}</span><select value={language} onChange={(event) => onChange(event.target.value)} aria-label={translate(language, "language")}>
     {languages.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
   </select></label>;
