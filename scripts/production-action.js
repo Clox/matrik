@@ -14,7 +14,7 @@ import { readDeploymentJob, validDeploymentJobId, writeDeploymentJob } from "./d
 import { quietSubprocess } from "./quiet-subprocess.js";
 import { isBackupOnlyCheckout } from "./backup-checkpoint.js";
 import { removeInstallDirectory, resolveInstallDirectory } from "./install-artifact.js";
-import { processWorkingDirectory } from "./process-cwd.js";
+import { processNodeVersion, processWorkingDirectory } from "./process-cwd.js";
 
 const action = process.argv[2];
 const option = name => { const i=process.argv.indexOf(name); return i<0 ? null : process.argv[i+1]; };
@@ -174,8 +174,7 @@ async function realAdapter() {
   async function productionNodeEnvironment(pid) {
     if(!Number.isSafeInteger(pid) || pid<=0)return {nodeMajor:null,nodeVersion:null};
     try {
-      const executable=await fs.realpath(`/proc/${pid}/exe`);
-      const version=run(executable,["--version"],prod);
+      const version=processNodeVersion(pid);
       const match=/^v(\d+)\./.exec(version);
       return match ? {nodeMajor:Number(match[1]),nodeVersion:version} : {nodeMajor:null,nodeVersion:null};
     } catch { return {nodeMajor:null,nodeVersion:null}; }
