@@ -4718,10 +4718,10 @@ select:not([multiple]) {
 
 /* Account entry and household navigation */
 .welcome:has(.auth-panel) { box-sizing: border-box; width: 100%; max-width: none; padding-top: 22px; padding-bottom: 20px; }
-.welcome:has(.auth-panel) .welcome-intro { margin: 0; }
 .welcome:has(.auth-panel) .auth-panel { margin-top: 18px; }
 .welcome:has(.auth-panel) .welcome-content { width: min(100%, 462px); margin: 0 auto; }
-.welcome:has(.auth-panel) .welcome-logo { margin-top: 24px; }
+.welcome:has(.auth-panel) .welcome-brand { margin: 0; }
+.welcome:has(.auth-panel) .welcome-logo { margin-top: 0; }
 .language-select-compact {
   position: relative;
   display: inline-flex;
@@ -4743,7 +4743,7 @@ select:not([multiple]) {
   cursor: pointer;
 }
 .language-select-compact:focus-within { outline: 2px solid #5b8665; outline-offset: 2px; border-radius: 5px; }
-.welcome:has(.auth-panel) .welcome-language { display: flex; position: relative; width: fit-content; margin-right: 0; margin-left: auto; }
+.welcome:has(.auth-panel) .welcome-language { display: flex; position: relative; width: fit-content; margin-right: 0; margin-bottom: 4px; margin-left: auto; }
 @media (max-width: 600px) { .welcome:has(.auth-panel) .welcome-language { margin-right: 8px; } }
 .google-login { display: flex; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 46px; padding: 0 16px; border: 1px solid #747775; border-radius: 5px; background: #fff; color: #1f1f1f; font: 500 14px/20px Arial, sans-serif; text-decoration: none; }
 .google-login:hover { background: #f7f8f8; }
@@ -4751,6 +4751,31 @@ select:not([multiple]) {
 .google-login img { display: block; width: 20px; height: 20px; object-fit: contain; }
 .auth-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: #667568; font-size: 13px; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: #d3ddd1; }
+.auth-email-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 16px; border: 0; border-radius: 6px; background: #9b5b20; color: #fff; font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
+.auth-email-toggle:hover:not(:disabled) { background: #905018; }
+.auth-email-toggle:focus-visible { outline: 2px solid #365b3d; outline-offset: 3px; }
+.auth-email-toggle:disabled { opacity: .7; cursor: wait; }
+.auth-email-toggle-label { display: inline-flex; align-items: center; gap: 10px; }
+.auth-email-toggle-label svg, .auth-email-toggle-chevron { flex: none; }
+.auth-email-toggle-chevron { transition: transform 180ms ease; }
+.auth-email-toggle-chevron.is-open { transform: rotate(180deg); }
+.auth-email-panel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 180ms ease, opacity 180ms ease; }
+.auth-email-panel.is-open { grid-template-rows: 1fr; opacity: 1; }
+.auth-email-panel-inner { min-height: 0; overflow: hidden; }
+.auth-email-panel.is-open .auth-email-panel-inner { padding-top: 12px; }
+.auth-email-login-form { margin: 0; }
+.auth-email-login-form > .primary { margin-top: .9rem; width: 100%; background: #9b5b20; }
+.auth-email-login-form > .primary:hover { background: #905018; }
+.auth-forgot-link { display: block; min-height: 44px; margin: 2px 0 0 auto; padding: .3rem .1rem; border: 0; background: transparent; color: #315d3b; font: inherit; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
+.auth-register-link { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 4px; min-height: 44px; margin: 12px 0 0; color: #536653; text-align: center; }
+.auth-register-link button { min-height: 44px; padding: .3rem .15rem; border: 0; background: transparent; color: #265c40; font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
+.auth-register-link button:focus-visible, .auth-forgot-link:focus-visible { outline: 2px solid #365b3d; outline-offset: 2px; border-radius: 3px; }
+.dev-login-tools { margin-top: 12px; color: #667568; font-size: .86rem; }
+.dev-login-tools summary { width: fit-content; min-height: 36px; display: flex; align-items: center; cursor: pointer; }
+.dev-login-picker { display: grid; gap: .45rem; margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-email-panel, .auth-email-toggle-chevron { transition: none; }
+}
 .household-switcher-menu { right: auto; width: max-content; min-width: 100%; max-width: min(520px, calc(100vw - 32px)); box-sizing: border-box; }
 .household-switcher-menu button { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (min-width: 801px) {

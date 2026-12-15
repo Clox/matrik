@@ -92,6 +92,7 @@ import HouseholdSettings from "./HouseholdSettings.jsx";
 import AccountSettings from "./AccountSettings.jsx";
 import AuthPanel from "./AuthPanel.jsx";
 import HouseholdSwitcher from "./HouseholdSwitcher.jsx";
+import { beginGoogleLoginAttempt, clearPendingLoginMethod, completePendingLoginMethodAfterSuccess } from "./login-preferences.js";
 
 const CardScanner = lazy(() => import("./CardScanner.jsx"));
 import {
@@ -1756,11 +1757,15 @@ function PreparationEditor({ preparations, options, hasPreparations, update }) {
 function App() {
   const [language, setLanguage] = useLanguage();
   const installState = useInstall();
-  const startLogin = () => {
+  const startLogin = (method) => {
     localStorage.setItem("matrik.authLocked", "1");
     sessionStorage.setItem("matrik.loginAttempt", "1");
+    if (method === "google") beginGoogleLoginAttempt();
   };
   const initialParams = new URLSearchParams(location.search);
+  useEffect(() => {
+    if (initialParams.has("login_error")) clearPendingLoginMethod();
+  }, []);
   const initialSection = initialParams.has("settings")
     ? "settings"
     : initialParams.has("admin")
@@ -1877,6 +1882,7 @@ function App() {
   useEffect(() => { if (status?.authenticated) recordInstallVisit(); }, [status?.authenticated]);
 
   const applyStatus = (next) => {
+    completePendingLoginMethodAfterSuccess(Boolean(next?.authenticated));
     const memberships = next?.memberships || [];
     const previous = householdContext();
     if (previous.accountId && previous.accountId === next?.accountId && previous.householdId &&
@@ -1924,6 +1930,7 @@ function App() {
         sessionStorage.getItem("matrik.loginAttempt") === "1"
       ) {
         sessionStorage.removeItem("matrik.loginAttempt");
+        clearPendingLoginMethod();
         setMessage(t("Inloggningen slutfördes inte. Försök igen."));
       }
     };
@@ -2831,9 +2838,10 @@ function App() {
       <div className="welcome">
         <LanguageSelect className="welcome-language" compact language={language} onChange={changeLanguage} />
         <div className="welcome-content">
+          <div className="welcome-brand">
           <img className="welcome-logo" src="/matrik-logo.png" alt="Matrik" />
           <p className="eyebrow welcome-tagline">{translate(language, "welcomeTagline")}</p>
-          <p className="welcome-intro">{translate(language, "loginPrompt")}</p>
+          </div>
           <AuthPanel status={status} startLogin={startLogin} />
           {!installState.installed && <InstallControl install={installState.install} language={language} subtle />}
           <InstallDialogs state={installState} language={language} />
