@@ -53,6 +53,7 @@ test("unknown handler effects, invalid translation structure and unknown paths a
     ["src/AuthPanel.jsx", "+useEffect(() => { setOpen(false); }, []);"],
     ["src/AuthPanel.jsx", "+const callback = () => updateRole(user);"],
     ["src/AuthPanel.jsx", "+if (verified) markLoginComplete();"],
+    ["src/AuthPanel.jsx", "+const [loggedIn, setLoggedIn] = useState(false);"],
     ["data/i18n/ui-es.json", "+  " + "\"dynamic\": { \"x\": \"y\" },"],
     ["src/new-helper.js", "+export function helper() { return true; }"],
     ["custom/tool.js", "+run();"],

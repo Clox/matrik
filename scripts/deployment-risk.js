@@ -41,7 +41,7 @@ const unsafeCssPayload = /@import\b|url\(\s*['"]?\s*(?:https?:|\/\/|data:text\/h
 const unsafeSvgPayload = /<script\b|\bon[a-z]+\s*=|(?:href|src)\s*=\s*['"]\s*(?:https?:|\/\/|javascript:|data:text\/html)/i;
 const unreviewedUiLogic = /\b(?:async|await|function|useEffect|useLayoutEffect|useInsertionEffect|useMemo|useCallback|useReducer|useSyncExternalStore|return|const|let|var|if|else|switch|for|while|try|catch|throw|new|delete)\b|=>|\b[A-Za-z_$][\w$]*\s*\(/;
 const localUiState = /^\s*const\s+\[\s*([A-Za-z_$][\w$]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\]\s*=\s*useState\(\s*(?:true|false|null|undefined|-?\d+(?:\.\d+)?|"[^"\\]*"|'[^'\\]*')\s*\)\s*;?\s*$/;
-const unsafeStateName = /role|permission|admin|auth|token|credential|session|owner|invite|household|member|user|password|secret|account/i;
+const unsafeStateName = /role|permission|admin|auth|token|credential|session|owner|invite|household|member|user|password|secret|account|login|logged|remember|google|identity|provider|mfa|totp|security/i;
 const reviewedUiPatches = [
   {
     hash: "30ae467283b4ef51c9be86049ef980bbb3961fe371e34acddac3d161d5070f23",
