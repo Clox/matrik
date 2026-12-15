@@ -1,60 +1,45 @@
-# Leverans: snabbare och säkert releaseflöde
+# Resultat: releaseflödet och PROD-driftsättningen
 
-Implementerade förbättringarna i en separat worktree baserad på den verifierade
-produktionsrevisionen. Den befintliga arbetskopians ocommittade ändringar har
-bevarats. Ingen skarp produktionsdriftsättning, rollback eller
-databasåterställning har gjorts.
+Releaseförbättringarna är implementerade och pushade till `codex/release-fastpath` och utvecklingsgrenen `codex/matrik-shopping-hierarchy`. PROD kör releasekodrevision `aad5ea6847eeee379e6386ed0cdf3f5dd98b8578`. Riskklassningen gav **utökad risk**, inga migreringar kördes, och en ny komplett backup verifierades hos båda externa målen före kodbytet.
 
-Ändringarna ligger i en lokal commit på `codex/release-fastpath` och har inte
-pushats. Omfångskontrollen mot PROD visade en commit med 22 relevanta filer;
-risknivån blev utökad eftersom releasen ändrar backup- och
-driftsättningsverktyg.
+## Verifiering
 
-## Ändringar
+- Slutlig releaseverifiering för exakt PROD-kodrevision: 247 tester godkända, inga skippade, 23 backuptester godkända, produktionsbygge och runtimeinstallation godkända. Total verifieringstid var 41,978 sekunder.
+- Den integrerade utvecklingsgrenen passerade hela sviten: 264 godkända, ett skippat, inga fel. Tester för pausade portal-/installerfunktioner och utvecklingsverktyg finns kvar där.
+- Testminskningen från 251 godkända + 1 skippat till de ursprungliga 244 godkända i den scoped releasegrenen kom från 8 testfall som bara fanns på den bredare utvecklingsgrenen: 7 godkända och 1 skippat. En ren PROD-bas hade 234 godkända. Ingen befintlig PROD-säkerhetskontroll försvann. Det slutliga releasepaketet tillför ytterligare tester och har 247 godkända.
+- PROD:s tjänst och processkatalog stämmer med `aad5ea6`; produktionskatalogen är ren. PROD-sidan och `/api/status` svarade HTTP 200.
+- DEV:s separata tjänst och databas är fortsatt igång; DEV-sidan och `/api/status` svarade HTTP 200. Den aktiva DEV-processen kör fortfarande sin tidigare kodrevision; releaseförbättringarna har pushats till utvecklingsgrenen men DEV-tjänsten startades inte om.
 
-- Lade till `npm run release:scope -- --from PROD_SHA`, som före full
-  releaseverifiering redovisar commitantal, filomfång, tillägg/borttagningar
-  och riskklass. Dokumentationen beskriver hur en bred release avgränsas.
-- Tog bort regeln där `onChange` och andra JSX-händelseattribut ensamma
-  utlöste utökad risk. Nya händelsebindningar och konkreta data-, nätverks-,
-  lagrings- eller autentiseringseffekter förblir utökad risk. Den faktiska
-  inloggningsdiffen finns som regressionstest och klassas som normal risk.
-- Behöll befintligt code-only-flöde. Tester visar att det blockeras om Drive,
-  Dropbox eller den journalrefererade lokala rollbackpunkten saknas. Blandade
-  releaser får striktaste risknivån. Utökad risk kräver fortsatt ny komplett
-  backup och verifiering av båda externa målen.
-- Samordnade processkatalogkontrollen för status och driftsättning via en
-  gemensam `systemd --user`-reservväg vid nekad `/proc`-åtkomst. Kontrollen
-  misslyckas stängt om tjänstens katalog inte kan bekräftas.
-- Tog bort den extra oskyddade uppladdnings- och verifieringsrundan vid
-  utökad backup. Den verifierade lokala exporten skickas nu direkt med
-  deployment-skydd till båda målen. Export, uppladdning och verifieringsfaser
-  loggas per mål; rå leverantörsdiagnostik hålls fortsatt privat.
-- Behöll full releaseverifiering, inklusive full testsvit, backupverktygstester,
-  produktionsbygge och runtimeinstallation.
+## Uppmätt driftsättningstid
 
-## Verifiering och tidsvinst
+Deployverktygets tidsmätning efter remote refresh var **11 min 18,176 sekunder**. Remote refresh tog ytterligare 0,981 sekunder; den uppmätta tiden från refreshstart till journalföring var **11 min 19,163 sekunder**. Full releaseverifiering kördes dessförinnan och tog 41,978 sekunder.
 
-Riktade tester för riskklassning, login-regressionen, processreservvägen,
-releaseomfång, code-only-spärrar, backupmätning och produktionsflödessimulering
-passerade: 29 Node-tester och 10 backupverktygstester. Slutlig
-`npm run release:verify -- --target FULL_SHA` passerade på exakt ren HEAD:
-244 Node-tester, 21 backupverktygstester, produktionsbygge och
-runtimeinstallation.
+| Fas i PROD-driftsättningen | Uppmätt tid |
+| --- | ---: |
+| Preflight, risk-, migrerings-, disk- och backupkontroller samt operatörsbekräftelse | 8,983 s |
+| Ny komplett backup, steg totalt (exportmätning inom steget) | 264,165 s (4 min 24,165 s; export 264,160 s) |
+| Komplett backupverifieringssteg, inklusive lokal återställningskontroll och båda målen | 398,231 s (6 min 38,231 s) |
+| Kodinstallation | 1,486 s |
+| Omstart | 0,027 s |
+| Hälsokontroll | 5,283 s |
+| Journalföring | 0,001 s |
+| **Deployverktygets total efter remote refresh** | **678,176 s** |
 
-Den läsbara PROD-kontrollen visade fortsatt revision
-`cd4b7a5dd9dc4e660521f4d09ce45a3365c30859` och noll ändrade filer i
-produktionskatalogen.
+De separata målvisa fasvärdena lämnar cirka åtta sekunder per mål som subprocess-/fasstartsoverhead; det ingår i respektive mål-total. Fasvärdena är avrundade till millisekunder.
 
-Tidigare uppmätt deploytid var 17 min 46,8 sekunder, varav backup och
-verifiering tog 16 min 57,8 sekunder. En normal code-only-release uppskattas
-därför till cirka 49 sekunder under motsvarande förhållanden, en möjlig
-tidsvinst på cirka 16 min 58 sekunder. För utökad risk tas en hel extra
-uppladdnings-/återställningsrunda bort; den gamla journalen delar inte upp
-exporten från leverantörsstegen, så den vinsten är ännu inte exakt uppmätt.
-Full releaseverifiering behålls; scopekontrollen kan undvika cirka 30 sekunder
-för varje bred verifiering som annars skulle behöva göras om.
+Fasvärden per externt mål:
 
-Se [analysen](ANALYS.md) och de uppdaterade driftinstruktionerna i
-[`docs/utvecklingsmiljo.md`](../utvecklingsmiljo.md) och
-[`docs/backupinfrastruktur.md`](../backupinfrastruktur.md).
+| Mål | Kontroll av återanvändning | Staging | Uppladdning | Repositorykontroll | Återläsning | Filkontroll | Databas | Totalt |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Drive | 8,778 s | 12,302 s | 16,874 s | 53,558 s | 44,204 s | 4,169 s | 23,537 s | 171,289 s |
+| Dropbox | 8,346 s | 16,969 s | 21,326 s | 56,801 s | 89,042 s | 3,800 s | 12,446 s | 216,705 s |
+
+Jämfört med den tidigare uppmätta driftsättningen på 17 min 46,8 sekunder tog deployverktygets mätta intervall 6 min 28,6 sekunder kortare. En normal code-only-driftsättning utan ny komplett backup har ännu inte körts i PROD och dess tidsvinst är fortfarande uppskattad.
+
+## Fel som hittades och åtgärdades
+
+Första preflight stoppade före backup eftersom direkt läsning av PROD-processens Node-version nekades av `/proc`. En begränsad `systemd --user`-reservkontroll verifierade samma Node 22-version och integrerades fail-closed.
+
+Nästa försök skapade en komplett skyddad backup men den externa återläsningen stoppades när Restic försökte återställa värddatorns `/tmp`-metadata. Återställningen begränsades till Matrik-snapshotens exakta underkatalog. Den redan skapade backupen verifierades därefter hos Drive och Dropbox. Ingen backup raderades och ingen retention kördes.
+
+Se [analysen](ANALYS.md) samt uppdaterade instruktioner i [utvecklingsmiljön](../utvecklingsmiljo.md) och [backupinfrastrukturen](../backupinfrastruktur.md).
