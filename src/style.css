@@ -4717,9 +4717,10 @@ select:not([multiple]) {
 }
 
 /* Account entry and household navigation */
-.welcome:has(.auth-panel) { padding-top: 22px; padding-bottom: 20px; }
+.welcome:has(.auth-panel) { box-sizing: border-box; width: 100%; max-width: none; padding-top: 22px; padding-bottom: 20px; }
 .welcome:has(.auth-panel) .welcome-intro { margin: 0; }
 .welcome:has(.auth-panel) .auth-panel { margin-top: 18px; }
+.welcome:has(.auth-panel) .welcome-content { width: min(100%, 462px); margin: 0 auto; }
 .welcome:has(.auth-panel) .welcome-logo { margin-top: 24px; }
 .language-select-compact {
   position: relative;
@@ -4742,8 +4743,8 @@ select:not([multiple]) {
   cursor: pointer;
 }
 .language-select-compact:focus-within { outline: 2px solid #5b8665; outline-offset: 2px; border-radius: 5px; }
-.welcome .welcome-language { position: fixed; top: 50px; right: 24px; }
-@media (max-width: 600px) { .welcome .welcome-language { right: 14px; } }
+.welcome:has(.auth-panel) .welcome-language { display: flex; position: relative; width: fit-content; margin-right: 0; margin-left: auto; }
+@media (max-width: 600px) { .welcome:has(.auth-panel) .welcome-language { margin-right: 8px; } }
 .google-login { display: flex; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 46px; padding: 0 16px; border: 1px solid #747775; border-radius: 5px; background: #fff; color: #1f1f1f; font: 500 14px/20px Arial, sans-serif; text-decoration: none; }
 .google-login:hover { background: #f7f8f8; }
 .google-login:focus-visible { outline: 2px solid #365b3d; outline-offset: 2px; }
