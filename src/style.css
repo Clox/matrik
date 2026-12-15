@@ -1755,6 +1755,7 @@ h3 {
   line-height: 1.6;
 }
 .welcome {
+  position: relative;
   max-width: 510px;
   margin: max(8vh, 30px) auto;
   text-align: center;
@@ -1768,6 +1769,16 @@ h3 {
   width: 96px;
   height: 96px;
   margin: auto;
+}
+.welcome-logo {
+  display: block;
+  width: min(100%, 410px);
+  height: auto;
+  margin: 0 auto;
+}
+.welcome-tagline {
+  margin: 7px 0 0;
+  font-size: 15px;
 }
 .welcome h1 {
   font-size: 46px;
@@ -4676,7 +4687,8 @@ select:not([multiple]) {
 .auth-panel { width: min(100%, 22rem); margin: 1.2rem auto 0; text-align: left; }
 .auth-panel .welcome-login { display: block; text-align: center; margin-bottom: 1rem; }
 .auth-panel form, .login-methods form { display: grid; gap: .45rem; }
-.auth-panel form > .primary { margin-top: .55rem; width: 100%; }
+.auth-panel form > .primary { margin-top: .9rem; width: 100%; background: #9b5b20; }
+.auth-panel form > .primary:hover { background: #905018; }
 .auth-panel input, .auth-panel select, .login-methods input { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: .65rem .75rem; border: 1px solid #cbd9ca; border-radius: 7px; background: #fffefa; color: #253729; }
 .auth-panel input:focus, .auth-panel select:focus, .login-methods input:focus { outline: 2px solid #5b8665; outline-offset: 1px; }
 .dev-login-picker { display: grid; gap: .45rem; margin-bottom: 1rem; }
@@ -4706,10 +4718,32 @@ select:not([multiple]) {
 
 /* Account entry and household navigation */
 .welcome:has(.auth-panel) { padding-top: 22px; padding-bottom: 20px; }
-.welcome:has(.auth-panel) .brand img { width: 72px; height: 72px; }
-.welcome:has(.auth-panel) h1 { margin-bottom: 4px; font-size: 40px; }
 .welcome:has(.auth-panel) .welcome-intro { margin: 0; }
 .welcome:has(.auth-panel) .auth-panel { margin-top: 18px; }
+.welcome:has(.auth-panel) .welcome-logo { margin-top: 24px; }
+.language-select-compact {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 2px 3px;
+  color: #536653;
+  font-size: 13px;
+  cursor: pointer;
+}
+.language-select-compact select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.language-select-compact:focus-within { outline: 2px solid #5b8665; outline-offset: 2px; border-radius: 5px; }
+.welcome .welcome-language { position: fixed; top: 50px; right: 24px; }
+@media (max-width: 600px) { .welcome .welcome-language { right: 14px; } }
 .google-login { display: flex; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 46px; padding: 0 16px; border: 1px solid #747775; border-radius: 5px; background: #fff; color: #1f1f1f; font: 500 14px/20px Arial, sans-serif; text-decoration: none; }
 .google-login:hover { background: #f7f8f8; }
 .google-login:focus-visible { outline: 2px solid #365b3d; outline-offset: 2px; }
@@ -4883,7 +4917,7 @@ select:not([multiple]) {
 .settings-language { margin-bottom: .75rem; }
 .settings-language h2 { margin: 0 0 .65rem; }
 .install-link { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .25rem; border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; }
-.welcome .install-link { margin: 1rem auto 0; }
+.welcome .install-link { min-height: 44px; margin: 1rem auto 0; padding: .55rem .5rem; color: #647563; font-size: .92rem; }
 .install-overlay { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 1rem; background: rgb(20 30 23 / .5); }
 .install-dialog { position: relative; width: min(100%, 28rem); max-height: 90dvh; overflow-y: auto; padding: 1.25rem; border-radius: 1rem; background: #f6f4ea; color: #233526; box-shadow: 0 1rem 3rem rgb(0 0 0 / .2); text-align: left; font-size: 1rem; }
 .install-dialog h2 { padding-right: 1.75rem; margin: .25rem 0 .5rem; font: 700 1.4rem/1.2 system-ui, sans-serif; }

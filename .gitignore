@@ -22,3 +22,4 @@ __pycache__/
 *.pyc
 !src/dev-assets/*.png
 !src/dev-assets/*.svg
+!public/matrik-logo.png
