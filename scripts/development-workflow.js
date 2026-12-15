@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { processWorkingDirectory } from "./process-cwd.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const canonicalBranch = "codex/matrik-development";
@@ -34,8 +35,10 @@ function serviceRoot(service, name) {
   if (state.ActiveState !== "active" || !Number.isSafeInteger(pid) || pid <= 0 || !state.WorkingDirectory)
     throw new Error(`${name}-tjänsten är inte aktiv eller saknar verifierbar arbetskatalog.`);
   let directory;
-  try { directory = fs.realpathSync(`/proc/${pid}/cwd`); }
+  try { directory = processWorkingDirectory(pid); }
   catch { throw new Error(`${name}-tjänstens processkatalog kunde inte verifieras.`); }
+  if (!directory) throw new Error(`${name}-tjänstens processkatalog kunde inte verifieras.`);
+  directory = fs.realpathSync(directory);
   const configured = fs.realpathSync(state.WorkingDirectory);
   if (directory !== configured) throw new Error(`${name}-tjänstens processkatalog avviker från systemd-konfigurationen.`);
   const gitRoot = fs.realpathSync(git(["rev-parse", "--show-toplevel"], configured));
