@@ -59,7 +59,7 @@ Båda målen godkände repositorykontroll, filhashar och isolerad databasåterst
 - Efter release kördes `npm run dev:integrate-production -- --push`. Kommandot verifierade den senaste journalposten och bekräftade att den faktiskt driftsatta revisionen redan var HEAD i den kanoniska grenen och fanns på origin (`Everything up-to-date`). Ingen extra mergecommit behövdes.
 - `npm run dev:check-parity` godkände därefter PROD, lokal kanonisk branch, origin och standard-DEV.
 
-Det finns ingen kvarvarande funktionell skillnad mellan PROD och standard-DEV. När denna rapport senare läggs till i utvecklingsgrenen är den enda extra skillnaden rapportdokumentationen; produktkod och driftsatt revision är desamma.
+Det finns ingen kvarvarande funktionell skillnad mellan PROD och standard-DEV. Efter att denna rapport lagts till i utvecklingsgrenen är den enda extra skillnaden rapportdokumentationen; produktkod och driftsatt revision är desamma.
 
 ## Slutsats
 
