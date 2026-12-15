@@ -94,6 +94,7 @@ class RestoreContainerTest(unittest.TestCase):
             (source / "manifest.json").write_text('{"verified":true}\n')
             expected_hash = MODULE.sha256(source / "manifest.json")
             snapshots = [{"id": "snapshot-1", "time": "2026-12-13T12:00:00Z",
+                          "paths": ["/tmp/repository/snapshot"],
                           "tags": ["matrik", "editorial", "source:source"]}]
             calls = []
 
@@ -102,8 +103,9 @@ class RestoreContainerTest(unittest.TestCase):
                 if args == ("snapshots", "--json"):
                     return json.dumps(snapshots)
                 if args[0] == "restore":
-                    target = Path(args[3]) / "repository" / "snapshot"
-                    target.mkdir(parents=True)
+                    self.assertEqual(args[1], "snapshot-1:tmp/repository/snapshot")
+                    target = Path(args[3])
+                    target.mkdir(parents=True, exist_ok=True)
                     (target / "manifest.json").write_text(json.dumps({
                         "format": "matrik-offsite-v1",
                         "sourceManifestSha256": expected_hash,
@@ -114,7 +116,9 @@ class RestoreContainerTest(unittest.TestCase):
                  patch.object(MODULE, "verify_database") as verify_db:
                 result = MODULE.reuse_existing_snapshot({}, source, "editorial", set())
 
-            self.assertEqual(result, "snapshot-1")
+            self.assertEqual(result["snapshot"], "snapshot-1")
+            self.assertGreaterEqual(result["timingsMs"]["restore"], 0)
+            self.assertGreaterEqual(result["timingsMs"]["database"], 0)
             verify_db.assert_called_once()
             self.assertIn(("check",), calls)
 
@@ -134,14 +138,15 @@ class RestoreContainerTest(unittest.TestCase):
             source.mkdir()
             (source / "manifest.json").write_text('{"verified":true}\n')
             snapshots = [{"id": "snapshot-1", "tags": [
-                "matrik", "editorial", "source:source"]}]
+                "matrik", "editorial", "source:source"],
+                "paths": ["/tmp/repository/snapshot"]}]
 
             def restic(_env, *args):
                 if args == ("snapshots", "--json"):
                     return json.dumps(snapshots)
                 if args[0] == "restore":
-                    target = Path(args[3]) / "repository" / "snapshot"
-                    target.mkdir(parents=True)
+                    target = Path(args[3])
+                    target.mkdir(parents=True, exist_ok=True)
                     (target / "manifest.json").write_text(json.dumps({
                         "format": "matrik-offsite-v1",
                         "sourceManifestSha256": "different-source-hash",
@@ -152,8 +157,23 @@ class RestoreContainerTest(unittest.TestCase):
                  patch.object(MODULE, "verify_database") as verify_db:
                 result = MODULE.reuse_existing_snapshot({}, source, "editorial", set())
 
-            self.assertIsNone(result)
+            self.assertIsNone(result["snapshot"])
             verify_db.assert_not_called()
+
+    def test_snapshot_restore_selects_only_the_verified_source_subfolder(self):
+        self.assertEqual(MODULE.snapshot_subfolder({"paths": ["/tmp/matrik-stage/snapshot"]}),
+                         "tmp/matrik-stage/snapshot")
+        for snapshot in ({}, {"paths": ["relative/snapshot"]},
+                         {"paths": ["/tmp/one/snapshot", "/tmp/two/snapshot"]},
+                         {"paths": ["/tmp/../unsafe/snapshot"]}):
+            with self.subTest(snapshot=snapshot), self.assertRaises(RuntimeError):
+                MODULE.snapshot_subfolder(snapshot)
+
+    def test_subfolder_restore_root_is_verified_by_its_own_manifest(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "manifest.json").write_text(json.dumps({"format": "matrik-offsite-v1"}))
+            self.assertEqual(MODULE.restored_snapshot_root(root), root)
 
 
 if __name__ == "__main__":
