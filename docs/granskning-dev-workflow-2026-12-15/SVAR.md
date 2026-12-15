@@ -19,11 +19,15 @@ Den enda appkodskillnaden mot PROD är den förbättrade dialogen **Kontouppgift
 
 Ändringen berör `src/HouseholdSettings.jsx`, `src/MatrikDialog.jsx` och `src/style.css`. Den ändrar inte autentiseringslogik, databas eller schema. Logotypen, den utfällbara e-postinloggningen, språkplaceringen, tallrikskontrasten och de tillhörande regressionstesterna finns redan i PROD-revisionen som DEV bygger vidare på. Diffen från PROD innehåller inga borttagna testfiler; den ändrar risk- och releaseflödestester och lägger till profil- och kvottester.
 
+Den äldre `codex/paused-development`-snapshoten har historiska borttagningar av `src/login-preferences.js` och flera äldre inloggningstester (`test/login-email-panel.test.js`, `test/login-language-layout.test.js`, `test/login-logo.test.js`, `test/login-preferences.test.js`). Dessa borttagningar har inte följt med till kanonisk DEV; PROD-kodens testfiler återställdes genom att grenen byggdes direkt från den aktuella PROD-revisionen.
+
 Skärmbilderna från den visuella granskningen av dialogen finns i [desktop-granskningen](/home/oscar/.local/share/codex-status/instances/rosetta/codex-home/worktrees/matrik-development/matrik/docs/granskning-kontouppgifter-2026-12-15/desktop.png) och [mobilgranskningen](/home/oscar/.local/share/codex-status/instances/rosetta/codex-home/worktrees/matrik-development/matrik/docs/granskning-kontouppgifter-2026-12-15/mobile.png).
 
 ## Grenar och worktrees som bevarats
 
 Alla 26 befintliga worktrees finns kvar. Inga grenar eller worktrees har raderats. De enda worktrees med lokala ändringar är de två separata WIP-arbetena som anges nedan; övriga worktrees var rena vid inventeringen.
+
+I tabellen är `.../worktrees/NAME/matrik` en förkortning för `/home/oscar/.local/share/codex-status/instances/rosetta/codex-home/worktrees/NAME/matrik`.
 
 | Gren eller HEAD | Worktree | Syfte och status |
 |---|---|---|
