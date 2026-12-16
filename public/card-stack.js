@@ -6,14 +6,14 @@
     const response = await fetch("/card-previews/manifest.json", { cache: "no-store" });
     if (!response.ok) return;
     const manifest = await response.json();
-    if (!Array.isArray(manifest.cards) || manifest.cards.length < 3) return;
+    if (!Array.isArray(manifest.cards) || manifest.cards.length < 2) return;
     const cards = [...manifest.cards];
     for (let i = cards.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [cards[i], cards[j]] = [cards[j], cards[i]];
     }
     const selected = cards.slice(0, 3);
-    if (new Set(selected.map(card => card.id)).size !== 3 ||
+    if (new Set(selected.map(card => card.id)).size !== selected.length ||
         selected.some(card => !/^[a-f0-9]{64}\.webp$/.test(card.front))) return;
     const cardsToShow = selected.map(card => {
       const image = document.createElement("img");

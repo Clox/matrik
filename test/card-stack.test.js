@@ -33,3 +33,18 @@ test("kortstapeln väljer tre olika kort en gång per sidladdning", async () => 
   assert.equal(new Set(second.urls).size, 3);
   assert.notDeepEqual(first.urls, second.urls);
 });
+
+test("kortstapeln kan visa två olika aktiva kort när bara två är publicerade", async () => {
+  const elements = [];
+  let visible = false;
+  const stack = { append: (...items) => elements.push(...items),
+    closest: () => ({ classList: { add: name => { visible = name === "has-cards"; } } }) };
+  const cards = Array.from({ length: 2 }, (_, i) => ({ id: "M00" + i, front: String(i).repeat(64) + ".webp" }));
+  await vm.runInNewContext(source, {
+    document: { querySelector: () => stack, createElement: tag => tag === "img" ? { decode: async () => {} } :
+      { append(image) { this.image = image; } } },
+    Math, fetch: async () => ({ ok: true, json: async () => ({ cards, width: 630, height: 880 }) }),
+  });
+  assert.equal(visible, true);
+  assert.equal(new Set(elements.map(item => item.image.src)).size, 2);
+});
