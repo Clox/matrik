@@ -1402,6 +1402,51 @@ function Settings({
     </div>
   );
 }
+function PublicCardSetting({ id, csrf, active }) {
+  const [selected, setSelected] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let cancelled = false;
+    setSelected(null);
+    setError("");
+    fetch("/api/admin/public-cards", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) throw new Error(t("Kortvalet kunde inte hämtas."));
+        return response.json();
+      })
+      .then(data => { if (!cancelled) setSelected(data.ids.includes(id)); })
+      .catch(err => { if (!cancelled) setError(err.message); });
+    return () => { cancelled = true; };
+  }, [id]);
+  const change = async value => {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/public-cards/${encodeURIComponent(id)}`, {
+        method: "PUT", headers: { "Content-Type": "application/json", "x-matrik-csrf": csrf },
+        body: JSON.stringify({ selected: value }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || t("Kortvalet kunde inte sparas."));
+      setSelected(data.ids.includes(id));
+    } catch (err) {
+      setError(err.message);
+      const response = await fetch("/api/admin/public-cards", { cache: "no-store" }).catch(() => null);
+      if (response?.ok) setSelected((await response.json()).ids.includes(id));
+    } finally { setBusy(false); }
+  };
+  return <div className="public-card-setting">
+    <label className="checkbox-field">
+      <input type="checkbox" checked={selected === true} disabled={selected === null || busy || (!active && !selected)}
+        onChange={event => change(event.target.checked)} />
+      {t("Visa på den publika webbplatsen")}
+    </label>
+    <p>{t("Valet sparas direkt. Endast aktiva publicerade recept kan visas.")}</p>
+    {error && <p role="alert">{error}</p>}
+  </div>;
+}
+
 function Field({
   label,
   value,
@@ -2568,7 +2613,8 @@ function App() {
         method:"POST", headers:{"x-matrik-csrf":status.csrf},
       });
       await load();
-      setMessage(`${result.recipes} recept och ${result.images} bilder publicerade.`);
+      setMessage(result.webCards?.warning ? t("Webbkorten kunde inte uppdateras. Publicera katalogen igen.") :
+        `${result.recipes} recept och ${result.images} bilder publicerade.`);
     } catch (error) { setMessage(error.message); }
   };
   const openSettings = (target = "1", { replace = false, preserveReturnTo = false } = {}) => {
@@ -2595,7 +2641,7 @@ function App() {
     setMessage("");
     try {
       const { imageDataUrl, ...payload } = draft;
-      await json(`/api/recipes/${draft.id}`, {
+      const saved = await json(`/api/recipes/${draft.id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -2614,7 +2660,7 @@ function App() {
         ...current,
         [draft.id]: (current[draft.id] || 0) + 1,
       }));
-      setMessage("Sparat i Google Sheets.");
+      setMessage(saved.webCardsWarning ? t("Webbkorten kunde inte uppdateras. Publicera katalogen igen.") : "Sparat i Google Sheets.");
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -2655,7 +2701,8 @@ function App() {
         ...current,
         [draft.id]: (current[draft.id] || 0) + 1,
       }));
-      setMessage(t("Bildvarianten är sparad i Drive och Google Sheets."));
+      setMessage(result.webCardsWarning ? t("Webbkorten kunde inte uppdateras. Publicera katalogen igen.") :
+        t("Bildvarianten är sparad i Drive och Google Sheets."));
     } catch (error) {
       setMessage(error.message);
     }
@@ -2714,7 +2761,7 @@ function App() {
           ),
         },
       }));
-      setImageFeedback(t("Bildvalet är sparat."));
+      setImageFeedback(updated.webCardsWarning ? t("Webbkorten kunde inte uppdateras. Publicera katalogen igen.") : t("Bildvalet är sparat."));
     } catch (error) {
       setImageFeedback(error.message);
     } finally {
@@ -2765,7 +2812,7 @@ function App() {
               ),
             },
           }));
-          setMessage(t("Beskärningen är sparad."));
+          setMessage(updated.webCardsWarning ? t("Webbkorten kunde inte uppdateras. Publicera katalogen igen.") : t("Beskärningen är sparad."));
         }
       } catch (error) {
         setMessage(error.message);
@@ -2859,7 +2906,7 @@ function App() {
             </div>
           )}
           {message && <div className="notice">{message}</div>}
-          <p className="welcome-info-links"><a href="/om/">{t("Om Matrik")}</a> · <a href="/integritet/">{t("Integritetspolicy")}</a></p>
+          <p className="welcome-info-links"><a href={language === "es" ? "/es/sobre-matrik/index.html" : "/om/index.html"}>{t("Om Matrik")}</a> · <a href={language === "es" ? "/es/privacidad/index.html" : "/integritet/index.html"}>{t("Integritetspolicy")}</a></p>
         </div>
       </div>
     );
@@ -3537,6 +3584,8 @@ function App() {
                       onChange={(v) => edit("totalTime", v)}
                     />
                   </div>
+                  <PublicCardSetting key={draft.id} id={draft.id} csrf={status.csrf}
+                    active={String(catalog.recipes.find(r => r.id === draft.id)?.status || "").trim().toLowerCase() === "aktiv"} />
                   <Field
                     label="Taggar, separerade med kommatecken"
                     value={draft.tags.join(", ")}

@@ -120,3 +120,7 @@ Spara skärmbilder som PNG utan förlustkomprimering. Ta desktopbilder i tillrä
 Visa normalt bara ett språk i bilderna, i regel svenska. Ta med bilder från ett annat språk när de visar en särskild skillnad, en möjlig layoutavvikelse eller något annat som behöver granskas. Lägg också relevanta rapporter i samma mapp.
 
 Spara även det slutliga svaret i mappen som `SVAR.md` innan svaret skickas i chatten. Använd Markdown så att rubriker, listor, tabeller, länkar och annan formatering bevaras. Filen ska innehålla samma sakuppgifter som svaret i chatten och räknas in i gränsen på 20 filer. Kontrollera filantalet och länka till mappen och `SVAR.md` i slutsvaret.
+
+## Språk och översättningar
+
+Matriks spanska ska vara neutral latinamerikansk spanska. Använd tú för en enskild användare och ustedes för flera, med motsvarande verbformer. Undvik vosotros och dess böjningar, exempelvis añadid, podéis och vuestro. Följ samma språkval i gränssnitt, informationssidor, e-post och katalogtexter. Använd porción och porciones för portioner. Granska nya översättningar i sitt sammanhang.

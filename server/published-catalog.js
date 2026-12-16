@@ -5,6 +5,7 @@ import { authClient, findImageFile, imageBytes, loadCatalog, withRevisions } fro
 import { imageDisplayStore } from "./image-display.js";
 import { webImageFields } from "../shared/web-image.js";
 import { readPriceMeasures, readPrices } from "./prices.js";
+import { publicCards } from "./public-cards.js";
 
 const root = path.resolve(process.env.MATRIK_PUBLISHED_DIR || ".local/published");
 const catalogFile = path.join(root, "catalog.json");
@@ -59,7 +60,13 @@ export async function publishCatalog({ imageRecipeIds = null } = {}) {
   const temp = `${catalogFile}.${crypto.randomUUID()}.tmp`;
   await fs.writeFile(temp, JSON.stringify(output), { mode: 0o600 });
   await fs.rename(temp, catalogFile);
-  return { publishedAt: output.publishedAt, recipes: catalog.recipes.length, images: Object.keys(imageIndex).length };
+  let webCards;
+  try { webCards = await publicCards.rebuild(); }
+  catch (error) {
+    console.error("Webbkort kunde inte uppdateras efter katalogpublicering:", error.message);
+    webCards = { warning: "Webbkorten kunde inte genereras. Försök publicera igen." };
+  }
+  return { publishedAt: output.publishedAt, recipes: catalog.recipes.length, images: Object.keys(imageIndex).length, webCards };
 }
 
 export async function publishedImage(recipeId, variantId = "base") {

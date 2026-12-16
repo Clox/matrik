@@ -3,52 +3,151 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Integritetspolicy för Matrik." />
+    <meta name="description" content="Information om hur Matrik behandlar personuppgifter, lagring och dina rättigheter." />
+    <meta name="theme-color" content="#f4f1e9" />
     <title>Integritetspolicy – Matrik</title>
-    <style>
-      :root { color-scheme: light; font-family: system-ui, sans-serif; color: #21372a; background: #f4f1e9; }
-      * { box-sizing: border-box; }
-      body { margin: 0; }
-      main { max-width: 760px; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
-      header { display: flex; align-items: center; gap: .8rem; margin-bottom: 3rem; }
-      header img { width: 52px; height: 52px; }
-      header strong { font-size: 1.4rem; }
-      h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; margin: 0 0 1.2rem; }
-      h2 { margin-top: 2.5rem; font-size: 1.3rem; }
-      p, li { font-size: 1.04rem; line-height: 1.6; }
-      a { color: #265c40; }
-      footer { border-top: 1px solid #d2d8c8; margin-top: 3rem; padding-top: 1rem; }
-    </style>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/information.css" />
+    <script defer src="/privacy-contact.js"></script>
   </head>
   <body>
-    <main>
-      <header><img src="/brand-mark.svg" alt="" /><strong>Matrik</strong></header>
-      <h1>Integritetspolicy</h1>
-      <p>Senast uppdaterad: 9 december 2026.</p>
-      <p>Matrik är en tjänst för måltidsplanering, recept och inköpslistor i hushåll. Oscar Jonsson ansvarar för behandlingen av personuppgifter i denna installation. Kontakta <!--email_off--><a href="mailto:ogggan@gmail.com">ogggan@gmail.com</a><!--/email_off--> om du har frågor eller vill utöva dina rättigheter.</p>
+    <a class="skip-link" href="#innehall">Hoppa till innehållet</a>
+    <div class="site-shell">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="Matrik – startsida"><img src="/brand-mark.svg" width="43" height="43" alt="" /><span>Matrik</span></a>
+        <nav class="topnav" aria-label="Huvudnavigation">
+          <a href="/om/index.html">Om Matrik</a>
+          <a href="/integritet/index.html" aria-current="page">Integritetspolicy</a>
+        </nav>
+        <a class="language-link" href="/es/privacidad/index.html" lang="es" hreflang="es">Español</a>
+      </header>
 
-      <h2>Vilka uppgifter behandlas?</h2>
-      <p>Vid Google-inloggning får Matrik ditt unika Google-konto-ID, namn och verifierade e-postadress. Vid e-postregistrering behandlas adressen och ett säkert lösenordsavtryck. Kontots ID, visningsnamn och språkval lagras i databasen. E-postadressen används för kontobekräftelse, återställning och säkerhetsmeddelanden. För hushåll behandlas namn, medlemskap, behörigheter, inbjudningar och innehåll som medlemmarna skapar: måltidsplaner, inköpslistor, personer, omdömen, kommentarer och ändringshistorik. Tekniska uppgifter om sessioner, engångskoder och ändringar används för drift och säkerhet.</p>
+      <main id="innehall">
+        <section class="policy-intro" aria-labelledby="sidrubrik">
+          <p class="eyebrow">Dina uppgifter i Matrik</p>
+          <h1 id="sidrubrik">Integritetspolicy</h1>
+          <p class="policy-date">Senast uppdaterad: <time datetime="2026-12-16">16 december 2026</time></p>
+          <p class="lead">Här beskriver vi vilka personuppgifter Matrik använder, varför de behövs, hur de delas och hur du kan utöva dina rättigheter.</p>
+          <aside class="review-note" aria-label="Granskningsstatus"><strong>Granskningsutkast.</strong></aside>
+        </section>
 
-      <h2>Varför och med vilken rättslig grund?</h2>
-      <p>Konton och hushållsuppgifter behandlas för att tillhandahålla familjetjänsten enligt avtalet med användaren: identifiera medlemmar, visa rätt hushåll, synkronisera enheter och hantera inbjudningar. Nödvändiga säkerhetsuppgifter och backuper behandlas för vårt berättigade intresse av att skydda tjänsten och kunna återställa data. Vi använder inte uppgifterna för reklam.</p>
+        <div class="policy-layout">
+          <nav class="policy-toc" aria-label="Innehåll på sidan">
+            <strong>På den här sidan</strong>
+            <ol>
+              <li><a href="#ansvarig">Ansvarig och kontakt</a></li>
+              <li><a href="#uppgifter">Uppgifter som behandlas</a></li>
+              <li><a href="#anvandning">Ändamål och rättslig grund</a></li>
+              <li><a href="#hushall">Delning inom hushållet</a></li>
+              <li><a href="#barn">Barn och andra personer</a></li>
+              <li><a href="#tjanster">Tjänster som hjälper till</a></li>
+              <li><a href="#webblasare">Cookies och lokal lagring</a></li>
+              <li><a href="#lagring">Lagring och radering</a></li>
+              <li><a href="#utland">Lagring utanför EU/EES</a></li>
+              <li><a href="#rattigheter">Dina rättigheter</a></li>
+            </ol>
+          </nav>
 
-      <h2>Google, lagring och mottagare</h2>
-      <p>Den vanliga Google-inloggningen begär endast grundläggande identitet: <code>openid</code>, <code>email</code> och <code>profile</code>. Den ger inte Matrik åtkomst till dina privata Sheets- eller Drive-filer.</p>
-      <p>Systemadministratören kan separat godkänna Sheets-behörighet och full Drive-behörighet för redaktionellt arbete. Matrik använder då behörigheterna för att läsa och ändra det konfigurerade receptarket, läsa och spara bilder i den konfigurerade bildmappen samt göra säkerhetskopior av just detta material. Drive-behörigheten är tekniskt bredare än dessa funktioner; Matrik söker inte igenom eller använder administratörens övriga filer. Åtkomsttoken lagras skyddat på Matriks server och Google-data från redaktionen delas inte med andra tjänster för reklam eller analys.</p>
-      <p>Konton och hushållsdata lagras på Matriks server. Andra medlemmar i samma hushåll ser det gemensamma innehåll som deras behörighet medger. Google behandlar uppgifter vid inloggningen, och Cloudflare förmedlar krypterad trafik till servern och kan behandla tekniska anslutningsuppgifter. Administratören kan behandla uppgifter för support, säkerhet och backup. Matrik säljer inte personuppgifter.</p>
-      <p>Brevo levererar Matriks nödvändiga kontomeddelanden och behandlar då mottagaradress, meddelandeinnehåll och tekniska leveransuppgifter. Cloudflare Email Routing vidarebefordrar inkommande e-post till administratören. Matrik begär att Brevo inte ska registrera individuella öppningar eller klick. Brevos gratisnivå kan ändå lägga in en spårningspixel och visa aggregerad leveransstatistik. Matrik använder inte dessa uppgifter för profilering eller marknadsföring.</p>
-      <p>Webbappen kan lagra innehåll, bilder och väntande offlineändringar lokalt i webbläsaren. Matrik använder nödvändiga cookies för session och Google-inloggning; sessionscookien gäller högst 30 dagar och den tillfälliga inloggningscookien högst 10 minuter. Vi använder inte reklam- eller analyscookies.</p>
+          <div class="policy-content">
+            <section id="ansvarig" aria-labelledby="ansvarig-rubrik">
+              <h2 id="ansvarig-rubrik">Personuppgiftsansvarig och kontakt</h2>
+              <p>Personuppgiftsansvarig för Matrik är <strong data-privacy-controller data-pending-text="uppgift saknas">uppgift läses in</strong>.</p>
+              <p>Kontakt för frågor om integritet och förfrågningar om dina uppgifter: <strong data-privacy-contact data-pending-text="kontaktuppgift saknas">kontaktvägen läses in</strong>.</p>
+            </section>
 
-      <h2>Lagring och radering</h2>
-      <p>Konton och hushållsinnehåll sparas medan familjen använder tjänsten. Kontakta oss för att begära radering när du lämnar den. Uppgifter som behövs för övriga hushållsmedlemmars åtkomst kan behöva hanteras särskilt vid en sådan begäran. Sessioner löper ut efter högst 30 dagar eller avslutas vid utloggning. Lokala säkerhetskopior begränsas till högst 30 dagliga och 8 veckovisa kopior; borttagna uppgifter kan finnas kvar i dessa tills kopiorna har gallrats.</p>
+            <section id="uppgifter" aria-labelledby="uppgifter-rubrik">
+              <h2 id="uppgifter-rubrik">Vilka uppgifter behandlar Matrik?</h2>
+              <ul>
+                <li><strong>Konto och inloggning:</strong> kontots interna ID, visningsnamn, språk, e-postadress och status för e-postverifiering. Om du använder Google behandlas Googles konto-ID, namn och e-postadress. Om du använder e-postinloggning lagras ett skyddat lösenordsavtryck, aldrig lösenordet i läsbar form.</li>
+                <li><strong>Hushåll och planering:</strong> hushållets namn, medlemskap och behörigheter, namn på personer i hushållet, måltider och datum, portionsantal, ingrediensval, inventering, inköpsbehov och inköpsmarkeringar. Matrik kan också lagra receptomdömen, kommentarer, prisuppgifter och ändringsinformation som hör till planeringen.</li>
+                <li><strong>Inbjudningar och kontoskydd:</strong> uppgifter om hushållsinbjudningar, verifierings- och återställningsförfrågningar, säkerhetskoder samt sessionernas giltighetstid.</li>
+                <li><strong>Teknisk användning:</strong> nätverks- och förfrågningsuppgifter som behövs för att leverera webbplatsen och skydda inloggningen. Servern använder tillfälligt anslutningsadressen för att begränsa upprepade inloggningsförsök; appens kontodatabas sparar ingen permanent IP-historik.</li>
+              </ul>
+              <p>Kontouppgifter behövs för att logga in och använda hushållsfunktionerna. Om du inte lämnar uppgifter som krävs för den valda inloggningsmetoden kan du inte skapa eller använda ett inloggat konto. Informationssidorna om Matrik kan läsas utan konto.</p>
+              <p>Fritextfält och kommentarer kan innehålla sådant du själv väljer att skriva. Lägg inte in känsliga uppgifter som inte behövs för måltidsplaneringen.</p>
+            </section>
 
-      <h2>Dina rättigheter</h2>
-      <p>Du kan begära information, rättelse, radering, begränsning och i vissa fall dataportabilitet eller invända mot behandlingen. Skriv till <!--email_off--><a href="mailto:ogggan@gmail.com">ogggan@gmail.com</a><!--/email_off-->. Vi bedömer eventuella undantag, till exempel gemensamt hushållsinnehåll, när en begäran kommer in. Du kan också lämna klagomål till <a href="https://www.imy.se/">Integritetsskyddsmyndigheten</a>.</p>
+            <section id="anvandning" aria-labelledby="anvandning-rubrik">
+              <h2 id="anvandning-rubrik">Varför behandlas uppgifterna och med vilken rättslig grund?</h2>
+              <div class="table-scroll" role="region" tabindex="0" aria-label="Ändamål och rättslig grund">
+              <table class="legal-bases">
+                <thead><tr><th>Ändamål</th><th>Rättslig grund</th></tr></thead>
+                <tbody>
+                  <tr><td>Skapa och skydda konto, verifiera e-postadress, skicka nödvändiga tjänstemejl, visa rätt hushåll, synka planering och hantera receptval, inventering och inköp.</td><td>För kontoinnehavaren är behandlingen nödvändig för avtalet om tjänsten, GDPR artikel 6.1 b. För personposter utan eget konto kan berättigat intresse av gemensam planering vara tillämpligt efter en särskild intresseavvägning.</td></tr>
+                  <tr><td>Förebygga missbruk, felsöka, skydda konton och skapa säkerhetskopior som gör det möjligt att återställa tjänsten.</td><td>Berättigat intresse av att hålla tjänsten och hushållens uppgifter säkra och tillgängliga, GDPR artikel 6.1 f.</td></tr>
+                  <tr><td>Svara på supportfrågor och ta emot önskemål om dina rättigheter.</td><td>Berättigat intresse av att svara på frågor och, för rättighetsbegäranden, rättslig förpliktelse enligt GDPR, artikel 6.1 c när den gäller.</td></tr>
+                </tbody>
+              </table>
+              </div>
+              <p>Matrik använder inte uppgifter för reklam eller marknadsföringsprofilering. Tjänsten gör inga automatiserade beslut eller profiler som får rättsliga eller liknande betydande följder för dig.</p>
+            </section>
 
-      <h2>Ändringar</h2>
-      <p>Om behandlingen ändras uppdaterar vi denna sida och datumet ovan. En framtida allmän eller kommersiell lansering kräver en ny granskning av policyn.</p>
-      <footer><a href="/om/">Om Matrik</a> · <a href="/">Öppna Matrik</a></footer>
-    </main>
+            <section id="hushall" aria-labelledby="hushall-rubrik">
+              <h2 id="hushall-rubrik">Delning inom hushållet</h2>
+              <p>Måltidsplaner, inventering och inköpslistor är gemensamma hushållsuppgifter. Medlemmar i samma hushåll kan se och ändra sådant innehåll i den omfattning deras roll tillåter. En hushållsägare kan bjuda in medlemmar och hantera deras behörighet.</p>
+              <p>Om du lämnar ett hushåll eller om ditt medlemskap tas bort förlorar du åtkomsten enligt rollen. Det raderar inte automatiskt ditt konto eller hushållets tidigare planeringshistorik. En begäran om radering bedöms med hänsyn till andra hushållsmedlemmars fortsatta användning och rättigheter.</p>
+            </section>
+
+            <section id="barn" aria-labelledby="barn-rubrik">
+              <h2 id="barn-rubrik">Barn och andra personer i hushållet</h2>
+              <p>En hushållsmedlem kan lägga till en person med namn och registrera exempelvis receptomdömen för personen. En sådan personpost behöver inte ha ett eget konto. Om personen har ett eget konto behandlas även kontots uppgifter för inloggning och åtkomst enligt personens behörighet.</p>
+              <p>När någon lämnar uppgifter om en annan person ska den personuppgiftsansvarige ge den personen information om behandlingen enligt GDPR. Kontakta oss om du vill veta vilka uppgifter som finns om dig eller ett barn du företräder. Informationen ska vara begriplig för barnet.</p>
+            </section>
+            <section id="tjanster" aria-labelledby="tjanster-rubrik">
+              <h2 id="tjanster-rubrik">Tjänster som hjälper Matrik</h2>
+              <ul>
+                <li><strong>Google-inloggning:</strong> om du väljer Google använder Matrik grundläggande uppgifter för identifiering: konto-ID, e-post och profilnamn. Vanlig användarinloggning ger inte Matrik åtkomst till dina privata Google Drive- eller Sheets-filer. Google behandlar uppgifterna enligt <a href="https://policies.google.com/privacy?hl=sv">Googles integritetspolicy</a>.</li>
+                <li><strong>Cloudflare:</strong> förmedlar webbtrafik mellan din enhet och Matriks server och kan behandla IP-adress, anslutnings- och förfrågningsuppgifter samt innehåll som skickas via tjänsten. Cloudflare vidarebefordrar även e-post till vår kontaktadress. Läs <a href="https://www.cloudflare.com/privacypolicy/">Cloudflares integritetspolicy</a>.</li>
+                <li><strong>Brevo:</strong> är konfigurerat för nödvändiga tjänstemejl, till exempel kontoverifiering, återställning av lösenord och säkerhetsmeddelanden. Brevo får då mottagaradress, meddelandet och leveransuppgifter. Matrik skickar inte reklam. Brevo kan behandla uppgifter om leverans, öppning och länkar. Matrik använder inte dessa uppgifter för marknadsföring. Läs <a href="https://www.brevo.com/legal/privacypolicy/">Brevos integritetspolicy</a>.</li>
+                <li><strong>Google för kontakt och redaktion:</strong> e-post till kontaktadressen vidarebefordras till en inkorg hos Google. Google Sheets och Drive används separat för redaktionellt material.</li>
+                <li><strong>Tailscale:</strong> används för privat driftåtkomst och kan behandla uppgifter om behöriga användares enheter och anslutningar.</li>
+                <li><strong>Google Drive och Dropbox:</strong> används för krypterade säkerhetskopior av tjänstens data. Säkerhetskopiorna krypteras innan de laddas upp. Leverantörerna lagrar krypterade backupfiler, inte den aktiva databasen i läsbar form. Se <a href="https://policies.google.com/privacy?hl=sv">Googles</a> och <a href="https://www.dropbox.com/privacy">Dropbox tjänsteinformation</a>.</li>
+              </ul>
+            </section>
+
+            <section id="webblasare" aria-labelledby="webblasare-rubrik">
+              <h2 id="webblasare-rubrik">Cookies och lagring på din enhet</h2>
+              <p>Matrik använder nödvändiga cookies för inloggad session och för att skydda Google-inloggningen. Sessionscookien gäller i högst 30 dagar. Den tillfälliga inloggningscookien gäller i högst 10 minuter. Cookies är markerade för att inte vara åtkomliga för vanlig sidkod och för att begränsa hur de skickas mellan webbplatser. Vid HTTPS används även Secure-skydd.</p>
+              <p>För att fungera offline sparar webbappen vissa uppgifter i webbläsaren: språk och visningsval i lokal lagring, väntande måltidsändringar i IndexedDB och appdelar, bilder samt senast hämtade måltidsplaner i webbläsarens cache. När du loggar ut försöker Matrik rensa offlineplaner, väntande ändringar och bildcache. Språk- och visningsval kan finnas kvar. Du kan också rensa Matriks webbplatsdata i webbläsaren. Matrik använder inte reklam- eller analyscookies.</p>
+            </section>
+
+            <section id="lagring" aria-labelledby="lagring-rubrik">
+              <h2 id="lagring-rubrik">Lagring, lagringstider och radering</h2>
+              <p>Konto- och hushållsuppgifter lagras i en databas i Matriks driftmiljö. Nuvarande app tar inte automatiskt bort inaktiva konton eller hushållsuppgifter och har ingen självbetjäning för att radera ett konto. Raderingsönskemål behöver därför hanteras manuellt av den personuppgiftsansvarige. Medlemskap kan avslutas utan att hushållets gemensamma historik raderas.</p>
+              <p>Inloggningssessioner upphör efter högst 30 dagar eller när du loggar ut. Verifieringslänkar och länkar för lösenordsåterställning kan bara användas under en begränsad tid, högst 30 respektive 20 minuter.</p>
+              <p>Matrik gör ordinarie säkerhetskopior dagligen och kompletta kopior veckovis. Den vanliga externa gallringen behåller 14 dagliga, 8 veckovisa, 12 månatliga och 2 årliga återställningspunkter. Det finns även lokala driftkopior utan en fast generell högsta bevarandetid. Vissa särskilt skyddade historiska kopior och kopior som behövs för säker driftsättning står utanför den vanliga gallringen. Därför kan raderade uppgifter finnas kvar i säkerhetskopior längre än i den aktiva databasen. Det finns ännu ingen fastställd längsta tid för dessa lokala och skyddade kopior.</p>
+            </section>
+
+            <section id="utland" aria-labelledby="utland-rubrik">
+              <h2 id="utland-rubrik">Lagring och överföring utanför EU/EES</h2>
+              <p>Den aktiva databasen körs på den personuppgiftsansvariges egen dator i Sverige. Endast den personuppgiftsansvarige har administrativ driftåtkomst. Internationella leverantörer kan behandla uppgifter eller krypterade säkerhetskopior utanför EU/EES. När en sådan överföring sker behöver det finnas ett giltigt skydd, exempelvis ett beslut om adekvat skyddsnivå eller standardavtalsklausuler när villkoren är uppfyllda.</p>
+              <p>Kontakta den personuppgiftsansvarige om du vill ha information om vilka skyddsåtgärder som gäller för dina uppgifter eller en kopia av dem. Läs även <a href="https://www.cloudflare.com/cloudflare-customer-dpa/">Cloudflares dataskyddsvillkor</a>, <a href="https://policies.google.com/privacy/frameworks?hl=sv">Googles information om överföringar</a> och <a href="https://www.dropbox.com/privacy">Dropbox integritetsinformation</a>.</p>
+            </section>
+
+            <section id="rattigheter" aria-labelledby="rattigheter-rubrik">
+              <h2 id="rattigheter-rubrik">Dina rättigheter</h2>
+              <p>Du kan begära att få veta om Matrik behandlar uppgifter om dig och få tillgång till dem. Du kan begära rättelse, radering eller begränsning av behandlingen och invända mot behandling som grundas på berättigat intresse. Du har rätt till dataportabilitet när villkoren i GDPR är uppfyllda. Rättigheterna kan påverkas av lagkrav eller av att vissa uppgifter behövs för andra medlemmar i ett gemensamt hushåll.</p>
+              <p>Kontakta den personuppgiftsansvarige via den kontaktväg som anges ovan. Vi svarar normalt inom en månad. I de fall GDPR tillåter kan svarstiden förlängas; du får då besked om det. Vi kan be om rimlig kompletterande information om det behövs för att skydda ditt konto och dina uppgifter.</p>
+              <p>Du kan lämna klagomål till den svenska tillsynsmyndigheten <a href="https://www.imy.se/">Integritetsskyddsmyndigheten (IMY)</a>. Läs mer om <a href="https://www.imy.se/verksamhet/dataskydd/det-har-galler-enligt-gdpr/de-registrerades-rattigheter/">dina rättigheter enligt IMY</a>.</p>
+            </section>
+
+            <section id="andringar" aria-labelledby="andringar-rubrik">
+              <h2 id="andringar-rubrik">Ändringar i policyn</h2>
+              <p>Om Matriks behandling av personuppgifter ändras uppdaterar vi den här sidan och datumet högst upp.</p>
+          </div>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <div class="footer-row">
+          <a class="brand" href="/" aria-label="Matrik – startsida"><img src="/brand-mark.svg" width="38" height="38" alt="" /><span>Matrik</span></a>
+          <nav class="footer-links" aria-label="Sidfot">
+          <a href="/om/index.html">Om Matrik</a>
+            <a href="/">Öppna Matrik</a>
+          </nav>
+        </div>
+        <p>Den här sidan är tillgänglig utan inloggning. Läs också <a href="/om/index.html">Om Matrik</a>.</p>
+      </footer>
+    </div>
   </body>
 </html>

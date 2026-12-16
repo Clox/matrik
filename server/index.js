@@ -38,6 +38,7 @@ import { accountByGoogle, accountById, accountFromGoogle, refreshGoogleEmail, cr
   postgresMealPlanStore } from "./households.js";
 import { createInvitation, previewInvitation, acceptInvitation, activeInvitations, revokeInvitation, outgoingInvitationStatus } from "./invites.js";
 import { readPublishedCatalog, publishedImage, publishCatalog } from "./published-catalog.js";
+import { publicCards } from "./public-cards.js";
 import { cachedImage, imageEtag, invalidateImage } from "./image-cache.js";
 import { normalizeCrop } from "../shared/image-crop.js";
 import { recipeForProfile } from "../shared/image-variants.js";
@@ -511,6 +512,11 @@ app.delete("/api/households/:id/invitations/:invitationId", sameOrigin, asyncRou
 app.post("/api/invitations/accept", sameOrigin, asyncRoute(async (req,res) => {
   res.json(await acceptInvitation(req.body.code,req.account.id,clientIp(req),req.body.linkPersonConfirmed,req.body.showPrevious));
 }));
+app.get("/api/admin/public-cards", sameOrigin, systemAdmin, asyncRoute(async (req, res) =>
+  res.set("Cache-Control", "no-store").json({ ids: await publicCards.selection() })));
+app.put("/api/admin/public-cards/:id", sameOrigin, systemAdmin, asyncRoute(async (req, res) =>
+  res.set("Cache-Control", "no-store").json({ ids: await publicCards.setSelected(req.params.id, req.body.selected) })));
+
 app.post("/api/admin/publish", sameOrigin, systemAdmin, asyncRoute(async (req,res) => {
   const result = await publishCatalog(); imageCatalogCache = null; res.json(result);
 }));
@@ -616,9 +622,9 @@ app.put(
         status: 422,
       });
     const result = await saveRecipe(authClient(), req.params.id, req.body);
-    await publishCatalog({ imageRecipeIds:[req.params.id] });
+    const publication = await publishCatalog({ imageRecipeIds:[req.params.id] });
     imageCatalogCache = null;
-    res.json(result);
+    res.json({ ...result, webCardsWarning: publication.webCards?.warning });
   }),
 );
 app.get(
@@ -687,9 +693,9 @@ app.put(
       ...req.body,
       id: req.params.variantId,
     });
-    await publishCatalog({ imageRecipeIds:[req.params.id] });
+    const publication = await publishCatalog({ imageRecipeIds:[req.params.id] });
     imageCatalogCache = null;
-    res.json(recipe);
+    res.json({ ...recipe, webCardsWarning: publication.webCards?.warning });
   }),
 );
 const upload = multer({
@@ -728,9 +734,9 @@ app.post(
       printProfile: { id: req.body.printProfile || "mpc-poker" },
       description: req.body.description || "",
     });
-    await publishCatalog({ imageRecipeIds:[recipe.id] });
+    const publication = await publishCatalog({ imageRecipeIds:[recipe.id] });
     imageCatalogCache = null;
-    res.json({ imageId, recipe: updated });
+    res.json({ imageId, recipe: updated, webCardsWarning: publication.webCards?.warning });
   }),
 );
 async function exportRecipe(req) {
@@ -971,9 +977,28 @@ app.get("/api/export/deck/:id/zip", sameOrigin, systemAdmin, (req, res) => {
   });
   res.on("close", () => child.kill());
 });
+// Public assets are served only while referenced by the current published catalog and selection.
+app.get("/card-previews/manifest.json", asyncRoute(async (req, res) => {
+  const { sourceStamp, ...manifest } = await publicCards.currentManifest();
+  res.set("Cache-Control", "no-cache").json(manifest);
+}));
+app.get("/card-previews/:filename", asyncRoute(async (req, res) => {
+  const file = await publicCards.asset(req.params.filename);
+  if (!file) return res.sendStatus(404);
+  res.set("Cache-Control", "public, max-age=31536000, immutable").sendFile(file);
+}));
+
 const dist = path.resolve("dist");
 if (fs.existsSync(dist)) {
-  app.use(express.static(dist));
+  app.use(express.static(dist, {
+    setHeaders(res, file) {
+      if (path.dirname(file) !== path.join(dist, "card-previews")) return;
+      if (/^[a-f0-9]{64}\.webp$/.test(path.basename(file)))
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      else if (path.basename(file) === "manifest.json")
+        res.setHeader("Cache-Control", "no-cache");
+    },
+  }));
   app.get("*", (req, res) => res.sendFile(path.join(dist, "index.html")));
 }
 app.use((error, req, res, next) => {
@@ -993,6 +1018,9 @@ if (process.env.MATRIK_DATABASE_URL) {
   const { database } = await import("./db.js");
   await database().query("SELECT activate_membership_people()");
 }
+// Rebuild after a code release so changes to the shared card design take effect.
+try { await publicCards.rebuild(); }
+catch (error) { console.error("Webbkort kunde inte förberedas:", error.message); }
 app.listen(port, "127.0.0.1", () =>
   console.log(`Matrik API på http://127.0.0.1:${port}`),
 );

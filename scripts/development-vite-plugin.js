@@ -69,7 +69,7 @@ function developmentWorker() {
   return source;
 }
 
-function developmentHtml(html) {
+function developmentHtml(html, demo = false) {
   const banner = `<aside id="matrik-dev-banner" role="note" aria-label="Utvecklingsmiljö"><span><strong>DEV</strong><span>Utvecklingsmiljö · testdata</span></span><a href="https://matrik.se/" target="_blank" rel="noopener noreferrer">Till PROD <span aria-hidden="true">↗</span></a></aside>`;
   const bannerStyle = `<style id="matrik-dev-banner-style">#matrik-dev-banner{position:sticky;top:0;z-index:2000;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));background:#9b4a1b;color:#fff;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 2px 8px #2b160b30}#matrik-dev-banner>span{display:flex;align-items:center;gap:10px;min-width:0}#matrik-dev-banner strong{display:inline-grid;place-items:center;min-width:36px;padding:4px 7px;border:1px solid #ffffff99;border-radius:5px;font-size:12px;letter-spacing:.08em}#matrik-dev-banner a{flex:none;color:#fff;text-decoration:underline;text-underline-offset:2px}#matrik-dev-banner a:focus-visible{outline:2px solid #fff;outline-offset:3px}@media(max-width:420px){#matrik-dev-banner{min-height:40px;font-size:12px;gap:6px;padding-left:9px;padding-right:9px}#matrik-dev-banner>span{gap:7px}}</style>`;
   return html
@@ -79,7 +79,7 @@ function developmentHtml(html) {
     .replace(/<link rel="manifest"[^>]*\/?\s*>/, `<link rel="manifest" href="${prefix}/manifest.webmanifest" />`)
     .replace(/<link rel="apple-touch-icon"[^>]*\/?\s*>/, `<link rel="apple-touch-icon" href="${prefix}/icon-192.png" />`)
     .replace(/<meta name="theme-color"[^>]*\/?\s*>/, '<meta name="theme-color" content="#9b4a1b" />')
-    .replace("<body>", `<body>${banner}`)
+    .replace("<body>", demo ? "<body>" : `<body>${banner}`)
     .replace("</head>", `${bannerStyle}</head>`);
 }
 
@@ -111,7 +111,10 @@ export function developmentIdentityPlugin() {
   return {
     name: "matrik-development-identity",
     apply: "serve",
-    transformIndexHtml: transformDevelopmentHtml,
+    transformIndexHtml(html, context) {
+      const url = new URL(context.originalUrl || context.path || "/", "http://vite.local");
+      return developmentHtml(html, url.pathname === "/" && url.searchParams.get("matrik-demo") === "1");
+    },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         if (request.method !== "GET" && request.method !== "HEAD") return next();
