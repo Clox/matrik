@@ -15,6 +15,7 @@ export default defineConfig(({ command }) => {
     allowedHosts: allowedHost ? [allowedHost] : [],
     hmr: publicHost ? { protocol: "wss", host: publicHost, clientPort: publicPort } : undefined,
     proxy: {
+      "/card-previews": { target: `http://127.0.0.1:${process.env.MATRIK_DEV_API_PORT || 4173}`, changeOrigin: false },
       "/api": { target: `http://127.0.0.1:${process.env.MATRIK_DEV_API_PORT || 4173}`, changeOrigin: false },
       "/auth": { target: `http://127.0.0.1:${process.env.MATRIK_DEV_API_PORT || 4173}`, changeOrigin: false },
     },

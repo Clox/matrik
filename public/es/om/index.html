@@ -1,38 +1,117 @@
 <!doctype html>
 <html lang="es">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Matrik ayuda a los hogares a planificar comidas, encontrar recetas y organizar las compras." />
-  <title>Acerca de Matrik</title>
-  <style>
-    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #21372a; background: #f4f1e9; }
-    * { box-sizing: border-box; } body { margin: 0; }
-    main { max-width: 760px; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
-    header { display: flex; align-items: center; gap: .8rem; margin-bottom: 3rem; }
-    header img { width: 52px; height: 52px; } header strong { font-size: 1.4rem; }
-    h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; margin: 0 0 1.2rem; }
-    h2 { margin-top: 2.5rem; font-size: 1.3rem; } p, li { font-size: 1.08rem; line-height: 1.6; }
-    ul { padding-left: 1.4rem; } a { color: #265c40; }
-    .button { display: inline-block; margin-top: 1rem; padding: .8rem 1.1rem; border-radius: .6rem; color: white; background: #21372a; text-decoration: none; font-weight: 650; }
-    footer { border-top: 1px solid #d2d8c8; margin-top: 3rem; padding-top: 1rem; }
-  </style>
-</head>
-<body><main>
-  <header><img src="/brand-mark.svg" alt="" /><strong>Matrik</strong></header>
-  <nav aria-label="Idioma"><a href="/om/" lang="sv">Svenska</a></nav>
-  <h1>Planificación de comidas en familia</h1>
-  <p>Matrik ayuda a reunir la planificación de comidas, las recetas y las compras de un hogar en un solo lugar. Sus miembros pueden usar el mismo plan en el ordenador y el teléfono.</p>
-  <ul>
-    <li>Planifica comidas y organiza las listas de compras.</li>
-    <li>Explora recetas e imágenes.</li>
-    <li>Comparte un hogar mediante una invitación y sincroniza los cambios entre dispositivos.</li>
-    <li>Usa la aplicación instalada temporalmente sin conexión. Los cambios se sincronizan al recuperar la conexión.</li>
-  </ul>
-  <h2>Acceso familiar limitado</h2>
-  <p>Matrik está disponible para cuentas familiares aprobadas. Iniciar sesión con Google por sí solo no da acceso a un hogar. Se necesita una invitación.</p>
-  <a class="button" href="/">Abrir Matrik</a>
-  <p>Ilustraciones de ingredientes: <a href="https://github.com/jdecked/twemoji/tree/v17.0.2">Twemoji 17.0.2</a>, © Twitter y colaboradores, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Los SVG se conservan sin cambios, con nombres nuevos y sin duplicados. <a href="/ingredient-icons/LICENSE.txt">Licencia completa</a>.</p>
-  <footer><a href="/es/integritet/">Política de privacidad</a></footer>
-</main></body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Matrik reúne la planificación de comidas familiares, recetas, inventario y compras." />
+    <meta name="theme-color" content="#f4f1e9" />
+    <title>Sobre Matrik – planifica las comidas en familia</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/information.css" />
+    <script defer src="/card-stack.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <div class="site-shell">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="Matrik – inicio"><img src="/brand-mark.svg" width="43" height="43" alt="" /><span>Matrik</span></a>
+        <nav class="topnav" aria-label="Navegación principal">
+          <a href="/es/om/" aria-current="page">Sobre Matrik</a>
+          <a href="/es/integritet/">Privacidad</a>
+        </nav>
+        <a class="language-link" href="/om/" lang="sv" hreflang="sv">Svenska</a>
+      </header>
+
+      <main id="contenido">
+        <section class="hero" aria-labelledby="titulo">
+          <div class="hero-copy">
+            <p class="eyebrow">Comidas que se planean en familia</p>
+            <h1 id="titulo">Planifiquen juntos las comidas de la semana.</h1>
+            <p class="lead">Matrik reúne ideas, recetas, el plan semanal y las compras. Toda la familia puede elegir qué comer, comprobar lo que hay en casa y apuntar lo que falta.</p>
+            <div class="button-row">
+              <a class="button" href="/">Abrir Matrik</a>
+              <a class="button secondary" href="#como-funciona">Descubrir cómo funciona</a>
+            </div>
+          </div>
+
+        </section>
+
+        <section class="card-story" aria-labelledby="tarjetas">
+          <div class="card-stack" data-card-stack aria-hidden="true"></div>
+          <div class="card-story-copy">
+            <p class="eyebrow">En papel y en digital</p>
+            <h2 id="tarjetas">Tarjetas de comidas para reunir a la familia.</h2>
+            <p>Las tarjetas físicas de Matrik ayudan a reunir ideas alrededor de la mesa. Cuando elijan los platos, pueden escanear sus códigos QR para agregarlos al plan digital.</p>
+            <p>Pueden sujetar las tarjetas con imanes en el refrigerador o en una pizarra. Los niños pueden elegirlas y moverlas con la familia sin tener un dispositivo propio.</p>
+            <p>Las tarjetas y el servicio digital se complementan. También pueden planificar directamente en Matrik; no hacen falta las tarjetas para usar el servicio digital.</p>
+          </div>
+        <template id="foto-ambiental-futuro">
+          <figure class="card-environment-photo">
+            <!-- Añadir una foto autorizada y un texto alternativo descriptivo. -->
+          </figure>
+        </template>
+        </section>
+
+        <section id="como-funciona" class="section" aria-labelledby="funciones">
+          <div class="section-head">
+            <p class="eyebrow">De la idea a la compra</p>
+            <h2 id="funciones">Todo lo relacionado con las comidas está conectado.</h2>
+            <p>Planifiquen según la rutina familiar y consulten qué van a cocinar y qué falta por comprar.</p>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card"><span class="feature-mark" aria-hidden="true">01</span><h3>Encuentren inspiración</h3><p>Exploren platos y postres cuando estén pensando qué comer en familia.</p></article>
+            <article class="feature-card"><span class="feature-mark" aria-hidden="true">02</span><h3>Planifiquen para el hogar</h3><p>Agreguen comidas al calendario, ajusten las porciones y planifiquen en familia.</p></article>
+            <article class="feature-card"><span class="feature-mark" aria-hidden="true">03</span><h3>Consulten lo que tienen</h3><p>Registren los ingredientes que tienen en casa y ténganlos en cuenta al preparar la compra.</p></article>
+            <article class="feature-card"><span class="feature-mark" aria-hidden="true">04</span><h3>Preparen la lista de compras</h3><p>Matrik reúne los ingredientes de las comidas y muestra lo que falta por comprar.</p></article>
+            <article class="feature-card"><span class="feature-mark" aria-hidden="true">05</span><h3>Estimen mejor los costos</h3><p>Consulten los costos aproximados de las comidas y compras según los precios de referencia guardados para los ingredientes.</p></article>
+            <article class="feature-card"><span class="feature-mark" aria-hidden="true">06</span><h3>Compartan el plan familiar</h3><p>Los miembros del hogar ven el mismo plan y pueden usar Matrik desde la computadora o el celular.</p></article>
+          </div>
+        </section>
+
+
+        <section class="digital-story" aria-labelledby="servicio-digital">
+          <div class="section-head">
+            <p class="eyebrow">Matrik en el día a día</p>
+            <h2 id="servicio-digital">El servicio digital.</h2>
+            <p>Planifiquen la semana, revisen el inventario y lleven la lista a la tienda. Las imágenes muestran un hogar ficticio con fotografías de comida generadas por IA.</p>
+          </div>
+          <div class="demo-grid">
+            <figure class="demo-figure calendar-figure">
+              <picture>
+                <source media="(max-width: 700px)" srcset="/demo/planering-mobil-es.webp" width="690" height="580" />
+                <img src="/demo/planering-es.webp" width="2055" height="382" loading="lazy" decoding="async" alt="Calendario con comidas planificadas para la familia Andersson" />
+              </picture>
+              <figcaption>Planifiquen juntos las comidas de la semana.</figcaption>
+            </figure>
+            <figure class="demo-figure inventory-figure">
+              <a href="/demo/inventering-es.webp">
+                <picture>
+                  <source media="(max-width: 700px)" srcset="/demo/inventering-mobil-es.webp" width="748" height="1020" />
+                  <img src="/demo/inventering-es.webp" width="1880" height="1000" loading="lazy" decoding="async" alt="Inventario con ingredientes marcados de la familia Andersson" />
+                </picture>
+              </a>
+              <figcaption>Revisen lo que ya tienen en casa antes de comprar.</figcaption>
+            </figure>
+            <figure class="demo-figure shopping-figure">
+              <a href="/demo/inkop-mobil-es.webp">
+                <img src="/demo/inkop-mobil-es.webp" width="780" height="2080" loading="lazy" decoding="async" alt="Lista de compras en el celular con varios productos marcados" />
+              </a>
+              <figcaption>Marquen los productos en el celular mientras compran. <a href="/demo/inkop-mobil-es.webp">Ver imagen ampliada</a>.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+
+        <section class="independent" aria-labelledby="empieza">
+          <div class="independent-mark" aria-hidden="true">✓</div>
+          <div><h2 id="empieza">Empiecen como prefieran.</h2><p>Usen Matrik como herramienta digital, junto con las tarjetas o por separado. Las recetas, el ajuste de porciones, el inventario y la lista de compras se encuentran en el mismo servicio.</p></div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <div class="footer-row"><a class="brand" href="/" aria-label="Matrik – inicio"><img src="/brand-mark.svg" width="38" height="38" alt="" /><span>Matrik</span></a><nav class="footer-links" aria-label="Pie de página"><a href="/es/integritet/">Privacidad</a><a href="/">Abrir Matrik</a></nav></div>
+        <p class="attribution">Atribución de imágenes: las ilustraciones de ingredientes usan Twemoji 17.0.2, © Twitter y sus colaboradores, con licencia CC BY 4.0. <a href="https://creativecommons.org/licenses/by/4.0/">Leer la licencia</a> · <a href="/ingredient-icons/LICENSE.txt">Archivo de licencia</a>.</p>
+      </footer>
+    </div>
+  </body>
 </html>

@@ -3,42 +3,148 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Matrik hjälper hushåll att planera måltider, hitta recept och hålla ordning på inköp." />
-    <title>Om Matrik</title>
-    <style>
-      :root { color-scheme: light; font-family: system-ui, sans-serif; color: #21372a; background: #f4f1e9; }
-      * { box-sizing: border-box; }
-      body { margin: 0; }
-      main { max-width: 760px; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
-      header { display: flex; align-items: center; gap: .8rem; margin-bottom: 3rem; }
-      header img { width: 52px; height: 52px; }
-      header strong { font-size: 1.4rem; }
-      h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; margin: 0 0 1.2rem; }
-      h2 { margin-top: 2.5rem; font-size: 1.3rem; }
-      p, li { font-size: 1.08rem; line-height: 1.6; }
-      ul { padding-left: 1.4rem; }
-      a { color: #265c40; }
-      .button { display: inline-block; margin-top: 1rem; padding: .8rem 1.1rem; border-radius: .6rem; color: white; background: #21372a; text-decoration: none; font-weight: 650; }
-      footer { border-top: 1px solid #d2d8c8; margin-top: 3rem; padding-top: 1rem; }
-    </style>
+    <meta name="description" content="Matrik samlar familjens måltidsplanering, recept, inventering och inköp." />
+    <meta name="theme-color" content="#f4f1e9" />
+    <title>Om Matrik – planera måltider tillsammans</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/information.css" />
+    <script defer src="/card-stack.js"></script>
   </head>
   <body>
-    <main>
-      <header><img src="/brand-mark.svg" alt="" /><strong>Matrik</strong></header>
-      <nav aria-label="Språk"><a href="/es/om/" lang="es">Español</a></nav>
-      <h1>Familjens måltidsplanering</h1>
-      <p>Matrik hjälper ett hushåll att samla måltidsplanering, recept och inköp på ett ställe. Medlemmar kan använda samma plan på datorn och telefonen.</p>
-      <ul>
-        <li>Planera måltider och håll ordning på inköpslistor.</li>
-        <li>Bläddra bland recept och bilder.</li>
-        <li>Dela ett hushåll genom en inbjudan och synkronisera ändringar.</li>
-        <li>Använd installerad webbapp även tillfälligt utan nät; ändringar synkas när anslutningen återkommer.</li>
-      </ul>
-      <h2>Begränsad familjelansering</h2>
-      <p>Matrik är för närvarande tillgängligt endast för godkända familjekonton. Inloggning sker med Google eller e-post. Att kunna logga in med Google ger inte i sig tillgång till ett hushåll; en inbjudan behövs.</p>
-      <a class="button" href="/">Öppna Matrik</a>
-      <p>Ingrediensillustrationer: <a href="https://github.com/jdecked/twemoji/tree/v17.0.2">Twemoji 17.0.2</a>, © Twitter och bidragsgivare, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. SVG-filerna är oförändrade, omdöpta och deduplicerade. <a href="/ingredient-icons/LICENSE.txt">Fullständig licens</a>.</p>
-      <footer><a href="/integritet/">Integritetspolicy</a></footer>
-    </main>
+    <a class="skip-link" href="#innehall">Hoppa till innehållet</a>
+    <div class="site-shell">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="Matrik – startsida"><img src="/brand-mark.svg" width="43" height="43" alt="" /><span>Matrik</span></a>
+        <nav class="topnav" aria-label="Huvudnavigation">
+          <a href="/om/" aria-current="page">Om Matrik</a>
+          <a href="/integritet/">Integritetspolicy</a>
+        </nav>
+        <a class="language-link" href="/es/om/" lang="es" hreflang="es">Español</a>
+      </header>
+
+      <main id="innehall">
+        <section class="hero" aria-labelledby="sidrubrik">
+          <div class="hero-copy">
+            <p class="eyebrow">Måltider som planeras tillsammans</p>
+            <h1 id="sidrubrik">Veckans mat, planerad tillsammans.</h1>
+            <p class="lead">Matrik samlar inspiration, recept, måltidsplan och inköp på ett ställe. Hela hushållet kan hjälpas åt att välja mat, se vad som finns hemma och handla det som saknas.</p>
+            <div class="button-row">
+              <a class="button" href="/">Öppna Matrik</a>
+              <a class="button secondary" href="#sa-fungerar-det">Upptäck hur det fungerar</a>
+            </div>
+          </div>
+
+        </section>
+
+        <section class="card-story" aria-labelledby="matkort">
+          <div class="card-stack" data-card-stack aria-hidden="true"></div>
+          <div class="card-story-copy">
+            <p class="eyebrow">Fysiskt och digitalt</p>
+            <h2 id="matkort">Måltidskort som samlar familjen.</h2>
+            <p>Matriks fysiska måltidskort gör det lätt att samla idéer runt köksbordet. När ni har valt kan kortens QR-koder skannas för att föra in rätterna i den digitala måltidsplanen.</p>
+            <p>På kylskåpet eller en whiteboard kan ni sätta upp korten med magneter. Barn kan välja och flytta kort tillsammans med familjen utan en egen digital enhet.</p>
+            <p>Korten och tjänsten kompletterar varandra. Du kan också planera direkt i Matrik; de fysiska korten behövs inte för att använda den digitala tjänsten.</p>
+          </div>
+        <template id="miljobild-framtid">
+          <figure class="card-environment-photo">
+            <!-- Lägg till en rättighetsklar miljöbild och beskrivande alternativtext här. -->
+          </figure>
+        </template>
+        </section>
+
+        <section id="sa-fungerar-det" class="section" aria-labelledby="funktioner">
+          <div class="section-head">
+            <p class="eyebrow">Från idé till inköp</p>
+            <h2 id="funktioner">Allt runt måltiden hänger ihop.</h2>
+            <p>Planera efter familjens vardag och få en tydlig bild av vad som ska lagas och vad som behöver följa med hem från affären.</p>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <span class="feature-mark" aria-hidden="true">01</span>
+              <h3>Hitta inspiration</h3>
+              <p>Bläddra bland maträtter och desserter när ni funderar på vad familjen ska äta.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-mark" aria-hidden="true">02</span>
+              <h3>Planera efter hushållet</h3>
+              <p>Lägg måltider i kalendern, välj portionsantal och låt familjen hjälpas åt med planeringen.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-mark" aria-hidden="true">03</span>
+              <h3>Se vad som finns hemma</h3>
+              <p>Inventera ingredienserna ni redan har och räkna med dem när inköpen planeras.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-mark" aria-hidden="true">04</span>
+              <h3>Få en färdig inköpslista</h3>
+              <p>Matrik räknar ihop ingredienserna från måltiderna och visar vad som återstår att handla.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-mark" aria-hidden="true">05</span>
+              <h3>Få bättre kostnadsöverblick</h3>
+              <p>Se ungefärliga kostnader för planerade måltider och inköp utifrån ingrediensernas sparade referenspriser.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-mark" aria-hidden="true">06</span>
+              <h3>Håll ihop familjens plan</h3>
+              <p>Hushållets medlemmar ser samma plan och kan använda Matrik från dator och mobil.</p>
+            </article>
+          </div>
+        </section>
+
+
+        <section class="digital-story" aria-labelledby="digital-tjanst">
+          <div class="section-head">
+            <p class="eyebrow">Matrik i vardagen</p>
+            <h2 id="digital-tjanst">Den digitala tjänsten.</h2>
+            <p>Planera veckan, kontrollera skafferiet och ta med inköpslistan till butiken. Bilderna visar ett syntetiskt hushåll med AI-genererade matbilder.</p>
+          </div>
+          <div class="demo-grid">
+            <figure class="demo-figure calendar-figure">
+              <picture>
+                <source media="(max-width: 700px)" srcset="/demo/planering-mobil-sv.webp" width="690" height="580" />
+                <img src="/demo/planering-sv.webp" width="2055" height="382" loading="lazy" decoding="async" alt="Måltidskalender med planerade middagar för Familjen Andersson" />
+              </picture>
+              <figcaption>Planera veckans måltider tillsammans.</figcaption>
+            </figure>
+            <figure class="demo-figure inventory-figure">
+              <a href="/demo/inventering-sv.webp">
+                <picture>
+                  <source media="(max-width: 700px)" srcset="/demo/inventering-mobil-sv.webp" width="748" height="1020" />
+                  <img src="/demo/inventering-sv.webp" width="1880" height="1000" loading="lazy" decoding="async" alt="Inventering med markerade ingredienser för Familjen Andersson" />
+                </picture>
+              </a>
+              <figcaption>Kontrollera vad som redan finns hemma innan ni handlar.</figcaption>
+            </figure>
+            <figure class="demo-figure shopping-figure">
+              <a href="/demo/inkop-mobil-sv.webp">
+                <img src="/demo/inkop-mobil-sv.webp" width="780" height="2080" loading="lazy" decoding="async" alt="Inköpslista på mobil med några varor avbockade" />
+              </a>
+              <figcaption>Bocka av varorna i mobilen när ni handlar. <a href="/demo/inkop-mobil-sv.webp">Visa större</a>.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+
+        <section class="independent" aria-labelledby="digitalt">
+          <div class="independent-mark" aria-hidden="true">✓</div>
+          <div>
+            <h2 id="digitalt">Börja där det passar er.</h2>
+            <p>Använd Matrik som ett digitalt planeringsverktyg, tillsammans med måltidskorten eller på egen hand. Recept, portionsanpassning, inventering och inköpslista finns samlade i samma tjänst.</p>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <div class="footer-row">
+          <a class="brand" href="/" aria-label="Matrik – startsida"><img src="/brand-mark.svg" width="38" height="38" alt="" /><span>Matrik</span></a>
+          <nav class="footer-links" aria-label="Sidfot">
+            <a href="/integritet/">Integritetspolicy</a>
+            <a href="/">Öppna Matrik</a>
+          </nav>
+        </div>
+        <p class="attribution">Bildattribution: ingrediensillustrationerna använder Twemoji 17.0.2, © Twitter och bidragsgivare, licensierade under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="/ingredient-icons/LICENSE.txt">Läs licensen</a>.</p>
+      </footer>
+    </div>
   </body>
 </html>

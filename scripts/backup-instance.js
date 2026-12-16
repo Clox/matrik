@@ -39,7 +39,7 @@ for (const value of [container || "", dbName, ownerRole])
 await run("docker", ["exec", container, "pg_dump", "-U", ownerRole, "-d", dbName, "-Fc"], path.join(destination, "database.dump"));
 
 const candidates = [".env", ".local/editorial-token.json", ".local/sessions.json",
-  ".local/prices.json", ".local/price-measures.json", ".local/image-display.json",
+  ".local/prices.json", ".local/price-measures.json", ".local/image-display.json", ".local/public-card-selection.json",
   ".local/published", ".local/meal-plan.json", ".local/token.json",
   ".local/family-access.txt", "data/i18n", "shared/ingredient-icons.json",
   "public/ingredient-icons", "docs/ingredient-icons.md", "docs/twemoji-license-graphics.txt"];
@@ -54,8 +54,18 @@ for (const configured of (process.env.MATRIK_BACKUP_EXTRA_FILES || "").split(","
 }
 let publishedPath = ".local/published";
 const externalFiles = [];
+// A custom catalog location uses the adjacent selection file by default.
+if (process.env.MATRIK_PUBLISHED_DIR && !process.env.MATRIK_PUBLIC_CARD_SELECTION_FILE) {
+  const adjacent = path.join(path.dirname(path.resolve(root, process.env.MATRIK_PUBLISHED_DIR)), "public-card-selection.json");
+  try {
+    await fs.access(adjacent);
+    process.env.MATRIK_PUBLIC_CARD_SELECTION_FILE = adjacent;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
 for (const variable of ["GOOGLE_CREDENTIALS_FILE", "MATRIK_EDITORIAL_TOKEN_FILE",
-  "MATRIK_SESSION_FILE", "MATRIK_IMAGE_DISPLAY_FILE", "MATRIK_PUBLISHED_DIR"]) {
+  "MATRIK_SESSION_FILE", "MATRIK_IMAGE_DISPLAY_FILE", "MATRIK_PUBLIC_CARD_SELECTION_FILE", "MATRIK_PUBLISHED_DIR"]) {
   const configured = process.env[variable];
   if (!configured) continue;
   const absolute = path.resolve(root, configured);

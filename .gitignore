@@ -22,3 +22,6 @@ __pycache__/
 *.pyc
 !src/dev-assets/*.png
 !src/dev-assets/*.svg
+
+!scripts/demo-assets/*.webp
+!public/demo/*.webp

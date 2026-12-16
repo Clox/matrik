@@ -402,5 +402,6 @@ try {
   else if (action === "status") status();
   else if (action === "test") await fullTest();
   else if (action === "reset") await resetPlans();
+  else if (action === "demo") { requireIsolatedWorkspace(); const data = config(); await assertSafeDatabase(data); run("node", ["scripts/seed-demo-presentation.js"], environment(data)); }
   else throw new Error("Använd setup, start, run, stop, status, test eller reset.");
 } catch (error) { console.error(error.message); process.exitCode = 1; }

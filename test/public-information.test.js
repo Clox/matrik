@@ -6,13 +6,18 @@ import vm from "node:vm";
 test("public information pages are standalone in both languages", async () => {
   for (const [file, language, title] of [
     ["om", "sv", "Om Matrik"], ["integritet", "sv", "Integritetspolicy"],
-    ["es/om", "es", "Acerca de Matrik"], ["es/integritet", "es", "Política de privacidad"],
+    ["es/om", "es", "Sobre Matrik"], ["es/integritet", "es", "Política de privacidad"],
   ]) {
     const html = await fs.readFile(new URL(`../public/${file}/index.html`, import.meta.url), "utf8");
     assert.ok(html.includes(`lang="${language}"`));
     assert.ok(html.includes(`<title>${title}`));
     assert.doesNotMatch(html, /\/src\/main|\/api\/status|\/auth\/login/);
-    assert.match(html, /<nav[^>]*><a href=/);
+    assert.match(html, /<nav[^>]*>\s*<a href=/);
+    if (file === "om" || file === "es/om") {
+      assert.match(html, /data-card-stack/);
+      assert.match(html, /class="feature-card"/);
+      assert.match(html, /\/information\.css/);
+    }
   }
 });
 
