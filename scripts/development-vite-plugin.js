@@ -21,10 +21,10 @@ const manifest = {
     { platform: "webapp", url: `${prefix}/manifest.webmanifest`, id: "/" },
   ],
   icons: [
-    { src: `${prefix}/icon-192.png?v=2`, sizes: "192x192", type: "image/png", purpose: "any" },
-    { src: `${prefix}/icon-512.png?v=2`, sizes: "512x512", type: "image/png", purpose: "any" },
-    { src: `${prefix}/icon-192-maskable.png?v=2`, sizes: "192x192", type: "image/png", purpose: "maskable" },
-    { src: `${prefix}/icon-512-maskable.png?v=2`, sizes: "512x512", type: "image/png", purpose: "maskable" },
+    { src: `${prefix}/icon-192.png?v=3`, sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: `${prefix}/icon-512.png?v=3`, sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: `${prefix}/icon-192-maskable.png?v=3`, sizes: "192x192", type: "image/png", purpose: "maskable" },
+    { src: `${prefix}/icon-512-maskable.png?v=3`, sizes: "512x512", type: "image/png", purpose: "maskable" },
   ],
 };
 
@@ -33,11 +33,11 @@ function developmentWorker() {
   const cachedAssets = [
     "/", "/languages.js", "/language-picker.js", "/language-picker.css", "/om/", "/integritet/", "/es/om/", "/es/integritet/",
     `${prefix}/manifest.webmanifest`,
-    `${prefix}/favicon.svg?v=2`,
-    `${prefix}/icon-192.png?v=2`,
-    `${prefix}/icon-512.png?v=2`,
-    `${prefix}/icon-192-maskable.png?v=2`, `${prefix}/icon-512-maskable.png?v=2`,
-    "/brand-mark.svg", "/brand-mark.svg?v=2", "/matrik-logo.png?v=2",
+    `${prefix}/favicon.svg?v=3`,
+    `${prefix}/icon-192.png?v=3`,
+    `${prefix}/icon-512.png?v=3`,
+    `${prefix}/icon-192-maskable.png?v=3`, `${prefix}/icon-512-maskable.png?v=3`,
+    "/brand-mark.svg", "/brand-mark.svg?v=3", "/matrik-logo.png?v=3", "/matrik-logo-dark.png?v=3", "/public-navigation.js",
   ];
   const hash = crypto.createHash("sha256")
     .update(source)
@@ -49,6 +49,7 @@ function developmentWorker() {
     .update(fs.readFileSync(path.join(assetDirectory, "icon-512-maskable.png")))
     .update(fs.readFileSync(path.join(root, "public/brand-mark.svg")))
     .update(fs.readFileSync(path.join(root, "public/matrik-logo.png")))
+    .update(fs.readFileSync(path.join(root, "public/matrik-logo-dark.png")))
     .digest("hex")
     .slice(0, 12);
   source = source
@@ -60,7 +61,7 @@ function developmentWorker() {
   source = source.replace(
     /\["\/brand-mark\.svg",\s*"\/favicon\.svg",\s*"\/manifest\.webmanifest"\]/,
     JSON.stringify([
-      "/brand-mark.svg", "/brand-mark.svg?v=2", "/matrik-logo.png?v=2",
+      "/brand-mark.svg", "/brand-mark.svg?v=3", "/matrik-logo.png?v=3", "/matrik-logo-dark.png?v=3", "/public-navigation.js",
       `${prefix}/favicon.svg`,
       `${prefix}/manifest.webmanifest`,
       `${prefix}/icon-192.png`,
@@ -81,9 +82,9 @@ function developmentHtml(html) {
   return html
     .replace("<title>Matrik</title>", "<title>Matrik DEV</title>")
     .replace("</title>", '</title><meta name="application-name" content="Matrik DEV" /><meta name="apple-mobile-web-app-title" content="Matrik DEV" />')
-    .replace(/<link rel="icon"[^>]*\/?\s*>/, `<link rel="icon" type="image/svg+xml" href="${prefix}/favicon.svg?v=2" />`)
+    .replace(/<link rel="icon"[^>]*\/?\s*>/, `<link rel="icon" type="image/svg+xml" href="${prefix}/favicon.svg?v=3" />`)
     .replace(/<link rel="manifest"[^>]*\/?\s*>/, `<link rel="manifest" href="${prefix}/manifest.webmanifest" />`)
-    .replace(/<link rel="apple-touch-icon"[^>]*\/?\s*>/, `<link rel="apple-touch-icon" href="${prefix}/icon-192.png?v=2" />`)
+    .replace(/<link rel="apple-touch-icon"[^>]*\/?\s*>/, `<link rel="apple-touch-icon" href="${prefix}/icon-192.png?v=3" />`)
     .replace(/<meta name="theme-color"[^>]*\/?\s*>/, '<meta name="theme-color" content="#9b4a1b" />');
 }
 
@@ -100,6 +101,10 @@ export function devManifest(origin) {
 
 export function devServiceWorker() {
   return developmentWorker();
+}
+
+export function transformDevelopmentPublicHtml(html) {
+  return html.replace(/<meta name="theme-color"[^>]*>/, '<meta name="theme-color" content="#9b4a1b" />');
 }
 
 export function transformDevelopmentHtml(html) {
@@ -129,7 +134,7 @@ export function developmentIdentityPlugin() {
         if (publicPages.has(pathname)) {
           const file = path.join(root, "public", pathname, "index.html");
           if (!fs.existsSync(file)) return next();
-          const html = fs.readFileSync(file);
+          const html = transformDevelopmentPublicHtml(fs.readFileSync(file, "utf8"));
           response.statusCode = 200;
           response.setHeader("Content-Type", "text/html; charset=utf-8");
           response.setHeader("Cache-Control", "no-cache");

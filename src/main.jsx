@@ -1,3 +1,4 @@
+import PublicNavigation from "./PublicNavigation.jsx";
 import DevTools from "./DevTools.jsx";
 import IngredientIcon from "./IngredientIcon.jsx";
 import { t } from "./language.jsx";
@@ -1916,6 +1917,11 @@ function App() {
       .catch(() => {});
   };
   useEffect(() => {
+    const changed = event => changeLanguage(event.detail);
+    window.addEventListener("matrik:public-language", changed);
+    return () => window.removeEventListener("matrik:public-language", changed);
+  }, [status?.accountId, status?.csrf]);
+  useEffect(() => {
     if (!status?.accountId || !status.csrf) return;
     const retryPendingLanguage = () => {
       const pendingKey = `matrik.language.pending.${status.accountId}`;
@@ -2894,7 +2900,7 @@ function App() {
         <LanguageSelect className="welcome-language" compact language={language} onChange={changeLanguage} />
         <div className="welcome-content">
           <div className="welcome-brand">
-          <img className="welcome-logo" src="/matrik-logo.png?v=2" alt="Matrik" />
+          <img className="welcome-logo" src="/matrik-logo.png?v=3" alt="Matrik" />
           <p className="eyebrow welcome-tagline">{translate(language, "welcomeTagline")}</p>
           </div>
           <AuthPanel status={status} startLogin={startLogin} />
@@ -2966,8 +2972,10 @@ function App() {
               openSection("plan");
             }}
           >
-            <img src="/brand-mark.svg?v=2" alt="" />
-            <span aria-hidden="true">{t("atrik")}</span>
+            <picture>
+              <source media="(max-width: 800px)" srcSet="/brand-mark.svg?v=3" />
+              <img src="/matrik-logo-dark.png?v=3" alt="" />
+            </picture>
           </a>
           {visibleMemberships.length >= 2 && <HouseholdSwitcher memberships={visibleMemberships}
             activeHouseholdId={activeHouseholdId} onSelect={(householdId) => {
@@ -3814,9 +3822,9 @@ class AppErrorBoundary extends React.Component {
 void registerOfflineWorker();
 createRoot(document.getElementById("root")).render(
   <AppErrorBoundary>
-    <>
+    <PublicNavigation>
       <App />
       {import.meta.env.DEV && <DevTools />}
-    </>
+    </PublicNavigation>
   </AppErrorBoundary>,
 );

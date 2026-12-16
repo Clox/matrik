@@ -123,7 +123,7 @@ export default function HouseholdStart({ status, onRecipes, onLogout }) {
   function chooseView(next) { setView(next); setError(""); }
 
   return <main className="household-start">
-    <img className="household-start-logo" src="/brand-mark.svg?v=2" alt="" />
+    <img className="household-start-logo" src="/brand-mark.svg?v=3" alt="" />
     {status.needsRegistration ? <>
       <h1>{t("Välkommen till Matrik!")}</h1>
       <p>{t("Välj ett visningsnamn för ditt konto.")}</p>

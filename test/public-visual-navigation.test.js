@@ -10,7 +10,7 @@ test("symbolen behåller originalets pixlar och har separata maskbara ikoner", a
   const symbol = new URL("../public/matrik-symbol.png", import.meta.url).pathname;
   const original = await sharp(logo).extract({ left: 200, top: 200, width: 300, height: 300 }).ensureAlpha().raw().toBuffer();
   const extracted = await sharp(symbol).extract({ left: 217, top: 200, width: 300, height: 300 }).ensureAlpha().raw().toBuffer();
-  assert.deepEqual(extracted, original);
+  assert.ok(extracted.equals(original), "Tallrikens mitt ska bevara originalpixlarna");
   const manifest = JSON.parse(await read("public/manifest.webmanifest"));
   for (const size of [192, 512]) {
     const icon = manifest.icons.find(item => item.sizes === `${size}x${size}` && item.purpose === "maskable");

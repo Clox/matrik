@@ -22,3 +22,24 @@ test("den officiella logotypen har transparent omgivning och en detaljrik tallri
   assert.ok(opaque / samples > .99, "Tallrikens mitt ska vara ogenomskinlig");
   assert.ok(white > 100 && shaded > 100, "Tallrikens högdagrar och skuggning ska finnas kvar");
 });
+
+test("mörk logotyp behåller originalets alfa, tallrik och guldfärgade kniv", async () => {
+  const read = name => sharp(new URL("../public/" + name, import.meta.url).pathname).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const light = await read("matrik-logo.png");
+  const dark = await read("matrik-logo-dark.png");
+  assert.deepEqual(dark.info, light.info);
+  let changed = 0, plateDifferences = 0, alphaDifferences = 0, goldDifferences = 0;
+  for (let y = 0; y < light.info.height; y++) for (let x = 0; x < light.info.width; x++) {
+    const i = (y * light.info.width + x) * 4;
+    if (light.data[i + 3] !== dark.data[i + 3]) alphaDifferences++;
+    const different = light.data[i] !== dark.data[i] || light.data[i + 1] !== dark.data[i + 1] || light.data[i + 2] !== dark.data[i + 2];
+    if (!different) continue;
+    changed++;
+    if (x < 700) plateDifferences++;
+    if (light.data[i] > light.data[i + 1] + 30 && light.data[i + 1] > light.data[i + 2] + 30) goldDifferences++;
+  }
+  assert.ok(changed > 10000);
+  assert.equal(plateDifferences, 0);
+  assert.equal(alphaDifferences, 0);
+  assert.equal(goldDifferences, 0);
+});

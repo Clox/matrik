@@ -310,3 +310,5 @@ p { margin: 0 0 1rem; }
 @media (max-width: 700px) {
   .shopping-figure { width: min(52%, 190px); max-width: none; }
 }
+
+.brand img.brand-wordmark { width: 140px; height: auto; }

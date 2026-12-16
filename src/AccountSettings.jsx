@@ -19,6 +19,6 @@ export default function AccountSettings({ status, showHeading = true }) {
     {showHeading && <h2>{t("Mitt konto")}</h2>}
     <InlineNameEditor value={name} label={t("Visningsnamn")} onSave={saveName} />
     <LoginMethods status={status} />
-    <p><a href={document.documentElement.lang === "es" ? "/es/privacidad/index.html" : "/integritet/index.html"}>{t("Integritetspolicy")}</a></p>
+    <p><a href={document.documentElement.lang === "es" ? "/es/integritet/" : "/integritet/"}>{t("Integritetspolicy")}</a></p>
   </section>;
 }

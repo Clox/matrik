@@ -43,10 +43,46 @@ for (let pass = 0; pass < 3; pass++) {
   mask.set(expanded);
 }
 for (let i = 0; i < mask.length; i++) if (!mask[i]) data[i * 4 + 3] = 0;
-const symbol = await sharp(data, { raw: { width, height, channels: 4 } })
+const extracted = await sharp(data, { raw: { width, height, channels: 4 } })
   .extend({ left: 17, right: 18, top: 0, bottom: 0, background: { r: 0, g: 0, b: 0, alpha: 0 } })
   .png().toBuffer();
+// Reinforce the existing plate rim and its shadow only in the standalone
+// resource. The official full logo and the M inside the plate stay unchanged.
+const shadow = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="735" height="735">
+  <defs><filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+  <ellipse cx="367" cy="374" rx="340" ry="346" fill="#334338" opacity=".48" filter="url(#blur)"/>
+</svg>`);
+const rim = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="735" height="735">
+  <ellipse cx="365" cy="363" rx="337" ry="344" fill="none" stroke="#647267" stroke-width="5" opacity=".28"/>
+</svg>`);
+const enhanced = await sharp(shadow).composite([{ input: extracted }, { input: rim }])
+  .ensureAlpha().raw().toBuffer();
+const originalSymbol = await sharp(extracted).ensureAlpha().raw().toBuffer();
+for (let y = 0; y < 735; y++) for (let x = 0; x < 735; x++) {
+  if (((x - 365) / 337) ** 2 + ((y - 363) / 344) ** 2 < .80) {
+    const i = (y * 735 + x) * 4;
+    originalSymbol.copy(enhanced, i, i, i + 4);
+  }
+}
+const symbol = await sharp(enhanced, { raw: { width: 735, height: 735, channels: 4 } }).png().toBuffer();
 await fs.writeFile("public/matrik-symbol.png", symbol);
+
+// The dark-background wordmark uses the exact original silhouette and spacing.
+// Recolour only green lettering to warm white. Preserve the plate and gold knife.
+const full = await sharp(original).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+for (let y = 0; y < full.info.height; y++) for (let x = 700; x < full.info.width; x++) {
+  const i = (y * full.info.width + x) * 4;
+  const [r, g, b, a] = full.data.subarray(i, i + 4);
+  if (!a) continue;
+  const green = g - Math.max(r, b);
+  const weight = Math.max(0, Math.min(1, (green - 3) / 18));
+  if (!weight) continue;
+  const shade = Math.min(1, Math.max(0, g / 255));
+  const warm = [247 + 8 * shade, 242 + 8 * shade, 226 + 10 * shade];
+  for (let c = 0; c < 3; c++) full.data[i + c] = Math.round(full.data[i + c] * (1 - weight) + warm[c] * weight);
+}
+await sharp(full.data, { raw: { width: full.info.width, height: full.info.height, channels: 4 } })
+  .png().toFile("public/matrik-logo-dark.png");
 for (const [file, size, rasterSize] of [["brand-mark.svg", 128, 256], ["favicon.svg", 64, 64]]) {
   const raster = await sharp(symbol).resize(rasterSize, rasterSize).png().toBuffer();
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="Matrik"><image width="${size}" height="${size}" href="data:image/png;base64,${raster.toString("base64")}"/></svg>\n`;
