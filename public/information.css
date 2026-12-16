@@ -273,3 +273,18 @@ p { margin: 0 0 1rem; }
   .feature-card p { font-size: .9rem; line-height: 1.55; }
   .feature-mark { width: 32px; height: 32px; margin-bottom: .7rem; }
 }
+
+/* Keep the workflow in reading order on small screens. */
+@media (min-width: 701px) {
+  .demo-grid {
+    grid-template-areas: "calendar shopping" "inventory shopping";
+    grid-template-rows: auto auto;
+    align-items: start;
+  }
+  .calendar-figure { grid-area: calendar; }
+  .inventory-figure { grid-area: inventory; }
+  .shopping-figure { grid-area: shopping; }
+}
+@media (max-width: 700px) {
+  .card-stack { margin-bottom: 24px; }
+}

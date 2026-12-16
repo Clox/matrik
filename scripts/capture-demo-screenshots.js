@@ -138,8 +138,11 @@ try {
   await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
   await click("Ändra inventering");
   await capture("inventering");
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await capture("inventering-mobil");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
   await click("Slutför inventering och visa inköpslista");
-  console.log(`Sex demobilder sparade i ${out}`);
+  console.log(`Demobilder sparade i ${out}`);
 } finally {
   if (session.language && session.language !== language) await setLanguage(session.language);
   socket?.close();

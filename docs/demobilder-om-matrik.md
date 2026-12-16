@@ -15,6 +15,6 @@ node scripts/prepare-demo-web.js
 
 Använd profilens faktiska webbport. Chrome måste vara installerad eller anges med `CHROME_BIN`. Fångsten använder endast loopback och DEV:s syntetiska medlemskonto. Kontots språk återställs efter fångsten. Om processen avbryts kan språket behöva återställas i testkontot.
 
-Fångstskriptet använder riktiga UI-vyer och ersätter receptfotografier enbart i fångstwebbläsaren med bilder ur `scripts/demo-assets/maltider-ai.webp`. Bildarket är AI-genererat för denna presentation. Originalfotografier, kortbilder och tryckoriginal ändras inte. `prepare-demo-web.js` beskär kalendern och optimerar webbversionerna till WebP. Inventeringsbilderna sparas i respektive `.local/demo-*/inventering.png` och kan granskas utan att visas på sidan.
+Fångstskriptet använder riktiga UI-vyer och ersätter receptfotografier enbart i fångstwebbläsaren med bilder ur `scripts/demo-assets/maltider-ai.webp`. Bildarket är AI-genererat för denna presentation. Originalfotografier, kortbilder och tryckoriginal ändras inte. `prepare-demo-web.js` beskär kalendern och optimerar webbversionerna till WebP. Inventeringsbilderna sparas i respektive `.local/demo-*/inventering.png` och `inventering-mobil.png`. Webbversionerna beskärs för desktop och mobil.
 
 Vid gränssnittsändringar, kontrollera fångsternas språk, period, läsbarhet och beskärning i båda storlekarna innan de nya webbversionerna committas. Kontrollera även receptstatus och rättigheter på nytt. Använd aldrig privata hushåll i publicerade demobilder.
