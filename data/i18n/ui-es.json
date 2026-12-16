@@ -898,5 +898,11 @@
   "Inloggningsmetod": "Método de acceso",
   "Anslöt till hushållet": "Se unió al hogar",
   "Inbjudan föreslår en befintlig person. Kontot kopplas inte automatiskt.": "La invitación sugiere una persona existente. La cuenta no se vincula automáticamente.",
-  "Koppla mitt konto till den föreslagna personen och behåll omdömena.": "Vincular mi cuenta a la persona propuesta y conservar sus valoraciones."
+  "Koppla mitt konto till den föreslagna personen och behåll omdömena.": "Vincular mi cuenta a la persona propuesta y conservar sus valoraciones.",
+  "Laddar Matrik…": "Cargando Matrik…",
+  "Google-inloggning är inte tillgänglig i utvecklingsmiljön.": "El inicio de sesión con Google no está disponible en el entorno de desarrollo.",
+  "Utvecklingsmiljö · testdata": "Entorno de desarrollo · datos de prueba",
+  "Till PROD": "Ir a PROD",
+  "Installera Matrik DEV": "Instalar Matrik DEV",
+  "Utvecklingsmeny": "Menú de desarrollo"
 }

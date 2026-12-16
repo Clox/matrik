@@ -1,3 +1,4 @@
+import { devGoogleConfigured } from "./dev-google-login.js";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -54,6 +55,13 @@ function editorialCredentials() {
   return credentials();
 }
 function loginCredentials(redirectUri) {
+  if (process.env.MATRIK_ENVIRONMENT === "development") {
+    if (!devGoogleConfigured() || !redirectUri ||
+      new URL(redirectUri).origin !== new URL(process.env.MATRIK_HTTPS_ORIGIN).origin)
+      throw new Error("Google-inloggning är inte konfigurerad för denna DEV-adress.");
+    return { id: process.env.MATRIK_DEV_GOOGLE_CLIENT_ID, secret: process.env.MATRIK_DEV_GOOGLE_CLIENT_SECRET };
+  }
+
   const publicOrigin = process.env.MATRIK_PUBLIC_ORIGIN;
   if (!publicOrigin || !redirectUri || new URL(redirectUri).origin !== new URL(publicOrigin).origin)
     return credentials();
@@ -66,15 +74,15 @@ function loginCredentials(redirectUri) {
   }
   return credentials();
 }
-export function isConfigured() {
+export function isConfigured(origin) {
   try {
+    if (process.env.MATRIK_ENVIRONMENT === "development")
+      return devGoogleConfigured() && origin === new URL(process.env.MATRIK_HTTPS_ORIGIN).origin;
     const editorial = editorialCredentials();
-    const login = loginCredentials(process.env.MATRIK_PUBLIC_ORIGIN &&
-      `${process.env.MATRIK_PUBLIC_ORIGIN}/auth/callback`);
+    const publicOrigin = process.env.MATRIK_PUBLIC_ORIGIN;
+    const login = loginCredentials(publicOrigin && `${publicOrigin}/auth/callback`);
     return Boolean(editorial.id && editorial.secret && login.id && login.secret && spreadsheetId);
-  } catch {
-    return false;
-  }
+  } catch { return false; }
 }
 export function oauth(redirectUri, editorial = false) {
   const c = editorial ? editorialCredentials() : loginCredentials(redirectUri);

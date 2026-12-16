@@ -29,7 +29,7 @@ const manifest = {
 function developmentWorker() {
   let source = fs.readFileSync(path.join(root, "public/sw.js"), "utf8");
   const cachedAssets = [
-    "/",
+    "/", "/om/", "/integritet/", "/es/om/", "/es/integritet/",
     `${prefix}/manifest.webmanifest`,
     `${prefix}/favicon.svg`,
     `${prefix}/icon-192.png`,
@@ -70,17 +70,13 @@ function developmentWorker() {
 }
 
 function developmentHtml(html) {
-  const banner = `<aside id="matrik-dev-banner" role="note" aria-label="Utvecklingsmiljö"><span><strong>DEV</strong><span>Utvecklingsmiljö · testdata</span></span><a href="https://matrik.se/" target="_blank" rel="noopener noreferrer">Till PROD <span aria-hidden="true">↗</span></a></aside>`;
-  const bannerStyle = `<style id="matrik-dev-banner-style">#matrik-dev-banner{position:sticky;top:0;z-index:2000;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));background:#9b4a1b;color:#fff;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 2px 8px #2b160b30}#matrik-dev-banner>span{display:flex;align-items:center;gap:10px;min-width:0}#matrik-dev-banner strong{display:inline-grid;place-items:center;min-width:36px;padding:4px 7px;border:1px solid #ffffff99;border-radius:5px;font-size:12px;letter-spacing:.08em}#matrik-dev-banner a{flex:none;color:#fff;text-decoration:underline;text-underline-offset:2px}#matrik-dev-banner a:focus-visible{outline:2px solid #fff;outline-offset:3px}@media(max-width:420px){#matrik-dev-banner{min-height:40px;font-size:12px;gap:6px;padding-left:9px;padding-right:9px}#matrik-dev-banner>span{gap:7px}}</style>`;
   return html
     .replace("<title>Matrik</title>", "<title>Matrik DEV</title>")
     .replace("</title>", '</title><meta name="application-name" content="Matrik DEV" /><meta name="apple-mobile-web-app-title" content="Matrik DEV" />')
     .replace(/<link rel="icon"[^>]*\/?\s*>/, `<link rel="icon" type="image/svg+xml" href="${prefix}/favicon.svg" />`)
     .replace(/<link rel="manifest"[^>]*\/?\s*>/, `<link rel="manifest" href="${prefix}/manifest.webmanifest" />`)
     .replace(/<link rel="apple-touch-icon"[^>]*\/?\s*>/, `<link rel="apple-touch-icon" href="${prefix}/icon-192.png" />`)
-    .replace(/<meta name="theme-color"[^>]*\/?\s*>/, '<meta name="theme-color" content="#9b4a1b" />')
-    .replace("<body>", `<body>${banner}`)
-    .replace("</head>", `${bannerStyle}</head>`);
+    .replace(/<meta name="theme-color"[^>]*\/?\s*>/, '<meta name="theme-color" content="#9b4a1b" />');
 }
 
 export function devManifest(origin) {
@@ -118,6 +114,18 @@ export function developmentIdentityPlugin() {
         let pathname;
         try { pathname = new URL(request.url || "/", "http://vite.local").pathname; }
         catch { return next(); }
+        // Vite's SPA fallback otherwise serves the authenticated app at these URLs.
+        const publicPages = new Set(["/om/", "/integritet/", "/es/om/", "/es/integritet/"]);
+        if (publicPages.has(pathname)) {
+          const file = path.join(root, "public", pathname, "index.html");
+          if (!fs.existsSync(file)) return next();
+          const html = fs.readFileSync(file);
+          response.statusCode = 200;
+          response.setHeader("Content-Type", "text/html; charset=utf-8");
+          response.setHeader("Cache-Control", "no-cache");
+          response.end(request.method === "HEAD" ? undefined : html);
+          return;
+        }
         let body;
         let type;
         if (pathname === `${prefix}/manifest.webmanifest`) {

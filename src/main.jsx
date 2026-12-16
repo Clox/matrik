@@ -1,3 +1,4 @@
+import DevTools from "./DevTools.jsx";
 import IngredientIcon from "./IngredientIcon.jsx";
 import { t } from "./language.jsx";
 import React, {
@@ -2831,7 +2832,7 @@ function App() {
     );
   if (!status)
     return (
-      <main className="loading" role="status">{t("Startar Matrik…")}</main>
+      <main className="loading" role="status">{t("Laddar Matrik…")}</main>
     );
   if (!status.authenticated)
     return (
@@ -2843,7 +2844,7 @@ function App() {
           <p className="eyebrow welcome-tagline">{translate(language, "welcomeTagline")}</p>
           </div>
           <AuthPanel status={status} startLogin={startLogin} />
-          {!installState.installed && <InstallControl install={installState.install} language={language} subtle />}
+          {!import.meta.env.DEV && !installState.installed && <InstallControl install={installState.install} language={language} subtle />}
           <InstallDialogs state={installState} language={language} />
           {initialParams.has("login_error") && initialParams.get("login_error") !== "link_required" && (
             <div className="notice" role="alert">
@@ -2859,7 +2860,7 @@ function App() {
             </div>
           )}
           {message && <div className="notice">{message}</div>}
-          <p className="welcome-info-links"><a href="/om/">{t("Om Matrik")}</a> · <a href="/integritet/">{t("Integritetspolicy")}</a></p>
+          <p className="welcome-info-links"><a href={language === "es" ? "/es/om/" : "/om/"}>{t("Om Matrik")}</a> · <a href={language === "es" ? "/es/integritet/" : "/integritet/"}>{t("Integritetspolicy")}</a></p>
         </div>
       </div>
     );
@@ -2867,7 +2868,7 @@ function App() {
     return <HouseholdStart status={status} onLogout={logout} />;
   if (catalogRequest.phase === "loading")
     return (
-      <main className="loading" role="status">{t("Startar Matrik…")}</main>
+      <main className="loading" role="status">{t("Laddar Matrik…")}</main>
     );
   if (catalogRequest.phase === "error")
     return (
@@ -3757,6 +3758,9 @@ class AppErrorBoundary extends React.Component {
 void registerOfflineWorker();
 createRoot(document.getElementById("root")).render(
   <AppErrorBoundary>
-    <App />
+    <>
+      <App />
+      {import.meta.env.DEV && <DevTools />}
+    </>
   </AppErrorBoundary>,
 );

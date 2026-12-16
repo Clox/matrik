@@ -93,6 +93,23 @@ self.addEventListener("fetch", (event) => {
   }
   if (request.method !== "GET") return;
   if (url.origin !== self.location.origin) return;
+  // Public information pages must never fall back to the authenticated app shell.
+  if (["/om/", "/integritet/", "/es/om/", "/es/integritet/"].includes(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(SHELL);
+      const key = new Request(new URL(url.pathname, self.location.origin));
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(key, response.clone()).catch(() => {});
+        return response;
+      } catch {
+        return await cache.match(key) || new Response("Sidan är inte tillgänglig offline. / Página no disponible sin conexión.", {
+          status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      }
+    })());
+    return;
+  }
   // OAuth must reach the server; returning the app shell traps installed PWAs.
   if (url.pathname.startsWith("/auth/")) return;
   if (isImage(url)) {

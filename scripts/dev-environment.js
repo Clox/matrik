@@ -67,14 +67,34 @@ function environment(data) {
     if (/^(MATRIK_|GOOGLE_|PORT$)/.test(key)) delete env[key];
   const httpsOrigin = publicHost && Number.isInteger(publicPort) && publicPort > 0 && publicPort < 65536
     ? `https://${publicHost}:${publicPort}` : "";
+  // Optional credentials are read only from the private DEV directory.
+  let googleLogin = null;
+  const googleFile = path.join(home, "google-login.json");
+  if (fs.existsSync(googleFile)) {
+    const stat = fs.lstatSync(googleFile);
+    if (!stat.isFile() || stat.isSymbolicLink() || (stat.mode & 0o077) !== 0 ||
+        (process.getuid && stat.uid !== process.getuid()))
+      throw new Error("DEV:s Google-konfiguration måste vara en privat fil som ägs av användaren.");
+    googleLogin = JSON.parse(fs.readFileSync(googleFile, "utf8"));
+    const url = new URL(googleLogin.origin);
+    if (url.protocol !== "https:" || url.href !== url.origin + "/" ||
+        typeof googleLogin.clientId !== "string" || !googleLogin.clientId.trim() ||
+        typeof googleLogin.clientSecret !== "string" || !googleLogin.clientSecret.trim() ||
+        !Array.isArray(googleLogin.allowedEmails) || !googleLogin.allowedEmails.length ||
+        !googleLogin.allowedEmails.every(email => typeof email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))
+      throw new Error("Ogiltig privat Google-konfiguration för DEV.");
+  }
   Object.assign(env, {
+    // Never let dotenv load a worktree's or production's credentials in DEV.
+    DOTENV_CONFIG_PATH: os.devNull,
     MATRIK_ENVIRONMENT: "development", MATRIK_DEV_DB_PASSWORD: data.dbPassword,
     MATRIK_DEV_HOME: home,
     MATRIK_DEV_DB_PORT: String(data.dbPort), MATRIK_DEV_SMTP_PORT: String(data.smtpPort),
     MATRIK_DEV_MAIL_PORT: String(data.mailPort), MATRIK_DEV_API_PORT: String(data.apiPort),
     MATRIK_DEV_WEB_PORT: String(data.webPort), PORT: String(data.apiPort),
-    MATRIK_DEV_PUBLIC_HOST: publicHost, MATRIK_DEV_PUBLIC_PORT: String(publicPort),
-    MATRIK_DEV_ALLOWED_HOST: allowedHost,
+    MATRIK_DEV_PUBLIC_HOST: googleLogin ? new URL(googleLogin.origin).hostname : publicHost,
+    MATRIK_DEV_PUBLIC_PORT: googleLogin ? String(new URL(googleLogin.origin).port || 443) : String(publicPort),
+    MATRIK_DEV_ALLOWED_HOST: googleLogin ? new URL(googleLogin.origin).hostname : allowedHost,
     MATRIK_DATABASE_URL: dbUrl("matrik_dev_app", data.appPassword, "matrik_dev", data.dbPort),
     MATRIK_MIGRATION_DATABASE_URL: dbUrl("matrik_dev_owner", data.dbPassword, "matrik_dev", data.dbPort),
     MATRIK_DB_APP_ROLE: "matrik_dev_app", MATRIK_INVITE_SECRET: data.inviteSecret,
@@ -92,7 +112,10 @@ function environment(data) {
     MATRIK_SMTP_HOST: "127.0.0.1", MATRIK_SMTP_PORT: String(data.smtpPort),
     MATRIK_EMAIL_REGISTRATION_ENABLED: "true",
     MATRIK_FAMILY_ACCESS_MODE: "open",
-    MATRIK_PUBLIC_ORIGIN: "", MATRIK_HTTPS_ORIGIN: httpsOrigin,
+    MATRIK_PUBLIC_ORIGIN: "", MATRIK_HTTPS_ORIGIN: googleLogin ? new URL(googleLogin.origin).origin : httpsOrigin,
+    MATRIK_DEV_GOOGLE_CLIENT_ID: googleLogin?.clientId || "",
+    MATRIK_DEV_GOOGLE_CLIENT_SECRET: googleLogin?.clientSecret || "",
+    MATRIK_DEV_GOOGLE_ALLOWED_EMAILS: JSON.stringify(googleLogin?.allowedEmails || []),
     GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", GOOGLE_SPREADSHEET_ID: "", GOOGLE_DRIVE_FOLDER_ID: "",
   });
   return env;

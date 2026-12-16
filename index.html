@@ -30,10 +30,16 @@
           color: #253729;
         "
       >
-        Startar Matrik…
+        Laddar Matrik…
       </main>
     </div>
     <script>
+      try {
+        if (localStorage.getItem("matrik.language.prelogin") === "es") {
+          document.documentElement.lang = "es";
+          document.getElementById("startup-fallback").textContent = "Cargando Matrik…";
+        }
+      } catch {}
       setTimeout(() => {
         const fallback = document.getElementById("startup-fallback");
         if (!fallback) return;

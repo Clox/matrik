@@ -31,10 +31,10 @@ test("DEV html and service worker are marked and namespaced separately", () => {
   const html = transformDevelopmentHtml(fs.readFileSync(path.join(root, "index.html"), "utf8"));
   const worker = devServiceWorker();
   assert.match(html, /<title>Matrik DEV<\/title>/);
-  assert.match(html, /matrik-dev-banner/);
+  assert.doesNotMatch(html, /matrik-dev-banner/);
+  assert.match(html, /#9b4a1b/);
   assert.match(html, /__matrik_dev__\/manifest\.webmanifest/);
   assert.match(html, /__matrik_dev__\/favicon\.svg/);
-  assert.match(html, /https:\/\/matrik\.se\//);
   assert.doesNotMatch(worker, /__MATRIK_(?:BUILD|ASSETS)__/);
   assert.match(worker, /matrik-dev-shell-/);
   assert.match(worker, /matrik-dev-data-v1/);

@@ -16,7 +16,6 @@ export default function AuthPanel({ status, startLogin }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [devAccount, setDevAccount] = useState("");
   const [token] = useState(initialHash.get("verify") || initialHash.get("reset") || "");
   const returnTo = joinPath.test(window.location.pathname) ? window.location.pathname : "/";
   useEffect(() => { if (token) history.replaceState(null, "", window.location.pathname); }, [token]);
@@ -61,26 +60,23 @@ export default function AuthPanel({ status, startLogin }) {
     finally { setBusy(false); }
   }
 
-  async function loginAsDevAccount(account) {
-    setDevAccount(account);
-    setBusy(true); setError(""); setMessage("");
-    try {
-      const result = await send("/auth/dev/login", { account, returnTo });
-      window.location.replace(result.returnTo || "/");
-    } catch (failure) {
-      setDevAccount(""); setError(t(failure.message));
-    } finally { setBusy(false); }
-  }
-
   function changeView(next) { setView(next); setError(""); setMessage(""); setPassword(""); }
   const needsEmail = ["login", "register", "forgot"].includes(view);
   const needsPassword = ["login", "register", "link", "reset"].includes(view);
   const labels = { login: t("Logga in"), register: t("Skapa konto"), forgot: t("Återställ lösenord"), verify: t("Bekräfta e-postadress"), reset: t("Spara nytt lösenord"), link: t("Koppla Google till ditt konto") };
-  const googleOption = <a className="google-login" href={`/auth/login?return=${encodeURIComponent(returnTo)}`} onClick={() => startLogin("google")}><img src="/google-g.png" alt="" />{t("Fortsätt med Google")}</a>;
+  const googleAvailable = status.configured || import.meta.env.DEV;
+  const googleOption = <a className="google-login" href={`/auth/login?return=${encodeURIComponent(returnTo)}`} onClick={event => {
+    if (import.meta.env.DEV && !status.configured) {
+      event.preventDefault();
+      setMessage(t("Google-inloggning är inte tillgänglig i utvecklingsmiljön."));
+      return;
+    }
+    startLogin("google");
+  }}><img src="/google-g.png" alt="" />{t("Fortsätt med Google")}</a>;
   const divider = <div className="auth-divider"><span>{t("eller")}</span></div>;
 
   if (view === "login") return <section className="auth-panel" aria-label={t("Inloggningsalternativ")}>
-    {status.configured && <>{googleOption}{divider}</>}
+    {googleAvailable && <>{googleOption}{divider}</>}
     <button className="auth-email-toggle" type="button" aria-expanded={emailExpanded}
       aria-controls="auth-email-login-panel" disabled={busy}
       onClick={() => setEmailExpanded((expanded) => !expanded)}>
@@ -109,23 +105,12 @@ export default function AuthPanel({ status, startLogin }) {
         {error && <p className="notice" role="alert">{error}</p>}
       </div>
     </div>
+    {message && <p className="notice" role="status">{message}</p>}
     <p className="auth-register-link"><span>{t("Inget konto?")}</span>{" "}<button type="button" onClick={() => changeView("register")}>{t("Registrera dig")}</button></p>
-    {status.devLoginAvailable && import.meta.env.DEV && <details className="dev-login-tools">
-      <summary>{t("Logga in direkt som testkonto")}</summary>
-      <div className="dev-login-picker">
-        <label htmlFor="dev-login-account">{t("Välj användare…")}</label>
-        <select id="dev-login-account" value={devAccount} disabled={busy}
-          onChange={(event) => { if (event.target.value) loginAsDevAccount(event.target.value); }}>
-          <option value="">{t("Välj användare…")}</option>
-          <option value="admin">{t("Testadministratör")}</option>
-          <option value="member">{t("Testmedlem")}</option>
-        </select>
-      </div>
-    </details>}
   </section>;
 
   return <section className="auth-panel">
-    {view !== "verify" && status.configured && <>{googleOption}{divider}</>}
+    {view !== "verify" && googleAvailable && <>{googleOption}{divider}</>}
     {view === "link" && <p>{t("Google-adressen tillhör redan ett Matrik-konto. Bekräfta kontots lösenord för att koppla Google.")}</p>}
     {view === "register" && !status.emailRegistrationReady && <p className="notice">{t("Registrering med e-post öppnar när e-postverifieringen är klar. Be administratören om ett testkonto under tiden.")}</p>}
     <form onSubmit={submit} autoComplete="on">

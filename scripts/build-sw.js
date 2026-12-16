@@ -6,6 +6,7 @@ const dist = path.resolve("dist");
 const assetDir = path.join(dist, "assets");
 const assets = [
   "/",
+  "/om/", "/integritet/", "/es/om/", "/es/integritet/",
   "/manifest.webmanifest",
   "/brand-mark.svg",
   "/favicon.svg",

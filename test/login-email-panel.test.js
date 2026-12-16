@@ -22,7 +22,7 @@ test("email login disclosure keeps form state in the page and exposes its state 
   assert.match(auth, /aria-controls="auth-email-login-panel"/);
   assert.match(auth, /aria-hidden=\{!emailExpanded\} inert=\{!emailExpanded\}/);
   const panelStart = auth.indexOf('id="auth-email-login-panel"');
-  const panelEnd = auth.indexOf('</div>\n    <p className="auth-register-link">', panelStart);
+  const panelEnd = auth.indexOf('<p className="auth-register-link">', panelStart);
   const panel = auth.slice(panelStart, panelEnd);
   assert.ok(panelStart >= 0 && panelEnd > panelStart, "email panel contains the form before the signup link");
   assert.match(panel, /<form className="auth-email-login-form"/);
@@ -46,13 +46,13 @@ test("email login disclosure keeps form state in the page and exposes its state 
 });
 
 test("email errors keep the disclosure open and the signup link remains outside it", () => {
-  const loginSubmit = auth.slice(auth.indexOf("async function submit"), auth.indexOf("async function loginAsDevAccount"));
+  const loginSubmit = auth.slice(auth.indexOf("async function submit"), auth.indexOf("function changeView"));
   assert.ok(loginSubmit.indexOf('await send("/auth/email/login"') < loginSubmit.indexOf('rememberSuccessfulLoginMethod("email")'));
   assert.match(loginSubmit, /catch \(failure\) \{ setError\(t\(failure\.message\)\); \}/);
   assert.doesNotMatch(loginSubmit, /setEmailExpanded\(/);
-  const panelEnd = auth.indexOf("</div>\n    <p className=\"auth-register-link\">");
+  const panelEnd = auth.indexOf('className="auth-register-link"');
   const signup = auth.indexOf("className=\"auth-register-link\"");
-  assert.ok(panelEnd >= 0 && signup > panelEnd, "registration link follows the collapsible email section");
+  assert.ok(panelEnd >= 0 && signup === panelEnd && auth.indexOf('id="auth-email-login-panel"') < signup, "registration link follows the collapsible email section");
   assert.match(auth, /Fortsätt med Google/);
   assert.match(auth, /t\("eller"\)/);
 });

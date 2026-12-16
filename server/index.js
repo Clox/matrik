@@ -1,3 +1,4 @@
+import { devGoogleAllowed } from "./dev-google-login.js";
 import "dotenv/config";
 import express from "express";
 import multer from "multer";
@@ -178,7 +179,7 @@ function clearPendingLink(res, secure) {
 app.get("/api/status", asyncRoute(async (req, res) => {
   const account = await currentAccount(req);
   res.set("Cache-Control", "no-store").json({
-    configured: isConfigured(), authenticated: Boolean(account),
+    configured: isConfigured(requestOrigin(req)), authenticated: Boolean(account),
     accountId: account?.id || null, displayName: account?.displayName || "", language: account?.language || null,
     needsRegistration: Boolean(account && !account.registeredAt),
     systemAdmin: Boolean(account?.systemAdmin),
@@ -197,6 +198,7 @@ app.get("/auth/login", asyncRoute(async (req, res) => {
     limitLogin(req);
     const state = crypto.randomBytes(24).toString("hex");
     const origin = requestOrigin(req);
+    if (process.env.MATRIK_ENVIRONMENT === "development" && !isConfigured(origin)) return res.status(503).json({ error: "Google-inloggning är inte tillgänglig." });
     const redirectUri = `${origin}/auth/callback`;
     const returnTo = returnPath(req.query.return);
     const linkAccountId = req.query.link === "1" ? sessionAccount(req) : null;
@@ -266,6 +268,9 @@ app.get(
         String(req.query.code || ""),
       );
       const identity = await identityFromTokens(tokens, login.redirectUri, login.editorial);
+      if (process.env.MATRIK_ENVIRONMENT === "development" && !login.editorial && !devGoogleAllowed(identity))
+        return res.set("Cache-Control", "no-store").redirect(`${origin}/?login_error=not_allowed`);
+
       if (login.reauthAccountId) {
         const account = await currentAccount(req);
         const result = googleReauthResult(login, account, identity);

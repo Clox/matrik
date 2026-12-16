@@ -4,13 +4,14 @@ import { authUrl, oauth } from "../server/google.js";
 
 test("familjeinloggning och redaktionell åtkomst använder varsin OAuth-klient", () => {
   const keys = [
-    "GOOGLE_CREDENTIALS_FILE", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET",
+    "MATRIK_ENVIRONMENT", "GOOGLE_CREDENTIALS_FILE", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET",
     "MATRIK_LOGIN_GOOGLE_CLIENT_ID", "MATRIK_LOGIN_GOOGLE_CLIENT_SECRET",
     "MATRIK_EDITORIAL_GOOGLE_CLIENT_ID", "MATRIK_EDITORIAL_GOOGLE_CLIENT_SECRET",
     "MATRIK_PUBLIC_ORIGIN",
   ];
   const before = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   try {
+    delete process.env.MATRIK_ENVIRONMENT;
     delete process.env.GOOGLE_CREDENTIALS_FILE;
     process.env.GOOGLE_CLIENT_ID = "development-client";
     process.env.GOOGLE_CLIENT_SECRET = "development-secret";
