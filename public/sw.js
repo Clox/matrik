@@ -136,6 +136,9 @@ self.addEventListener("fetch", (event) => {
     );
   } else if (
     url.pathname.startsWith("/assets/") ||
+    ["/matrik-logo.png", "/languages.js", "/language-picker.js", "/language-picker.css",
+      "/information.css", "/card-stack.js", "/icon-192.png", "/icon-512.png",
+      "/icon-192-maskable.png", "/icon-512-maskable.png"].includes(url.pathname) ||
     ["/brand-mark.svg", "/favicon.svg", "/manifest.webmanifest"].includes(
       url.pathname,
     )

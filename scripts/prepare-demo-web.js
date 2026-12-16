@@ -6,7 +6,10 @@ import path from "node:path";
 for (const language of ["sv", "es"]) {
   const input = path.resolve(".local", "demo-" + language);
   const calendar = path.join(input, "planering.png");
-  const shopping = path.join(input, "inkopslista-mobil-djup.png");
+  const shopping = path.join(input, "inkopslista-mobil.png");
+  const shoppingDimensions = await sharp(shopping).metadata();
+  if (shoppingDimensions.width !== 780 || shoppingDimensions.height !== 1688)
+    throw new Error("Inköpsbilden måste vara en synlig mobilskärm.");
   const dimensions = await sharp(calendar).metadata();
   if (dimensions.width !== 2880 || dimensions.height !== 1800)
     throw new Error("Kalenderbildens mått stämmer inte med fångstprofilen.");

@@ -288,3 +288,25 @@ p { margin: 0 0 1rem; }
 @media (max-width: 700px) {
   .card-stack { margin-bottom: 24px; }
 }
+
+.public-return {
+  display: inline-flex; align-items: center; gap: .45rem; margin-top: 1.15rem;
+  min-height: 36px; color: var(--muted); font-size: .94rem; font-weight: 600; text-decoration: none;
+}
+.public-return:hover { color: var(--green); text-decoration: underline; }
+.public-return span { font-size: 1.2rem; }
+.policy-page { max-width: 760px; padding: 2rem 0 4rem; }
+.policy-page h2 { margin-top: 2.3rem; font-size: 1.4rem; }
+.policy-page .site-footer { margin-top: 2rem; }
+.demo-attribution { color: var(--muted); font-size: .85rem; }
+.physical-card::before { transform: translate(.6px, .75px); }
+.physical-card:last-child {
+  transform: rotate(-1deg) translate(0, -7px);
+  box-shadow: 0 2px 4px #101e1752, 0 8px 18px #0f201633;
+  z-index: 3;
+}
+.physical-card:not(:last-child) { z-index: 1; }
+.shopping-figure { max-width: 190px; }
+@media (max-width: 700px) {
+  .shopping-figure { width: min(52%, 190px); max-width: none; }
+}

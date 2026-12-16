@@ -110,7 +110,7 @@ export function InstallDialogs({ state, language }) {
   return <>
     {state.installNotice && <p className="notice" role="status">{c.installed}</p>}
     {state.recommendation && !state.installed && <div className="install-overlay" role="presentation"><section ref={dialog} className="install-dialog" role="dialog" aria-modal="true" aria-label={c.title}>
-      <img src="/brand-mark.svg" alt="" className="install-mark" /><h2>{c.title}</h2><p>{c.benefit}</p><ul>{c.points.map((point) => <li key={point}>{point}</li>)}</ul>
+      <img src="/brand-mark.svg?v=2" alt="" className="install-mark" /><h2>{c.title}</h2><p>{c.benefit}</p><ul>{c.points.map((point) => <li key={point}>{point}</li>)}</ul>
       <div className="install-actions"><InstallControl install={state.install} language={language} /><button type="button" className="secondary" onClick={() => state.dismiss(false)}>{c.now}</button><button type="button" className="install-link" onClick={() => state.dismiss(true)}>{c.never}</button></div>
     </section></div>}
     {state.help && !state.installed && <div className="install-overlay" role="presentation"><section ref={dialog} className="install-dialog" role="dialog" aria-modal="true" aria-label={guide.guide}>

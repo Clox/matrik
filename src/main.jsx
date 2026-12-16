@@ -23,7 +23,7 @@ import {
 } from "../shared/print-profile.js";
 import { previewPng, printLinesUrl } from "./preview-image.js";
 import MealCalendar from "./MealCalendar.jsx";
-import { LanguageSelect, initialLanguage, translate, useLanguage } from "./language.jsx";
+import { LanguageSelect, languages, initialLanguage, translate, useLanguage } from "./language.jsx";
 import { ingredientName, recipeName } from "./catalog-language.js";
 import { rankRecipeMatches } from "./catalog-search.js";
 import { InstallControl, InstallDialogs, canRecommendInstall, recordInstallVisit, useInstall } from "./install.jsx";
@@ -1881,6 +1881,12 @@ function App() {
     const localKey = `matrik.language.account.${status.accountId}`;
     const saved = localStorage.getItem(localKey);
     let pending = localStorage.getItem(pendingKey);
+    const publicPending = localStorage.getItem("matrik.language.public.pending");
+    if (languages.some(item => item.code === publicPending)) {
+      pending = publicPending;
+      localStorage.setItem(pendingKey, pending);
+      localStorage.removeItem("matrik.language.public.pending");
+    }
     if (!pending && !saved && !status.language && localStorage.getItem("matrik.language.prelogin.explicit") === "1") {
       pending = initialLanguage();
       localStorage.setItem(pendingKey, pending);
@@ -1899,6 +1905,7 @@ function App() {
     else setLanguage(initialLanguage());
   }, [status?.accountId, status?.language, status?.csrf]);
   const changeLanguage = (next) => {
+    localStorage.removeItem("matrik.language.public.pending");
     setLanguage(next);
     localStorage.setItem("matrik.language.prelogin", next);
     if (!status?.accountId) { localStorage.setItem("matrik.language.prelogin.explicit", "1"); return; }
@@ -1913,7 +1920,7 @@ function App() {
     const retryPendingLanguage = () => {
       const pendingKey = `matrik.language.pending.${status.accountId}`;
       const pending = localStorage.getItem(pendingKey);
-      if (!pending || !["sv", "es"].includes(pending)) return;
+      if (!pending || !languages.some(item => item.code === pending)) return;
       fetch("/api/account/language", { method: "PATCH", headers: { "Content-Type": "application/json", "x-matrik-csrf": status.csrf }, body: JSON.stringify({ language: pending }) })
         .then((response) => {
           if (!response.ok) throw new Error("language save failed");
@@ -2887,7 +2894,7 @@ function App() {
         <LanguageSelect className="welcome-language" compact language={language} onChange={changeLanguage} />
         <div className="welcome-content">
           <div className="welcome-brand">
-          <img className="welcome-logo" src="/matrik-logo.png" alt="Matrik" />
+          <img className="welcome-logo" src="/matrik-logo.png?v=2" alt="Matrik" />
           <p className="eyebrow welcome-tagline">{translate(language, "welcomeTagline")}</p>
           </div>
           <AuthPanel status={status} startLogin={startLogin} />
@@ -2959,7 +2966,7 @@ function App() {
               openSection("plan");
             }}
           >
-            <img src="/brand-mark.svg" alt="" />
+            <img src="/brand-mark.svg?v=2" alt="" />
             <span aria-hidden="true">{t("atrik")}</span>
           </a>
           {visibleMemberships.length >= 2 && <HouseholdSwitcher memberships={visibleMemberships}

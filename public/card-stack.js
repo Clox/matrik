@@ -1,4 +1,5 @@
-// The manifest contains only active, editorially selected cards.
+// The manifest contains only the currently selected, active published cards.
+// Requested positions take effect when those cards are eligible and selected.
 (async () => {
   const stack = document.querySelector("[data-card-stack]");
   if (!stack) return;
@@ -6,15 +7,19 @@
     const response = await fetch("/card-previews/manifest.json", { cache: "no-store" });
     if (!response.ok) return;
     const manifest = await response.json();
-    if (!Array.isArray(manifest.cards) || manifest.cards.length < (manifest.minimumCards === 2 ? 2 : 3)) return;
-    const cards = [...manifest.cards];
-    for (let i = cards.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [cards[i], cards[j]] = [cards[j], cards[i]];
-    }
-    const selected = cards.slice(0, 3);
-    if (new Set(selected.map(card => card.id)).size !== selected.length ||
-        selected.some(card => !/^[a-f0-9]{64}\.webp$/.test(card.front))) return;
+    if (!Array.isArray(manifest.cards)) return;
+    const preferred = ["M001", "M013", "M039"];
+    const priority = id => preferred.includes(id) ? preferred.indexOf(id) : preferred.length;
+    const seen = new Set();
+    const cards = manifest.cards.filter(card => {
+      if (!card || typeof card.id !== "string" || seen.has(card.id) ||
+          !/^[a-f0-9]{64}\.webp$/.test(card.front)) return false;
+      seen.add(card.id);
+      return true;
+    }).sort((a, b) => priority(a.id) - priority(b.id) || a.id.localeCompare(b.id));
+    if (cards.length < (manifest.minimumCards === 2 ? 2 : 3)) return;
+    // The last element is painted in front.
+    const selected = cards.slice(0, 3).reverse();
     const cardsToShow = selected.map(card => {
       const image = document.createElement("img");
       image.src = "/card-previews/" + card.front;

@@ -8,8 +8,11 @@ const assets = [
   "/",
   "/om/", "/integritet/", "/es/om/", "/es/integritet/",
   "/manifest.webmanifest",
-  "/brand-mark.svg",
-  "/favicon.svg",
+  "/brand-mark.svg", "/brand-mark.svg?v=2",
+  "/favicon.svg", "/favicon.svg?v=2", "/matrik-logo.png?v=2",
+  "/matrik-symbol.png", "/languages.js", "/language-picker.js", "/language-picker.css",
+  "/icon-192.png", "/icon-512.png", "/icon-192-maskable.png", "/icon-512-maskable.png",
+  "/information.css", "/card-stack.js",
 ];
 const ingredientDir = path.join(dist, "ingredient-icons");
 if (fs.existsSync(ingredientDir))
@@ -20,6 +23,10 @@ const build = crypto
   .createHash("sha256")
   .update(JSON.stringify(assets))
   .update(fs.readFileSync(path.join(dist, "index.html")))
+  .update(fs.readFileSync(path.join(dist, "matrik-logo.png")))
+  .update(fs.readFileSync(path.join(dist, "brand-mark.svg")))
+  .update(fs.readFileSync(path.join(dist, "favicon.svg")))
+  .update(fs.readFileSync(path.join(dist, "icon-512.png")))
   .digest("hex")
   .slice(0, 12);
 const source = fs.readFileSync(path.resolve("public/sw.js"), "utf8");

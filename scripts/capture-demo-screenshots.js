@@ -96,6 +96,8 @@ try {
     await sleep(500);
   };
   const capture = async name => {
+    // Capture the example interface without the development corner control.
+    await evaluate(`(()=>{const tools=document.querySelector('.matrik-dev-tools'); if(tools) tools.style.display='none';})()`);
     await sleep(500);
     const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
     await fs.writeFile(path.join(out, `${name}.png`), Buffer.from(shot.data, "base64"), { mode: 0o600 });

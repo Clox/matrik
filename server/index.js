@@ -7,6 +7,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { spawn } from "node:child_process";
 import sharp from "sharp";
+import languages from "../shared/languages.json" with { type: "json" };
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { FRONT_STYLES, renderCard, validateCard } from "../shared/cards.js";
 import {
@@ -407,7 +408,7 @@ app.patch("/api/account", sameOrigin, asyncRoute(async (req,res) => {
 }));
 app.patch("/api/account/language", sameOrigin, asyncRoute(async (req,res) => {
   const language = req.body?.language;
-  if (!["sv", "es"].includes(language))
+  if (!languages.some(item => item.code === language))
     return res.status(422).json({ error: "Ogiltigt språk." });
   const { rows } = await database().query(
     "UPDATE accounts SET language=$2 WHERE id=$1 RETURNING language",

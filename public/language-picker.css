@@ -1,0 +1,13 @@
+matrik-language-picker {
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 36px; padding: 2px 3px; color: #536653; font: 400 13px/1.3 system-ui, sans-serif;
+  white-space: nowrap; cursor: pointer; flex: none;
+}
+matrik-language-picker svg { flex: none; }
+matrik-language-picker select {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  margin: 0; opacity: 0; cursor: pointer; font: inherit;
+}
+matrik-language-picker:focus-within { outline: 2px solid #5b8665; outline-offset: 2px; border-radius: 5px; }
+matrik-language-picker.language-select { display: inline-flex; gap: 6px; flex-wrap: nowrap; }
+matrik-language-picker.language-select select { min-width: 0; min-height: 0; margin: 0; padding: 0; }

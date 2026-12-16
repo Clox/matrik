@@ -20,8 +20,10 @@ test("DEV has its own installable PWA identity and icons", () => {
     "https://lenovard.tailc13527.ts.net:8444/",
   );
   assert.deepEqual(manifest.icons.map(icon => icon.src), [
-    "/__matrik_dev__/icon-192.png",
-    "/__matrik_dev__/icon-512.png",
+    "/__matrik_dev__/icon-192.png?v=2",
+    "/__matrik_dev__/icon-512.png?v=2",
+    "/__matrik_dev__/icon-192-maskable.png?v=2",
+    "/__matrik_dev__/icon-512-maskable.png?v=2",
   ]);
   for (const size of [192, 512])
     assert.ok(fs.statSync(path.join(root, `src/dev-assets/icon-${size}.png`)).size > 1000);

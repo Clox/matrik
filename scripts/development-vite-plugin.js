@@ -21,20 +21,23 @@ const manifest = {
     { platform: "webapp", url: `${prefix}/manifest.webmanifest`, id: "/" },
   ],
   icons: [
-    { src: `${prefix}/icon-192.png`, sizes: "192x192", type: "image/png", purpose: "any" },
-    { src: `${prefix}/icon-512.png`, sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: `${prefix}/icon-192.png?v=2`, sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: `${prefix}/icon-512.png?v=2`, sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: `${prefix}/icon-192-maskable.png?v=2`, sizes: "192x192", type: "image/png", purpose: "maskable" },
+    { src: `${prefix}/icon-512-maskable.png?v=2`, sizes: "512x512", type: "image/png", purpose: "maskable" },
   ],
 };
 
 function developmentWorker() {
   let source = fs.readFileSync(path.join(root, "public/sw.js"), "utf8");
   const cachedAssets = [
-    "/", "/om/", "/integritet/", "/es/om/", "/es/integritet/",
+    "/", "/languages.js", "/language-picker.js", "/language-picker.css", "/om/", "/integritet/", "/es/om/", "/es/integritet/",
     `${prefix}/manifest.webmanifest`,
-    `${prefix}/favicon.svg`,
-    `${prefix}/icon-192.png`,
-    `${prefix}/icon-512.png`,
-    "/brand-mark.svg",
+    `${prefix}/favicon.svg?v=2`,
+    `${prefix}/icon-192.png?v=2`,
+    `${prefix}/icon-512.png?v=2`,
+    `${prefix}/icon-192-maskable.png?v=2`, `${prefix}/icon-512-maskable.png?v=2`,
+    "/brand-mark.svg", "/brand-mark.svg?v=2", "/matrik-logo.png?v=2",
   ];
   const hash = crypto.createHash("sha256")
     .update(source)
@@ -42,6 +45,10 @@ function developmentWorker() {
     .update(fs.readFileSync(path.join(assetDirectory, "favicon.svg")))
     .update(fs.readFileSync(path.join(assetDirectory, "icon-192.png")))
     .update(fs.readFileSync(path.join(assetDirectory, "icon-512.png")))
+    .update(fs.readFileSync(path.join(assetDirectory, "icon-192-maskable.png")))
+    .update(fs.readFileSync(path.join(assetDirectory, "icon-512-maskable.png")))
+    .update(fs.readFileSync(path.join(root, "public/brand-mark.svg")))
+    .update(fs.readFileSync(path.join(root, "public/matrik-logo.png")))
     .digest("hex")
     .slice(0, 12);
   source = source
@@ -53,11 +60,12 @@ function developmentWorker() {
   source = source.replace(
     /\["\/brand-mark\.svg",\s*"\/favicon\.svg",\s*"\/manifest\.webmanifest"\]/,
     JSON.stringify([
-      "/brand-mark.svg",
+      "/brand-mark.svg", "/brand-mark.svg?v=2", "/matrik-logo.png?v=2",
       `${prefix}/favicon.svg`,
       `${prefix}/manifest.webmanifest`,
       `${prefix}/icon-192.png`,
       `${prefix}/icon-512.png`,
+      `${prefix}/icon-192-maskable.png`, `${prefix}/icon-512-maskable.png`,
     ]),
   );
   source = source.replace(
@@ -73,9 +81,9 @@ function developmentHtml(html) {
   return html
     .replace("<title>Matrik</title>", "<title>Matrik DEV</title>")
     .replace("</title>", '</title><meta name="application-name" content="Matrik DEV" /><meta name="apple-mobile-web-app-title" content="Matrik DEV" />')
-    .replace(/<link rel="icon"[^>]*\/?\s*>/, `<link rel="icon" type="image/svg+xml" href="${prefix}/favicon.svg" />`)
+    .replace(/<link rel="icon"[^>]*\/?\s*>/, `<link rel="icon" type="image/svg+xml" href="${prefix}/favicon.svg?v=2" />`)
     .replace(/<link rel="manifest"[^>]*\/?\s*>/, `<link rel="manifest" href="${prefix}/manifest.webmanifest" />`)
-    .replace(/<link rel="apple-touch-icon"[^>]*\/?\s*>/, `<link rel="apple-touch-icon" href="${prefix}/icon-192.png" />`)
+    .replace(/<link rel="apple-touch-icon"[^>]*\/?\s*>/, `<link rel="apple-touch-icon" href="${prefix}/icon-192.png?v=2" />`)
     .replace(/<meta name="theme-color"[^>]*\/?\s*>/, '<meta name="theme-color" content="#9b4a1b" />');
 }
 
@@ -103,6 +111,8 @@ export function developmentIdentityPlugin() {
     [`${prefix}/favicon.svg`, ["favicon.svg", "image/svg+xml"]],
     [`${prefix}/icon-192.png`, ["icon-192.png", "image/png"]],
     [`${prefix}/icon-512.png`, ["icon-512.png", "image/png"]],
+    [`${prefix}/icon-192-maskable.png`, ["icon-192-maskable.png", "image/png"]],
+    [`${prefix}/icon-512-maskable.png`, ["icon-512-maskable.png", "image/png"]],
   ]);
   return {
     name: "matrik-development-identity",

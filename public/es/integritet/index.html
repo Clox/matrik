@@ -5,20 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content="Política de privacidad de Matrik." />
   <title>Política de privacidad – Matrik</title>
-  <style>
-    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #21372a; background: #f4f1e9; }
-    * { box-sizing: border-box; } body { margin: 0; }
-    main { max-width: 760px; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
-    header { display: flex; align-items: center; gap: .8rem; margin-bottom: 3rem; }
-    header img { width: 52px; height: 52px; } header strong { font-size: 1.4rem; }
-    h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; margin: 0 0 1.2rem; }
-    h2 { margin-top: 2.5rem; font-size: 1.3rem; } p, li { font-size: 1.04rem; line-height: 1.6; }
-    a { color: #265c40; } footer { border-top: 1px solid #d2d8c8; margin-top: 3rem; padding-top: 1rem; }
-  </style>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <link rel="stylesheet" href="/information.css" />
+    <link rel="stylesheet" href="/language-picker.css" />
+    <script defer src="/languages.js"></script>
+    <script defer src="/language-picker.js"></script>
 </head>
-<body><main>
-  <header><img src="/brand-mark.svg" alt="" /><strong>Matrik</strong></header>
-  <nav aria-label="Idioma"><a href="/integritet/" lang="sv">Svenska</a></nav>
+<body>
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Matrik – inicio"><img src="/brand-mark.svg?v=2" width="43" height="43" alt="" /><span>Matrik</span></a>
+      <nav class="topnav" aria-label="Navegación principal"><a href="/es/om/">Sobre Matrik</a><a href="/es/integritet/" aria-current="page">Privacidad</a></nav>
+      <matrik-language-picker language="es" data-page="integritet"></matrik-language-picker>
+    </header>
+    <a class="public-return" href="/"><span aria-hidden="true">←</span> Volver a Matrik</a>
+    <main class="policy-page">
   <h1>Política de privacidad</h1>
   <p>Última actualización: 9 de diciembre de 2026.</p>
   <p>Matrik es un servicio de planificación de comidas, recetas y listas de compras para hogares. Oscar Jonsson es responsable del tratamiento de datos personales en esta instalación. Escribe a <a href="mailto:ogggan@gmail.com">ogggan@gmail.com</a> si tienes preguntas o deseas ejercer tus derechos.</p>
@@ -38,6 +39,9 @@
   <p>Puedes solicitar información, rectificación, eliminación, limitación y, en ciertos casos, portabilidad u oponerte al tratamiento. Escribe a <a href="mailto:ogggan@gmail.com">ogggan@gmail.com</a>. Evaluamos posibles excepciones, como el contenido compartido del hogar. También puedes presentar una reclamación ante la <a href="https://www.imy.se/">Autoridad Sueca de Protección de Datos</a>.</p>
   <h2>Cambios</h2>
   <p>Si cambia el tratamiento, actualizaremos esta página y su fecha. Una futura apertura general o comercial requiere revisar de nuevo la política.</p>
-  <footer><a href="/es/om/">Acerca de Matrik</a> · <a href="/">Abrir Matrik</a></footer>
-</main></body>
+
+      <footer class="site-footer"><a href="/es/om/">Sobre Matrik</a></footer>
+    </main>
+  </div>
+</body>
 </html>

@@ -6,21 +6,26 @@
     <meta name="description" content="Matrik samlar familjens måltidsplanering, recept, inventering och inköp." />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Om Matrik – planera måltider tillsammans</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <link rel="stylesheet" href="/information.css" />
+    <link rel="stylesheet" href="/language-picker.css" />
+    <script defer src="/languages.js"></script>
+    <script defer src="/language-picker.js"></script>
     <script defer src="/card-stack.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#innehall">Hoppa till innehållet</a>
     <div class="site-shell">
       <header class="site-header">
-        <a class="brand" href="/" aria-label="Matrik – startsida"><img src="/brand-mark.svg" width="43" height="43" alt="" /><span>Matrik</span></a>
+        <a class="brand" href="/" aria-label="Matrik – startsida"><img src="/brand-mark.svg?v=2" width="43" height="43" alt="" /><span>Matrik</span></a>
         <nav class="topnav" aria-label="Huvudnavigation">
           <a href="/om/" aria-current="page">Om Matrik</a>
           <a href="/integritet/">Integritetspolicy</a>
         </nav>
-        <a class="language-link" href="/es/om/" lang="es" hreflang="es">Español</a>
+        <matrik-language-picker language="sv" data-page="om"></matrik-language-picker>
       </header>
+
+      <a class="public-return" href="/"><span aria-hidden="true">←</span> Tillbaka till Matrik</a>
 
       <main id="innehall">
         <section class="hero" aria-labelledby="sidrubrik">
@@ -28,10 +33,6 @@
             <p class="eyebrow">Måltider som planeras tillsammans</p>
             <h1 id="sidrubrik">Veckans mat, planerad tillsammans.</h1>
             <p class="lead">Matrik samlar inspiration, recept, måltidsplan och inköp på ett ställe. Hela hushållet kan hjälpas åt att välja mat, se vad som finns hemma och handla det som saknas.</p>
-            <div class="button-row">
-              <a class="button" href="/">Öppna Matrik</a>
-              <a class="button secondary" href="#sa-fungerar-det">Upptäck hur det fungerar</a>
-            </div>
           </div>
 
         </section>
@@ -60,32 +61,32 @@
           </div>
           <div class="feature-grid">
             <article class="feature-card">
-              <span class="feature-mark" aria-hidden="true">01</span>
+              <span class="feature-mark" aria-hidden="true">1</span>
               <h3>Hitta inspiration</h3>
               <p>Bläddra bland maträtter och desserter när ni funderar på vad familjen ska äta.</p>
             </article>
             <article class="feature-card">
-              <span class="feature-mark" aria-hidden="true">02</span>
+              <span class="feature-mark" aria-hidden="true">2</span>
               <h3>Planera efter hushållet</h3>
               <p>Lägg måltider i kalendern, välj portionsantal och låt familjen hjälpas åt med planeringen.</p>
             </article>
             <article class="feature-card">
-              <span class="feature-mark" aria-hidden="true">03</span>
+              <span class="feature-mark" aria-hidden="true">3</span>
               <h3>Se vad som finns hemma</h3>
               <p>Inventera ingredienserna ni redan har och räkna med dem när inköpen planeras.</p>
             </article>
             <article class="feature-card">
-              <span class="feature-mark" aria-hidden="true">04</span>
+              <span class="feature-mark" aria-hidden="true">4</span>
               <h3>Få en färdig inköpslista</h3>
               <p>Matrik räknar ihop ingredienserna från måltiderna och visar vad som återstår att handla.</p>
             </article>
             <article class="feature-card">
-              <span class="feature-mark" aria-hidden="true">05</span>
+              <span class="feature-mark" aria-hidden="true">5</span>
               <h3>Få bättre kostnadsöverblick</h3>
               <p>Se ungefärliga kostnader för planerade måltider och inköp utifrån ingrediensernas sparade referenspriser.</p>
             </article>
             <article class="feature-card">
-              <span class="feature-mark" aria-hidden="true">06</span>
+              <span class="feature-mark" aria-hidden="true">6</span>
               <h3>Håll ihop familjens plan</h3>
               <p>Hushållets medlemmar ser samma plan och kan använda Matrik från dator och mobil.</p>
             </article>
@@ -97,8 +98,9 @@
           <div class="section-head">
             <p class="eyebrow">Matrik i vardagen</p>
             <h2 id="digital-tjanst">Den digitala tjänsten.</h2>
-            <p>Planera veckan, kontrollera skafferiet och ta med inköpslistan till butiken. Bilderna visar ett syntetiskt hushåll med AI-genererade matbilder.</p>
+            <p>Planera veckan, kontrollera skafferiet och ta med inköpslistan till butiken.</p>
           </div>
+          <p class="demo-attribution">Maträttsbilderna i exemplet är AI-genererade.</p>
           <div class="demo-grid">
             <figure class="demo-figure calendar-figure">
               <picture>
@@ -118,7 +120,7 @@
             </figure>
             <figure class="demo-figure shopping-figure">
               <a href="/demo/inkop-mobil-sv.webp">
-                <img src="/demo/inkop-mobil-sv.webp" width="780" height="2080" loading="lazy" decoding="async" alt="Inköpslista på mobil med några varor avbockade" />
+                <img src="/demo/inkop-mobil-sv.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Inköpslista på mobil med några varor avbockade" />
               </a>
               <figcaption>Bocka av varorna i mobilen när ni handlar. <a href="/demo/inkop-mobil-sv.webp">Visa större</a>.</figcaption>
             </figure>
@@ -137,7 +139,7 @@
 
       <footer class="site-footer">
         <div class="footer-row">
-          <a class="brand" href="/" aria-label="Matrik – startsida"><img src="/brand-mark.svg" width="38" height="38" alt="" /><span>Matrik</span></a>
+          <a class="brand" href="/" aria-label="Matrik – startsida"><img src="/brand-mark.svg?v=2" width="38" height="38" alt="" /><span>Matrik</span></a>
           <nav class="footer-links" aria-label="Sidfot">
             <a href="/integritet/">Integritetspolicy</a>
             <a href="/">Öppna Matrik</a>

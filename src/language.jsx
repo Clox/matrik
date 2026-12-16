@@ -1,17 +1,15 @@
-import { useEffect, useState } from "react";
-import { ChevronDown, Globe } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import uiEs from "../data/i18n/ui-es.json";
+import languageList from "../shared/languages.json";
 
-export const languages = [
-  { code: "sv", name: "Svenska", locale: "sv-SE" },
-  { code: "es", name: "Español", locale: "es" },
-];
+export const languages = languageList;
 
 const preloginKey = "matrik.language.prelogin";
 export function initialLanguage() {
   const saved = localStorage.getItem(preloginKey);
   if (languages.some((item) => item.code === saved)) return saved;
-  return navigator.language?.toLowerCase().startsWith("es") ? "es" : "sv";
+  const browserLanguage = navigator.language?.toLowerCase() || "";
+  return languages.find(item => browserLanguage === item.code || browserLanguage.startsWith(item.code + "-"))?.code || languages[0].code;
 }
 
 export function useLanguage() {
@@ -69,15 +67,15 @@ export function t(source) {
 }
 
 export function LanguageSelect({ language, onChange, compact = false, className = "" }) {
-  if (compact) return <label className={`language-select language-select-compact ${className}`}>
-    <Globe size={16} aria-hidden="true" />
-    <span>{languages.find((item) => item.code === language)?.name || languages[0].name}</span>
-    <ChevronDown size={14} aria-hidden="true" />
-    <select value={language} onChange={(event) => onChange(event.target.value)} aria-label={translate(language, "language")}>
-      {languages.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
-    </select>
-  </label>;
-  return <label className="language-select"><Globe size={18} aria-hidden="true" /><span>{translate(language, "language")}</span><select value={language} onChange={(event) => onChange(event.target.value)} aria-label={translate(language, "language")}>
-    {languages.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
-  </select></label>;
+  const ref = useRef(null);
+  const callback = useRef(onChange);
+  callback.current = onChange;
+  useEffect(() => {
+    const picker = ref.current;
+    const change = event => callback.current(event.detail);
+    picker.addEventListener("languagechange", change);
+    return () => picker.removeEventListener("languagechange", change);
+  }, []);
+  return <matrik-language-picker ref={ref} language={language}
+    class={`language-select ${compact ? "language-select-compact" : ""} ${className}`} />;
 }

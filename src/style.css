@@ -5106,3 +5106,6 @@ select:not([multiple]) {
   }
   .global-sync-details { top: auto; bottom: 36px; }
 }
+
+.auth-view-title { font-size: 1.15rem; line-height: 1.35; color: #435c47; margin: 0 0 .65rem; }
+.auth-view-description { color: #536653; font-size: .94rem; line-height: 1.5; margin: -.25rem 0 1rem; }

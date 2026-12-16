@@ -13,6 +13,7 @@ export default function AuthPanel({ status, startLogin }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [emailExpanded, setEmailExpanded] = useState(emailLoginShouldStartExpanded);
+  const [registerExpanded, setRegisterExpanded] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,7 +61,7 @@ export default function AuthPanel({ status, startLogin }) {
     finally { setBusy(false); }
   }
 
-  function changeView(next) { setView(next); setError(""); setMessage(""); setPassword(""); }
+  function changeView(next) { setView(next); setError(""); setMessage(""); setPassword(""); setRegisterExpanded(false); setShowPassword(false); }
   const needsEmail = ["login", "register", "forgot"].includes(view);
   const needsPassword = ["login", "register", "link", "reset"].includes(view);
   const labels = { login: t("Logga in"), register: t("Skapa konto"), forgot: t("Återställ lösenord"), verify: t("Bekräfta e-postadress"), reset: t("Spara nytt lösenord"), link: t("Koppla Google till ditt konto") };
@@ -76,6 +77,7 @@ export default function AuthPanel({ status, startLogin }) {
   const divider = <div className="auth-divider"><span>{t("eller")}</span></div>;
 
   if (view === "login") return <section className="auth-panel" aria-label={t("Inloggningsalternativ")}>
+    <h2 className="auth-view-title">{t("Logga in")}</h2>
     {googleAvailable && <>{googleOption}{divider}</>}
     <button className="auth-email-toggle" type="button" aria-expanded={emailExpanded}
       aria-controls="auth-email-login-panel" disabled={busy}
@@ -107,6 +109,42 @@ export default function AuthPanel({ status, startLogin }) {
     </div>
     {message && <p className="notice" role="status">{message}</p>}
     <p className="auth-register-link"><span>{t("Inget konto?")}</span>{" "}<button type="button" onClick={() => changeView("register")}>{t("Registrera dig")}</button></p>
+  </section>;
+
+  if (view === "register") return <section className="auth-panel" aria-label={t("Skapa ditt konto")}>
+    <h2 className="auth-view-title">{t("Skapa ditt konto")}</h2>
+    <p className="auth-view-description">{t("Välj hur du vill registrera dig.")}</p>
+    {googleAvailable && <>{googleOption}{divider}</>}
+    <button className="auth-email-toggle" type="button" aria-expanded={registerExpanded}
+      aria-controls="auth-email-register-panel" disabled={busy}
+      onClick={() => setRegisterExpanded(expanded => !expanded)}>
+      <span className="auth-email-toggle-label"><Mail size={18} aria-hidden="true" />{t("Registrera dig med e-post")}</span>
+      <ChevronDown className={`auth-email-toggle-chevron${registerExpanded ? " is-open" : ""}`} size={18} aria-hidden="true" />
+    </button>
+    <div id="auth-email-register-panel" className={`auth-email-panel${registerExpanded ? " is-open" : ""}`}
+      aria-hidden={!registerExpanded} inert={!registerExpanded}>
+      <div className="auth-email-panel-inner">
+        {!status.emailRegistrationReady && <p className="notice">{t("Registrering med e-post öppnar när e-postverifieringen är klar. Be administratören om ett testkonto under tiden.")}</p>}
+        <form className="auth-email-login-form" onSubmit={submit} autoComplete="on">
+          <label htmlFor="register-email">{t("E-postadress")}</label>
+          <input id="register-email" type="email" name="email" autoComplete="email" inputMode="email"
+            value={email} onChange={event => setEmail(event.target.value)} required />
+          <label htmlFor="register-password">{t("Lösenord")}</label>
+          <div className="auth-password">
+            <input id="register-password" type={showPassword ? "text" : "password"} name="new-password"
+              autoComplete="new-password" minLength={12} value={password}
+              onChange={event => setPassword(event.target.value)} required />
+            <button type="button" className="auth-show-password" onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? t("Dölj lösenord") : t("Visa lösenord")}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+          </div>
+          <button className="primary" disabled={busy || !status.emailRegistrationReady}>{labels.register}</button>
+        </form>
+      </div>
+    </div>
+    {message && <p className="notice" role="status">{message}</p>}
+    {error && <p className="notice" role="alert">{error}</p>}
+    <p className="auth-register-link"><span>{t("Har du redan ett konto?")}</span>{" "}
+      <button type="button" onClick={() => changeView("login")}>{t("Logga in")}</button></p>
   </section>;
 
   return <section className="auth-panel">
