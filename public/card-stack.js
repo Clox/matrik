@@ -6,7 +6,7 @@
     const response = await fetch("/card-previews/manifest.json", { cache: "no-store" });
     if (!response.ok) return;
     const manifest = await response.json();
-    if (!Array.isArray(manifest.cards) || manifest.cards.length < 2) return;
+    if (!Array.isArray(manifest.cards) || manifest.cards.length < (manifest.minimumCards === 2 ? 2 : 3)) return;
     const cards = [...manifest.cards];
     for (let i = cards.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));

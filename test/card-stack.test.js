@@ -43,7 +43,7 @@ test("kortstapeln kan visa två olika aktiva kort när bara två är publicerade
   await vm.runInNewContext(source, {
     document: { querySelector: () => stack, createElement: tag => tag === "img" ? { decode: async () => {} } :
       { append(image) { this.image = image; } } },
-    Math, fetch: async () => ({ ok: true, json: async () => ({ cards, width: 630, height: 880 }) }),
+    Math, fetch: async () => ({ ok: true, json: async () => ({ cards, width: 630, height: 880, minimumCards: 2 }) }),
   });
   assert.equal(visible, true);
   assert.equal(new Set(elements.map(item => item.image.src)).size, 2);
