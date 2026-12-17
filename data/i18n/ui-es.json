@@ -934,6 +934,7 @@
   "saknar pris eller mängd": "sin precio o cantidad",
   "Granska och simulera mängdregler.": "Revisar y simular reglas de cantidades.",
   "Vissa mängder i tillagningstexten utgår från": "Algunas cantidades del texto corresponden a ",
+  "Vissa fördelningar i tillagningstexten anges med ord.": "Algunas distribuciones se expresan con palabras en las instrucciones.",
   "Enheterna kan inte summeras utan en godkänd omräkning.": "Las unidades no se pueden sumar sin una conversión aprobada.",
   "Behovet innehåller en uppskattad omräkning.": "La cantidad incluye una conversión estimada."
 }

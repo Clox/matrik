@@ -1,0 +1,1547 @@
+{
+  "1": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "2": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "3": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "half",
+    "note": "Styckvara som praktiskt kan delas i halvor."
+  },
+  "4": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "5": {
+    "primary": "dl",
+    "recipeUnits": [],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "6": {
+    "primary": "msk",
+    "recipeUnits": [
+      "dl",
+      "msk",
+      "tsk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "7": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Smör/olja avser två olika råvaror. Ingen densitet eller gemensam vikt antas."
+  },
+  "8": {
+    "primary": "krm",
+    "recipeUnits": [
+      "krm",
+      "tsk"
+    ],
+    "profile": "spice",
+    "note": "Små mängder krydda. Avrundning följer mängden."
+  },
+  "9": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "tsk"
+    ],
+    "profile": "spice",
+    "note": "Små mängder krydda. Avrundning följer mängden."
+  },
+  "10": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "whole",
+    "note": "Används normalt som hela stycken."
+  },
+  "11": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "12": {
+    "primary": "st",
+    "recipeUnits": [
+      "g",
+      "st"
+    ],
+    "profile": "quarter",
+    "note": "Styck kan delas i fjärdedelar. Vikt hålls separat."
+  },
+  "13": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "half",
+    "note": "Styckvara som praktiskt kan delas i halvor."
+  },
+  "14": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk",
+      "påse"
+    ],
+    "profile": "spice",
+    "note": "Pulver mäts i sked. Påse behålls separat utan angiven påsvikt."
+  },
+  "15": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "16": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "17": {
+    "primary": "burk",
+    "recipeUnits": [
+      "burk"
+    ],
+    "profile": "exact",
+    "note": "Behåll angiven enhet. Förpackningsstorlek antas inte."
+  },
+  "18": {
+    "primary": "påse",
+    "recipeUnits": [
+      "påse"
+    ],
+    "profile": "exact",
+    "note": "Behåll angiven enhet. Förpackningsstorlek antas inte."
+  },
+  "19": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "half",
+    "note": "Styckvara som praktiskt kan delas i halvor."
+  },
+  "20": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "21": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "22": {
+    "primary": "st",
+    "recipeUnits": [
+      "g",
+      "st"
+    ],
+    "profile": "half",
+    "note": "Halvor är praktiska. Gram hålls separat från styck."
+  },
+  "23": {
+    "primary": "klyftor",
+    "recipeUnits": [
+      "klyftor"
+    ],
+    "profile": "clove",
+    "note": "Klyftor kan delas i halvor. Ingen fast styckvikt antas."
+  },
+  "24": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "25": {
+    "primary": "msk",
+    "recipeUnits": [
+      "dl",
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "26": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "27": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "28": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "29": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl",
+      "g"
+    ],
+    "profile": "liquid",
+    "note": "Torrt ris kan anges i dl eller g. Ingen generell vikt per dl antas."
+  },
+  "30": {
+    "primary": "burk",
+    "recipeUnits": [
+      "burk"
+    ],
+    "profile": "exact",
+    "note": "Behåll angiven enhet. Förpackningsstorlek antas inte."
+  },
+  "31": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "32": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "33": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "34": {
+    "primary": "st",
+    "recipeUnits": [
+      "g",
+      "st"
+    ],
+    "profile": "half",
+    "note": "Halvor är praktiska. Vikt hålls separat."
+  },
+  "35": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "36": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "quarter",
+    "note": "Delbar styckvara. Fjärdedelar är praktiska."
+  },
+  "37": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "msk",
+      "tsk"
+    ],
+    "profile": "spice",
+    "note": "Små mängder krydda. Avrundning följer mängden."
+  },
+  "38": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "39": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "40": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "egg",
+    "note": "Ägg kan delas i vanlig matlagning. Desserter använder precisionsprofil."
+  },
+  "41": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "42": {
+    "primary": "kit",
+    "recipeUnits": [
+      "kit"
+    ],
+    "profile": "exact",
+    "note": "Behåll angiven enhet. Förpackningsstorlek antas inte."
+  },
+  "43": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "44": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "tsk"
+    ],
+    "profile": "spice",
+    "note": "Små mängder krydda. Avrundning följer mängden."
+  },
+  "45": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "46": {
+    "primary": "st",
+    "recipeUnits": [
+      "g",
+      "st"
+    ],
+    "profile": "whole",
+    "note": "Styck används för hela korvar. Gram hålls separat."
+  },
+  "47": {
+    "primary": "g",
+    "recipeUnits": [
+      "g",
+      "msk"
+    ],
+    "profile": "weight",
+    "note": "Gram är primärt. Fast smör kan uppskattas med 95 g per dl enligt Arla. Omräkningen är ungefärlig."
+  },
+  "48": {
+    "primary": "g",
+    "recipeUnits": [
+      "dl",
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Vikt är primärt. Volym hålls separat utan densitetsantagande."
+  },
+  "49": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk",
+      "tsk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "50": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "51": {
+    "primary": "msk",
+    "recipeUnits": [
+      "dl",
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "52": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "53": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "54": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "55": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "whole",
+    "note": "Används normalt som hela stycken."
+  },
+  "56": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "whole",
+    "note": "Används normalt som hela stycken."
+  },
+  "57": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "58": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "59": {
+    "primary": "skivor",
+    "recipeUnits": [
+      "skivor"
+    ],
+    "profile": "slice",
+    "note": "Skivor kan halveras. Ingen fast vikt per skiva antas."
+  },
+  "60": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "61": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "62": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "63": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "64": {
+    "primary": "st",
+    "recipeUnits": [
+      "g",
+      "st"
+    ],
+    "profile": "half",
+    "note": "Halvor är praktiska. Vikt hålls separat."
+  },
+  "65": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "tsk"
+    ],
+    "profile": "spice",
+    "note": "Små mängder krydda. Avrundning följer mängden."
+  },
+  "66": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "67": {
+    "primary": "g",
+    "recipeUnits": [
+      "g",
+      "st"
+    ],
+    "profile": "weight",
+    "note": "Vikt är primärt. Ett helt huvud kan delas i fjärdedelar när receptet anger styck; vikt och antal summeras separat.",
+    "unitProfiles": {
+      "st": "quarter"
+    }
+  },
+  "68": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "69": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "70": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "71": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "half",
+    "note": "Styckvara som praktiskt kan delas i halvor."
+  },
+  "72": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "73": {
+    "primary": "skivor",
+    "recipeUnits": [
+      "skivor"
+    ],
+    "profile": "slice_whole",
+    "note": "Brödskivor används hela. Ingen fast skivvikt antas."
+  },
+  "74": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "whole",
+    "note": "Används normalt som hela stycken."
+  },
+  "75": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "tsk"
+    ],
+    "profile": "spice",
+    "note": "Små mängder krydda. Avrundning följer mängden."
+  },
+  "76": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "msk",
+      "tsk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "77": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "78": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "79": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "80": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "81": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "half",
+    "note": "Styckvara som praktiskt kan delas i halvor."
+  },
+  "82": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "83": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "84": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "85": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "exact",
+    "note": "Behåll angiven enhet. Förpackningsstorlek antas inte."
+  },
+  "86": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "87": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "tsk"
+    ],
+    "profile": "spice",
+    "note": "Små mängder krydda. Avrundning följer mängden."
+  },
+  "88": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "89": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "90": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "tsk"
+    ],
+    "profile": "spice",
+    "note": "Små mängder krydda. Avrundning följer mängden."
+  },
+  "91": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "tsk"
+    ],
+    "profile": "spice",
+    "note": "Små mängder krydda. Avrundning följer mängden."
+  },
+  "92": {
+    "primary": "burkar",
+    "recipeUnits": [
+      "burkar"
+    ],
+    "profile": "exact",
+    "note": "Behåll angiven enhet. Förpackningsstorlek antas inte."
+  },
+  "93": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "tsk"
+    ],
+    "profile": "spice",
+    "note": "Små mängder krydda. Avrundning följer mängden."
+  },
+  "94": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "whole",
+    "note": "Hela bakpotatisar. Små satser bör anpassas med mindre potatisar."
+  },
+  "95": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "96": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "97": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk",
+      "tsk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "98": {
+    "primary": "ml",
+    "recipeUnits": [
+      "burkar",
+      "ml"
+    ],
+    "profile": "liquid",
+    "note": "Volym är primärt. Burkstorlek beror på produkt."
+  },
+  "99": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "100": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "101": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "tsk"
+    ],
+    "profile": "spice",
+    "note": "Små mängder krydda. Avrundning följer mängden."
+  },
+  "102": {
+    "primary": "g",
+    "recipeUnits": [],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "103": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "104": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "whole",
+    "note": "Lagerblad används normalt hela."
+  },
+  "105": {
+    "primary": "burkar",
+    "recipeUnits": [
+      "burkar"
+    ],
+    "profile": "exact",
+    "note": "Behåll angiven enhet. Förpackningsstorlek antas inte."
+  },
+  "106": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "107": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "108": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "109": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "110": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "111": {
+    "primary": "g",
+    "recipeUnits": [
+      "g",
+      "skivor"
+    ],
+    "profile": "slice",
+    "note": "Vikt är primärt. Skivor kan halveras och saknar fast vikt."
+  },
+  "112": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl",
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "113": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl",
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "114": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "tsk"
+    ],
+    "profile": "spice",
+    "note": "Små kryddmått i matlagning. Desserter behåller grundreceptets precision."
+  },
+  "115": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "116": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "117": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "half",
+    "note": "Styckvara som praktiskt kan delas i halvor."
+  },
+  "118": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "tsk"
+    ],
+    "profile": "precision",
+    "note": "Jäsmedel kräver precision."
+  },
+  "119": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl",
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "120": {
+    "primary": "l",
+    "recipeUnits": [
+      "l"
+    ],
+    "profile": "oil",
+    "note": "Frityrolja kan vara ett fast bad. Receptets skalningsläge bevaras."
+  },
+  "121": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "122": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "123": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "124": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "125": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "126": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "127": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "128": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "129": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "whole",
+    "note": "Används normalt som hela stycken."
+  },
+  "130": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "half",
+    "note": "Styckvara som praktiskt kan delas i halvor."
+  },
+  "131": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "tsk"
+    ],
+    "profile": "spice",
+    "note": "Små mängder krydda. Avrundning följer mängden."
+  },
+  "132": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "133": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "134": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "whole",
+    "note": "Cocktailbär används hela."
+  },
+  "135": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "136": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "137": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "138": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "139": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "140": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl",
+      "msk"
+    ],
+    "profile": "oil",
+    "note": "Volym avrundas med mängdberoende steg."
+  },
+  "141": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Benfri picnicbog ersätter fläskkarré i långkok. Gram ger samma råvikt utan ben och passar för mört långkok."
+  },
+  "142": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Benfri fläskbog används i långkok. Gram är entydigt och mängden kan vägas före tillagning."
+  },
+  "143": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Fryst broccoli vägs fryst. Gram är entydigt och bukettstorlek varierar."
+  },
+  "144": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Färdig sås anges efter vikt i alternativet. Flaska eller burk har varierande nettovikt."
+  },
+  "145": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Kycklingvingar kan ha olika storlek. Gram bevarar receptets vikt utan uppskattad vingvikt."
+  },
+  "146": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "147": {
+    "primary": "st",
+    "recipeUnits": [
+      "g",
+      "st"
+    ],
+    "profile": "whole",
+    "note": "Hotdog används som hela korvar. Ingen fast vikt antas."
+  },
+  "148": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Alaska pollock anges som filévikt. Filéernas storlek varierar."
+  },
+  "149": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Torskfilé anges i gram. Portionsbitar har varierande vikt."
+  },
+  "150": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Snabbmakaroner anges i gram. Ingen omräkning till volym behövs."
+  },
+  "151": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Blandfärs vägs rå. Förpackningsstorleken väljs vid inköp."
+  },
+  "152": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Grytbitar av nöt anges i gram. Bitstorleken varierar."
+  },
+  "153": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Avrunna bönor anges i gram. Burkens bruttovikt får inte användas som avrunnen vikt."
+  },
+  "154": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Färdiglagad kyckling anges i gram. Nettovikt och portionsstorlek varierar mellan produkter."
+  },
+  "155": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "156": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "157": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "158": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "159": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "whole",
+    "note": "Salladsblad används hela."
+  },
+  "160": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "161": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "162": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "163": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "quarter",
+    "note": "Buljongtärningar kan delas i fjärdedelar."
+  },
+  "164": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "165": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "half",
+    "note": "Styckvara som praktiskt kan delas i halvor."
+  },
+  "166": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "167": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "168": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "half",
+    "note": "Styckvara som praktiskt kan delas i halvor."
+  },
+  "169": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "170": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "171": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "whole",
+    "note": "Kryddpepparkorn används hela."
+  },
+  "172": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "173": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "174": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "175": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "176": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "177": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "half",
+    "note": "Majskolvar kan halveras."
+  },
+  "178": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "spice",
+    "note": "Torkad krydda mäts i sked."
+  },
+  "179": {
+    "primary": "msk",
+    "recipeUnits": [
+      "msk"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "180": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "quarter",
+    "note": "Delbar styckvara. Fjärdedelar är praktiska."
+  },
+  "181": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "182": {
+    "primary": "st",
+    "recipeUnits": [
+      "st"
+    ],
+    "profile": "precision",
+    "note": "Gelatinblad kräver precision och varierar mellan produkter."
+  },
+  "183": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "184": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "185": {
+    "primary": "dl",
+    "recipeUnits": [
+      "dl"
+    ],
+    "profile": "liquid",
+    "note": "Volymbaserad ingrediens. Exakta volymbyten stöds."
+  },
+  "186": {
+    "primary": "tsk",
+    "recipeUnits": [
+      "tsk"
+    ],
+    "profile": "precision",
+    "note": "Jäsmedel kräver precision."
+  },
+  "187": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "188": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "189": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  },
+  "190": {
+    "primary": "g",
+    "recipeUnits": [
+      "g"
+    ],
+    "profile": "weight",
+    "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
+  }
+}

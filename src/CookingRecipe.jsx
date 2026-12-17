@@ -1,4 +1,4 @@
-import { quantityConfig, calculateQuantity, formatQuantity, profileFor, kitchenMeasure } from "../shared/quantity-engine.js";
+import { formatKitchenQuantity, quantityConfig, calculateQuantity, formatQuantity, profileFor, kitchenMeasure } from "../shared/quantity-engine.js";
 import { renderQuantitySteps, structuredStepsFor } from "../shared/instruction-quantities.js";
 import { t } from "./language.jsx";
 import IngredientIcon from "./IngredientIcon.jsx";
@@ -122,7 +122,8 @@ export default function CookingRecipe({
   let renderedSteps = null;
   try {
     renderedSteps = renderQuantitySteps(recipe, structured, Number(portions), contentLanguage || "sv",
-      (amount, unit, ref) => { if (ref.bare) return formatQuantity(amount, contentLanguage || "sv"); const shown = displayMeasure(amount, unit, contentLanguage); return `${new Intl.NumberFormat(contentLanguage || "sv", {maximumFractionDigits: 6}).format(shown.amount)} ${shown.unit}`; });
+      (amount, unit, ref) => ref.bare ? formatQuantity(amount, contentLanguage || "sv") :
+        formatKitchenQuantity(amount, unit, null, contentLanguage || "sv"));
   } catch { /* Invalid or obsolete references retain the original text. */ }
   const { before, steps, after } = renderedSteps ? instructionParts(renderedSteps.join("\n")) : legacyParts;
   useEffect(() => {
@@ -382,10 +383,11 @@ export default function CookingRecipe({
       <div className="cooking-recipe-content">
         <section className="paper">
           <h2>{t("Ingredienser")}</h2>
-          <div className="cooking-portions" aria-label={t("Antal portioner")}>
+          <div className="cooking-portions" role="group" aria-label={t("Antal portioner")}>
             <button
               type="button"
               className="secondary"
+              aria-label={t("Minska portioner")}
               disabled={Number(portions) <= 1}
               onClick={() => setPortions(Math.max(1, Number(portions) - 1))}
             >
@@ -403,6 +405,7 @@ export default function CookingRecipe({
             <button
               type="button"
               className="secondary"
+              aria-label={t("Öka portioner")}
               disabled={Number(portions) >= 100}
               onClick={() => setPortions(Math.min(100, Number(portions) + 1))}
             >
@@ -453,7 +456,7 @@ export default function CookingRecipe({
                       const shown=kitchenMeasure(result.practical, selected.unit, profile, contentLanguage || "sv");
                       const quantity=selected.quantityMode === "Ingen" || selected.quantity === "" ? "" :
                         `${selected.quantityMode === "Ungefärlig" || result.approximate ? "ca " : ""}${shown.amount}`;
-                      return cookingIngredientLine({...selected, quantity, unit:shown.unit}, contentLanguage);
+                      return cookingIngredientLine({...selected, quantity, numericQuantity:result.practical, unit:shown.unit}, contentLanguage);
                     })()}</span></label>
                   </li>
                 );
@@ -492,7 +495,9 @@ export default function CookingRecipe({
                 )}
             </div>
             {(!renderedSteps || structured?.[0]?.partial) && Number(portions) !== Number(recipe.servings || 4) && (
-              <p className="cooking-base-note">{structured?.[0]?.partial ? t("Vissa mängder i tillagningstexten utgår från") : t("Mängder i tillagningstexten utgår från")}{recipe.servings || 4}{" "}{t("portioner.")}</p>
+              <p className="cooking-base-note">{structured?.[0]?.partial
+                ? t("Vissa fördelningar i tillagningstexten anges med ord.")
+                : t("Mängder i tillagningstexten utgår från") + " " + (recipe.servings || 4) + " " + t("portioner.")}</p>
             )}
             {before.map((paragraph, index) => (
               <p key={`before-${index}`}>{paragraph}</p>

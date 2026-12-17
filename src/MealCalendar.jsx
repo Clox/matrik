@@ -38,6 +38,7 @@ import {
   remainingPurchase,
   shoppingList,
 } from "../shared/shopping-list.js";
+import { formatKitchenQuantity } from "../shared/quantity-engine.js";
 import { grammaticalUnit } from "../shared/ingredient-label.js";
 import {
   shareShoppingListText,
@@ -262,8 +263,8 @@ const selectionPeriod = (entries) => {
   return experienceDate.formatRange(asDate(dates[0]), asDate(dates.at(-1)));
 };
 const quantityText = (amount, unit) => {
-  const shown = displayMeasure(amount, unit);
-  return `${formatAmount(shown.amount)} ${displayLanguage() === "es" ? shown.unit : grammaticalUnit(unit, amount)}`.trim();
+  if (amount == null) return "";
+  return formatKitchenQuantity(amount, unit, null, displayLanguage());
 };
 const validSwedishDate = (value) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && dateKey(asDate(value)) === value;
@@ -928,7 +929,6 @@ function ShoppingItem({ item, check, setCheck, phase }) {
           <IngredientIcon ingredientId={item.ingredientId} /><strong>{ingredientName(item)}</strong>
         </label>
         <div className="meal-item-amount">
-          {phase !== "home" && !item.checkOnly && purchaseNeed != null && targetAmount !== purchaseNeed && <small>{t("Behov")}: {quantityText(purchaseNeed, item.unit)}</small>}
           {checked && !item.checkOnly ? (
             <label className="meal-inline-quantity">
               <span className="sr-only">{t("Exakt mängd")} {phase === "home" ? t("hemma") : t("köpt")}
@@ -963,6 +963,7 @@ function ShoppingItem({ item, check, setCheck, phase }) {
               {item.checkOnly ? t("Efter behov") : targetText}
             </span>
           )}
+          {phase !== "home" && !item.checkOnly && purchaseNeed != null && targetAmount !== purchaseNeed && <small>{t("Behov")}: {quantityText(purchaseNeed, item.unit)}</small>}
         </div>
         <button
           type="button"

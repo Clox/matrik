@@ -29,7 +29,7 @@ const families = {
 };
 const money = (value) =>
   new Intl.NumberFormat(displayLanguage() === "es" ? "es" : "sv-SE", {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(value);
 const comparison = (reference) => {

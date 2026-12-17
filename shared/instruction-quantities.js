@@ -2,8 +2,13 @@ import {
   calculateQuantity,
   convertQuantity,
   formatQuantity,
+  kitchenNumber,
   cleanQuantity,
+  formatKitchenQuantity,
+  profileFor,
+  practicalPart,
 } from "./quantity-engine.js";
+import catalogCopy from "../data/i18n/catalog-es.json" with { type: "json" };
 
 // A step has translated text with named placeholders and shared references.
 export function renderQuantitySteps(
@@ -11,7 +16,8 @@ export function renderQuantitySteps(
   steps,
   servings,
   language,
-  format = (n, u) => `${formatQuantity(n, language)} ${u}`,
+  format = (n, u, ref, line) => ref.bare ? formatQuantity(n, language) :
+    formatKitchenQuantity(n, u, line ? profileFor(line, recipe) : null, language),
 ) {
   if (!Array.isArray(steps)) return null;
   const used = new Map(),
@@ -28,18 +34,33 @@ export function renderQuantitySteps(
         !text.includes(`{${token}}`)
       )
         throw new Error("Ogiltig mängdreferens.");
-      const matches = recipe.ingredients.filter(
-        (line) => String(line.ingredientId) === String(ref.ingredientId),
-      );
-      if (matches.length !== 1)
-        throw new Error("Ingrediensreferensen måste vara entydig.");
+      if (ref.mode === "mixture") {
+        const key = `mixture:${ref.mixture}`;
+        const previous = used.get(key) || 0;
+        if (!ref.mixture || !Array.isArray(ref.ingredientIds) ||
+            !ref.ingredientIds.every(id => recipe.ingredients.some(line => String(line.ingredientId) === String(id))) ||
+            !(ref.share > 0 && previous + ref.share <= 1 + 1e-8))
+          throw new Error("Ogiltig blandningsandel.");
+        const labels = language === "es"
+          ? ["la mitad de", "el resto de"] : ["hälften av", "resten av"];
+        if (ref.share !== 0.5) throw new Error("Blandningsandelen saknar språkform.");
+        const label = ref.label?.[language];
+        if (!label) throw new Error("Blandningens namn saknas.");
+        values[token] = language === "es"
+          ? previous ? `el resto de ${label}` : `la mitad de ${label}`
+          : previous ? `resten av ${label}` : `hälften av ${label}`;
+        used.set(key, previous + ref.share);
+        continue;
+      }
+      const independent = ["fixed", "scaled"].includes(ref.mode) && !ref.ingredientId;
+      const primary = recipe.ingredients.filter(line => String(line.ingredientId) === String(ref.ingredientId));
+      const matches = independent
+        ? [{ quantity: ref.amount, unit: ref.unit, scaling: "Proportionell" }]
+        : primary.length ? primary : recipe.ingredients.flatMap(line => line.alternatives || [])
+          .filter(line => String(line.ingredientId) === String(ref.ingredientId));
+      if (matches.length !== 1) throw new Error("Ingrediensreferensen måste vara entydig.");
       const line = matches[0],
-        q = calculateQuantity(
-          line,
-          servings,
-          recipe.servings,
-          recipe,
-        ).practical;
+        q = calculateQuantity(line, servings, recipe.servings, recipe).practical;
       const previous = used.get(ref.ingredientId) || 0;
       let amount,
         unit = line.unit,
@@ -48,17 +69,20 @@ export function renderQuantitySteps(
       else if (ref.mode === "share") {
         if (!(Number(ref.share) > 0 && Number(ref.share) <= 1))
           throw new Error("Ogiltig andel.");
-        amount = cleanQuantity(q * Number(ref.share));
+        amount = practicalPart(q, Number(ref.share), line.unit, profileFor(line, recipe));
         consumes = true;
       } else if (ref.mode === "part") {
         const base = convertQuantity(ref.amount, ref.unit, line.unit);
         if (base == null || !(base > 0) || !(Number(line.quantity) > 0))
           throw new Error("Ogiltig delmängd.");
-        amount = cleanQuantity((q * base) / Number(line.quantity));
+        amount = practicalPart(q, base / Number(line.quantity), line.unit, profileFor(line, recipe));
         consumes = true;
       } else if (ref.mode === "remainder") {
         amount = cleanQuantity(Math.max(0, q - previous));
         consumes = true;
+      } else if (ref.mode === "scaled") {
+        if (!independent || !(Number(ref.amount) > 0) || !ref.unit) throw new Error("Ogiltig skalad mängd.");
+        amount = q;
       } else if (ref.mode === "fixed") {
         amount = Number(ref.amount);
         unit = ref.unit;
@@ -69,7 +93,12 @@ export function renderQuantitySteps(
           throw new Error("Delmängderna överstiger ingrediensmängden.");
         used.set(ref.ingredientId, cleanQuantity(previous + amount));
       }
-      values[token] = format(amount, unit, ref);
+      const named = ref.named?.[language];
+      let value = named
+        ? `${kitchenNumber(amount, language)} ${named[(language === "sv" ? amount < 2 : amount <= 1) ? 0 : 1]}`
+        : format(amount, unit, ref, matches[0]);
+      if (ref.suffix?.[language]) value += ` ${language === "es" ? "de " : ""}${ref.suffix[language]}`;
+      values[token] = value;
     }
     const placeholders = [...text.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)];
     if (placeholders.some((m) => !(m[1] in values)))
@@ -95,11 +124,65 @@ export function validateInstructionSets(recipe, sets) {
   }
 }
 
+// Source fingerprints protect offsets when an editor changes either translation.
+export function instructionFingerprint(text) {
+  let hash = 2166136261;
+  for (const byte of new TextEncoder().encode(text || ""))
+    hash = Math.imul(hash ^ byte, 16777619) >>> 0;
+  return hash.toString(16);
+}
+
+export function annotationSteps(recipe, version, annotation) {
+  if (!annotation || !Array.isArray(annotation.spans)) return null;
+  const sv = version === "full" ? recipe.recipe : recipe.cardRecipe;
+  const es = catalogCopy[sv];
+  if (!sv || !es || instructionFingerprint(sv) !== annotation.hash?.sv ||
+      instructionFingerprint(es) !== annotation.hash?.es) return null;
+  const refs = {}, texts = { sv, es };
+  for (const lang of ["sv", "es"]) {
+    let end = 0, text = "";
+    const ordered = annotation.spans.map((span, i) => ({ span, token: `q${i}` }))
+      .sort((a,b) => a.span[lang][0] - b.span[lang][0]);
+    for (const { span, token } of ordered) {
+      const [start, stop] = span[lang] || [];
+      if (!Number.isInteger(start) || !Number.isInteger(stop) || start < end ||
+          stop <= start || stop > texts[lang].length) return null;
+      text += texts[lang].slice(end, start) + `{${token}}`;
+      end = stop;
+      refs[token] = span.ref;
+    }
+    texts[lang] = text + texts[lang].slice(end);
+  }
+  const headings = {
+    sv: "Mängder som nämns i texten gäller fyra portioner. För sex eller åtta portioner följs ingredienstabellen.",
+    es: "Las cantidades que se indican en el texto corresponden a cuatro porciones. Para seis u ocho porciones, sigue la tabla de ingredientes."
+  };
+  if (texts.sv.startsWith(headings.sv) && texts.es.startsWith(headings.es)) {
+    texts.sv = `Mängderna gäller ${recipe.servings} grundportioner och anpassas till valt antal.` + texts.sv.slice(headings.sv.length);
+    texts.es = `Las cantidades se ajustan al número de porciones elegido.` + texts.es.slice(headings.es.length);
+  }
+  return [{ text: texts, refs, partial: annotation.complete !== true, source: sv }];
+}
+
 export function structuredStepsFor(recipe, version, config) {
+  const annotated = annotationSteps(recipe, version, config?.annotations?.[recipe.id]?.[version]);
+  if (annotated) return annotated;
   const steps = config?.instructions?.[recipe.id]?.[version];
   const source = version === "full" ? recipe.recipe : recipe.cardRecipe;
-  return Array.isArray(steps) &&
-    (!steps[0]?.source || steps[0].source === source)
-    ? steps
-    : null;
+  return Array.isArray(steps) && (!steps[0]?.source || steps[0].source === source) ? steps : null;
+}
+
+export function validateAnnotations(catalog, annotations) {
+  for (const [id, versions] of Object.entries(annotations || {})) {
+    const recipe = catalog.recipes.find(r => r.id === id);
+    if (!recipe) throw new Error(`Recept saknas: ${id}`);
+    for (const [version, annotation] of Object.entries(versions)) {
+      if (!["full", "short"].includes(version)) throw new Error("Ogiltig receptversion.");
+      const steps = annotationSteps(recipe, version, annotation);
+      if (!steps) throw new Error(`Instruktionen har ändrats: ${id} ${version}`);
+      for (let portions = 1; portions <= 12; portions++)
+        for (const language of ["sv", "es"])
+          renderQuantitySteps(recipe, steps, portions, language);
+    }
+  }
 }

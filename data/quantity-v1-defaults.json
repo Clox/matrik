@@ -1,0 +1,319 @@
+{
+  "version": 1,
+  "profiles": {
+    "exact": {
+      "family": "any",
+      "baseUnit": "",
+      "allowedUnits": [],
+      "preferred": [],
+      "step": 0,
+      "direction": "nearest",
+      "minimum": 0,
+      "tolerance": 0,
+      "purchaseStep": 0
+    },
+    "half": {
+      "family": "count",
+      "baseUnit": "st",
+      "allowedUnits": [
+        "st"
+      ],
+      "preferred": [
+        "st"
+      ],
+      "step": 0.5,
+      "direction": "nearest",
+      "minimum": 0.5,
+      "tolerance": 0.15,
+      "purchaseStep": 1
+    },
+    "quarter": {
+      "family": "count",
+      "baseUnit": "st",
+      "allowedUnits": [
+        "st"
+      ],
+      "preferred": [
+        "st"
+      ],
+      "step": 0.25,
+      "direction": "nearest",
+      "minimum": 0.25,
+      "tolerance": 0.12,
+      "purchaseStep": 1
+    },
+    "whole": {
+      "family": "count",
+      "baseUnit": "st",
+      "allowedUnits": [
+        "st"
+      ],
+      "preferred": [
+        "st"
+      ],
+      "step": 1,
+      "direction": "up",
+      "alwaysRound": true,
+      "minimum": 1,
+      "tolerance": 1,
+      "purchaseStep": 1
+    },
+    "egg": {
+      "family": "count",
+      "baseUnit": "st",
+      "allowedUnits": [
+        "st"
+      ],
+      "preferred": [
+        "st"
+      ],
+      "step": 0.5,
+      "direction": "nearest",
+      "minimum": 0.5,
+      "tolerance": 0.05,
+      "purchaseStep": 1
+    },
+    "weight": {
+      "family": "mass",
+      "baseUnit": "g",
+      "allowedUnits": [
+        "g",
+        "kg"
+      ],
+      "preferred": [
+        "g",
+        "kg"
+      ],
+      "step": 5,
+      "direction": "nearest",
+      "minimum": 1,
+      "tolerance": 0.02,
+      "purchaseStep": 0
+    },
+    "liquid": {
+      "family": "volume",
+      "baseUnit": "ml",
+      "allowedUnits": [
+        "ml",
+        "cl",
+        "dl",
+        "l",
+        "tsk",
+        "msk",
+        "krm"
+      ],
+      "preferred": [
+        "ml",
+        "dl",
+        "l"
+      ],
+      "step": 5,
+      "direction": "nearest",
+      "minimum": 1,
+      "tolerance": 0.025,
+      "purchaseStep": 0
+    },
+    "oil": {
+      "family": "volume",
+      "baseUnit": "ml",
+      "allowedUnits": [
+        "ml",
+        "cl",
+        "dl",
+        "l",
+        "tsk",
+        "msk",
+        "krm"
+      ],
+      "preferred": [
+        "ml",
+        "dl",
+        "l"
+      ],
+      "step": 25,
+      "direction": "nearest",
+      "minimum": 1,
+      "tolerance": 0.02,
+      "purchaseStep": 0
+    },
+    "spice": {
+      "family": "volume",
+      "baseUnit": "ml",
+      "allowedUnits": [
+        "ml",
+        "cl",
+        "dl",
+        "l",
+        "tsk",
+        "msk",
+        "krm"
+      ],
+      "preferred": [
+        "krm",
+        "tsk",
+        "msk"
+      ],
+      "step": 1.25,
+      "direction": "nearest",
+      "minimum": 0,
+      "tolerance": 0.1,
+      "purchaseStep": 0
+    },
+    "precision": {
+      "family": "any",
+      "baseUnit": "",
+      "allowedUnits": [],
+      "preferred": [],
+      "step": 0,
+      "direction": "nearest",
+      "minimum": 0,
+      "tolerance": 0,
+      "purchaseStep": 0
+    }
+  },
+  "ingredients": {
+    "3": "half",
+    "8": "spice",
+    "9": "spice",
+    "10": "whole",
+    "12": "quarter",
+    "13": "half",
+    "14": "spice",
+    "19": "half",
+    "22": "half",
+    "34": "half",
+    "36": "quarter",
+    "37": "spice",
+    "40": "egg",
+    "44": "spice",
+    "55": "whole",
+    "56": "whole",
+    "64": "half",
+    "65": "spice",
+    "67": "quarter",
+    "71": "half",
+    "74": "whole",
+    "75": "spice",
+    "81": "half",
+    "85": "quarter",
+    "87": "spice",
+    "90": "spice",
+    "91": "spice",
+    "93": "spice",
+    "101": "spice",
+    "117": "half",
+    "118": "precision",
+    "120": "oil",
+    "129": "whole",
+    "130": "half",
+    "131": "spice",
+    "140": "oil",
+    "165": "half",
+    "168": "half",
+    "180": "quarter",
+    "182": "precision",
+    "186": "precision"
+  },
+  "overrides": {},
+  "conversions": [],
+  "instructions": {
+    "M001": {
+      "full": [
+        {
+          "text": {
+            "sv": "Mängderna följer valt portionsantal.\n1. Skär {meat} fläskkarré (eller picnicbog/fläskbog) i cirka 3 cm stora bitar. Skiva {mushrooms} champinjoner, hacka {onion} gula lökar och {garlic} vitlöksklyftor och skär {carrot} morötter i slantar. Bryn köttet i omgångar i en tjockbottnad gryta. Krydda lätt med salt och svartpeppar. Lägg undan köttet.\n2. Stek champinjonerna i omgångar i samma gryta tills vätskan kokat bort och svampen fått färg, cirka 5–7 minuter; ta upp. Fräs lök, vitlök och morot cirka 5 minuter. Lägg tillbaka svampen. Rör ner {paste} tomatpuré och fräs 1 minut. Tillsätt {flour} vetemjöl, smula ner köttbuljongtärning enligt förpackningens dosering och vispa gradvis i totalt 3 dl vatten och rör ner 1 msk soja. Lägg tillbaka köttet.\n3. Sjud under lock på svag värme tills köttet är mört: cirka 75–90 minuter för fläskkarré och ofta 100–120 minuter för picnicbog/fläskbog, beroende på bitarnas storlek. Rör om ibland och tillsätt lite vatten om grytan blir för tjock. Gå efter mörhet, inte bara klockan.\n4. Koka {potato} potatis i saltat vatten under grytans sista 20–25 minuter. Rör ner {cream} grädde i grytan och sjud utan lock cirka 10 minuter. Smaka av med återstående salt och svartpeppar. Servera med potatis. Räkna med cirka 110 minuter totalt med karré och upp till 155 minuter med bog.\nRester: grytan håller cirka 3 dagar i kyl och kan frysas utan potatis. Tina i kyl och värm ordentligt.",
+            "es": "Las cantidades se ajustan al número de porciones elegido.\n\n1. Corta {meat} de bondiola de cerdo (o paleta de cerdo) en trozos de unos 3 cm. Corta {mushrooms} de champiñones en láminas, pica {onion} cebollas amarillas y {garlic} dientes de ajo, y corta {carrot} zanahorias en rodajas. Dora la carne por tandas en una olla de fondo grueso. Sazona ligeramente con sal y pimienta negra. Reserva la carne.\n\n2. Sofríe los champiñones en tandas en la misma olla hasta que se haya evaporado el líquido y las champiñones hayan tomado color, unos 5-7 minutos; retíralos. Sofríe la cebolla, el ajo y la zanahoria durante unos 5 minutos. Vuelve a añadir las champiñones. Incorpora {paste} de pasta de tomate y rehoga durante 1 minuto. Añade {flour} de harina de trigo, desmenuza un cubito de caldo de carne según las instrucciones del envase y ve incorporando poco a poco un total de 300 ml de agua, y añade 1 cucharada sopera de salsa de soja. Vuelve a añadir la carne.\n\n3. Cocina a fuego lento con la tapa puesta hasta que la carne esté tierna: unos 75-90 minutos para la bondiola de cerdo y, a menudo, entre 100 y 120 minutos para la paleta o la espalda de cerdo, dependiendo del tamaño de los trozos. Remueve de vez en cuando y añade un poco de agua si el guiso queda demasiado espeso. Fíjate en la textura de la carne, no solo en el tiempo.\n\n4. Cuece {potato} de papas en agua con sal durante los últimos 20-25 minutos de cocción del guiso. Incorpora {cream} de crema de leche al guiso y deja que hierva a fuego lento sin tapa durante unos 10 minutos. Rectifica el sabor con la sal y la pimienta negra restantes. Sirve con las papas. Calcula unos 110 minutos en total con la bondiola y hasta 155 minutos con la paleta.\n\nSobras: el guiso se conserva unos 3 días en el refrigerador y se puede congelar sin papas. Descongélalo en el refrigerador y caliéntalo bien."
+          },
+          "refs": {
+            "meat": {
+              "ingredientId": "1",
+              "mode": "whole",
+              "bare": false
+            },
+            "mushrooms": {
+              "ingredientId": "2",
+              "mode": "whole",
+              "bare": false
+            },
+            "onion": {
+              "ingredientId": "3",
+              "mode": "whole",
+              "bare": true
+            },
+            "garlic": {
+              "ingredientId": "23",
+              "mode": "whole",
+              "bare": true
+            },
+            "carrot": {
+              "ingredientId": "22",
+              "mode": "whole",
+              "bare": true
+            },
+            "paste": {
+              "ingredientId": "24",
+              "mode": "whole",
+              "bare": false
+            },
+            "flour": {
+              "ingredientId": "25",
+              "mode": "whole",
+              "bare": false
+            },
+            "potato": {
+              "ingredientId": "26",
+              "mode": "whole",
+              "bare": false
+            },
+            "cream": {
+              "ingredientId": "4",
+              "mode": "whole",
+              "bare": false
+            }
+          },
+          "source": "Mängder som nämns i texten gäller fyra portioner. För sex eller åtta portioner följs ingredienstabellen.\n1. Skär 700 g fläskkarré (eller picnicbog/fläskbog) i cirka 3 cm stora bitar. Skiva 250 g champinjoner, hacka 2 gula lökar och 2 vitlöksklyftor och skär 2 morötter i slantar. Bryn köttet i omgångar i en tjockbottnad gryta. Krydda lätt med salt och svartpeppar. Lägg undan köttet.\n2. Stek champinjonerna i omgångar i samma gryta tills vätskan kokat bort och svampen fått färg, cirka 5–7 minuter; ta upp. Fräs lök, vitlök och morot cirka 5 minuter. Lägg tillbaka svampen. Rör ner 2 msk tomatpuré och fräs 1 minut. Tillsätt 1 msk vetemjöl, smula ner köttbuljongtärning enligt förpackningens dosering och vispa gradvis i totalt 3 dl vatten och rör ner 1 msk soja. Lägg tillbaka köttet.\n3. Sjud under lock på svag värme tills köttet är mört: cirka 75–90 minuter för fläskkarré och ofta 100–120 minuter för picnicbog/fläskbog, beroende på bitarnas storlek. Rör om ibland och tillsätt lite vatten om grytan blir för tjock. Gå efter mörhet, inte bara klockan.\n4. Koka 800 g potatis i saltat vatten under grytans sista 20–25 minuter. Rör ner 2 dl grädde i grytan och sjud utan lock cirka 10 minuter. Smaka av med återstående salt och svartpeppar. Servera med potatis. Räkna med cirka 110 minuter totalt med karré och upp till 155 minuter med bog.\nRester: grytan håller cirka 3 dagar i kyl och kan frysas utan potatis. Tina i kyl och värm ordentligt.",
+          "partial": true
+        }
+      ]
+    },
+    "M002": {
+      "full": [
+        {
+          "text": {
+            "sv": "Mängderna följer valt portionsantal.\n1. Värm ugnen till 225 °C. Skär {potato} potatis i klyftor, torka dem och blanda med 1 msk rapsolja, hälften av saltet och en nypa svartpeppar. Sprid ut på en plåt. Rosta mitt i ugnen 30–35 minuter; vänd efter halva tiden.\n2. Skiva {onion} gula lökar tunt och skär {broccoli} broccoli i buketter. Stek löken långsamt i lite rapsolja 10–12 minuter tills den är mjuk och gyllene. Lägg åt sidan.\n3. Dela vid behov {meat} fläskkarré i fyra skivor. Salta och peppra. Stek på medelhög värme i resten av rapsoljan cirka 4–6 minuter per sida, beroende på tjocklek, tills helt genomstekt och saftig. Låt vila 5 minuter.\n4. Koka eller ånga broccolin 4–6 minuter så att den behåller lite spänst. Smula köttbuljongtärning enligt förpackningens dosering i stekpannan och häll på 1 dl vatten och skrapa loss stekskyn. Tillsätt {cream} grädde och börja med cirka 0,5 tsk grovmalen svartpeppar. Sjud 5 minuter till lagom tjock sås. Smaka av med mer svartpeppar, upp till ungefär 1 tsk totalt inklusive kryddningen av kött och potatis, samt salt.\n5. Servera köttet med klyftpotatis, lök, broccoli och pepparsås. Rester kan förvaras 2–3 dagar i kyl; värm köttet försiktigt så att det inte blir torrt.",
+            "es": "Las cantidades se ajustan al número de porciones elegido.\n\n1. Precalienta el horno a 225 °C. Corta {potato} de papas en gajos, sécalas y mézclalas con 1 cucharada de aceite de canola, la mitad de la sal y una pizca de pimienta negra. Extiéndelas en una bandeja de horno. Ásalas en la parte central del horno durante 30-35 minutos; dales la vuelta a mitad del tiempo.\n\n2. Corta {onion} cebollas amarillas en rodajas finas y trocea {broccoli} de brócoli en ramilletes. Sofríe la cebolla a fuego lento en un poco de aceite de canola durante 10-12 minutos hasta que esté tierna y dorada. Resérvala.\n\n3. Si es necesario, corta {meat} de bondiola de cerdo en cuatro lonchas. Sazona con sal y pimienta. Fríelas a fuego medio en el resto del aceite de canola durante unos 4-6 minutos por cada lado, dependiendo del grosor, hasta que estén bien hechas y jugosas. Déjalas reposar 5 minutos.\n\n4. Hierve o cuece al vapor el brócoli durante 4-6 minutos para que conserve un poco de textura crujiente. Desmenuza un cubito de caldo de carne en la sartén siguiendo las instrucciones del envase, vierte 100 ml de agua y raspa los jugos de la sartén. Añade {cream} de crema de leche y empieza con aproximadamente 0,5 cucharadita de pimienta negra molida gruesa. Deja cocer a fuego lento durante 5 minutos hasta obtener una salsa con la consistencia adecuada. Rectifica el sabor con más pimienta negra, hasta aproximadamente 1 cucharadita en total, incluyendo el condimento de la carne y las papas, así como la sal.\n\n5. Sirve la carne con papas en gajos, cebolla, brócoli y salsa de pimienta. Las sobras se pueden conservar entre 2 y 3 días en el refrigerador; calienta la carne con cuidado para que no se seque."
+          },
+          "refs": {
+            "potato": {
+              "ingredientId": "26",
+              "mode": "whole",
+              "bare": false
+            },
+            "onion": {
+              "ingredientId": "3",
+              "mode": "whole",
+              "bare": true
+            },
+            "broccoli": {
+              "ingredientId": "27",
+              "mode": "whole",
+              "bare": false
+            },
+            "meat": {
+              "ingredientId": "1",
+              "mode": "whole",
+              "bare": false
+            },
+            "cream": {
+              "ingredientId": "4",
+              "mode": "whole",
+              "bare": false
+            }
+          },
+          "source": "Mängder som nämns i texten gäller fyra portioner. För sex eller åtta portioner följs ingredienstabellen.\n1. Värm ugnen till 225 °C. Skär 900 g potatis i klyftor, torka dem och blanda med 1 msk rapsolja, hälften av saltet och en nypa svartpeppar. Sprid ut på en plåt. Rosta mitt i ugnen 30–35 minuter; vänd efter halva tiden.\n2. Skiva 2 gula lökar tunt och skär 400 g broccoli i buketter. Stek löken långsamt i lite rapsolja 10–12 minuter tills den är mjuk och gyllene. Lägg åt sidan.\n3. Dela vid behov 600 g fläskkarré i fyra skivor. Salta och peppra. Stek på medelhög värme i resten av rapsoljan cirka 4–6 minuter per sida, beroende på tjocklek, tills helt genomstekt och saftig. Låt vila 5 minuter.\n4. Koka eller ånga broccolin 4–6 minuter så att den behåller lite spänst. Smula köttbuljongtärning enligt förpackningens dosering i stekpannan och häll på 1 dl vatten och skrapa loss stekskyn. Tillsätt 2 dl grädde och börja med cirka 0,5 tsk grovmalen svartpeppar. Sjud 5 minuter till lagom tjock sås. Smaka av med mer svartpeppar, upp till ungefär 1 tsk totalt inklusive kryddningen av kött och potatis, samt salt.\n5. Servera köttet med klyftpotatis, lök, broccoli och pepparsås. Rester kan förvaras 2–3 dagar i kyl; värm köttet försiktigt så att det inte blir torrt.",
+          "partial": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,6174 @@
+{
+  "M001": {
+    "full": {
+      "hash": {
+        "sv": "3f7e6dda",
+        "es": "8de616c2"
+      },
+      "spans": [
+        {
+          "sv": [
+            113,
+            118
+          ],
+          "es": [
+            145,
+            150
+          ],
+          "ref": {
+            "ingredientId": "1",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            189,
+            194
+          ],
+          "es": [
+            222,
+            227
+          ],
+          "ref": {
+            "ingredientId": "2",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            215,
+            227
+          ],
+          "es": [
+            260,
+            280
+          ],
+          "ref": {
+            "ingredientId": "3",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "gul lök",
+                "gula lökar"
+              ],
+              "es": [
+                "cebolla amarilla",
+                "cebollas amarillas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            232,
+            248
+          ],
+          "es": [
+            283,
+            299
+          ],
+          "ref": {
+            "ingredientId": "23",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "vitlöksklyfta",
+                "vitlöksklyftor"
+              ],
+              "es": [
+                "diente de ajo",
+                "dientes de ajo"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            258,
+            268
+          ],
+          "es": [
+            309,
+            321
+          ],
+          "ref": {
+            "ingredientId": "22",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "morot",
+                "morötter"
+              ],
+              "es": [
+                "zanahoria",
+                "zanahorias"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            583,
+            588
+          ],
+          "es": [
+            719,
+            739
+          ],
+          "ref": {
+            "ingredientId": "24",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            626,
+            631
+          ],
+          "es": [
+            792,
+            810
+          ],
+          "ref": {
+            "ingredientId": "25",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            729,
+            740
+          ],
+          "es": [
+            946,
+            960
+          ],
+          "ref": {
+            "ingredientId": "155",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            753,
+            758
+          ],
+          "es": [
+            970,
+            988
+          ],
+          "ref": {
+            "ingredientId": "6",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            1065,
+            1070
+          ],
+          "es": [
+            1418,
+            1423
+          ],
+          "ref": {
+            "ingredientId": "26",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            1138,
+            1142
+          ],
+          "es": [
+            1515,
+            1521
+          ],
+          "ref": {
+            "ingredientId": "4",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "6ce36fb0",
+        "es": "458d0557"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M002": {
+    "full": {
+      "hash": {
+        "sv": "98f265a7",
+        "es": "3916bbeb"
+      },
+      "spans": [
+        {
+          "sv": [
+            137,
+            142
+          ],
+          "es": [
+            176,
+            181
+          ],
+          "ref": {
+            "ingredientId": "26",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            187,
+            192
+          ],
+          "es": [
+            225,
+            236
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "part",
+            "amount": 1.0,
+            "unit": "msk"
+          }
+        },
+        {
+          "sv": [
+            203,
+            220
+          ],
+          "es": [
+            258,
+            276
+          ],
+          "ref": {
+            "ingredientId": "8",
+            "mode": "share",
+            "suffix": {
+              "sv": "salt",
+              "es": "sal"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            334,
+            346
+          ],
+          "es": [
+            451,
+            471
+          ],
+          "ref": {
+            "ingredientId": "3",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "gul lök",
+                "gula lökar"
+              ],
+              "es": [
+                "cebolla amarilla",
+                "cebollas amarillas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            361,
+            366
+          ],
+          "es": [
+            498,
+            503
+          ],
+          "ref": {
+            "ingredientId": "27",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            502,
+            507
+          ],
+          "es": [
+            685,
+            690
+          ],
+          "ref": {
+            "ingredientId": "1",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            577,
+            596
+          ],
+          "es": [
+            783,
+            812
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            }
+          }
+        },
+        {
+          "sv": [
+            856,
+            867
+          ],
+          "es": [
+            1148,
+            1162
+          ],
+          "ref": {
+            "ingredientId": "155",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            903,
+            907
+          ],
+          "es": [
+            1201,
+            1207
+          ],
+          "ref": {
+            "ingredientId": "4",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            935,
+            942
+          ],
+          "es": [
+            1256,
+            1271
+          ],
+          "ref": {
+            "ingredientId": "9",
+            "mode": "part",
+            "amount": 0.5,
+            "unit": "tsk"
+          }
+        },
+        {
+          "sv": [
+            1042,
+            1062
+          ],
+          "es": [
+            1451,
+            1489
+          ],
+          "ref": {
+            "ingredientId": "9",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "c693367b",
+        "es": "d65f6e68"
+      },
+      "spans": [],
+      "complete": false
+    }
+  },
+  "M003": {
+    "full": {
+      "hash": {
+        "sv": "879f9c84",
+        "es": "ea1353b4"
+      },
+      "spans": [
+        {
+          "sv": [
+            113,
+            118
+          ],
+          "es": [
+            145,
+            150
+          ],
+          "ref": {
+            "ingredientId": "29",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            150,
+            168
+          ],
+          "es": [
+            206,
+            230
+          ],
+          "ref": {
+            "ingredientId": "28",
+            "mode": "whole",
+            "suffix": {
+              "sv": "kycklingfilé",
+              "es": "filete de pollo"
+            }
+          }
+        },
+        {
+          "sv": [
+            206,
+            215
+          ],
+          "es": [
+            280,
+            298
+          ],
+          "ref": {
+            "ingredientId": "3",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "gul lök",
+                "gula lökar"
+              ],
+              "es": [
+                "cebolla amarilla",
+                "cebollas amarillas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            477,
+            482
+          ],
+          "es": [
+            634,
+            639
+          ],
+          "ref": {
+            "ingredientId": "31",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            629,
+            637
+          ],
+          "es": [
+            846,
+            853
+          ],
+          "ref": {
+            "ingredientId": "30",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            917,
+            970
+          ],
+          "es": [
+            1218,
+            1289
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 800,
+            "unit": "g"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "6d01ea4",
+        "es": "177e85d0"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M004": {
+    "full": {
+      "hash": {
+        "sv": "360ea282",
+        "es": "79a8434"
+      },
+      "spans": [
+        {
+          "sv": [
+            137,
+            143
+          ],
+          "es": [
+            177,
+            183
+          ],
+          "ref": {
+            "ingredientId": "32",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            183,
+            188
+          ],
+          "es": [
+            242,
+            262
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            199,
+            204
+          ],
+          "es": [
+            284,
+            298
+          ],
+          "ref": {
+            "ingredientId": "37",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            220,
+            225
+          ],
+          "es": [
+            312,
+            325
+          ],
+          "ref": {
+            "ingredientId": "8",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            235,
+            242
+          ],
+          "es": [
+            335,
+            351
+          ],
+          "ref": {
+            "ingredientId": "9",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            722,
+            727
+          ],
+          "es": [
+            971,
+            976
+          ],
+          "ref": {
+            "ingredientId": "33",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            741,
+            748
+          ],
+          "es": [
+            995,
+            1003
+          ],
+          "ref": {
+            "ingredientId": "12",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "gurka",
+                "gurkor"
+              ],
+              "es": [
+                "pepino",
+                "pepinos"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            753,
+            762
+          ],
+          "es": [
+            1006,
+            1015
+          ],
+          "ref": {
+            "ingredientId": "34",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "tomat",
+                "tomater"
+              ],
+              "es": [
+                "tomate",
+                "tomates"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            803,
+            807
+          ],
+          "es": [
+            1060,
+            1066
+          ],
+          "ref": {
+            "ingredientId": "35",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            912,
+            922
+          ],
+          "es": [
+            1206,
+            1215
+          ],
+          "ref": {
+            "ingredientId": "36",
+            "mode": "part",
+            "named": {
+              "sv": [
+                "citron",
+                "citroner"
+              ],
+              "es": [
+                "limón",
+                "limones"
+              ]
+            },
+            "amount": 0.5,
+            "unit": "st"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "e9cf3bfa",
+        "es": "14959fbd"
+      },
+      "spans": [
+        {
+          "sv": [
+            457,
+            471
+          ],
+          "es": [
+            630,
+            641
+          ],
+          "ref": {
+            "ingredientId": "36",
+            "mode": "part",
+            "named": {
+              "sv": [
+                "citron",
+                "citroner"
+              ],
+              "es": [
+                "limón",
+                "limones"
+              ]
+            },
+            "amount": 0.5,
+            "unit": "st"
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M005": {
+    "full": {
+      "hash": {
+        "sv": "53325a5d",
+        "es": "8d0d1ea0"
+      },
+      "spans": [
+        {
+          "sv": [
+            114,
+            119
+          ],
+          "es": [
+            144,
+            149
+          ],
+          "ref": {
+            "ingredientId": "26",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            216,
+            223
+          ],
+          "es": [
+            257,
+            262
+          ],
+          "ref": {
+            "ingredientId": "38",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            237,
+            243
+          ],
+          "es": [
+            282,
+            288
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            289,
+            298
+          ],
+          "es": [
+            358,
+            376
+          ],
+          "ref": {
+            "ingredientId": "3",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "gul lök",
+                "gula lökar"
+              ],
+              "es": [
+                "cebolla amarilla",
+                "cebollas amarillas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            307,
+            312
+          ],
+          "es": [
+            385,
+            390
+          ],
+          "ref": {
+            "ingredientId": "21",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            348,
+            353
+          ],
+          "es": [
+            437,
+            444
+          ],
+          "ref": {
+            "ingredientId": "40",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "ägg",
+                "ägg"
+              ],
+              "es": [
+                "huevo",
+                "huevos"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            360,
+            365
+          ],
+          "es": [
+            458,
+            471
+          ],
+          "ref": {
+            "ingredientId": "8",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            375,
+            382
+          ],
+          "es": [
+            481,
+            496
+          ],
+          "ref": {
+            "ingredientId": "9",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            500,
+            505
+          ],
+          "es": [
+            637,
+            657
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            792,
+            797
+          ],
+          "es": [
+            1003,
+            1014
+          ],
+          "ref": {
+            "ingredientId": "25",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            905,
+            916
+          ],
+          "es": [
+            1154,
+            1168
+          ],
+          "ref": {
+            "ingredientId": "155",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            952,
+            956
+          ],
+          "es": [
+            1207,
+            1213
+          ],
+          "ref": {
+            "ingredientId": "4",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            968,
+            973
+          ],
+          "es": [
+            1234,
+            1247
+          ],
+          "ref": {
+            "ingredientId": "6",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            1241,
+            1245
+          ],
+          "es": [
+            1624,
+            1630
+          ],
+          "ref": {
+            "ingredientId": "41",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "f4f16114",
+        "es": "a813c01b"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M006": {
+    "full": {
+      "hash": {
+        "sv": "fc538103",
+        "es": "58139c0e"
+      },
+      "spans": [
+        {
+          "sv": [
+            252,
+            265
+          ],
+          "es": [
+            341,
+            359
+          ],
+          "ref": {
+            "ingredientId": "111",
+            "mode": "whole",
+            "suffix": {
+              "sv": "bacon",
+              "es": "bacon"
+            }
+          }
+        },
+        {
+          "sv": [
+            416,
+            421
+          ],
+          "es": [
+            551,
+            556
+          ],
+          "ref": {
+            "ingredientId": "16",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            459,
+            464
+          ],
+          "es": [
+            606,
+            620
+          ],
+          "ref": {
+            "ingredientId": "44",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "9d1b907b",
+        "es": "5c39d3a0"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M008": {
+    "full": {
+      "hash": {
+        "sv": "b16a8139",
+        "es": "e62b9058"
+      },
+      "spans": [
+        {
+          "sv": [
+            119,
+            124
+          ],
+          "es": [
+            142,
+            147
+          ],
+          "ref": {
+            "ingredientId": "26",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            151,
+            156
+          ],
+          "es": [
+            163,
+            171
+          ],
+          "ref": {
+            "ingredientId": "40",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "ägg",
+                "ägg"
+              ],
+              "es": [
+                "huevo",
+                "huevos"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            158,
+            162
+          ],
+          "es": [
+            173,
+            179
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            170,
+            174
+          ],
+          "es": [
+            190,
+            196
+          ],
+          "ref": {
+            "ingredientId": "25",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            188,
+            195
+          ],
+          "es": [
+            218,
+            233
+          ],
+          "ref": {
+            "ingredientId": "8",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            297,
+            302
+          ],
+          "es": [
+            355,
+            360
+          ],
+          "ref": {
+            "ingredientId": "45",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            515,
+            520
+          ],
+          "es": [
+            628,
+            648
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            683,
+            693
+          ],
+          "es": [
+            858,
+            870
+          ],
+          "ref": {
+            "ingredientId": "22",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "morot",
+                "morötter"
+              ],
+              "es": [
+                "zanahoria",
+                "zanahorias"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            746,
+            750
+          ],
+          "es": [
+            947,
+            953
+          ],
+          "ref": {
+            "ingredientId": "41",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "de17663b",
+        "es": "fdc3310c"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M009": {
+    "full": {
+      "hash": {
+        "sv": "dad4912b",
+        "es": "a931a3e8"
+      },
+      "spans": [
+        {
+          "sv": [
+            111,
+            115
+          ],
+          "es": [
+            127,
+            131
+          ],
+          "ref": {
+            "ingredientId": "26",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            226,
+            239
+          ],
+          "es": [
+            276,
+            288
+          ],
+          "ref": {
+            "ingredientId": "46",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "grillkorv",
+                "grillkorvar"
+              ],
+              "es": [
+                "salchicha",
+                "salchichas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            402,
+            406
+          ],
+          "es": [
+            504,
+            510
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            433,
+            437
+          ],
+          "es": [
+            543,
+            547
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            511,
+            518
+          ],
+          "es": [
+            659,
+            674
+          ],
+          "ref": {
+            "ingredientId": "8",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "a97b6e91",
+        "es": "e667bd2e"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M010": {
+    "full": {
+      "hash": {
+        "sv": "1e856077",
+        "es": "be0ae581"
+      },
+      "spans": [
+        {
+          "sv": [
+            130,
+            135
+          ],
+          "es": [
+            177,
+            182
+          ],
+          "ref": {
+            "ingredientId": "50",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            186,
+            190
+          ],
+          "es": [
+            251,
+            255
+          ],
+          "ref": {
+            "ingredientId": "26",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            269,
+            276
+          ],
+          "es": [
+            353,
+            358
+          ],
+          "ref": {
+            "ingredientId": "25",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            287,
+            302
+          ],
+          "es": [
+            379,
+            386
+          ],
+          "ref": {
+            "ingredientId": "40",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "ägg",
+                "ägg"
+              ],
+              "es": [
+                "huevo",
+                "huevos"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            307,
+            313
+          ],
+          "es": [
+            396,
+            402
+          ],
+          "ref": {
+            "ingredientId": "38",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            414,
+            418
+          ],
+          "es": [
+            545,
+            551
+          ],
+          "ref": {
+            "ingredientId": "35",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            931,
+            935
+          ],
+          "es": [
+            1216,
+            1220
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "7797011e",
+        "es": "309319a4"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M011": {
+    "full": {
+      "hash": {
+        "sv": "ac492eb7",
+        "es": "7bd3b1f6"
+      },
+      "spans": [
+        {
+          "sv": [
+            134,
+            139
+          ],
+          "es": [
+            159,
+            164
+          ],
+          "ref": {
+            "ingredientId": "52",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            212,
+            221
+          ],
+          "es": [
+            254,
+            272
+          ],
+          "ref": {
+            "ingredientId": "3",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "gul lök",
+                "gula lökar"
+              ],
+              "es": [
+                "cebolla amarilla",
+                "cebollas amarillas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            246,
+            251
+          ],
+          "es": [
+            312,
+            317
+          ],
+          "ref": {
+            "ingredientId": "21",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            394,
+            399
+          ],
+          "es": [
+            523,
+            531
+          ],
+          "ref": {
+            "ingredientId": "40",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "ägg",
+                "ägg"
+              ],
+              "es": [
+                "huevo",
+                "huevos"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            401,
+            405
+          ],
+          "es": [
+            533,
+            539
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            413,
+            420
+          ],
+          "es": [
+            550,
+            565
+          ],
+          "ref": {
+            "ingredientId": "8",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            430,
+            438
+          ],
+          "es": [
+            575,
+            591
+          ],
+          "ref": {
+            "ingredientId": "9",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            481,
+            486
+          ],
+          "es": [
+            661,
+            666
+          ],
+          "ref": {
+            "ingredientId": "16",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            622,
+            627
+          ],
+          "es": [
+            861,
+            866
+          ],
+          "ref": {
+            "ingredientId": "34",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            640,
+            647
+          ],
+          "es": [
+            880,
+            888
+          ],
+          "ref": {
+            "ingredientId": "12",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "gurka",
+                "gurkor"
+              ],
+              "es": [
+                "pepino",
+                "pepinos"
+              ]
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "29cc77b5",
+        "es": "c66f009d"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M012": {
+    "full": {
+      "hash": {
+        "sv": "a2bd7aac",
+        "es": "2339666e"
+      },
+      "spans": [
+        {
+          "sv": [
+            111,
+            120
+          ],
+          "es": [
+            127,
+            145
+          ],
+          "ref": {
+            "ingredientId": "3",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "gul lök",
+                "gula lökar"
+              ],
+              "es": [
+                "cebolla amarilla",
+                "cebollas amarillas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            125,
+            141
+          ],
+          "es": [
+            148,
+            164
+          ],
+          "ref": {
+            "ingredientId": "23",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "vitlöksklyfta",
+                "vitlöksklyftor"
+              ],
+              "es": [
+                "diente de ajo",
+                "dientes de ajo"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            147,
+            157
+          ],
+          "es": [
+            172,
+            184
+          ],
+          "ref": {
+            "ingredientId": "22",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "morot",
+                "morötter"
+              ],
+              "es": [
+                "zanahoria",
+                "zanahorias"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            164,
+            169
+          ],
+          "es": [
+            191,
+            196
+          ],
+          "ref": {
+            "ingredientId": "21",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            352,
+            357
+          ],
+          "es": [
+            435,
+            455
+          ],
+          "ref": {
+            "ingredientId": "24",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            443,
+            454
+          ],
+          "es": [
+            553,
+            567
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 100.0,
+            "unit": "ml"
+          }
+        },
+        {
+          "sv": [
+            456,
+            461
+          ],
+          "es": [
+            569,
+            582
+          ],
+          "ref": {
+            "ingredientId": "44",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            474,
+            481
+          ],
+          "es": [
+            596,
+            611
+          ],
+          "ref": {
+            "ingredientId": "8",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            528,
+            536
+          ],
+          "es": [
+            698,
+            714
+          ],
+          "ref": {
+            "ingredientId": "9",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            582,
+            587
+          ],
+          "es": [
+            783,
+            788
+          ],
+          "ref": {
+            "ingredientId": "53",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            752,
+            756
+          ],
+          "es": [
+            1029,
+            1033
+          ],
+          "ref": {
+            "ingredientId": "16",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "8884e9e0",
+        "es": "d971b939"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M013": {
+    "full": {
+      "hash": {
+        "sv": "45c6fe58",
+        "es": "4c7ab824"
+      },
+      "spans": [
+        {
+          "sv": [
+            115,
+            119
+          ],
+          "es": [
+            128,
+            132
+          ],
+          "ref": {
+            "ingredientId": "57",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            304,
+            309
+          ],
+          "es": [
+            389,
+            400
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            402,
+            415
+          ],
+          "es": [
+            515,
+            533
+          ],
+          "ref": {
+            "ingredientId": "159",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "salladsblad",
+                "salladsblad"
+              ],
+              "es": [
+                "hoja de lechuga",
+                "hojas de lechuga"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            423,
+            430
+          ],
+          "es": [
+            552,
+            560
+          ],
+          "ref": {
+            "ingredientId": "34",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "tomat",
+                "tomater"
+              ],
+              "es": [
+                "tomate",
+                "tomates"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            432,
+            442
+          ],
+          "es": [
+            562,
+            578
+          ],
+          "ref": {
+            "ingredientId": "19",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "rödlök",
+                "rödlökar"
+              ],
+              "es": [
+                "cebolla morada",
+                "cebollas moradas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            453,
+            457
+          ],
+          "es": [
+            586,
+            590
+          ],
+          "ref": {
+            "ingredientId": "160",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            494,
+            507
+          ],
+          "es": [
+            632,
+            650
+          ],
+          "ref": {
+            "ingredientId": "111",
+            "mode": "whole",
+            "suffix": {
+              "sv": "bacon",
+              "es": "bacon"
+            }
+          }
+        },
+        {
+          "sv": [
+            556,
+            576
+          ],
+          "es": [
+            708,
+            722
+          ],
+          "ref": {
+            "ingredientId": "55",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "hamburgare",
+                "hamburgare"
+              ],
+              "es": [
+                "hamburguesa",
+                "hamburguesas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            710,
+            726
+          ],
+          "es": [
+            942,
+            969
+          ],
+          "ref": {
+            "ingredientId": "56",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "hamburgerbröds",
+                "hamburgerbröds"
+              ],
+              "es": [
+                "panecillo de hamburguesa",
+                "panecillos de hamburguesa"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            802,
+            817
+          ],
+          "es": [
+            1075,
+            1095
+          ],
+          "ref": {
+            "mode": "fixed",
+            "amount": 2,
+            "unit": "skivor",
+            "suffix": {
+              "sv": "bacon",
+              "es": "bacon"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "afbd58c3",
+        "es": "ec1bc5a"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M014": {
+    "full": {
+      "hash": {
+        "sv": "5660f16f",
+        "es": "f36cb558"
+      },
+      "spans": [
+        {
+          "sv": [
+            135,
+            144
+          ],
+          "es": [
+            138,
+            156
+          ],
+          "ref": {
+            "ingredientId": "3",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "gul lök",
+                "gula lökar"
+              ],
+              "es": [
+                "cebolla amarilla",
+                "cebollas amarillas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            149,
+            165
+          ],
+          "es": [
+            159,
+            175
+          ],
+          "ref": {
+            "ingredientId": "23",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "vitlöksklyfta",
+                "vitlöksklyftor"
+              ],
+              "es": [
+                "diente de ajo",
+                "dientes de ajo"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            172,
+            177
+          ],
+          "es": [
+            182,
+            187
+          ],
+          "ref": {
+            "ingredientId": "21",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            342,
+            347
+          ],
+          "es": [
+            398,
+            418
+          ],
+          "ref": {
+            "ingredientId": "24",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            359,
+            403
+          ],
+          "es": [
+            439,
+            480
+          ],
+          "ref": {
+            "ingredientId": "54",
+            "mode": "whole",
+            "suffix": {
+              "sv": "krossade tomater",
+              "es": "tomate triturado"
+            }
+          }
+        },
+        {
+          "sv": [
+            405,
+            410
+          ],
+          "es": [
+            482,
+            495
+          ],
+          "ref": {
+            "ingredientId": "44",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            423,
+            430
+          ],
+          "es": [
+            509,
+            525
+          ],
+          "ref": {
+            "ingredientId": "8",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            597,
+            601
+          ],
+          "es": [
+            757,
+            761
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            632,
+            639
+          ],
+          "es": [
+            800,
+            805
+          ],
+          "ref": {
+            "ingredientId": "25",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            662,
+            666
+          ],
+          "es": [
+            834,
+            840
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            766,
+            790
+          ],
+          "es": [
+            981,
+            1004
+          ],
+          "ref": {
+            "ingredientId": "16",
+            "mode": "part",
+            "amount": 100,
+            "unit": "g",
+            "suffix": {
+              "sv": "riven ost",
+              "es": "queso rallado"
+            }
+          }
+        },
+        {
+          "sv": [
+            849,
+            854
+          ],
+          "es": [
+            1093,
+            1098
+          ],
+          "ref": {
+            "ingredientId": "60",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            928,
+            953
+          ],
+          "es": [
+            1189,
+            1224
+          ],
+          "ref": {
+            "ingredientId": "16",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "riven ost",
+              "es": "queso rallado"
+            }
+          }
+        },
+        {
+          "sv": [
+            1146,
+            1151
+          ],
+          "es": [
+            1496,
+            1501
+          ],
+          "ref": {
+            "ingredientId": "33",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "34db041e",
+        "es": "411c1f0e"
+      },
+      "spans": [
+        {
+          "sv": [
+            347,
+            351
+          ],
+          "es": [
+            450,
+            454
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            459,
+            480
+          ],
+          "es": [
+            608,
+            632
+          ],
+          "ref": {
+            "ingredientId": "16",
+            "mode": "share",
+            "share": 0.6666666666666666,
+            "suffix": {
+              "sv": "riven ost",
+              "es": "queso rallado"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M015": {
+    "full": {
+      "hash": {
+        "sv": "e852aaa0",
+        "es": "efc76a29"
+      },
+      "spans": [
+        {
+          "sv": [
+            145,
+            150
+          ],
+          "es": [
+            198,
+            203
+          ],
+          "ref": {
+            "ingredientId": "26",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            187,
+            192
+          ],
+          "es": [
+            235,
+            240
+          ],
+          "ref": {
+            "ingredientId": "28",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            234,
+            243
+          ],
+          "es": [
+            291,
+            309
+          ],
+          "ref": {
+            "ingredientId": "3",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "gul lök",
+                "gula lökar"
+              ],
+              "es": [
+                "cebolla amarilla",
+                "cebollas amarillas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            248,
+            264
+          ],
+          "es": [
+            312,
+            328
+          ],
+          "ref": {
+            "ingredientId": "23",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "vitlöksklyfta",
+                "vitlöksklyftor"
+              ],
+              "es": [
+                "diente de ajo",
+                "dientes de ajo"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            426,
+            430
+          ],
+          "es": [
+            546,
+            552
+          ],
+          "ref": {
+            "ingredientId": "4",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            439,
+            443
+          ],
+          "es": [
+            572,
+            578
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            454,
+            459
+          ],
+          "es": [
+            590,
+            603
+          ],
+          "ref": {
+            "ingredientId": "37",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            571,
+            576
+          ],
+          "es": [
+            757,
+            762
+          ],
+          "ref": {
+            "ingredientId": "16",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            976,
+            981
+          ],
+          "es": [
+            1259,
+            1264
+          ],
+          "ref": {
+            "ingredientId": "33",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "b2a04538",
+        "es": "4b9f7009"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M016": {
+    "full": {
+      "hash": {
+        "sv": "1176927d",
+        "es": "b96c8cb2"
+      },
+      "spans": [
+        {
+          "sv": [
+            110,
+            115
+          ],
+          "es": [
+            128,
+            133
+          ],
+          "ref": {
+            "ingredientId": "29",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            147,
+            161
+          ],
+          "es": [
+            189,
+            218
+          ],
+          "ref": {
+            "ingredientId": "61",
+            "mode": "whole",
+            "suffix": {
+              "sv": "falukorv",
+              "es": "salchicha «Falukorv»"
+            }
+          }
+        },
+        {
+          "sv": [
+            181,
+            190
+          ],
+          "es": [
+            235,
+            253
+          ],
+          "ref": {
+            "ingredientId": "3",
+            "mode": "whole",
+            "named": {
+              "sv": [
+                "gul lök",
+                "gula lökar"
+              ],
+              "es": [
+                "cebolla amarilla",
+                "cebollas amarillas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            300,
+            305
+          ],
+          "es": [
+            412,
+            432
+          ],
+          "ref": {
+            "ingredientId": "24",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            320,
+            325
+          ],
+          "es": [
+            454,
+            467
+          ],
+          "ref": {
+            "ingredientId": "37",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            415,
+            419
+          ],
+          "es": [
+            582,
+            588
+          ],
+          "ref": {
+            "ingredientId": "4",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            428,
+            432
+          ],
+          "es": [
+            608,
+            614
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            443,
+            456
+          ],
+          "es": [
+            626,
+            639
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 50.0,
+            "unit": "ml"
+          }
+        },
+        {
+          "sv": [
+            494,
+            501
+          ],
+          "es": [
+            710,
+            725
+          ],
+          "ref": {
+            "ingredientId": "8",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            511,
+            519
+          ],
+          "es": [
+            735,
+            751
+          ],
+          "ref": {
+            "ingredientId": "9",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            606,
+            611
+          ],
+          "es": [
+            855,
+            860
+          ],
+          "ref": {
+            "ingredientId": "12",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "5c88636f",
+        "es": "c7370078"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M017": {
+    "full": {
+      "hash": {
+        "sv": "4ced8724",
+        "es": "95242b8d"
+      },
+      "spans": [
+        {
+          "sv": [
+            135,
+            139
+          ],
+          "es": [
+            158,
+            162
+          ],
+          "ref": {
+            "ingredientId": "26",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            234,
+            239
+          ],
+          "es": [
+            313,
+            318
+          ],
+          "ref": {
+            "ingredientId": "61",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            330,
+            335
+          ],
+          "es": [
+            470,
+            490
+          ],
+          "ref": {
+            "ingredientId": "49",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            346,
+            359
+          ],
+          "es": [
+            504,
+            535
+          ],
+          "ref": {
+            "ingredientId": "62",
+            "mode": "whole",
+            "suffix": {
+              "sv": "ketchup",
+              "es": "ketchup"
+            }
+          }
+        },
+        {
+          "sv": [
+            432,
+            437
+          ],
+          "es": [
+            643,
+            648
+          ],
+          "ref": {
+            "ingredientId": "16",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            639,
+            643
+          ],
+          "es": [
+            948,
+            952
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            689,
+            696
+          ],
+          "es": [
+            1012,
+            1027
+          ],
+          "ref": {
+            "ingredientId": "8",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            783,
+            787
+          ],
+          "es": [
+            1143,
+            1149
+          ],
+          "ref": {
+            "ingredientId": "48",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "c7feaff1",
+        "es": "1b4c010e"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M018": {
+    "full": {
+      "hash": {
+        "sv": "bf7f6b57",
+        "es": "319100b6"
+      },
+      "spans": [
+        {
+          "sv": [
+            251,
+            267
+          ],
+          "es": [
+            339,
+            361
+          ],
+          "ref": {
+            "ingredientId": "3",
+            "mode": "share",
+            "share": 0.5,
+            "named": {
+              "sv": [
+                "gul lök",
+                "gula lökar"
+              ],
+              "es": [
+                "cebolla amarilla",
+                "cebollas amarillas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            419,
+            445
+          ],
+          "es": [
+            564,
+            591
+          ],
+          "ref": {
+            "ingredientId": "3",
+            "mode": "remainder",
+            "named": {
+              "sv": [
+                "gul lök",
+                "gula lökar"
+              ],
+              "es": [
+                "cebolla amarilla",
+                "cebollas amarillas"
+              ]
+            }
+          }
+        }
+      ],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "690e3e8e",
+        "es": "d9acb5b4"
+      },
+      "spans": [
+        {
+          "sv": [
+            75,
+            82
+          ],
+          "es": [
+            113,
+            121
+          ],
+          "ref": {
+            "mode": "share",
+            "ingredientId": "3",
+            "share": 0.5,
+            "suffix": {
+              "sv": "gul lök",
+              "es": "cebolla"
+            }
+          }
+        },
+        {
+          "sv": [
+            166,
+            175
+          ],
+          "es": [
+            246,
+            259
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "whole",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            }
+          }
+        },
+        {
+          "sv": [
+            205,
+            220
+          ],
+          "es": [
+            317,
+            339
+          ],
+          "ref": {
+            "mode": "remainder",
+            "ingredientId": "3",
+            "suffix": {
+              "sv": "gul lök",
+              "es": "cebolla"
+            }
+          }
+        }
+      ],
+      "complete": false
+    }
+  },
+  "M019": {
+    "full": {
+      "hash": {
+        "sv": "d2f61ec1",
+        "es": "8222aaaf"
+      },
+      "spans": [
+        {
+          "sv": [
+            181,
+            199
+          ],
+          "es": [
+            230,
+            250
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "share",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            813,
+            824
+          ],
+          "es": [
+            1117,
+            1131
+          ],
+          "ref": {
+            "ingredientId": "155",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            865,
+            892
+          ],
+          "es": [
+            1201,
+            1226
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "kall mjölk",
+              "es": "leche fría"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "fae2c884",
+        "es": "d21154fe"
+      },
+      "spans": [
+        {
+          "sv": [
+            52,
+            65
+          ],
+          "es": [
+            78,
+            98
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "share",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            463,
+            490
+          ],
+          "es": [
+            669,
+            694
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "kall mjölk",
+              "es": "leche fría"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M024": {
+    "full": {
+      "hash": {
+        "sv": "16ec344f",
+        "es": "5006e9f2"
+      },
+      "spans": [
+        {
+          "sv": [
+            210,
+            238
+          ],
+          "es": [
+            256,
+            289
+          ],
+          "ref": {
+            "ingredientId": "75",
+            "mode": "share",
+            "suffix": {
+              "sv": "garam masala",
+              "es": "garam masala"
+            },
+            "share": 0.25
+          }
+        },
+        {
+          "sv": [
+            244,
+            269
+          ],
+          "es": [
+            291,
+            312
+          ],
+          "ref": {
+            "ingredientId": "37",
+            "mode": "share",
+            "suffix": {
+              "sv": "paprikapulver",
+              "es": "pimentón"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            458,
+            475
+          ],
+          "es": [
+            540,
+            566
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "share",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            500,
+            523
+          ],
+          "es": [
+            616,
+            641
+          ],
+          "ref": {
+            "ingredientId": "75",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "garam masala",
+              "es": "garam masala"
+            }
+          }
+        },
+        {
+          "sv": [
+            528,
+            541
+          ],
+          "es": [
+            644,
+            655
+          ],
+          "ref": {
+            "ingredientId": "37",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "paprikapulver",
+              "es": "pimentón"
+            }
+          }
+        },
+        {
+          "sv": [
+            1012,
+            1028
+          ],
+          "es": [
+            1350,
+            1376
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "e26adcb5",
+        "es": "47e5a7fa"
+      },
+      "spans": [
+        {
+          "sv": [
+            73,
+            102
+          ],
+          "es": [
+            93,
+            121
+          ],
+          "ref": {
+            "ingredientId": "75",
+            "mode": "share",
+            "share": 0.25,
+            "suffix": {
+              "sv": "garam masala",
+              "es": "garam masala"
+            }
+          }
+        },
+        {
+          "sv": [
+            108,
+            128
+          ],
+          "es": [
+            124,
+            154
+          ],
+          "ref": {
+            "ingredientId": "37",
+            "mode": "share",
+            "share": 0.5,
+            "suffix": {
+              "sv": "paprikapulver",
+              "es": "pimentón en polvo"
+            }
+          }
+        },
+        {
+          "sv": [
+            184,
+            196
+          ],
+          "es": [
+            237,
+            263
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "share",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            217,
+            240
+          ],
+          "es": [
+            295,
+            322
+          ],
+          "ref": {
+            "ingredientId": "75",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "garam masala",
+              "es": "garam masala"
+            }
+          }
+        },
+        {
+          "sv": [
+            245,
+            252
+          ],
+          "es": [
+            325,
+            333
+          ],
+          "ref": {
+            "ingredientId": "37",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "paprikapulver",
+              "es": "pimentón"
+            }
+          }
+        },
+        {
+          "sv": [
+            551,
+            567
+          ],
+          "es": [
+            774,
+            800
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M026": {
+    "full": {
+      "hash": {
+        "sv": "48364171",
+        "es": "a307e6da"
+      },
+      "spans": [
+        {
+          "sv": [
+            765,
+            785
+          ],
+          "es": [
+            967,
+            996
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "share",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            892,
+            911
+          ],
+          "es": [
+            1133,
+            1162
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            }
+          }
+        }
+      ],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "bf6b7828",
+        "es": "152df1de"
+      },
+      "spans": [
+        {
+          "sv": [
+            364,
+            379
+          ],
+          "es": [
+            457,
+            486
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "share",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            434,
+            453
+          ],
+          "es": [
+            565,
+            584
+          ],
+          "ref": {
+            "mode": "remainder",
+            "ingredientId": "140",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            }
+          }
+        }
+      ],
+      "complete": false
+    }
+  },
+  "M027": {
+    "full": {
+      "hash": {
+        "sv": "eedc7edd",
+        "es": "c1e14cd4"
+      },
+      "spans": [
+        {
+          "sv": [
+            419,
+            437
+          ],
+          "es": [
+            574,
+            594
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "share",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            442,
+            459
+          ],
+          "es": [
+            597,
+            623
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "share",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            538,
+            554
+          ],
+          "es": [
+            751,
+            777
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            }
+          }
+        },
+        {
+          "sv": [
+            605,
+            621
+          ],
+          "es": [
+            856,
+            876
+          ],
+          "ref": {
+            "mode": "remainder",
+            "ingredientId": "39",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "897d4903",
+        "es": "3f753282"
+      },
+      "spans": [
+        {
+          "sv": [
+            172,
+            185
+          ],
+          "es": [
+            285,
+            305
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "share",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            190,
+            202
+          ],
+          "es": [
+            308,
+            334
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "share",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            246,
+            262
+          ],
+          "es": [
+            390,
+            416
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            }
+          }
+        },
+        {
+          "sv": [
+            287,
+            304
+          ],
+          "es": [
+            464,
+            484
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M028": {
+    "full": {
+      "hash": {
+        "sv": "6c85de31",
+        "es": "91a019eb"
+      },
+      "spans": [
+        {
+          "sv": [
+            488,
+            514
+          ],
+          "es": [
+            672,
+            697
+          ],
+          "ref": {
+            "ingredientId": "89",
+            "mode": "share",
+            "suffix": {
+              "sv": "rimmat fläsk",
+              "es": "panceta"
+            },
+            "share": 0.6666666666666666
+          }
+        },
+        {
+          "sv": [
+            544,
+            569
+          ],
+          "es": [
+            742,
+            770
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 1500.0,
+            "unit": "ml"
+          }
+        },
+        {
+          "sv": [
+            821,
+            865
+          ],
+          "es": [
+            1151,
+            1205
+          ],
+          "ref": {
+            "ingredientId": "89",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "rimmat fläsk",
+              "es": "carne de cerdo"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "4eeed958",
+        "es": "2c61861e"
+      },
+      "spans": [
+        {
+          "sv": [
+            136,
+            162
+          ],
+          "es": [
+            202,
+            223
+          ],
+          "ref": {
+            "ingredientId": "89",
+            "mode": "share",
+            "suffix": {
+              "sv": "rimmat fläsk",
+              "es": "panceta"
+            },
+            "share": 0.6666666666666666
+          }
+        },
+        {
+          "sv": [
+            177,
+            209
+          ],
+          "es": [
+            237,
+            287
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 1500,
+            "unit": "ml"
+          }
+        },
+        {
+          "sv": [
+            286,
+            303
+          ],
+          "es": [
+            419,
+            435
+          ],
+          "ref": {
+            "ingredientId": "89",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "rimmat fläsk",
+              "es": "panceta"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M034": {
+    "full": {
+      "hash": {
+        "sv": "cd5350e2",
+        "es": "633b3eb"
+      },
+      "spans": [
+        {
+          "sv": [
+            376,
+            381
+          ],
+          "es": [
+            509,
+            520
+          ],
+          "ref": {
+            "ingredientId": "99",
+            "mode": "part",
+            "amount": 1.0,
+            "unit": "msk"
+          }
+        },
+        {
+          "sv": [
+            562,
+            578
+          ],
+          "es": [
+            741,
+            761
+          ],
+          "ref": {
+            "ingredientId": "99",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "röd currypasta",
+              "es": "pasta de curry rojo"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "838ecc26",
+        "es": "9d02bf52"
+      },
+      "spans": [
+        {
+          "sv": [
+            193,
+            209
+          ],
+          "es": [
+            276,
+            305
+          ],
+          "ref": {
+            "ingredientId": "99",
+            "mode": "part",
+            "amount": 1,
+            "unit": "msk",
+            "suffix": {
+              "sv": "currypasta",
+              "es": "pasta de curry"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M036": {
+    "full": {
+      "hash": {
+        "sv": "b4858e82",
+        "es": "63a56934"
+      },
+      "spans": [
+        {
+          "sv": [
+            206,
+            234
+          ],
+          "es": [
+            238,
+            271
+          ],
+          "ref": {
+            "ingredientId": "75",
+            "mode": "share",
+            "suffix": {
+              "sv": "garam masala",
+              "es": "garam masala"
+            },
+            "share": 0.25
+          }
+        },
+        {
+          "sv": [
+            236,
+            266
+          ],
+          "es": [
+            273,
+            302
+          ],
+          "ref": {
+            "ingredientId": "37",
+            "mode": "share",
+            "suffix": {
+              "sv": "paprikapulver",
+              "es": "pimentón"
+            },
+            "share": 0.25
+          }
+        },
+        {
+          "sv": [
+            624,
+            644
+          ],
+          "es": [
+            749,
+            778
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "share",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            776,
+            791
+          ],
+          "es": [
+            951,
+            969
+          ],
+          "ref": {
+            "mode": "remainder",
+            "ingredientId": "140",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            }
+          }
+        },
+        {
+          "sv": [
+            838,
+            861
+          ],
+          "es": [
+            1022,
+            1047
+          ],
+          "ref": {
+            "mode": "remainder",
+            "ingredientId": "75",
+            "suffix": {
+              "sv": "garam masala",
+              "es": "garam masala"
+            }
+          }
+        },
+        {
+          "sv": [
+            866,
+            873
+          ],
+          "es": [
+            1050,
+            1061
+          ],
+          "ref": {
+            "mode": "remainder",
+            "ingredientId": "37",
+            "suffix": {
+              "sv": "paprikapulver",
+              "es": "pimentón"
+            }
+          }
+        }
+      ],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "3877390a",
+        "es": "8e3a933c"
+      },
+      "spans": [
+        {
+          "sv": [
+            290,
+            305
+          ],
+          "es": [
+            378,
+            407
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "share",
+            "share": 0.5,
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            }
+          }
+        },
+        {
+          "sv": [
+            357,
+            376
+          ],
+          "es": [
+            461,
+            490
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            }
+          }
+        }
+      ],
+      "complete": false
+    }
+  },
+  "M038": {
+    "full": {
+      "hash": {
+        "sv": "ba64a351",
+        "es": "ec5bd080"
+      },
+      "spans": [
+        {
+          "sv": [
+            492,
+            541
+          ],
+          "es": [
+            685,
+            745
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 25,
+            "unit": "ml"
+          }
+        },
+        {
+          "sv": [
+            619,
+            642
+          ],
+          "es": [
+            872,
+            904
+          ],
+          "ref": {
+            "ingredientId": "73",
+            "mode": "share",
+            "suffix": {
+              "sv": "bröd",
+              "es": "pan"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            660,
+            666
+          ],
+          "es": [
+            939,
+            947
+          ],
+          "ref": {
+            "ingredientId": "73",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "bröd",
+              "es": "pan"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "ee5e4792",
+        "es": "c7367f38"
+      },
+      "spans": [
+        {
+          "sv": [
+            264,
+            281
+          ],
+          "es": [
+            362,
+            383
+          ],
+          "ref": {
+            "ingredientId": "73",
+            "mode": "share",
+            "suffix": {
+              "sv": "bröd",
+              "es": "pan"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            294,
+            300
+          ],
+          "es": [
+            401,
+            409
+          ],
+          "ref": {
+            "ingredientId": "73",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "bröd",
+              "es": "pan"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M040": {
+    "full": {
+      "hash": {
+        "sv": "e56586ce",
+        "es": "2562a81b"
+      },
+      "spans": [
+        {
+          "sv": [
+            339,
+            356
+          ],
+          "es": [
+            426,
+            452
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "share",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            806,
+            822
+          ],
+          "es": [
+            1062,
+            1088
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "91f4c3ca",
+        "es": "72ae1f95"
+      },
+      "spans": [
+        {
+          "sv": [
+            94,
+            111
+          ],
+          "es": [
+            150,
+            176
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "share",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            348,
+            364
+          ],
+          "es": [
+            486,
+            512
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M042": {
+    "full": {
+      "hash": {
+        "sv": "539c853c",
+        "es": "2efbb06f"
+      },
+      "spans": [
+        {
+          "sv": [
+            557,
+            577
+          ],
+          "es": [
+            774,
+            803
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "share",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            772,
+            791
+          ],
+          "es": [
+            1094,
+            1123
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "e4b53c5a",
+        "es": "44216e61"
+      },
+      "spans": [
+        {
+          "sv": [
+            222,
+            237
+          ],
+          "es": [
+            316,
+            345
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "share",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            354,
+            373
+          ],
+          "es": [
+            525,
+            554
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M047": {
+    "full": {
+      "hash": {
+        "sv": "d207b9b",
+        "es": "3ce000b9"
+      },
+      "spans": [
+        {
+          "sv": [
+            171,
+            189
+          ],
+          "es": [
+            208,
+            228
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "share",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            230,
+            247
+          ],
+          "es": [
+            286,
+            306
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            }
+          }
+        }
+      ],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "39d4d511",
+        "es": "9958ce95"
+      },
+      "spans": [
+        {
+          "sv": [
+            15,
+            28
+          ],
+          "es": [
+            19,
+            39
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "share",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            53,
+            64
+          ],
+          "es": [
+            76,
+            108
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            }
+          }
+        }
+      ],
+      "complete": false
+    }
+  },
+  "M048": {
+    "full": {
+      "hash": {
+        "sv": "5d2da1c5",
+        "es": "bc77e5d7"
+      },
+      "spans": [
+        {
+          "sv": [
+            247,
+            251
+          ],
+          "es": [
+            295,
+            299
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            393,
+            411
+          ],
+          "es": [
+            480,
+            500
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "share",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            438,
+            455
+          ],
+          "es": [
+            545,
+            565
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "3ff5f4c7",
+        "es": "600747e0"
+      },
+      "spans": [
+        {
+          "sv": [
+            114,
+            127
+          ],
+          "es": [
+            158,
+            178
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "share",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            144,
+            161
+          ],
+          "es": [
+            208,
+            228
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M039": {
+    "full": {
+      "hash": {
+        "sv": "87b83db",
+        "es": "58b130a9"
+      },
+      "spans": [
+        {
+          "sv": [
+            698,
+            720
+          ],
+          "es": [
+            814,
+            841
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "share",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            },
+            "share": 0.3333333333333333
+          }
+        },
+        {
+          "sv": [
+            978,
+            993
+          ],
+          "es": [
+            1196,
+            1219
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "44a45a62",
+        "es": "65056000"
+      },
+      "spans": [],
+      "complete": false
+    }
+  },
+  "M055": {
+    "full": {
+      "hash": {
+        "sv": "f5bdb1d",
+        "es": "83bb2087"
+      },
+      "spans": [
+        {
+          "sv": [
+            398,
+            415
+          ],
+          "es": [
+            558,
+            576
+          ],
+          "ref": {
+            "ingredientId": "8",
+            "mode": "share",
+            "suffix": {
+              "sv": "salt",
+              "es": "sal"
+            },
+            "share": 0.5
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "a21799d5",
+        "es": "a2008f4e"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M060": {
+    "full": {
+      "hash": {
+        "sv": "cd2cc44e",
+        "es": "6c6c472"
+      },
+      "spans": [
+        {
+          "sv": [
+            200,
+            217
+          ],
+          "es": [
+            278,
+            296
+          ],
+          "ref": {
+            "ingredientId": "8",
+            "mode": "share",
+            "suffix": {
+              "sv": "salt",
+              "es": "sal"
+            },
+            "share": 0.5
+          }
+        },
+        {
+          "sv": [
+            274,
+            283
+          ],
+          "es": [
+            366,
+            379
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "whole",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            }
+          }
+        },
+        {
+          "sv": [
+            781,
+            806
+          ],
+          "es": [
+            1022,
+            1051
+          ],
+          "ref": {
+            "ingredientId": "9",
+            "mode": "share",
+            "suffix": {
+              "sv": "svartpeppar",
+              "es": "pimienta negra"
+            },
+            "share": 0.5
+          }
+        }
+      ],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "e7aafaf6",
+        "es": "e790dd"
+      },
+      "spans": [
+        {
+          "sv": [
+            139,
+            148
+          ],
+          "es": [
+            218,
+            231
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "whole",
+            "suffix": {
+              "sv": "mjölk",
+              "es": "leche"
+            }
+          }
+        },
+        {
+          "sv": [
+            335,
+            353
+          ],
+          "es": [
+            524,
+            553
+          ],
+          "ref": {
+            "mode": "share",
+            "ingredientId": "9",
+            "share": 0.5,
+            "suffix": {
+              "sv": "svartpeppar",
+              "es": "pimienta negra"
+            }
+          }
+        }
+      ],
+      "complete": false
+    }
+  },
+  "M020": {
+    "full": {
+      "hash": {
+        "sv": "ecc8f5de",
+        "es": "5f3350cd"
+      },
+      "spans": [
+        {
+          "sv": [
+            558,
+            569
+          ],
+          "es": [
+            686,
+            700
+          ],
+          "ref": {
+            "ingredientId": "156",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "bb87ac7e",
+        "es": "b1b8a51a"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M022": {
+    "full": {
+      "hash": {
+        "sv": "e9ce920b",
+        "es": "ee165479"
+      },
+      "spans": [
+        {
+          "sv": [
+            468,
+            479
+          ],
+          "es": [
+            556,
+            570
+          ],
+          "ref": {
+            "ingredientId": "72",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "98e758fe",
+        "es": "95a3fc8c"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M023": {
+    "full": {
+      "hash": {
+        "sv": "d9a98110",
+        "es": "14c85ac7"
+      },
+      "spans": [
+        {
+          "sv": [
+            513,
+            524
+          ],
+          "es": [
+            632,
+            646
+          ],
+          "ref": {
+            "ingredientId": "157",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "51911d0b",
+        "es": "ff5d95f8"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M029": {
+    "full": {
+      "hash": {
+        "sv": "7adef850",
+        "es": "3e5d178"
+      },
+      "spans": [
+        {
+          "sv": [
+            379,
+            390
+          ],
+          "es": [
+            497,
+            511
+          ],
+          "ref": {
+            "ingredientId": "72",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "b3742759",
+        "es": "58a81d0c"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M030": {
+    "full": {
+      "hash": {
+        "sv": "e082ba59",
+        "es": "d5491f1d"
+      },
+      "spans": [
+        {
+          "sv": [
+            531,
+            542
+          ],
+          "es": [
+            675,
+            689
+          ],
+          "ref": {
+            "ingredientId": "156",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "ef10e063",
+        "es": "608e2865"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M031": {
+    "full": {
+      "hash": {
+        "sv": "ad9de732",
+        "es": "e4e74417"
+      },
+      "spans": [
+        {
+          "sv": [
+            529,
+            540
+          ],
+          "es": [
+            659,
+            673
+          ],
+          "ref": {
+            "ingredientId": "155",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "8aafd0e4",
+        "es": "5a3dbfe6"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M044": {
+    "full": {
+      "hash": {
+        "sv": "7255acb2",
+        "es": "ebeee908"
+      },
+      "spans": [
+        {
+          "sv": [
+            284,
+            296
+          ],
+          "es": [
+            379,
+            394
+          ],
+          "ref": {
+            "ingredientId": "156",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "a125c981",
+        "es": "df79ef58"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M049": {
+    "full": {
+      "hash": {
+        "sv": "2fbb413c",
+        "es": "85072b59"
+      },
+      "spans": [
+        {
+          "sv": [
+            420,
+            431
+          ],
+          "es": [
+            524,
+            538
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 800.0,
+            "unit": "ml"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "a9d36214",
+        "es": "3edc602f"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M033": {
+    "full": {
+      "hash": {
+        "sv": "4a06a19e",
+        "es": "35bca894"
+      },
+      "spans": [
+        {
+          "sv": [
+            179,
+            245
+          ],
+          "es": [
+            251,
+            348
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 150,
+            "unit": "ml"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "35444f62",
+        "es": "797b29a9"
+      },
+      "spans": [
+        {
+          "sv": [
+            47,
+            89
+          ],
+          "es": [
+            53,
+            100
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 150,
+            "unit": "ml"
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M046": {
+    "full": {
+      "hash": {
+        "sv": "c5d2525",
+        "es": "45025e02"
+      },
+      "spans": [
+        {
+          "sv": [
+            210,
+            245
+          ],
+          "es": [
+            283,
+            331
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 100,
+            "unit": "ml"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "f9546b7e",
+        "es": "d8a37197"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M053": {
+    "full": {
+      "hash": {
+        "sv": "f57b998b",
+        "es": "73d24bff"
+      },
+      "spans": [
+        {
+          "sv": [
+            94,
+            165
+          ],
+          "es": [
+            110,
+            205
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 200,
+            "unit": "ml"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "e87b7b89",
+        "es": "8cea8bbf"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "D016": {
+    "full": {
+      "hash": {
+        "sv": "9f7b60b7",
+        "es": "6b4696fb"
+      },
+      "spans": [
+        {
+          "sv": [
+            83,
+            148
+          ],
+          "es": [
+            98,
+            171
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 250,
+            "unit": "ml"
+          }
+        },
+        {
+          "sv": [
+            509,
+            516
+          ],
+          "es": [
+            633,
+            641
+          ],
+          "ref": {
+            "mode": "share",
+            "ingredientId": "187",
+            "share": 0.5,
+            "suffix": {
+              "sv": "savoiardikex",
+              "es": "bizcochos"
+            }
+          }
+        },
+        {
+          "sv": [
+            545,
+            562
+          ],
+          "es": [
+            674,
+            694
+          ],
+          "ref": {
+            "mode": "mixture",
+            "share": 0.5,
+            "mixture": "tiramisuCream",
+            "ingredientIds": [
+              "188",
+              "115",
+              "185",
+              "114"
+            ],
+            "label": {
+              "sv": "krämen",
+              "es": "la crema"
+            }
+          }
+        },
+        {
+          "sv": [
+            576,
+            589
+          ],
+          "es": [
+            707,
+            732
+          ],
+          "ref": {
+            "mode": "remainder",
+            "ingredientId": "187",
+            "suffix": {
+              "sv": "savoiardikex",
+              "es": "bizcochos"
+            }
+          }
+        },
+        {
+          "sv": [
+            594,
+            598
+          ],
+          "es": [
+            735,
+            743
+          ],
+          "ref": {
+            "mode": "mixture",
+            "share": 0.5,
+            "mixture": "tiramisuCream",
+            "ingredientIds": [
+              "188",
+              "115",
+              "185",
+              "114"
+            ],
+            "label": {
+              "sv": "krämen",
+              "es": "la crema"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "4f8d51ed",
+        "es": "b7b3678c"
+      },
+      "spans": [
+        {
+          "sv": [
+            57,
+            97
+          ],
+          "es": [
+            68,
+            111
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 250,
+            "unit": "ml"
+          }
+        },
+        {
+          "sv": [
+            255,
+            271
+          ],
+          "es": [
+            386,
+            411
+          ],
+          "ref": {
+            "ingredientId": "187",
+            "mode": "share",
+            "share": 0.5,
+            "suffix": {
+              "sv": "savoiardikex",
+              "es": "bizcochos"
+            }
+          }
+        },
+        {
+          "sv": [
+            276,
+            282
+          ],
+          "es": [
+            414,
+            422
+          ],
+          "ref": {
+            "mode": "mixture",
+            "share": 0.5,
+            "mixture": "tiramisuCream",
+            "ingredientIds": [
+              "188",
+              "115",
+              "185",
+              "114"
+            ],
+            "label": {
+              "sv": "krämen",
+              "es": "la crema"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "D011": {
+    "full": {
+      "hash": {
+        "sv": "e0ec6463",
+        "es": "f6a62414"
+      },
+      "spans": [
+        {
+          "sv": [
+            220,
+            224
+          ],
+          "es": [
+            260,
+            266
+          ],
+          "ref": {
+            "ingredientId": "115",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            508,
+            515
+          ],
+          "es": [
+            601,
+            609
+          ],
+          "ref": {
+            "mode": "share",
+            "ingredientId": "165",
+            "share": 0.5,
+            "suffix": {
+              "sv": "apelsin",
+              "es": "naranja"
+            }
+          }
+        },
+        {
+          "sv": [
+            629,
+            648
+          ],
+          "es": [
+            731,
+            753
+          ],
+          "ref": {
+            "ingredientId": "165",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "apelsin",
+              "es": "naranja"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "22cdb6b7",
+        "es": "81be235"
+      },
+      "spans": [
+        {
+          "sv": [
+            163,
+            170
+          ],
+          "es": [
+            239,
+            247
+          ],
+          "ref": {
+            "mode": "share",
+            "ingredientId": "165",
+            "share": 0.5,
+            "suffix": {
+              "sv": "apelsin",
+              "es": "naranja"
+            }
+          }
+        },
+        {
+          "sv": [
+            221,
+            240
+          ],
+          "es": [
+            310,
+            332
+          ],
+          "ref": {
+            "ingredientId": "165",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "apelsin",
+              "es": "naranja"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "D012": {
+    "short": {
+      "hash": {
+        "sv": "ef98457a",
+        "es": "c1c7c401"
+      },
+      "spans": [
+        {
+          "sv": [
+            56,
+            72
+          ],
+          "es": [
+            57,
+            76
+          ],
+          "ref": {
+            "mode": "share",
+            "ingredientId": "140",
+            "share": 0.5,
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            }
+          }
+        },
+        {
+          "sv": [
+            128,
+            143
+          ],
+          "es": [
+            154,
+            173
+          ],
+          "ref": {
+            "mode": "remainder",
+            "ingredientId": "140",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            }
+          }
+        },
+        {
+          "sv": [
+            280,
+            294
+          ],
+          "es": [
+            359,
+            378
+          ],
+          "ref": {
+            "mode": "fixed",
+            "amount": 0.5,
+            "unit": "st",
+            "named": {
+              "sv": [
+                "skivad banan",
+                "skivade bananer"
+              ],
+              "es": [
+                "banana en rodajas",
+                "bananas en rodajas"
+              ]
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "full": {
+      "hash": {
+        "sv": "4c0a334",
+        "es": "dfaad793"
+      },
+      "spans": [
+        {
+          "sv": [
+            270,
+            274
+          ],
+          "es": [
+            316,
+            322
+          ],
+          "ref": {
+            "ingredientId": "25",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            288,
+            302
+          ],
+          "es": [
+            344,
+            369
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "part",
+            "amount": 1,
+            "unit": "msk",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            }
+          }
+        },
+        {
+          "sv": [
+            402,
+            427
+          ],
+          "es": [
+            493,
+            520
+          ],
+          "ref": {
+            "ingredientId": "140",
+            "mode": "remainder",
+            "suffix": {
+              "sv": "rapsolja",
+              "es": "aceite de canola"
+            }
+          }
+        },
+        {
+          "sv": [
+            903,
+            912
+          ],
+          "es": [
+            1139,
+            1158
+          ],
+          "ref": {
+            "mode": "fixed",
+            "amount": 10,
+            "unit": "g",
+            "suffix": {
+              "sv": "smör",
+              "es": "mantequilla"
+            }
+          }
+        },
+        {
+          "sv": [
+            945,
+            958
+          ],
+          "es": [
+            1193,
+            1205
+          ],
+          "ref": {
+            "mode": "fixed",
+            "amount": 0.5,
+            "unit": "st",
+            "named": {
+              "sv": [
+                "banan",
+                "bananer"
+              ],
+              "es": [
+                "banana",
+                "bananas"
+              ]
+            }
+          }
+        },
+        {
+          "sv": [
+            1143,
+            1171
+          ],
+          "es": [
+            1443,
+            1477
+          ],
+          "ref": {
+            "mode": "fixed",
+            "amount": 25,
+            "unit": "g",
+            "suffix": {
+              "sv": "sötad kondenserad mjölk",
+              "es": "leche condensada azucarada"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M035": {
+    "full": {
+      "hash": {
+        "sv": "754d2b71",
+        "es": "9bfe5546"
+      },
+      "spans": [
+        {
+          "sv": [
+            252,
+            287
+          ],
+          "es": [
+            317,
+            374
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 100,
+            "unit": "ml",
+            "suffix": {
+              "sv": "spad från ananasen",
+              "es": "jugo de piña"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "166024ec",
+        "es": "c9e61776"
+      },
+      "spans": [
+        {
+          "sv": [
+            70,
+            98
+          ],
+          "es": [
+            105,
+            154
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 100,
+            "unit": "ml",
+            "suffix": {
+              "sv": "spad från ananasen",
+              "es": "jugo de piña"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "D008": {
+    "full": {
+      "hash": {
+        "sv": "50b73814",
+        "es": "e4ee082f"
+      },
+      "spans": [
+        {
+          "sv": [
+            427,
+            443
+          ],
+          "es": [
+            660,
+            699
+          ],
+          "ref": {
+            "mode": "fixed",
+            "amount": 1,
+            "unit": "tsk",
+            "suffix": {
+              "sv": "hallonsylt",
+              "es": "mermelada de frambuesa"
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "ad85aa31",
+        "es": "b7e40418"
+      },
+      "spans": [
+        {
+          "sv": [
+            319,
+            335
+          ],
+          "es": [
+            461,
+            500
+          ],
+          "ref": {
+            "mode": "fixed",
+            "amount": 1,
+            "unit": "tsk",
+            "suffix": {
+              "sv": "hallonsylt",
+              "es": "mermelada de frambuesa"
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M050": {
+    "full": {
+      "hash": {
+        "sv": "76c5fad",
+        "es": "d8fc42a9"
+      },
+      "spans": [
+        {
+          "sv": [
+            374,
+            378
+          ],
+          "es": [
+            477,
+            483
+          ],
+          "ref": {
+            "ingredientId": "72",
+            "mode": "whole"
+          }
+        }
+      ],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "5ca4c570",
+        "es": "271dbbd5"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "D007": {
+    "short": {
+      "hash": {
+        "sv": "caff0caa",
+        "es": "cff153f4"
+      },
+      "spans": [
+        {
+          "sv": [
+            178,
+            193
+          ],
+          "es": [
+            222,
+            242
+          ],
+          "ref": {
+            "mode": "fixed",
+            "amount": 1,
+            "unit": "st",
+            "named": {
+              "sv": [
+                "cocktailbär",
+                "cocktailbär"
+              ],
+              "es": [
+                "cereza de cóctel",
+                "cerezas de cóctel"
+              ]
+            }
+          }
+        }
+      ],
+      "complete": true
+    },
+    "full": {
+      "hash": {
+        "sv": "5dce8143",
+        "es": "dcd05b1c"
+      },
+      "spans": [
+        {
+          "sv": [
+            335,
+            350
+          ],
+          "es": [
+            424,
+            444
+          ],
+          "ref": {
+            "mode": "fixed",
+            "amount": 1,
+            "unit": "st",
+            "named": {
+              "sv": [
+                "cocktailbär",
+                "cocktailbär"
+              ],
+              "es": [
+                "guinda de cóctel",
+                "guindas de cóctel"
+              ]
+            }
+          }
+        }
+      ],
+      "complete": true
+    }
+  },
+  "M007": {
+    "full": {
+      "hash": {
+        "sv": "ff701860",
+        "es": "5ed9c9eb"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "a1363e8a",
+        "es": "cf951f8"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M021": {
+    "full": {
+      "hash": {
+        "sv": "46cdde41",
+        "es": "ccaecf9c"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "e878c8fe",
+        "es": "706442d1"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M025": {
+    "full": {
+      "hash": {
+        "sv": "e297d976",
+        "es": "4957a61a"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "21dcca54",
+        "es": "54aeb6ee"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M032": {
+    "full": {
+      "hash": {
+        "sv": "c79b3dfb",
+        "es": "1d367363"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "70c5bedd",
+        "es": "ceea14a8"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M037": {
+    "full": {
+      "hash": {
+        "sv": "ddf8f218",
+        "es": "8bf6fd84"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "b1264c19",
+        "es": "a2339f42"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M041": {
+    "full": {
+      "hash": {
+        "sv": "ada90bc7",
+        "es": "f2fec0ea"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "eb668a",
+        "es": "f644c15c"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M043": {
+    "full": {
+      "hash": {
+        "sv": "92dcbaed",
+        "es": "f34a46ed"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "3cf9f9a4",
+        "es": "7832a49e"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M045": {
+    "full": {
+      "hash": {
+        "sv": "128737dc",
+        "es": "7f1bb947"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "9b7ef548",
+        "es": "d92e5baf"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "D001": {
+    "full": {
+      "hash": {
+        "sv": "e0489519",
+        "es": "720d663"
+      },
+      "spans": [],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "76fceef8",
+        "es": "be42ffa4"
+      },
+      "spans": [],
+      "complete": false
+    }
+  },
+  "D002": {
+    "full": {
+      "hash": {
+        "sv": "8c36fde2",
+        "es": "15854579"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "810890e8",
+        "es": "5bebc6b9"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "D003": {
+    "full": {
+      "hash": {
+        "sv": "f9880968",
+        "es": "d19ab2e3"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "67a2de6",
+        "es": "b1fdd547"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "D004": {
+    "full": {
+      "hash": {
+        "sv": "21e5c2f4",
+        "es": "769cde9d"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "12c23194",
+        "es": "159e1f51"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "D005": {
+    "full": {
+      "hash": {
+        "sv": "17aa32b5",
+        "es": "4887e0a0"
+      },
+      "spans": [],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "98571452",
+        "es": "4628a0e6"
+      },
+      "spans": [],
+      "complete": false
+    }
+  },
+  "D006": {
+    "full": {
+      "hash": {
+        "sv": "12f9d436",
+        "es": "9b2f8ea4"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "3100a76a",
+        "es": "5c5bc77"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "D009": {
+    "full": {
+      "hash": {
+        "sv": "816e486e",
+        "es": "f373e283"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "795af8a",
+        "es": "4e892661"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "D010": {
+    "full": {
+      "hash": {
+        "sv": "ffe683c2",
+        "es": "a42581c0"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "5d3bb413",
+        "es": "1bf07c2a"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M051": {
+    "full": {
+      "hash": {
+        "sv": "324dd137",
+        "es": "8fcd15b"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "f7baf717",
+        "es": "22aa0fd1"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M052": {
+    "full": {
+      "hash": {
+        "sv": "997f020a",
+        "es": "86e2e05d"
+      },
+      "spans": [],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "33e58408",
+        "es": "29b608ad"
+      },
+      "spans": [],
+      "complete": false
+    }
+  },
+  "M054": {
+    "full": {
+      "hash": {
+        "sv": "8cb43c42",
+        "es": "cbc2b1b9"
+      },
+      "spans": [],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "3824467",
+        "es": "282a18d8"
+      },
+      "spans": [],
+      "complete": false
+    }
+  },
+  "M056": {
+    "full": {
+      "hash": {
+        "sv": "98c9d57d",
+        "es": "85693aa8"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "6616f21b",
+        "es": "70984cac"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M057": {
+    "full": {
+      "hash": {
+        "sv": "fd032aaf",
+        "es": "e51c86c4"
+      },
+      "spans": [],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "5fdbc353",
+        "es": "347e8824"
+      },
+      "spans": [],
+      "complete": false
+    }
+  },
+  "M058": {
+    "full": {
+      "hash": {
+        "sv": "4f042ee2",
+        "es": "ee4b171"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "6eda9ce1",
+        "es": "53806676"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "M059": {
+    "full": {
+      "hash": {
+        "sv": "b580ea11",
+        "es": "c98ed229"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "6fb58c17",
+        "es": "14a4bbba"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "D013": {
+    "full": {
+      "hash": {
+        "sv": "8de7986",
+        "es": "b852b2c9"
+      },
+      "spans": [],
+      "complete": false
+    },
+    "short": {
+      "hash": {
+        "sv": "47f00f9a",
+        "es": "18015b78"
+      },
+      "spans": [],
+      "complete": false
+    }
+  },
+  "D014": {
+    "full": {
+      "hash": {
+        "sv": "d84cd3b4",
+        "es": "3dea70e9"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "e15c883e",
+        "es": "b6713087"
+      },
+      "spans": [],
+      "complete": true
+    }
+  },
+  "D015": {
+    "full": {
+      "hash": {
+        "sv": "12f91d3e",
+        "es": "3d88649"
+      },
+      "spans": [],
+      "complete": true
+    },
+    "short": {
+      "hash": {
+        "sv": "5bef6931",
+        "es": "f8ea7e88"
+      },
+      "spans": [],
+      "complete": true
+    }
+  }
+}

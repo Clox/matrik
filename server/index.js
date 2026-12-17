@@ -1,4 +1,4 @@
-import { validateInstructionSets } from "../shared/instruction-quantities.js";
+import { validateInstructionSets, validateAnnotations } from "../shared/instruction-quantities.js";
 import { readQuantityConfig, saveQuantityConfig, listQuantityVersions } from "./quantity-config.js";
 import { setQuantityConfig } from "../shared/quantity-engine.js";
 import { validRecipePreferencesPatch } from "../shared/recipe-preferences.js";
@@ -551,6 +551,8 @@ app.get("/api/admin/quantity-config/versions", sameOrigin, systemAdmin, asyncRou
   res.set("Cache-Control","no-store").json(await listQuantityVersions())));
 app.put("/api/admin/quantity-config", sameOrigin, systemAdmin, asyncRoute(async (req,res) => {
   const catalog=(await readPublishedCatalog()).catalog;
+  try { validateAnnotations(catalog, req.body.config?.annotations); }
+  catch (error) { throw Object.assign(error, { status: 422 }); }
   for (const [id,sets] of Object.entries(req.body.config?.instructions || {})) {
     const recipe=catalog.recipes.find(r=>r.id===id);
     if (!recipe) throw Object.assign(new Error("Recept saknas."),{status:422});

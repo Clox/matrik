@@ -1,3 +1,4 @@
+import RecipeThumbnail from "./RecipeThumbnail.jsx";
 import QuantityAdmin from "./QuantityAdmin.jsx";
 import { setQuantityConfig } from "../shared/quantity-engine.js";
 import RecipeLibrary from "./RecipeLibrary.jsx";
@@ -3275,15 +3276,7 @@ function App() {
               >
                 <div className="thumb">
                   {r.id.slice(-2)}
-                  <img
-                    src={`${recipeImageUrl(r, "thumb")}${imageRefresh[r.id] ? `&refresh=${imageRefresh[r.id]}` : ""}`}
-                    alt=""
-                    loading="lazy"
-                    style={displayImageStyle(r.webImageFocus)}
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
-                  />
+                  <RecipeThumbnail recipe={r} eager refresh={imageRefresh[r.id]} />
                 </div>
                 <div className="recipe-item-copy">
                   <strong>{recipeName(r)}</strong>

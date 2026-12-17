@@ -1,4 +1,5 @@
 import React from "react";
+import RecipeThumbnail from "./RecipeThumbnail.jsx";
 import { LayoutGrid, List, Utensils, IceCreamBowl } from "lucide-react";
 import { t } from "./language.jsx";
 import { recipeName, ingredientName } from "./catalog-language.js";
@@ -15,14 +16,8 @@ export function RecipeMetadata({ recipe, catalog }) {
 }
 
 function LibraryImage({ recipe, view, index }) {
-  const preferred=recipeImageUrl(recipe, view === "cards" ? "display" : "thumb");
-  return <img key={preferred} src={preferred} alt="" loading={index < 4 ? "eager" : "lazy"} decoding="async"
-    style={displayImageStyle(recipe.webImageFocus)} onError={event => {
-      const image=event.currentTarget;
-      if (!image.dataset.fallback && view === "cards") {
-        image.dataset.fallback="true"; image.src=recipeImageUrl(recipe,"thumb");
-      } else image.dataset.failed="true";
-    }} />;
+  return <RecipeThumbnail recipe={recipe} size={view === "cards" ? "display" : "thumb"}
+    eager={view === "list" || index < 4} />;
 }
 
 export default function RecipeLibrary({ recipes, matches, catalog, view, onView, onOpen }) {

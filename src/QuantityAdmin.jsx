@@ -5,7 +5,11 @@ import {
   purchaseQuantity,
   setQuantityConfig,
   defaultQuantityConfig,
+  formatKitchenQuantity,
+  profileFor,
 } from "../shared/quantity-engine.js";
+import { packagesToBuy } from "../shared/shopping-list.js";
+import { measure } from "../shared/quantity-engine.js";
 import { ingredientCost } from "../shared/pricing.js";
 import { validateQuantityConfig } from "../shared/quantity-validation.js";
 
@@ -35,8 +39,9 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
   const [overrideProfile, setOverrideProfile] = useState("half");
   const [servings, setServings] = useState(3);
   const [home, setHome] = useState(0);
+  const [packageSize, setPackageSize] = useState("");
   const [advanced, setAdvanced] = useState(() =>
-    JSON.stringify(draft.instructions, null, 2),
+    JSON.stringify({ instructions: draft.instructions, annotations: draft.annotations || {}, ingredientReviews: draft.ingredientReviews }, null, 2),
   );
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState(false);
@@ -51,7 +56,7 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
   }
   function restoreDraft(config) {
     setDraft(structuredClone(config));
-    setAdvanced(JSON.stringify(config.instructions, null, 2));
+    setAdvanced(JSON.stringify({ instructions: config.instructions, annotations: config.annotations || {}, ingredientReviews: config.ingredientReviews }, null, 2));
     setMessage("Tidigare version inläst som utkast.");
   }
 
@@ -127,7 +132,8 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
   function applyAdvanced() {
     try {
       const data = JSON.parse(advanced);
-      const next = { ...draft, instructions: data };
+      const next = data.instructions ? { ...draft, instructions: data.instructions, annotations: data.annotations || {},
+        ingredientReviews: data.ingredientReviews || draft.ingredientReviews } : { ...draft, instructions: data };
       const problems = validateQuantityConfig(next);
       if (problems.length) throw new Error(problems.join(" "));
       setDraft(next);
@@ -263,6 +269,18 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
             ))}
           </div>
         )}
+        {draft.roundingBands?.[profile] && <fieldset>
+          <legend>Avrundningsintervall i profilens basenhet</legend>
+          {draft.roundingBands[profile].map((band, index) => <div className="quantity-fields" key={index}>
+            {["below", "step", "deviation"].filter(k => k !== "below" || band.below != null).map(k =>
+              <label key={k}>{{ below: "Under", step: "Steg", deviation: "Högsta relativa avvikelse" }[k]}
+                <input type="number" min="0" step="any" value={band[k]} onChange={e => setDraft(d => ({
+                  ...d, roundingBands: { ...d.roundingBands, [profile]: d.roundingBands[profile].map((b, n) =>
+                    n === index ? { ...b, [k]: Number(e.target.value) } : b) }
+                }))} />
+              </label>)}
+          </div>)}
+        </fieldset>}
         <label>
           Sök ingrediens
           <input value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -362,35 +380,37 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
             />
           </label>
         </div>
+        <label>Förpackningsstorlek, om känd
+          <input value={packageSize} placeholder="500 g" onChange={e => setPackageSize(e.target.value)} />
+        </label>
         {result && (
           <dl>
-            <dt>Ingrediens</dt>
-            <dd>{selectedLine.name}</dd>
+            <dt>Ingrediens</dt><dd>{selectedLine.name}</dd>
+            <dt>Vald profil</dt><dd>{result.profile}</dd>
+            <dt>Tillämpad regel</dt><dd>{{fixed:"Fast mängd", original:"Grundrecept", exact:"Exakt", rounded:"Avrundning"}[result.rule]}</dd>
             {[
-              ["Grundmängd", result.base],
-              ["Exakt", result.exact],
-              ["Tillagning och inventering", result.practical],
-              ["Återstår", Math.max(0, result.practical - Number(home))],
-              [
-                "Köp",
-                purchaseQuantity(
-                  Math.max(0, result.practical - Number(home)),
-                  selectedLine.unit,
-                  draft.profiles[result.profile],
-                ),
-              ],
-            ].map(([label, n]) => (
-              <React.Fragment key={label}>
-                <dt>{label}</dt>
-                <dd>
-                  {formatQuantity(n)} {selectedLine.unit}
-                </dd>
-              </React.Fragment>
-            ))}
+              ["Ursprunglig mängd", result.base],
+              ["Exakt skalad mängd", result.exact],
+              ["Praktisk mängd", result.practical],
+              ["Inventeringsbehov", result.practical],
+              ["Registrerad tillgång", Math.max(0, Number(home) || 0)],
+              ["Återstående behov", Math.max(0, result.practical - Number(home))],
+              ["Inköpsmängd", purchaseQuantity(Math.max(0, result.practical - Number(home)), selectedLine.unit, draft.profiles[result.profile])],
+            ].map(([label, n]) => <React.Fragment key={label}>
+              <dt>{label}</dt><dd>{formatKitchenQuantity(n, selectedLine.unit, profileFor(selectedLine, selectedRecipe, draft))}</dd>
+            </React.Fragment>)}
+            <dt>Presenterad mängd</dt><dd>{formatKitchenQuantity(result.practical, selectedLine.unit, profileFor(selectedLine, selectedRecipe, draft))}</dd>
+            {(() => {
+              const remaining = Math.max(0, result.practical - Math.max(0, Number(home) || 0));
+              const buy = purchaseQuantity(remaining, selectedLine.unit, draft.profiles[result.profile]);
+              const packs = packagesToBuy({ unit: selectedLine.unit, family: measure(selectedLine.unit).family,
+                sources: [{ packageSize }] }, buy);
+              return packs && <><dt>Förpackningar</dt><dd>{packs.count} × {packs.size}</dd></>;
+            })()}
             {estimated?.status === "priced" && (
               <>
                 <dt>Uppskattad tillagningskostnad</dt>
-                <dd>{formatQuantity(estimated.amount)} kr</dd>
+                <dd>{formatQuantity(estimated.amount, "sv", 2)} kr</dd>
               </>
             )}
           </dl>

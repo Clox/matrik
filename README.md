@@ -119,3 +119,8 @@ Publicerade recept och originalbilder lagras i `.local/published/`. Normal recep
 ## Tester
 
 `npm test` provar Sheet-mappning inklusive förberedelser, mängdskalning, kortvalidering och PNG-rendering i tryckstorlek. `npm run build` kontrollerar frontend. Ett riktigt end-to-end-test mot Google kräver dina privata OAuth-uppgifter och tillgång till arket; de följer inte med repot.
+
+## Mängdhantering
+
+Mängdmodell, registergranskning och verifiering beskrivs i
+[granskningsunderlaget för omgång 2](docs/granskning-mangder-omgang2-2026-12-17/ARKITEKTUR.md).

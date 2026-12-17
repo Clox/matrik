@@ -41,7 +41,10 @@ export function cardIngredientName(line) {
 
 export function grammaticalUnit(unit, quantity) {
   const text = String(unit || "");
-  if (text.toLowerCase() === "burk" && Number(quantity) !== 1) return "burkar";
+  const pairs = [["burk", "burkar"], ["påse", "påsar"], ["flaska", "flaskor"],
+    ["kartong", "kartonger"], ["klyfta", "klyftor"], ["skiva", "skivor"]];
+  const pair = pairs.find(forms => forms.includes(text.toLowerCase()));
+  if (pair && Number.isFinite(Number(quantity))) return pair[Number(quantity) < 2 ? 0 : 1];
   return text;
 }
 
@@ -71,9 +74,9 @@ export function ingredientListLine(line) {
     !String(line.note || "").includes("Alternativ:");
   if (singleCarrot)
     return `1 morot${line.required === false ? " (valfri)" : ""}${line.note ? ` – ${line.note}` : ""}`;
-  const unit = repeatedKit
+  const unit = repeatedKit || line.omitUnit
     ? ""
-    : `${grammaticalUnit(line.unit, line.quantity)} `;
+    : `${grammaticalUnit(line.unit, line.numericQuantity ?? line.quantity)} `;
   const name = label.charAt(0).toLocaleLowerCase("sv-SE") + label.slice(1);
   return `${line.quantity} ${unit}${name}${line.note ? ` – ${line.note}` : ""}`;
 }

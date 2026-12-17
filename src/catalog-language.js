@@ -21,7 +21,7 @@ export function ingredientName(item, language = displayLanguage()) {
 
 export function displayMeasure(amount, unit, language = displayLanguage()) {
   if (language !== "es") return { amount, unit };
-  const labels = { g: "g", kg: "kg", ml: "ml", l: "l", tsk: "cdta.", msk: "cda.", st: "ud.", klyftor: "dientes", klyfta: "diente", skivor: "tajadas", skiva: "tajada", burk: "lata", burkar: "latas", nypa: "pizca" };
+  const labels = { g: "g", kg: "kg", ml: "ml", l: "l", krm: "ml", tsk: "cdta.", msk: "cda.", st: "ud.", klyftor: "dientes", klyfta: "diente", skivor: "rebanadas", skiva: "rebanada", burk: "lata", burkar: "latas", nypa: "pizca" };
   if (unit === "dl" || unit === "cl") {
     const text = String(amount);
     const match = /^(ca )?([0-9]+(?:[,.][0-9]+)?)$/.exec(text);
@@ -33,7 +33,20 @@ export function displayMeasure(amount, unit, language = displayLanguage()) {
 }
 
 export function cookingIngredientLine(line, language = displayLanguage()) {
-  if (language !== "es") return ingredientListLine(line);
+  if (language !== "es") {
+    const forms = {
+      "3": ["Gul lök", "Gula lökar"], "12": ["Gurka", "Gurkor"],
+      "13": ["Paprika", "Paprikor"], "19": ["Rödlök", "Rödlökar"],
+      "22": ["Morot", "Morötter"], "34": ["Tomat", "Tomater"],
+      "36": ["Citron", "Citroner"], "40": ["Ägg", "Ägg"],
+      "46": ["Grillkorv", "Grillkorvar"], "64": ["Palsternacka", "Palsternackor"],
+      "85": ["Lime", "Lime"], "104": ["Lagerblad", "Lagerblad"],
+    };
+    const form = forms[line.ingredientId];
+    return ingredientListLine(line.unit === "st" && form
+      ? { ...line, name: form[(line.numericQuantity ?? Number(line.quantity)) >= 2 ? 1 : 0], omitUnit: true }
+      : line);
+  }
   const { amount, unit } = displayMeasure(line.quantity, line.unit, language);
   let name = ingredientName(line, language);
   if (line.unit === "st") {
@@ -60,14 +73,14 @@ export function cookingIngredientLine(line, language = displayLanguage()) {
       "177": ["mazorca de maíz", "mazorcas de maíz"],
       "180": ["aguacate", "aguacates"], "182": ["lámina de gelatina", "láminas de gelatina"],
     };
-    name = countNames[line.ingredientId]?.[Number(amount) > 1 ? 1 : 0] || name;
+    name = countNames[line.ingredientId]?.[(line.numericQuantity ?? Number(amount)) > 1 ? 1 : 0] || name;
   }
   const alternatives = (line.alternatives || []).filter((item) => item?.ingredientId).map(item => ingredientName(item, language));
   if (alternatives.length) name += ` / ${alternatives.join(" / ")}`;
   if (line.required === false || line.required === "Nej") name += " (opcional)";
   const note = catalogText(line.note, language);
-  const displayedUnit = line.unit === "st" ? "" : /^(diente|dientes)$/.test(unit) && name.toLocaleLowerCase("es") === "ajo" ? `${unit} de` : unit;
-  return `${amount} ${displayedUnit ? `${displayedUnit} ` : ""}${name.toLocaleLowerCase("es")}${note ? ` – ${note}` : ""}`;
+  const displayedUnit = line.unit === "st" ? "" : `${unit} de`;
+  return `${String(amount).replace(/^ca /, "aprox. ")} ${displayedUnit ? `${displayedUnit} ` : ""}${name.toLocaleLowerCase("es")}${note ? ` – ${note}` : ""}`;
 }
 
 export function catalogText(text, language = displayLanguage()) {

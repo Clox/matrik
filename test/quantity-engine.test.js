@@ -192,8 +192,8 @@ test("instruktionsandelar och rester följer samma mängd på svenska och spansk
     "Tillsätt 2 dl.",
   ]);
   assert.deepEqual(renderQuantitySteps(r, steps, 8, "es"), [
-    "Usa 6 dl.",
-    "Añade 2 dl.",
+    "Usa 600 ml.",
+    "Añade 200 ml.",
   ]);
   assert.throws(
     () => renderQuantitySteps(r, [...steps, steps[0]], 8, "sv"),

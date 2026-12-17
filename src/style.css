@@ -5261,3 +5261,19 @@ select:not([multiple]) {
 .quantity-admin :is(input:not([type="checkbox"]), select, textarea) { width: 100%; }
 .quantity-admin label.check { display: flex; align-items: center; gap: 8px; }
 .quantity-admin input[type="checkbox"] { accent-color: #365b3d; flex: none; }
+
+.cooking-portions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px;
+  border: 1px solid var(--border, #ced9cd);
+  border-radius: 12px;
+  background: #edf2eb;
+}
+.cooking-portions button { min-width: 44px; min-height: 44px; font-size: 1.25rem; }
+.cooking-portions input { min-height: 44px; width: 68px; border-radius: 8px; }
+.cooking-portions :focus-visible { outline: 2px solid #365b3d; outline-offset: 2px; }
+.cooking-portions span { padding-right: 8px; }
+
+.recipe-image-fallback { display: grid; place-items: center; width: 100%; height: 100%; color: #53654f; background: #e4e9dc; }

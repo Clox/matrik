@@ -1,12 +1,13 @@
 import { database, transaction } from "./db.js";
 import { defaultQuantityConfig } from "../shared/quantity-engine.js";
 import { validateQuantityConfig } from "../shared/quantity-validation.js";
+import { upgradeQuantityConfig } from "../shared/quantity-config-upgrade.js";
 export async function readQuantityConfig() {
   const { rows } = await database().query(
     "SELECT revision, configuration FROM quantity_config_versions ORDER BY revision DESC LIMIT 1",
   );
   return rows.length
-    ? { revision: Number(rows[0].revision), config: rows[0].configuration }
+    ? { revision: Number(rows[0].revision), config: upgradeQuantityConfig(rows[0].configuration, defaultQuantityConfig) }
     : { revision: 0, config: defaultQuantityConfig };
 }
 export async function saveQuantityConfig(revision, config, accountId) {
@@ -36,7 +37,7 @@ export async function listQuantityVersions() {
   );
   return rows.map((row) => ({
     revision: Number(row.revision),
-    config: row.configuration,
+    config: upgradeQuantityConfig(row.configuration, defaultQuantityConfig),
     createdAt: row.created_at,
   }));
 }
