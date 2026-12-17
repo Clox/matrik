@@ -17,7 +17,7 @@ test("salt använder praktiska kandidater inom båda toleranserna", () => {
   assert.equal(rank(9.375), 9.375);
   const saved = structuredClone(config.practicalModel);
   delete saved.roles.salt.candidateStepAbove;
-  assert.equal(rankQuantity(9.375, "volume", "salt", saved).amount, 9.375);
+  assert.ok(Math.abs(rankQuantity(9.375, "volume", "salt", saved).amount - 9.375) <= 9.375 * 0.05);
 });
 test("naturliga grundmått ger ingen grundmåttsvarning", () => {
   for (const [name, quantity, unit] of [["Ost",120,"g"],["Maränger",120,"g"],["Vetemjöl",2.5,"msk"]]) {

@@ -10,6 +10,7 @@ import seedMeasures from "../data/price-measures.json" with { type: "json" };
 
 export { unitMeasure } from "./quantity-engine.js";
 import { unitMeasure, quantityConfig, convertQuantity, purchaseQuantity } from "./quantity-engine.js";
+import { packageGrams } from "./culinary-quantity.js";
 // Existing ingredient-specific price estimates remain available.
 export const ingredientMeasures = seedMeasures;
 export function pricePerBase(reference) {
@@ -30,6 +31,7 @@ export function ingredientCost(
   unit,
   ingredientId = "",
   measures = ingredientMeasures,
+  options = {},
 ) {
   if (!reference) return { status: "missing-price" };
   const perBase = pricePerBase(reference);
@@ -41,6 +43,22 @@ export function ingredientCost(
   if (!usedUnit) return { status: "conversion-needed" };
   let baseAmount = Number(amount) * usedUnit.factor;
   let estimatedConversion = false;
+  const pkg = (quantityConfig().culinary?.packages || []).find(p =>
+    p.ingredientId === String(ingredientId) && p.kind === "product" &&
+    p.source === reference.url && p.market === quantityConfig().culinary.market);
+  const basis = options.basis || "net";
+  if (pkg && usedUnit.family === "mass") {
+    const usedG = packageGrams(pkg, basis);
+    const pricedG = packageGrams(pkg, pkg.pricedBasis || "net");
+    const isPack = ["bag", "can", "packet", "kit", "bottle", "carton"].includes(pricedUnit.family);
+    const isWeight = pricedUnit.family === "mass" &&
+      Math.abs(Number(reference.amount) * pricedUnit.factor - pricedG) < 1e-8;
+    if (usedG && pricedG && (isPack || isWeight)) {
+      const pricePerPackage = isPack ? Number(reference.price) / Number(reference.amount) :
+        Number(reference.price);
+      return { status: "priced", amount: baseAmount / usedG * pricePerPackage };
+    }
+  }
   if (usedUnit.family !== pricedUnit.family) {
     // A package weight belongs to the priced product, never to the ingredient
     // in general. The seed remains available when a published price file is used.
@@ -96,6 +114,7 @@ export function recipeCost(
             selected.unit,
             ingredientId,
             measures,
+            { basis: selected.quantityBasis },
           );
     if (result.status === "priced") known += result.amount;
     else
@@ -167,7 +186,8 @@ export function purchaseCost(entries, prices={}, measures=ingredientMeasures) {
       const size=convertQuantity(Number(pack[1].replace(",",".")),pack[2],item.unit);
       if (size>0) amount=Math.ceil(amount/size-1e-10)*size;
     }
-    const result=ingredientCost(prices[item.ingredientId],amount,item.unit,item.ingredientId,measures);
+    const result=ingredientCost(prices[item.ingredientId],amount,item.unit,item.ingredientId,measures,
+      { basis: item.commercialPackage?.basis || item.sources?.[0]?.basis });
     if (result.status==="priced") known+=result.amount;
     else gaps.push({name:item.name,status:result.status});
   }

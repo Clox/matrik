@@ -280,7 +280,8 @@ export function shoppingList(recipes, plan, options = {}) {
         if (converted != null) { amount = converted; normalizedUnit = conversion.to; }
       }
       const normalizedMetric = measure(normalizedUnit);
-      const key = `${identity}|${normalizedMetric.family}`;
+      const basis = selected.quantityBasis || quantityConfig().culinary?.ingredients?.[ingredientId]?.basis || "net";
+      const key = `${identity}|${normalizedMetric.family}` + (basis === "drained" ? "|drained" : "");
       if (!groups.has(key))
         groups.set(key, {
           key,
@@ -296,7 +297,6 @@ export function shoppingList(recipes, plan, options = {}) {
       const preference = options.packagePreferences?.[ingredientId] || {};
       const selectedPackage = normalizedMetric.family === "mass"
         ? commercialPackage(quantityConfig(), ingredientId, { market: options.market, ...preference }) : null;
-      const basis = selected.quantityBasis || quantityConfig().culinary?.ingredients?.[ingredientId]?.basis || "net";
       const commercial = selectedPackage && packageGrams(selectedPackage, basis)
         ? { ...selectedPackage, basis } : null;
       if (!group.packageConflict && commercial) {

@@ -28,7 +28,12 @@ export function roleFor(line, recipe, policy, model) {
   if (quantityRoles.includes(ingredientRole)) return { role: ingredientRole, source: "ingredient" };
   const name = String(line.name || "").toLowerCase();
   const dish = String(recipe?.name || "").toLowerCase();
-  if (/salt/.test(name) && /salt/.test(name.replace(/saltad|saltat/g, ""))) return { role: "salt", source: "ingredient" };
+  if (/^salt$|^(?:fint|grovt|havssalt|flingsalt|bordssalt|koksalt)(?:\s|$)/.test(name)) {
+    const context = String(recipe?.recipe || "").toLowerCase();
+    const sensitive = /konserver|inlägg|ferment|mjölksyr|rimma|rimmad|saltlag|saltning|surdeg|jäsa|jäsning|brödbak|\b(?:bröd|brödet|deg|degen|jäst)\b/.test(dish + " " + context) ||
+      recipe?.quantityUsage === "preservation" || recipe?.quantityUsage === "fermentation";
+    return { role: sensitive ? "precise" : "salt", source: sensitive ? "context" : "ingredient" };
+  }
   if (/bakpulver|bikarbonat|jäst|jässt|gelatin/.test(name)) return { role: "leavening", source: "ingredient" };
   if (policy === "egg" && /köttbull|biff|färslimpa|bind/.test(dish)) return { role: "binder", source: "context" };
   if (policy === "egg" && !/kokt|stekt ägg|ägg till frukost/.test(dish)) return { role: "precise", source: "conservative" };

@@ -172,6 +172,165 @@
         "scaling": "Proportionell"
       },
       "reason": "Innehållet kan delas i receptet. Hela förpackningar avrundas vid inköp; okänd storlek kräver separat underlag."
+    },
+    {
+      "recipe": "M006",
+      "ingredient": "42",
+      "before": {
+        "quantity": 2,
+        "unit": "kit",
+        "scaling": "Proportionell",
+        "packageSize": "ca 550–600 g per kit",
+        "purchaseUnit": "",
+        "purchaseNote": "Två kit ger två plåtpizzor för cirka 4 portioner."
+      },
+      "after": {
+        "quantity": 1200,
+        "unit": "g",
+        "scaling": "Proportionell",
+        "packageSize": "",
+        "purchaseUnit": "kit",
+        "purchaseNote": "",
+        "quantityBasis": "net",
+        "packageReferenceId": "pizza-monte-castello-600"
+      },
+      "reason": "Två referenskit ger 800 g deg och 400 g sås."
+    },
+    {
+      "recipe": "M007",
+      "ingredient": "14",
+      "before": {
+        "quantity": 1,
+        "unit": "påse",
+        "scaling": "Hela enheter",
+        "rounding": "Uppåt",
+        "purchaseUnit": "påse",
+        "packageSize": "",
+        "purchaseNote": "Skalas i hela påsar."
+      },
+      "after": {
+        "quantity": 28,
+        "unit": "g",
+        "scaling": "Proportionell",
+        "rounding": "Normal",
+        "purchaseUnit": "påse",
+        "packageSize": "",
+        "purchaseNote": "",
+        "quantityBasis": "net",
+        "packageReferenceId": "taco-santa-maria-mild-28"
+      },
+      "reason": "28 g till 500 g färs enligt dokumenterad 28 g-referens. Innehållet skalas proportionellt."
+    },
+    {
+      "recipe": "M031",
+      "ingredient": "92",
+      "before": {
+        "quantity": 2,
+        "unit": "burkar",
+        "scaling": "Hela enheter",
+        "packageSize": "ca 380 g per burk",
+        "purchaseNote": "Avrunnen vikt cirka 230 g per burk.",
+        "rounding": "Uppåt",
+        "purchaseUnit": ""
+      },
+      "after": {
+        "quantity": 460,
+        "unit": "g",
+        "scaling": "Proportionell",
+        "rounding": "Normal",
+        "packageSize": "",
+        "purchaseUnit": "burk",
+        "purchaseNote": "",
+        "quantityBasis": "drained",
+        "packageReferenceId": "kidney-garant-380"
+      },
+      "reason": "Två referensburkar ger 460 g avrunna bönor."
+    },
+    {
+      "recipe": "M045",
+      "ingredient": "105",
+      "before": {
+        "quantity": 2,
+        "unit": "burkar",
+        "scaling": "Hela enheter",
+        "packageSize": "ca 380 g per burk",
+        "purchaseNote": "Konserverade, cirka 230 g avrunnen vikt per burk.",
+        "rounding": "Uppåt",
+        "purchaseUnit": ""
+      },
+      "after": {
+        "quantity": 460,
+        "unit": "g",
+        "scaling": "Proportionell",
+        "rounding": "Normal",
+        "packageSize": "",
+        "purchaseUnit": "burk",
+        "purchaseNote": "",
+        "quantityBasis": "drained",
+        "packageReferenceId": "chickpea-garant-380"
+      },
+      "reason": "Två referensburkar ger 460 g avrunna kikärter."
+    },
+    {
+      "recipe": "M043",
+      "ingredient": "57",
+      "before": {
+        "quantity": 800,
+        "unit": "g",
+        "packageSize": "ca 1 kg per påse",
+        "purchaseUnit": ""
+      },
+      "after": {
+        "quantity": 800,
+        "unit": "g",
+        "packageSize": "",
+        "purchaseUnit": "påse",
+        "quantityBasis": "net",
+        "packageReferenceId": "fries-felix-900"
+      },
+      "reason": "Receptet använder 800 g pommes. Referenspåsen innehåller 900 g."
+    },
+    {
+      "recipe": "M035",
+      "ingredient": "100",
+      "before": {
+        "quantity": 400,
+        "unit": "g",
+        "packageSize": "ca 400 g per burk",
+        "purchaseNote": "Köp konservburk med ananasspad; spara cirka 1 dl spad per 400 g till såsen.",
+        "note": "Konserverad ananas med spad.",
+        "purchaseUnit": ""
+      },
+      "after": {
+        "quantity": 400,
+        "unit": "g",
+        "packageSize": "",
+        "purchaseUnit": "burk",
+        "purchaseNote": "",
+        "note": "Konserverad ananas med spad.",
+        "quantityBasis": "net",
+        "packageReferenceId": "pineapple-eldorado-567"
+      },
+      "reason": "400 g konserverad ananas inklusive spad. Spara cirka 1 dl av spadet per 400 g konserv till såsen."
+    },
+    {
+      "recipe": "M056",
+      "ingredient": "14",
+      "before": {
+        "quantity": 1,
+        "unit": "msk",
+        "scaling": "Proportionell",
+        "purchaseUnit": ""
+      },
+      "after": {
+        "quantity": 8.4,
+        "unit": "g",
+        "scaling": "Proportionell",
+        "quantityBasis": "net",
+        "purchaseUnit": "påse",
+        "packageReferenceId": "taco-santa-maria-mild-28"
+      },
+      "reason": "En matsked motsvarar uppskattningsvis 8,4 g enligt dokumenterad skedvikt."
     }
   ],
   "textChanges": [

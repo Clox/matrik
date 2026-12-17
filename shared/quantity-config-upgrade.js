@@ -5,7 +5,7 @@ import previousCulinaryPolicies from "../data/quantity-v3-culinary-policies.json
 // Keep saved administrator changes while adopting defaults for untouched fields.
 export function upgradeQuantityConfig(saved, defaults) {
   const result = upgradeLegacyQuantityConfig(saved, defaults);
-  if (!result || result.version !== 4 || result.qualityStandardRevision !== 1) return result;
+  if (!result || result.version !== 4 || ![1, 2].includes(result.qualityStandardRevision)) return result;
   const upgraded = structuredClone(result);
   const salt = upgraded.practicalModel?.roles?.salt;
   // Adopt the new directional allowance only for the untouched V5 default.
@@ -16,9 +16,18 @@ export function upgradeQuantityConfig(saved, defaults) {
     salt.candidateStep = structuredClone(defaults.practicalModel.roles.salt.candidateStep);
     salt.candidateStepAbove = structuredClone(defaults.practicalModel.roles.salt.candidateStepAbove);
   }
+  if (result.qualityStandardRevision === 2 && salt?.overRelative === 0.03 &&
+      salt.overAbsolute?.volume === 0.25 && salt.relative === 0.05) {
+    salt.overRelative = defaults.practicalModel.roles.salt.overRelative;
+    salt.overAbsolute.volume = defaults.practicalModel.roles.salt.overAbsolute.volume;
+  }
   for (const pkg of defaults.culinary?.packages || []) {
-    if (pkg.kind === "product" && !upgraded.culinary?.packages?.some(p => p.id === pkg.id))
-      upgraded.culinary?.packages?.push(structuredClone(pkg));
+    const savedPackage = upgraded.culinary?.packages?.find(p => p.id === pkg.id);
+    if (pkg.kind === "product" && !savedPackage) upgraded.culinary?.packages?.push(structuredClone(pkg));
+    else if (savedPackage && savedPackage.source === pkg.source && savedPackage.netG === pkg.netG) {
+      for (const field of ["componentsG", "pricedBasis"])
+        if (savedPackage[field] == null && pkg[field] != null) savedPackage[field] = structuredClone(pkg[field]);
+    }
   }
   upgraded.qualityStandardRevision = defaults.qualityStandardRevision;
   return upgraded;

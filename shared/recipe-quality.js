@@ -140,7 +140,7 @@ export function checkRecipe(recipe, options = {}) {
         }
       }
       if (options.prices && l.purchaseMode !== "Utelämna" && !qualitative) {
-        const cost = ingredientCost(options.prices[ingredientId], Number(l.quantity), l.unit, ingredientId);
+        const cost = ingredientCost(options.prices[ingredientId], Number(l.quantity), l.unit, ingredientId, undefined, { basis: l.quantityBasis });
         if (cost.status !== "priced") add("price-missing", "warning", "Kostnad kan inte beräknas: " + cost.status, d);
       }
     }

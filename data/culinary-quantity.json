@@ -1740,7 +1740,11 @@
       "netG": 600,
       "drainedG": null,
       "kind": "product",
-      "source": "https://www.mathem.se/se/products/7956-monte-castello-pizzakit/"
+      "source": "https://www.mathem.se/se/products/7956-monte-castello-pizzakit/",
+      "componentsG": {
+        "dough": 400,
+        "sauce": 200
+      }
     },
     {
       "id": "chips-santa-maria-185",
@@ -1800,7 +1804,8 @@
       "netG": 567,
       "drainedG": 340,
       "kind": "product",
-      "source": "https://www.mathem.se/se/products/5387-eldorado-ananas-bitar/"
+      "source": "https://www.mathem.se/se/products/5387-eldorado-ananas-bitar/",
+      "pricedBasis": "drained"
     },
     {
       "id": "curry-spicefield-480",
@@ -1821,6 +1826,16 @@
       "drainedG": null,
       "kind": "product",
       "source": "https://www.mathem.se/se/products/7582-garant-tacosas-mild/"
+    },
+    {
+      "id": "tacosauce-santa-maria-medium-230",
+      "ingredientId": "17",
+      "market": "sv-SE",
+      "productId": "santa-maria-medium-230",
+      "netG": 230,
+      "drainedG": null,
+      "kind": "product",
+      "source": "https://www.mathem.se/se/products/7617-santa-maria-tacosas-medium/"
     }
   ],
   "legacyReferences": {
@@ -1838,11 +1853,11 @@
       "fromUnit": "burk",
       "fromAmount": 1,
       "amount": 230,
-      "unit": "ml",
+      "unit": "g",
       "basis": "net",
       "estimated": true,
-      "source": "https://www.recepten.se/info/tacosas.html",
-      "reference": "230 g burk; 100 g per dl"
+      "source": "https://www.santamariaworld.com/se/produkter/taco-sauce-medium/",
+      "reference": "Santa Maria Taco Sauce Medium 230 g per burk."
     },
     "M031:92": {
       "fromUnit": "burkar",

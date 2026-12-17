@@ -111,7 +111,7 @@ export function convertQuantity(amount, from, to, conversion = null) {
 // Steps are expressed in the profile's base unit. Tolerance is relative.
 export const defaultQuantityConfig = {
   version: 4,
-  qualityStandardRevision: 2,
+  qualityStandardRevision: 3,
   practicalModel,
   culinary: culinaryDefaults,
   profiles: {

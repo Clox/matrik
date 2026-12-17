@@ -68,7 +68,7 @@ test("ris använder dokumenterat volymmått endast för angiven rissort", () => 
 test("äldre förpackningsmått kräver en uttrycklig receptreferens", () => {
   const raw={id:"M007",ingredients:[line("14",1,"påse"),line("17",1,"burk"),line("18",1,"påse")]};
   const projected=publicRecipe(raw);
-  assert.deepEqual(projected.ingredients.map(x=>[x.quantity,x.unit]),[[28,"g"],[230,"ml"],[1,"påse"]]);
+  assert.deepEqual(projected.ingredients.map(x=>[x.quantity,x.unit]),[[28,"g"],[230,"g"],[1,"påse"]]);
   assert.equal(raw.ingredients[0].unit,"påse");
   assert.ok(projected.ingredients[0].quantityReference.source);
   assert.equal(publicRecipe({...raw,id:"M999"}).ingredients[0].unit,"påse");

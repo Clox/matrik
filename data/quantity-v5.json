@@ -204,12 +204,16 @@
         "volume": 0.625,
         "count": 0
       },
-      "candidateStep": { "volume": 1.25 },
-      "candidateStepAbove": { "volume": 0.25 },
-      "overRelative": 0.03,
+      "candidateStep": {
+        "volume": 1.25
+      },
+      "candidateStepAbove": {
+        "volume": 0.25
+      },
+      "overRelative": 0.05,
       "overAbsolute": {
         "mass": 1,
-        "volume": 0.25,
+        "volume": 0.625,
         "count": 0
       }
     },

@@ -26,7 +26,7 @@ test("granskningen är källskyddad och kan upprepas utan fler ändringar", () =
   const original = fixture(), snapshot = structuredClone(original);
   const first = applyEditorialReview(original, plan);
   assert.deepEqual(original, snapshot);
-  assert.equal(first.changes.length, 28);
+  assert.equal(first.changes.length, 34);
   assert.equal(applyEditorialReview(first.catalog, plan).changes.length, 0);
   const changed = fixture();
   changed.recipes[0].ingredients[0].quantity = 999;
