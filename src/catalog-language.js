@@ -6,31 +6,36 @@ import { recipeSearchResult } from "./catalog-search.js";
 
 export const displayLanguage = () => typeof document !== "undefined" && document.documentElement.lang === "es" ? "es" : "sv";
 
-export function recipeName(recipe, short = false) {
+export function recipeName(recipe, short = false, language = displayLanguage()) {
   if (!recipe) return "";
   const swedish = short ? recipe.shortName || recipe.name : recipe.name;
-  if (displayLanguage() !== "es") return swedish || "";
+  if (language !== "es") return swedish || "";
   return recipeTitles[recipe.id]?.[short ? 1 : 0] || swedish || "";
 }
 
-export function ingredientName(item) {
+export function ingredientName(item, language = displayLanguage()) {
   if (!item) return "";
-  if (displayLanguage() !== "es") return item.name || "";
+  if (language !== "es") return item.name || "";
   return ingredientNames[item.ingredientId] || item.name || "";
 }
 
-export function displayMeasure(amount, unit) {
-  if (displayLanguage() !== "es") return { amount, unit };
+export function displayMeasure(amount, unit, language = displayLanguage()) {
+  if (language !== "es") return { amount, unit };
   const labels = { g: "g", kg: "kg", ml: "ml", l: "l", tsk: "cdta.", msk: "cda.", st: "ud.", klyftor: "dientes", klyfta: "diente", skivor: "tajadas", skiva: "tajada", burk: "lata", burkar: "latas", nypa: "pizca" };
-  if (unit === "dl") return { amount: Number(amount) * 100, unit: "ml" };
-  if (unit === "cl") return { amount: Number(amount) * 10, unit: "ml" };
+  if (unit === "dl" || unit === "cl") {
+    const text = String(amount);
+    const match = /^(ca )?([0-9]+(?:[,.][0-9]+)?)$/.exec(text);
+    if (!match) return { amount, unit };
+    const converted = Number(match[2].replace(",", ".")) * (unit === "dl" ? 100 : 10);
+    return { amount: typeof amount === "string" ? (match[1] || "") + new Intl.NumberFormat("es", { maximumFractionDigits: 4 }).format(converted) : converted, unit: "ml" };
+  }
   return { amount, unit: labels[unit] || unit };
 }
 
-export function cookingIngredientLine(line) {
-  if (displayLanguage() !== "es") return ingredientListLine(line);
-  const { amount, unit } = displayMeasure(line.quantity, line.unit);
-  let name = ingredientName(line);
+export function cookingIngredientLine(line, language = displayLanguage()) {
+  if (language !== "es") return ingredientListLine(line);
+  const { amount, unit } = displayMeasure(line.quantity, line.unit, language);
+  let name = ingredientName(line, language);
   if (line.unit === "st") {
     const countNames = {
       "3": ["cebolla amarilla", "cebollas amarillas"], "22": ["zanahoria", "zanahorias"],
@@ -57,16 +62,16 @@ export function cookingIngredientLine(line) {
     };
     name = countNames[line.ingredientId]?.[Number(amount) > 1 ? 1 : 0] || name;
   }
-  const alternatives = (line.alternatives || []).filter((item) => item?.ingredientId).map(ingredientName);
+  const alternatives = (line.alternatives || []).filter((item) => item?.ingredientId).map(item => ingredientName(item, language));
   if (alternatives.length) name += ` / ${alternatives.join(" / ")}`;
   if (line.required === false || line.required === "Nej") name += " (opcional)";
-  const note = catalogText(line.note);
+  const note = catalogText(line.note, language);
   const displayedUnit = line.unit === "st" ? "" : /^(diente|dientes)$/.test(unit) && name.toLocaleLowerCase("es") === "ajo" ? `${unit} de` : unit;
   return `${amount} ${displayedUnit ? `${displayedUnit} ` : ""}${name.toLocaleLowerCase("es")}${note ? ` – ${note}` : ""}`;
 }
 
-export function catalogText(text) {
-  if (displayLanguage() !== "es" || !text) return text || "";
+export function catalogText(text, language = displayLanguage()) {
+  if (language !== "es" || !text) return text || "";
   const result = catalogCopy[text];
   if (result) return result;
   if (import.meta.env?.DEV) console.warn(`Matrik: missing Spanish catalog translation: ${text.slice(0, 80)}`);
@@ -75,4 +80,14 @@ export function catalogText(text) {
 
 export function recipeMatchesSearch(recipe, query) {
   return Boolean(recipeSearchResult(recipe, query));
+}
+
+export function hasMissingRecipeTranslation(recipe, language) {
+  if (language !== "es" || !recipe) return false;
+  const texts = [recipe.description, recipe.recipe, recipe.cardRecipe,
+    ...(recipe.preparations || []).filter(p => p.active !== false).map(p => p.instruction),
+    ...(recipe.ingredients || []).map(line => line.note)];
+  return !recipeTitles[recipe.id]?.[0] ||
+    (recipe.ingredients || []).some(line => !ingredientNames[line.ingredientId]) ||
+    texts.some(text => text && !catalogCopy[text]);
 }

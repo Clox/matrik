@@ -75,6 +75,7 @@ import { apiResponseError, readApiJson, validateMealPlanUpdate } from "./api-res
 import { localQueueKey, mealPlanUrl } from "./household-context.js";
 import { planCost, roundedKronor } from "../shared/pricing.js";
 import { calendarDays } from "../shared/calendar-window.js";
+import { calendarColumns, calendarMonths } from "../shared/calendar-layout.js";
 import { savedInventoryEnd, inventoryWindow as selectedInventoryWindow, withinInventoryWindow } from "../shared/inventory-period.js";
 import { validServings } from "../shared/portions.js";
 import { quickUndoReturnDate } from "./quick-undo-date.js";
@@ -1005,7 +1006,7 @@ function ShoppingItem({ item, check, setCheck, phase }) {
               </li>
             ))}
           </ul>
-          {item.notes.length > 0 && <p>{item.notes.map(catalogText).join(" · ")}</p>}
+          {item.notes.length > 0 && <p>{item.notes.map(note => catalogText(note)).join(" · ")}</p>}
         </div>
       )}
     </article>
@@ -1024,6 +1025,17 @@ function CalendarOverview({
   onEarlier,
   onToday,
 }) {
+  const gridRef = useRef(null);
+  const [columns, setColumns] = useState(2);
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const update = () => setColumns(calendarColumns(grid.getBoundingClientRect().width));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, []);
   return (
     <>
       <div className="meal-calendar-toolbar">
@@ -1033,16 +1045,15 @@ function CalendarOverview({
           <button type="button" className="secondary" onClick={onToday}>{t("Idag")}</button>
         </div>
       </div>
-      <div className="meal-calendar-grid">
-        {days.map((day) => {
+      <div ref={gridRef} className="meal-calendar-months">
+        {calendarMonths(days, columns).map((month) => <section key={month.key}>
+          <h3 className="meal-calendar-month-heading">{monthTitle.format(asDate(month.days[0]))}</h3>
+          <div className="meal-calendar-grid" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+            {Array.from({ length: month.offset }, (_, i) => <span key={`space-${i}`} aria-hidden="true" />)}
+        {month.days.map((day) => {
           const meals = plan.entries.filter((entry) => entry.date === day);
           return (
             <React.Fragment key={day}>
-              {(day === days[0] || asDate(day).getDate() === 1) && (
-                <h3 className="meal-calendar-month-heading">
-                  {monthTitle.format(asDate(day))}
-                </h3>
-              )}
               <button
                 type="button"
                 className={`meal-calendar-day ${meals.length ? "" : "is-empty"} ${day === today ? "is-today" : ""} ${day < today ? "is-past" : ""}`}
@@ -1134,6 +1145,8 @@ function CalendarOverview({
             </React.Fragment>
           );
         })}
+          </div>
+        </section>)}
       </div>
       <div className="meal-actions meal-calendar-bottom">
         <button type="button" className="secondary icon-action" onClick={onMore}>
@@ -2744,7 +2757,7 @@ export default function MealCalendar({
               <section className="meal-inventory-period" aria-labelledby="meal-inventory-period-title">
               <h3 id="meal-inventory-period-title">{t("Inventeringsperiod")}</h3>
               <p>{t("Välj sista dagen.")}</p>
-              <MiniCalendar today={today} end={inventoryEnd} mealEntries={plan.entries} plan={{ ...plan, cookedToday: { ...plan.cookedToday, [today]: cookedToday } }} needs={needs} draft={draft} onSelect={(end) => {
+              <MiniCalendar today={today} end={inventoryEnd} recipes={recipes} mealEntries={plan.entries} plan={{ ...plan, cookedToday: { ...plan.cookedToday, [today]: cookedToday } }} needs={needs} draft={draft} onSelect={(end) => {
                 setInventoryEnd(end);
                 window.localStorage.setItem("matrik-inventory-period-type", `custom:${end}`);
               }} />

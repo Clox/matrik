@@ -53,3 +53,16 @@ test("receptets titel och genvägar ligger utanför bilden, medan tillagningen �
   assert.match(markup, /Tillaga rätten\./);
   assert.doesNotMatch(markup, /Egna anteckningar/);
 });
+
+test("receptspråk använder egna översättningar och visar svensk reservtext", async () => {
+  const { recipeName, catalogText, hasMissingRecipeTranslation, displayMeasure } =
+    await vite.ssrLoadModule("/src/catalog-language.js");
+  assert.equal(recipeName({ id: "M001", name: "Mustig köttgryta" }, false, "sv"), "Mustig köttgryta");
+  assert.match(recipeName({ id: "M001", name: "Mustig köttgryta" }, false, "es"), /cerdo/);
+  const missing = { id: "M99999", name: "Ny rätt", recipe: "Ny instruktion", ingredients: [] };
+  assert.equal(recipeName(missing, false, "es"), "Ny rätt");
+  assert.equal(catalogText(missing.recipe, "es"), "Ny instruktion");
+  assert.equal(hasMissingRecipeTranslation(missing, "es"), true);
+  assert.equal(hasMissingRecipeTranslation(missing, "sv"), false);
+  assert.deepEqual(displayMeasure("0,75", "dl", "es"), { amount: "75", unit: "ml" });
+});

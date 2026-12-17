@@ -913,5 +913,16 @@
   "Skapa ditt konto": "Crea tu cuenta",
   "Välj hur du vill registrera dig.": "Elige cómo quieres registrarte.",
   "Registrera dig med e-post": "Registrarte con correo electrónico",
-  "Har du redan ett konto?": "¿Ya tienes una cuenta?"
+  "Har du redan ett konto?": "¿Ya tienes una cuenta?",
+  "Receptspråk": "Idioma de la receta",
+  "Standardspråk för recept": "Idioma predeterminado de las recetas",
+  "Följ gränssnittsspråket": "Usar el idioma de la interfaz",
+  "Aktivera snabbväxling": "Activar el cambio rápido",
+  "Språk i snabbväxlaren": "Idiomas del cambio rápido",
+  "Visningsläge": "Vista",
+  "Kortvy": "Tarjetas",
+  "Listvy": "Lista",
+  "Kunde inte spara receptinställningarna.": "No se pudo guardar la configuración de recetas.",
+  "Visuell receptsamling": "Biblioteca visual de recetas",
+  "Vissa delar saknar översättning och visas på svenska.": "Algunas partes no están traducidas y se muestran en sueco."
 }

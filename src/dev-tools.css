@@ -1,5 +1,5 @@
 .matrik-dev-tab {
-  position: fixed; z-index: 2101; top: 0; left: 0; width: 64px; height: 64px;
+  position: fixed; z-index: 2101; top: 0; left: 0; width: 42px; height: 42px;
   padding: 0; border: 0; background: transparent; color: white; cursor: pointer;
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
@@ -8,8 +8,8 @@
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 .matrik-dev-tab span {
-  position: absolute; top: 13px; left: 5px; transform: rotate(-45deg);
-  font: 700 11px/1 system-ui, sans-serif; letter-spacing: .06em;
+  position: absolute; top: 8px; left: 2px; transform: rotate(-45deg);
+  font: 700 9px/1 system-ui, sans-serif; letter-spacing: .06em;
 }
 .matrik-dev-tab:focus-visible::before, .matrik-dev-tab:hover::before { background: #763811; }
 .matrik-dev-tab:focus-visible span { text-decoration: underline; }
@@ -21,13 +21,7 @@
 .matrik-dev-menu label { display: grid; gap: .35rem; }
 .matrik-dev-menu a, .matrik-dev-menu button { min-height: 44px; display: flex; align-items: center; }
 .matrik-dev-menu button { text-align: left; background: transparent; border: 0; color: #265c40; font: inherit; text-decoration: underline; cursor: pointer; }
-/* Keep the corner clear of the header's controls. */
-body:has(.matrik-dev-tab) .welcome-language { margin-left: auto; }
-@media (max-width: 700px) {
-  body:has(.matrik-dev-tab) .welcome:has(.auth-panel) { padding-top: 16px; }
-}
-/* The sidebar's home link sits below the corner tab at every breakpoint. */
-body:has(.matrik-dev-tab) .sidebar-header { margin-top: 40px; }
 @media (max-width: 800px) {
-  body:has(.matrik-dev-tab) .sidebar-header { margin-top: 54px; }
+  .matrik-dev-tab { width: 26px; height: 26px; }
+  .matrik-dev-tab span { top: 5px; left: 1px; font-size: 7px; }
 }

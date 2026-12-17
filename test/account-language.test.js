@@ -27,6 +27,16 @@ test("språkpreferensen tillhör kontot och isoleras mellan konton i PostgreSQL"
     assert.equal((await accountById(first.id)).language, "es");
     assert.equal((await accountById(second.id)).language, "sv");
     await assert.rejects(database().query("UPDATE accounts SET language='de' WHERE id=$1", [first.id]), /language|check/i);
+    await database().query("UPDATE accounts SET recipe_preferences=$2::jsonb WHERE id=$1", [
+      first.id, JSON.stringify({ recipeLanguage: "sv", quickEnabled: true, quickLanguages: ["sv", "es"], mobileView: "list" }),
+    ]);
+    assert.equal((await accountById(first.id)).recipePreferences.mobileView, "list");
+    assert.deepEqual((await accountById(second.id)).recipePreferences, {});
+    await database().query("UPDATE accounts SET recipe_preferences=recipe_preferences || $2::jsonb WHERE id=$1",
+      [second.id, JSON.stringify({ desktopView: "list" })]);
+    assert.equal((await accountById(second.id)).recipePreferences.desktopView, "list");
+    assert.equal((await accountById(first.id)).recipePreferences.desktopView, undefined);
+
   } finally {
     if (householdId) {
       await database().query("DELETE FROM household_plans WHERE household_id=$1", [householdId]);

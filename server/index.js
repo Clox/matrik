@@ -1,3 +1,4 @@
+import { validRecipePreferencesPatch } from "../shared/recipe-preferences.js";
 import { devGoogleAllowed } from "./dev-google-login.js";
 import "dotenv/config";
 import express from "express";
@@ -182,6 +183,7 @@ app.get("/api/status", asyncRoute(async (req, res) => {
   const account = await currentAccount(req);
   res.set("Cache-Control", "no-store").json({
     configured: isConfigured(requestOrigin(req)), authenticated: Boolean(account),
+    recipePreferences: account?.recipePreferences || {},
     accountId: account?.id || null, displayName: account?.displayName || "", language: account?.language || null,
     needsRegistration: Boolean(account && !account.registeredAt),
     systemAdmin: Boolean(account?.systemAdmin),
@@ -405,6 +407,15 @@ app.post("/api/account/register", sameOrigin, asyncRoute(async (req,res) => {
 }));
 app.patch("/api/account", sameOrigin, asyncRoute(async (req,res) => {
   res.json(await updateAccountName(req.account.id, req.body.displayName));
+}));
+app.patch("/api/account/recipe-preferences", sameOrigin, asyncRoute(async (req, res) => {
+  if (!validRecipePreferencesPatch(req.body))
+    return res.status(422).json({ error: "Ogiltiga receptinställningar." });
+  const { rows } = await database().query(
+    "UPDATE accounts SET recipe_preferences=recipe_preferences || $2::jsonb WHERE id=$1 RETURNING recipe_preferences",
+    [req.account.id, JSON.stringify(req.body)],
+  );
+  res.set("Cache-Control", "no-store").json(rows[0].recipe_preferences);
 }));
 app.patch("/api/account/language", sameOrigin, asyncRoute(async (req,res) => {
   const language = req.body?.language;

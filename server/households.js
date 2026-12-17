@@ -39,7 +39,7 @@ export async function refreshGoogleEmail(googleSub, email, emailVerified) {
 export async function accountByGoogle(googleSub) {
   const { rows } = await database().query(
     `SELECT id, google_sub AS "googleSub", display_name AS "displayName",
-      registered_at AS "registeredAt", system_admin AS "systemAdmin", language,
+      registered_at AS "registeredAt", system_admin AS "systemAdmin", language, recipe_preferences AS "recipePreferences",
       email, google_email AS "googleEmail", email_verified_at AS "emailVerifiedAt", password_hash AS "passwordHash",
       test_account AS "testAccount", disabled_at AS "disabledAt"
      FROM accounts WHERE google_sub=$1`, [googleSub]);
@@ -49,7 +49,7 @@ export async function accountByGoogle(googleSub) {
 export async function accountById(id) {
   const { rows } = await database().query(
     `SELECT id, google_sub AS "googleSub", display_name AS "displayName",
-      registered_at AS "registeredAt", system_admin AS "systemAdmin", language,
+      registered_at AS "registeredAt", system_admin AS "systemAdmin", language, recipe_preferences AS "recipePreferences",
       email, google_email AS "googleEmail", email_verified_at AS "emailVerifiedAt", password_hash AS "passwordHash",
       test_account AS "testAccount", disabled_at AS "disabledAt"
      FROM accounts WHERE id=$1`, [id]);

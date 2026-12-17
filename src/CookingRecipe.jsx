@@ -17,7 +17,8 @@ import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { recipeCost, roundedKronor } from "../shared/pricing.js";
 import { householdContext, mealPlanUrl } from "./household-context.js";
 import { localeDate } from "./locale-date.js";
-import { catalogText, cookingIngredientLine, recipeName } from "./catalog-language.js";
+import { catalogText, cookingIngredientLine, hasMissingRecipeTranslation, recipeName as localizedRecipeName } from "./catalog-language.js";
+import { RecipeLanguageSwitch } from "./RecipePreferences.jsx";
 import { maxWebImageZoom, webImageOptions } from "../shared/web-image.js";
 
 const imageDraft = (recipe) => ({
@@ -46,7 +47,11 @@ export default function CookingRecipe({
   plannedMeal,
   prices = {},
   priceMeasures,
+  contentLanguage, recipePreferences, onContentLanguageChange,
 }) {
+  const recipeName = (item) => localizedRecipeName(item, false, contentLanguage);
+  const [checkedIngredients, setCheckedIngredients] = useState({});
+  useEffect(() => setCheckedIngredients({}), [recipe.id]);
   const hasHousehold = Boolean(householdContext().householdId);
   const [plan, setPlan] = useState(null);
   const [note, setNote] = useState("");
@@ -102,8 +107,8 @@ export default function CookingRecipe({
   }, [recipe.id, plannedMeal?.id, plannedMeal?.servings]);
   const instructions =
     version === "short" && recipe.cardRecipe
-      ? catalogText(recipe.cardRecipe)
-      : catalogText(recipe.recipe);
+      ? catalogText(recipe.cardRecipe, contentLanguage)
+      : catalogText(recipe.recipe, contentLanguage);
   const cost = recipeCost(
     recipe,
     Number(portions),
@@ -327,6 +332,9 @@ export default function CookingRecipe({
         <div className="cooking-heading-row"><h1>{recipeName(recipe)}</h1>{hasHousehold && <button type="button" className="primary cooking-plan-desktop" onClick={onPlan}>{t("+ Lägg till i måltidsplan")}</button>}</div>
         {recipe.totalTime ? <p>{recipe.totalTime} {t("min")}</p> : null}
       </div>
+      {recipe.description && <p>{catalogText(recipe.description, contentLanguage)}</p>}
+      {hasMissingRecipeTranslation(recipe, contentLanguage) && <p className="notice" role="status">{t("Vissa delar saknar översättning och visas på svenska.")}</p>}
+      <RecipeLanguageSwitch preferences={recipePreferences} value={contentLanguage} onChange={onContentLanguageChange} />
       {hasHousehold && <div className="cooking-recipe-shortcuts">
         <button
           type="button"
@@ -427,15 +435,18 @@ export default function CookingRecipe({
                   ? selectedIngredient(line, choice)
                   : line;
                 return (
-                  <li key={`${line.ingredientId}-${index}`}><IngredientIcon ingredientId={selected.ingredientId} />
-                    {cookingIngredientLine({
+                  <li key={lineKey(line, index)}><label className="cooking-ingredient-check">
+                    <input type="checkbox" checked={Boolean(checkedIngredients[lineKey(line, index)])}
+                      onChange={e => setCheckedIngredients(current => ({ ...current, [lineKey(line, index)]: e.target.checked }))} />
+                    <IngredientIcon ingredientId={selected.ingredientId} />
+                    <span>{cookingIngredientLine({
                       ...selected,
                       quantity: scaledQuantity(
                         selected,
                         Number(portions) || recipe.servings || 4,
                         recipe.servings,
                       ),
-                    })}
+                    }, contentLanguage)}</span></label>
                   </li>
                 );
               },
@@ -499,7 +510,7 @@ export default function CookingRecipe({
                   {recipe.preparations
                     .filter((item) => item.active !== false && item.instruction)
                     .map((item, index) => (
-                      <li key={item.id || index}>{catalogText(item.instruction)}</li>
+                      <li key={item.id || index}>{catalogText(item.instruction, contentLanguage)}</li>
                     ))}
                 </ul>
               </>

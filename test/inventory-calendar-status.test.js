@@ -111,3 +111,18 @@ test("redan lagad måltid idag påverkar inte dagens inköpssymbol", () => {
     null,
   );
 });
+
+test("blandade typer och statusar behåller separata markeringar", async () => {
+  const { inventoryMealStatuses, inventoryStatusGroups } = await import("../shared/inventory-calendar-status.js");
+  const mixed = [...entries, { id: "c", date: "2027-01-02", recipeId: "D001", servings: 4 }];
+  const plan = { ...emptyMealPlan(), entries: mixed, coverage: covered(["a"]) };
+  const statuses = inventoryMealStatuses("2027-01-02", "2027-01-01", mixed, plan, { ...needs, c: needs.b }, null,
+    [...recipes, { id: "D001", type: "Dessert" }]);
+  assert.deepEqual(inventoryStatusGroups(statuses), [
+    { type: "Maträtt", status: "done", count: 1 },
+    { type: "Maträtt", status: "planned", count: 1 },
+    { type: "Dessert", status: "planned", count: 1 },
+  ]);
+  assert.deepEqual(inventoryStatusGroups([...statuses, statuses[1]])[1],
+    { type: "Maträtt", status: "planned", count: 2 });
+});

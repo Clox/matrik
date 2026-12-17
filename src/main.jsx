@@ -1,3 +1,6 @@
+import RecipeLibrary from "./RecipeLibrary.jsx";
+import { RecipePreferenceSettings } from "./RecipePreferences.jsx";
+import { defaultRecipePreferences } from "../shared/recipe-preferences.js";
 import PublicNavigation from "./PublicNavigation.jsx";
 import DevTools from "./DevTools.jsx";
 import IngredientIcon from "./IngredientIcon.jsx";
@@ -1099,6 +1102,7 @@ function Settings({
   onAccount,
   language,
   onLanguageChange,
+  recipePreferences, onRecipePreferencesChange,
   installState,
 }) {
   const [loadedImage, setLoadedImage] = useState(null);
@@ -1277,6 +1281,7 @@ function Settings({
     <div className="settings-view">
       <SettingsHeading title={mode === "admin" ? t("Kortdesign och tryck") : t("Inställningar")} back={t(backLabel)} onBack={onBack} />
       {mode === "household" && <section className="paper settings-card"><LanguageSelect language={language} onChange={onLanguageChange} /></section>}
+      {mode === "household" && <RecipePreferenceSettings preferences={recipePreferences} onChange={onRecipePreferencesChange} />}
       {mode === "household" && (
         <SettingsNavCard icon={UserRound} title={t("Mitt konto")} description={t("Visningsnamn och personliga inställningar.")} onClick={onAccount} />
       )}
@@ -1826,6 +1831,7 @@ function App() {
             : "plan";
   const cropSaveTimer = useRef(null);
   const listScrollRef = useRef(0);
+  const libraryScrollRef = useRef(0);
   const recipeListRef = useRef(null);
   const recipeListScrollRef = useRef(0);
   const editorScrollRef = useRef(null);
@@ -1870,6 +1876,60 @@ function App() {
     () => window.history.state?.matrikRecipeMeal || null,
   );
   const [activeHouseholdId, setActiveHouseholdId] = useState(null);
+  const [mobileLayout, setMobileLayout] = useState(() => matchMedia("(max-width: 800px)").matches);
+  const [temporaryLanguage, setTemporaryLanguage] = useState(null);
+  const [preferenceError, setPreferenceError] = useState("");
+  const preferenceQueue = useRef(Promise.resolve());
+  const preferenceVersion = useRef(0);
+  const preferences = { ...defaultRecipePreferences, ...status?.recipePreferences };
+  const contentLanguage = temporaryLanguage || preferences.recipeLanguage || language;
+  useEffect(() => {
+    const query = matchMedia("(max-width: 800px)");
+    const changed = () => setMobileLayout(query.matches);
+    query.addEventListener("change", changed);
+    return () => query.removeEventListener("change", changed);
+  }, []);
+  useEffect(() => {
+    const saved = status?.accountId && sessionStorage.getItem("matrik.recipe-language." + status.accountId);
+    setTemporaryLanguage(saved || null);
+    setPreferenceError("");
+  }, [status?.accountId]);
+  const changeRecipeLanguage = (code) => {
+    setTemporaryLanguage(code);
+    if (status?.accountId) sessionStorage.setItem("matrik.recipe-language." + status.accountId, code);
+  };
+  const saveRecipePreferences = (patch) => {
+    const accountId = status?.accountId;
+    if (!accountId) return;
+    const version = ++preferenceVersion.current;
+    setPreferenceError("");
+    setStatus(current => current?.accountId === accountId ? {
+      ...current, recipePreferences: { ...current.recipePreferences, ...patch },
+    } : current);
+    if ("recipeLanguage" in patch || "quickEnabled" in patch || "quickLanguages" in patch) {
+      setTemporaryLanguage(null);
+      sessionStorage.removeItem("matrik.recipe-language." + accountId);
+    }
+    preferenceQueue.current = preferenceQueue.current.catch(() => {}).then(async () => {
+      const response = await fetch("/api/account/recipe-preferences", {
+        method: "PATCH", headers: { "Content-Type": "application/json", "x-matrik-csrf": status.csrf },
+        body: JSON.stringify(patch),
+      });
+      if (!response.ok) throw new Error("Kunde inte spara receptinställningarna.");
+      const saved = await response.json();
+      if (version === preferenceVersion.current) setStatus(current => current?.accountId === accountId
+        ? { ...current, recipePreferences: saved } : current);
+    }).catch(async () => {
+      if (version !== preferenceVersion.current) return;
+      setPreferenceError(t("Kunde inte spara receptinställningarna."));
+      try {
+        const response = await fetch("/api/status", { cache: "no-store" });
+        const fresh = await response.json();
+        if (fresh.accountId === accountId) setStatus(current => current?.accountId === accountId
+          ? { ...current, recipePreferences: fresh.recipePreferences } : current);
+      } catch {}
+    });
+  };
   useEffect(() => {
     const changed = (event) => setStatus((current) => current?.accountId === event.detail.accountId
       ? { ...current, displayName: event.detail.displayName } : current);
@@ -2115,8 +2175,8 @@ function App() {
   const visibleMemberships = (status?.memberships || []).filter((item) => item.visible);
   const syncConflict = /annan enhet|konflikt/i.test(syncState.error);
   useEffect(() => {
-    if (section !== "recipes" || window.innerWidth > 800) return;
-    requestAnimationFrame(() => window.scrollTo(0, listScrollRef.current));
+    if (section !== "recipes") return;
+    requestAnimationFrame(() => window.scrollTo(0, libraryScrollRef.current));
   }, [section]);
   useEffect(() => {
     if (
@@ -2451,8 +2511,10 @@ function App() {
       );
       setRecipeMeal(meal);
     }
-    if (section === "recipes" && window.innerWidth <= 800)
+    if (section === "recipes") {
       listScrollRef.current = window.scrollY;
+      libraryScrollRef.current = window.scrollY;
+    }
     const recipe = catalog?.recipes.find((r) => r.id === id);
     if (recipe) {
       const formatRecipe = recipeForProfile(recipe, printProfile);
@@ -2491,7 +2553,8 @@ function App() {
     window.history.pushState(
       {
         matrikRecipe: true,
-        matrikRecipeFrom: section === "plan" ? "plan" : "recipes",
+        matrikFromLibrary: section === "recipes",
+        matrikRecipeFrom: ["plan", "shopping"].includes(section) ? section : "recipes",
         matrikRecipeMeal: meal,
       },
       "",
@@ -2960,6 +3023,7 @@ function App() {
             : t("Google-inloggningen misslyckades. Försök igen.")}
       </div>}
       <InstallDialogs state={installState} language={language} />
+      {preferenceError && <p className="notice" role="alert">{preferenceError}</p>}
       <aside className="sidebar">
         <div className="sidebar-header">
           <a
@@ -3359,6 +3423,8 @@ function App() {
             onAccount={() => openSettings("konto")}
             language={language}
             onLanguageChange={changeLanguage}
+            recipePreferences={preferences}
+            onRecipePreferencesChange={saveRecipePreferences}
             installState={installState}
           />
         ) : section === "admin" && adminView !== "editor" ? (
@@ -3445,34 +3511,10 @@ function App() {
             </div>
           )
         ) : section === "recipes" || !draft ? (
-          <div className="empty">
-            <h1>
-              {recipeTypeFilter === "Dessert"
-                ? t("Inga desserter ännu")
-                : t("Välj en rätt")}
-            </h1>
-            <p>
-              {recipeTypeFilter === "Dessert"
-                ? t("När dessertrecept har importerats visas de här med sina rosa kort.")
-                : t("Välj en rätt i listan för att läsa receptet.")}
-            </p>
-            {recipeTypeFilter !== "Dessert" && (
-              <button
-                className="primary icon-action"
-                onClick={() =>
-                  selectRecipe(
-                    catalog.recipes.find((x) => x.id === "M007")?.id ||
-                      catalog.recipes[0]?.id,
-                  )
-                }
-              >{t("Öppna")}{" "}
-                {catalog.recipes.some((x) => x.id === "M007")
-                  ? "M007 Tacos"
-                  : t("första rätten")}{" "}
-                <ArrowRight size={18} aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          <RecipeLibrary recipes={recipes} matches={recipeMatches} catalog={catalog}
+            view={mobileLayout ? preferences.mobileView : preferences.desktopView}
+            onView={view => saveRecipePreferences({ [mobileLayout ? "mobileView" : "desktopView"]: view })}
+            onOpen={id => selectRecipe(id)} />
         ) : section === "recipe" ? (
           <CookingRecipe
             prices={catalog.prices || {}}
@@ -3480,16 +3522,20 @@ function App() {
             plannedMeal={
               ["plan", "shopping"].includes(recipeReturnTo) ? recipeMeal : null
             }
+            contentLanguage={contentLanguage}
+            recipePreferences={preferences}
+            onContentLanguageChange={changeRecipeLanguage}
             recipe={
               catalog.recipes.find((item) => item.id === selected) || draft
             }
             json={json}
             csrf={status.csrf}
             onBack={() => {
-              if (window.history.state?.matrikRecipe) window.history.back();
+              if (window.history.state?.matrikRecipe && window.history.state?.matrikFromLibrary) window.history.back();
               else openSection(recipeReturnTo);
             }}
-            backToCatalog={!["plan", "shopping"].includes(recipeReturnTo)}
+            backLabel={["plan", "shopping"].includes(recipeReturnTo) ? "Tillbaka" : "Alla recept"}
+            backToCatalog={ !["plan", "shopping"].includes(recipeReturnTo)}
             onPlan={() => {
               setPlanRecipeRequest({
                 id: selected,
