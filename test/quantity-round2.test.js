@@ -11,6 +11,10 @@ import previous from "../data/quantity-v1-defaults.json" with { type: "json" };
 const scaled = (ingredientId, quantity, unit, portions = 1, base = 1.01, recipe = {}) =>
   calculateQuantity({ ingredientId, quantity, unit }, portions, base, recipe);
 
+// Historical regression coverage for the version 4 compatibility path.
+import { setQuantityConfig as setLegacyConfig, defaultQuantityConfig as legacyDefaults } from "../shared/quantity-engine.js";
+setLegacyConfig({ ...legacyDefaults, practicalModel: undefined });
+
 test("mängdberoende steg ger användbara mängder utan att utplåna små mängder", () => {
   assert.equal(scaled("3", 1.212, "st").practical, 1);
   assert.equal(scaled("3", 1.717, "st").practical, 1.5);

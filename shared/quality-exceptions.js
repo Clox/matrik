@@ -1,7 +1,7 @@
 // Portable fingerprints identify the content and rules reviewed. They are
 // change detectors, not signatures or authorization credentials.
 export const exceptionCodes = new Set(["profile-implicit", "precision", "awkward", "package-unknown",
-  "translation", "instruction-text", "price-missing", "conversion-unapproved", "scaled-awkward"]);
+  "translation", "base-measure", "role-context", "proportion", "scale-step", "instruction-text", "price-missing", "conversion-unapproved", "scaled-awkward"]);
 const stable = value => Array.isArray(value) ? value.map(stable) :
   value && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort()
     .filter(k => value[k] !== undefined).map(k => [k, stable(value[k])])) : value;
@@ -11,7 +11,7 @@ export function qualityFingerprint(kind, record, config) {
     [l.ingredientId, ...(l.alternatives || []).map(a => a?.ingredientId)]).filter(Boolean).map(String) : [String(record.id)]);
   const select = obj => Object.fromEntries(Object.entries(obj || {}).filter(([id]) => ids.has(id)));
   const lines = (record.ingredients || []).map(l => ({
-    ...pick(l, ["ingredientId","name","quantity","unit","scaling","rounding","required","quantityMode","quantityUsage",
+    ...pick(l, ["ingredientId","name","quantity","unit","scaling","rounding","required","quantityMode","quantityUsage","quantityRole",
       "purchaseMode","packageSize","purchaseUnit","purchaseNote","note","quantityBasis","quantityReference"]),
     quantity: l.quantity === "" || l.quantity == null ? "" : Number(String(l.quantity).replace(",", ".")),
     alternatives: (l.alternatives || []).map(a => typeof a === "object" ? pick(a,
@@ -21,7 +21,7 @@ export function qualityFingerprint(kind, record, config) {
     ? { ...pick(record, ["id","name","shortName","type","recipe","cardRecipe","translations","quantityUsage"]), servings: Number(record.servings), lines }
     : pick(record, ["id","name","defaultUnit","packageSize","purchaseUnit","purchaseNote","nameEs"]);
   const rules = { version: config?.version, qualityStandardRevision: config?.qualityStandardRevision,
-    profiles: config?.profiles, ingredients: select(config?.ingredients),
+    practicalModel: config?.practicalModel, profiles: config?.profiles, ingredients: select(config?.ingredients),
     culinary: config?.culinary, conversions: (config?.conversions || []).filter(c => ids.has(String(c.ingredientId))),
     overrides: Object.fromEntries(Object.entries(config?.overrides || {}).filter(([k]) => k.startsWith(record.id + ":"))),
     instructions: config?.instructions?.[record.id], annotations: config?.annotations?.[record.id] };

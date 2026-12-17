@@ -21,13 +21,23 @@ Grundreceptet ska ha rimliga proportioner, naturliga enheter och mätbara mängd
 
 Se [exempelsamlingen](recept-och-mangdexempel.md) för praktiska val och motiverade undantag.
 
-Version 4 av motorn bevarar flera redan naturliga mängder. Ett redaktionellt förslag i exempelsamlingen är inte ett löfte om automatisk avrundning. Exempelvis kan 525 g kött förenklas till 500 g i grundreceptet efter bedömning, medan motorn kan visa 525 g oförändrat. Granska motsvarande fall vid skalning innan grundvärden ändras.
+Version 5 jämför flera mått på båda sidor om den teoretiska mängden. Redan naturliga mängder bevaras när de är lämpliga. Grundreceptet behåller avsiktliga mängder och ändras genom redaktionell granskning. En projicerad uppskattad volymreferens eller dokumenterad risomräkning kan förenklas med motorns beslut. Fasta mängder förblir fasta.
+
+## Rangordning i version 5
+
+Motorn beräknar först den exakta mängden från grundreceptet. Den bestämmer sedan ingrediensens roll och jämför närliggande kandidater i naturliga köksmått med det exakta värdet som reserv. Kandidater utanför både den relativa och absoluta gränsen tas bort. Poängen kombinerar mätningens enkelhet och relativ avvikelse. Likvärdiga alternativ avgörs av mindre avvikelse. En exakt multipel får ingen automatisk förtur.
+
+Rollerna omfattar huvudingrediens, grönsak, tillbehör, garnering, smaksättning, salt, vätska, bindemedel, struktur, stekfett, fett i receptet, jäsmedel, hela eller delbara stycken, fast mängd och precisionskänsliga råvaror. Ingrediensprofilen ger en standardroll. En uttrycklig roll på raden eller ett motiverat receptundantag i mängdadministrationen kan ange en annan användning. Administrativa receptundantag har företräde. Vid osäkerhet används en försiktig roll. Namn och recepttyp kan ge en preliminär bedömning som behöver redaktionell granskning.
+
+Gränser och mått finns i `data/quantity-v5.json`. Exempelvis tillåter huvudingrediens högst 12 procent och 100 g för vikt. Tillbehör har en snävare relativ gräns på 4 procent. Delbara stycken och bindemedel i antal kan tillåta 35 procent inom en halv enhet. Salt har högst 5 procent och 0,25 ml för volym. Jäsmedel och strukturbildande ingredienser har snävare gränser. Gränserna är startvärden för granskning och kan behöva skärpas i känsliga recept.
+
+Viktiga par, exempelvis ströbröd och mjölk eller färs och tacokrydda, bedöms gemensamt. Modellen jämför förändringen i relationen med parets tolerans. Kända par identifieras försiktigt och andra kan anges med ingrediens-ID och motivering i mängdkonfigurationens proportionsgrupper. Vid konflikt behålls säkrare värden eller exakta reserver och kontrollen kan varna. Granska viktiga samband även när inget par identifierats.
 
 Välj mellan ml, cl, dl och liter samt g och kg efter mätbarhet. Använd helst ett mått och minimera antalet mätmoment. Föredra hela och halva mängder när funktionen tillåter det. Fjärdedelar, åttondelar och kombinerade mått behöver särskilda skäl. Bevara redan naturliga mängder. Normal avrundning ger inte prefixet ”ca”. Visa tekniska referenser och avrundningsbeslut i administrationen. Ingrediensnamnet visas en gång, separat från mängden.
 
 Matlagning tillåter ofta grövre steg för stekfett, grönsaker och stora viktmängder. Bakning, jäsmedel och känsliga kryddor kräver snävare regler. Ange användningsundantag när samma råvara fungerar olika i deg och stekpanna. Hela stycken kan behöva avrundas uppåt; delbara lökar, citroner och skivor får använda lämpliga delar. Dela ägg genom att vispa och mäta när det behövs. Smaka av salt, chili och andra känsliga kryddor.
 
-Kontrollera även 1, 3, 6, 8, 12 och större portionstal. Ugnsyta, stekomgångar och tillagningstid skalar inte automatiskt med råvarorna. Ange omgångar och kontrollpunkter. Fasta tider och temperaturer är inte ingrediensmängder.
+Kontrollera även 1–12, 24, 50 och 100 portioner. Ugnsyta, stekomgångar och tillagningstid skalar inte automatiskt med råvarorna. Ange omgångar och kontrollpunkter. Fasta tider och temperaturer är inte ingrediensmängder.
 
 ## Förpackningar och omräkning
 
@@ -78,8 +88,14 @@ Kvalitetsundantag sparas som JSON i kolumnen Kvalitetsundantag på Rätter eller
 
 ## Ändra standarden
 
-Vid ett nytt principbeslut: dokumentera skäl och exempel här, uppdatera register och regler i `data/culinary-quantity.json` och vid behov mängdprofilerna, uppdatera kontrollen i `shared/recipe-quality.js` och lägg till regressioner i `test/`. Kontrollera kompatibilitet med sparade konfigurationsversioner och provkör representativa portionstal, språk, lager och inköp. Granska konsekvenser för befintlig katalog innan regler aktiveras. Höj qualityStandardRevision när kontrollernas principer ändras så att tidigare undantag behöver omprövas. Administrativa regler versionshanteras. Ändra inte historiska kvitton.
+Vid ett nytt principbeslut: dokumentera skäl och exempel här, uppdatera register och regler i `data/culinary-quantity.json` och `data/quantity-v5.json` och vid behov mängdprofilerna, uppdatera kontrollen i `shared/recipe-quality.js` och lägg till regressioner i `test/`. Kontrollera kompatibilitet med sparade konfigurationsversioner och provkör representativa portionstal, språk, lager och inköp. Granska konsekvenser för befintlig katalog innan regler aktiveras. Höj qualityStandardRevision när kontrollernas principer ändras så att tidigare undantag behöver omprövas. Administrativa regler versionshanteras. Ändra inte historiska kvitton.
 
 ## Underlag
 
 Beslut och motiv kommer från [omgång 1](granskning-mangder-2026-12-17/ARKITEKTUR.md), [omgång 2](granskning-mangder-omgang2-2026-12-17/ARKITEKTUR.md) och [omgång 3](granskning-mangder-omgang3-2026-12-17/ARKITEKTUR.md). Historiska register och receptgranskningar ligger kvar i respektive granskningsmapp. Motorn finns i `shared/quantity-engine.js`, köksreglerna i `shared/culinary-quantity.js`, instruktionsreferenserna i `shared/instruction-quantities.js` och inköpslogiken i `shared/shopping-list.js`.
+
+## Jämförande kataloggranskning
+
+Kör `node scripts/compare-quantity-versions.js --catalog ABSOLUT_FIL --baseline FULL_SHA --output PRIVAT_KATALOG` från en ren revision. Verktyget läser katalogen utan att skriva till den och använder den offentliga projektionen. Underlaget anger båda revisionerna och katalogens hash. Det innehåller radresultat för 1–12, 24, 50 och 100 portioner, referensfall och katalogens kvalitetsvarningar. Förvara resultatet privat. Enkelhetsklassningen är en indikator och kulinarisk förbättring kräver redaktionell bedömning.
+
+Strukturellt ogiltiga roller är fel. Varningar om grundmått, portionsserier och proportioner kräver granskning. Ett godkänt kvalitetsundantag behöver skäl och ett aktuellt fingeravtryck. Känsliga proportioner och fria instruktioners innebörd behöver fortfarande bedömas av en människa. Kör oberoende referensfall och portionsserier när rangordning eller toleranser ändras.

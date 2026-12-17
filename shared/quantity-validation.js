@@ -1,3 +1,4 @@
+import { quantityRoles } from "./practical-quantity.js";
 import {
   unitMeasure,
   defaultQuantityConfig,
@@ -86,6 +87,40 @@ export function validateQuantityConfig(c) {
               !["any", unitMeasure(unit).family].includes(c.profiles[profile]?.family)))))
         errors.push(`Ogiltig enhetsprofil: ${id}`);
     }
+  }
+  const model = c.practicalModel;
+  if (!object(model) || model.version !== 5 || !object(model.roles) ||
+      !object(model.grids) || !object(model.ingredientRoles) || !object(model.roleOverrides) ||
+      !object(model.ratioGroups) || ![model.errorWeight, model.countErrorWeight,
+        model.exactCost, model.ratioWeight].every(finite)) {
+    errors.push("Ogiltig rangordningsmodell.");
+  } else {
+    for (const role of quantityRoles) {
+      const r = model.roles[role];
+      if (!object(r) || !finite(r.relative) || r.relative > 1 || !object(r.absolute) ||
+          !["mass","volume","count"].every(f => finite(r.absolute[f])) ||
+          ["overRelative","underRelative","tinyRelative"].some(k => r[k] != null && (!finite(r[k]) || r[k] > 1)) ||
+          (r.tinyBelow != null && !finite(r.tinyBelow)) ||
+          ["overAbsolute","underAbsolute"].some(k => r[k] != null && (!object(r[k]) ||
+            !["mass","volume","count"].every(f => finite(r[k][f])))))
+        errors.push(`Ogiltig roll: ${role}`);
+    }
+    for (const family of ["mass","volume","count"])
+      if (!Array.isArray(model.grids[family]) || !model.grids[family].length ||
+          model.grids[family].some(g => !Array.isArray(g) || ![2,3].includes(g.length) ||
+            !finite(g[0]) || g[0] <= 0 || !finite(g[1]) || (g.length === 3 && (!finite(g[2]) || g[2] <= 0))))
+        errors.push(`Ogiltiga köksmått: ${family}`);
+    for (const [id, role] of Object.entries(model.ingredientRoles))
+      if (!/^\d+$/.test(id) || !quantityRoles.includes(role)) errors.push(`Ogiltig ingrediensroll: ${id}`);
+    for (const [id, r] of Object.entries(model.roleOverrides))
+      if (!/^[MD]\d+:\d+$/.test(id) || !object(r) || !quantityRoles.includes(r.role) ||
+          !String(r.reason || "").trim()) errors.push(`Ogiltigt rollundantag: ${id}`);
+    for (const [id, groups] of Object.entries(model.ratioGroups))
+      if (!/^[MD]\d+$/.test(id) || !Array.isArray(groups) || groups.some(g =>
+          !object(g) || !Array.isArray(g.ids) || g.ids.length !== 2 ||
+          g.ids[0] === g.ids[1] || !g.ids.every(x => /^\d+$/.test(String(x))) ||
+          !finite(g.tolerance) || g.tolerance > 1 || !String(g.label || "").trim()))
+        errors.push(`Ogiltigt proportionssamband: ${id}`);
   }
   const culinary = c.culinary;
   if (!object(culinary) || !object(culinary.policies) || !object(culinary.ingredients) ||

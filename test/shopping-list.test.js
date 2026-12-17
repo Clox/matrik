@@ -142,7 +142,7 @@ test("alternativ ersätter råvaran och valfria ingredienser kan väljas till", 
   );
   for (const [servings, expected] of [
     [4, 650],
-    [6, 975],
+    [6, 1000],
     [8, 1300],
   ]) {
     const result = shoppingList([r], [{ ...plan, servings }]);
@@ -237,7 +237,7 @@ test("avrunnen vikt för bönalternativ summeras som massa", () => {
     [r],
     [entry("M031", 6, { 92: { ingredientId: "143" } })],
   );
-  assert.equal(list[0].amount, 690);
+  assert.equal(list[0].amount, 700);
   assert.equal(list[0].unit, "g");
 });
 

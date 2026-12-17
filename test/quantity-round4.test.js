@@ -15,6 +15,10 @@ const show=(id,n,unit,usage="normal",lang="sv")=>{
   const q=calculateQuantity(l,4,4,r);
   return [q,formatKitchenQuantity(q.practical,unit,profileFor(l,r),lang)];
 };
+// Historical regression coverage for the version 4 compatibility path.
+import { setQuantityConfig as setLegacyConfig, defaultQuantityConfig as legacyDefaults } from "../shared/quantity-engine.js";
+setLegacyConfig({ ...legacyDefaults, practicalModel: undefined });
+
 test("vanliga köksmått och känslig bakning använder olika precision",()=>{
   assert.equal(show("113",11,"tsk","dessert")[1],"3¾ msk");
   assert.equal(show("25",1.125,"dl","baking")[1],"1,1 dl");

@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { calculateQuantity, profileFor, formatKitchenQuantity, defaultQuantityConfig } from "../shared/quantity-engine.js";
 import { upgradeQuantityConfig } from "../shared/quantity-config-upgrade.js";
 
+// Historical regression coverage for the version 4 compatibility path.
+import { setQuantityConfig as setLegacyConfig, defaultQuantityConfig as legacyDefaults } from "../shared/quantity-engine.js";
+setLegacyConfig({ ...legacyDefaults, practicalModel: undefined });
+
 test("kanoniska version 4 bevarar grundvärden och köksmått", () => {
   const cases = [
     ["1",525,"g",525,"525 g"], ["2",190,"g",190,"190 g"],

@@ -2,7 +2,7 @@
 
 ## Recept och mängder
 
-Läs och följ [recept- och mängdstandarden](docs/recept-och-mangdstandard.md) före ändringar av recept, ingredienser, översättningar, mängdprofiler, instruktioner, lager, inköp eller priser. Kör relevanta regressioner och kvalitetskontrollen för berörd katalog. Vid nya principbeslut uppdateras standard, profiler, validering och tester tillsammans.
+Läs och följ [recept- och mängdstandarden](docs/recept-och-mangdstandard.md) före ändringar av recept, ingredienser, översättningar, mängdprofiler, instruktioner, lager, inköp eller priser. För ändringar i mängdmotorn läs även rangordningen i samma standard och kör `test/quantity-v5.test.js`. Kör relevanta regressioner och kvalitetskontrollen för berörd katalog. Vid nya principbeslut uppdateras standard, profiler, validering och tester tillsammans.
 
 ## Backupmigrering #74
 

@@ -2,7 +2,7 @@
 
 [Standarden](recept-och-mangdstandard.md) styr bedömningen. Exemplen förutsätter att funktion, proportioner och toleranser medger ändringen. Bevara ett redan naturligt värde och använd större precision när resultatet kräver det.
 
-Tabellen visar redaktionella val vid receptframtagning. Version 4 av motorn bevarar flera redan naturliga grundvärden, exempelvis 525 g, 190 g, 675 g och 875 g. Den ändrar därför inte automatiskt dessa till tabellens alternativ. Granska grundreceptet om ett enklare värde önskas. Samma bedömning gäller vitlök, stekolja och kakao. Skalning använder motorns befintliga användnings- och toleransregler.
+Tabellen visar redaktionella val vid receptframtagning och möjliga skalningsbeslut i version 5. Grundreceptets avsiktliga värden bevaras. En ändrad mängd förutsätter att smak, struktur och proportioner medger det. Exempelvis kan 525 g kött bli 500 g i en gryta, medan 525 g till exakt portionsvikt kan behöva bevaras.
 
 | Utgångsvärde | Praktiskt val | Bedömning och gräns |
 |---|---|---|
@@ -39,3 +39,26 @@ Tabellen visar redaktionella val vid receptframtagning. Version 4 av motorn beva
 | 1 dl grädde eller angivet alternativ | Räkna valt alternativ med dess egen mängd | Alternativ kan kräva annan mängd och tillagning. Räkna aldrig båda som obligatoriska. |
 
 Visa ingrediensnamnet en gång. Mängdfältet innehåller mått och antal, exempelvis `2 dl` bredvid namnet Grädde.
+
+## Referenser för skalning
+
+Följande exempel beskriver önskade val vid tillåten funktion. De är granskningsfall och används inte som receptspecifika regler i motorn.
+
+| Teoretisk mängd | Praktiskt val | Skäl och undantag |
+|---|---|---|
+| 525 g fläskkarré | 500 g | Ett halvt kilo är lätt att väga och köpa till en gryta. Behåll vid exakt portionsvikt. |
+| 187,5 g champinjoner | 200 g | Rund vikt för en wok. En bestämd fyllningsvikt kan kräva mer precision. |
+| 375 g köttfärs | 400 g | Naturlig vikt för tacos. Kontrollera kryddningen och bindningen. |
+| 675 g potatis | 700 g | Lättmätt tillbehör. En potatisdeg kan kräva provad vikt. |
+| ¾ gul lök | 1 lök | Hela löken är enklare att hantera. Behåll delen när lökens styrka styr. |
+| ⅜ rödlök | ½ lök | En halv är lätt att skära. Smaka av vid stark lök. |
+| 1,1 dl mjölk | 1 dl | Ett mått i en tålig sås. I bakning kan mjölken behöva vägas. |
+| 0,5625 dl ströbröd | ½ dl | Enklare mått till bindning. Kontrollera vätskeupptaget. |
+| 0,5625 dl majonnäs | ½ dl | Ett enkelt mått i en kall röra. Behåll mängden när konsistensen kräver det. |
+| 16,875 ml farinsocker | 1 msk | Ett mått i en sås. I bakning ska sockerförhållandet bevaras. |
+| 37,5 g hasselnötter | 40 g | Naturlig vikt till topping. Struktur i bakning kan motivera precision. |
+| 1 000 ml frityrolja | 1 liter | Exakt måttbyte. Mängden styrs av kärlet och säker fyllnadsnivå. |
+| 93,75 g hallon | 100 g | Rund vikt för garnering. Kontrollera om bären styr dessertens konsistens. |
+| ¾ ägg till bindning | 1 ägg | Kan fungera i färssmet. Ett provat bakrecept kan behöva uppvispat, vägt ägg. |
+| 2¼ tsk soja | 2 tsk | Ett lätt mått när sältan medger det. Smaka av. |
+| 2,3 dl tacosås | 2½ dl | Ett naturligt mått till servering. Referensförpackningen är ingen universell storlek. |

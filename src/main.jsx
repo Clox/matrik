@@ -1,5 +1,6 @@
 import RecipeThumbnail from "./RecipeThumbnail.jsx";
 import QuantityAdmin from "./QuantityAdmin.jsx";
+import { quantityRoles, roleLabels } from "../shared/practical-quantity.js";
 import { setQuantityConfig } from "../shared/quantity-engine.js";
 import QualityReview from "./QualityReview.jsx";
 import RecipeLibrary from "./RecipeLibrary.jsx";
@@ -1643,6 +1644,13 @@ function IngredientEditor({
                 ].map((x) => (
                   <option key={x}>{x}</option>
                 ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>{t("Mängdroll")}</span>
+              <select value={line.quantityRole || ""} onChange={e => change(i, "quantityRole", e.target.value)}>
+                <option value="">{t("Automatiskt")}</option>
+                {quantityRoles.map(role => <option key={role} value={role}>{t(roleLabels[role])}</option>)}
               </select>
             </label>
             <Field

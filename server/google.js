@@ -264,6 +264,14 @@ function ensureQualityColumn(catalog, kind, edits) {
   sheet.headers[index] = "Kvalitetsundantag";
   addCell(edits, kind, 1, index, "Kvalitetsundantag");
 }
+function ensureRoleColumn(catalog, edits) {
+  const sheet = catalog.raw.links;
+  if (sheet.columns.quantityRole >= 0) return;
+  const index = Math.max(sheet.headers.length, ...sheet.rows.map(r => r.cells.length));
+  sheet.columns.quantityRole = index;
+  sheet.headers[index] = "Mängdroll";
+  addCell(edits, "links", 1, index, "Mängdroll");
+}
 function revisionOf(recipe) {
   return crypto
     .createHash("sha256")
@@ -617,6 +625,7 @@ export async function saveRecipe(auth, id, input, qualityContext = null) {
     }
     lines.push({ ...line, ingredientId });
   }
+  if (lines.some(l => l.quantityRole)) ensureRoleColumn(catalog, edits);
   for (let i = 0; i < Math.max(oldLinks.length, lines.length); i++) {
     const old = oldLinks[i];
     const line = lines[i];
@@ -658,6 +667,7 @@ export async function saveRecipe(auth, id, input, qualityContext = null) {
             unit: line.unit,
             required: line.required ? "Ja" : "Nej",
             note: line.note,
+            quantityRole: line.quantityRole || "",
             scaling: line.scaling,
             rounding: line.rounding,
             purchaseUnit: line.purchaseUnit,

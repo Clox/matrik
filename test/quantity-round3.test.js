@@ -11,6 +11,10 @@ import { upgradeQuantityConfig } from "../shared/quantity-config-upgrade.js";
 
 const line = (id, quantity, unit, extra={}) => ({ ingredientId: id, name: "Råvara", quantity, unit, required: true, scaling: "Proportionell", ...extra });
 const q = (id,n,u,usage="normal") => calculateQuantity(line(id,n,u),4,4,{id:"M999",quantityUsage:usage});
+// Historical regression coverage for the version 4 compatibility path.
+import { setQuantityConfig as setLegacyConfig, defaultQuantityConfig as legacyDefaults } from "../shared/quantity-engine.js";
+setLegacyConfig({ ...legacyDefaults, practicalModel: undefined });
+
 test("mänskliga mått väljs efter mängd och användning", () => {
   for (const [id,n,u,usage,expected] of [
     ["25",1.125,"dl","normal",1.1],["25",2.3,"dl","normal",2.3],["25",4.87,"dl","normal",5],

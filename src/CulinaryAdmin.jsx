@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { quantityRoles, roleLabels } from "../shared/practical-quantity.js";
 
 export const policyNames = {
   weightLoose: "Vikt, tillåtande", weightNormal: "Vikt, normal", weightPrecise: "Vikt, hög precision",
@@ -17,6 +18,8 @@ export function CulinaryAdmin({ draft, setDraft, catalog, ingredient }) {
   const [policy, setPolicy] = useState("dry");
   const [recipe, setRecipe] = useState(catalog.recipes[0]?.id || "");
   const [line, setLine] = useState("");
+  const [role, setRole] = useState("main");
+  const [reason, setReason] = useState("");
   const [override, setOverride] = useState("dryPrecise");
   const [newPackage, setNewPackage] = useState({ ingredientId: "", market: rules.market, productId: "", netG: "", drainedG: "", source: "" });
   const update = fn => setDraft(d => ({ ...d, culinary: fn(d.culinary) }));
@@ -28,6 +31,48 @@ export function CulinaryAdmin({ draft, setDraft, catalog, ingredient }) {
   const name = id => catalog.ingredientOptions.find(i => i.id === id)?.name || "Ingrediens";
   const policies = Object.keys(rules.policies);
   return <>
+    <section className="paper">
+      <h2>Vanliga köksroller</h2>
+      <p>Rollerna styr rangordningen. Absolut gräns anges i gram, milliliter eller antal. Båda gränserna gäller.</p>
+      {quantityRoles.map(r => <details key={r}>
+        <summary>{roleLabels[r]}</summary>
+        <div className="quantity-fields">
+          <label>Relativ gräns<input type="number" min="0" max="1" step="any"
+            value={draft.practicalModel.roles[r].relative}
+            onChange={e => setDraft(d => ({ ...d, practicalModel: { ...d.practicalModel, roles: { ...d.practicalModel.roles,
+              [r]: { ...d.practicalModel.roles[r], relative: Number(e.target.value) } } } }))} /></label>
+          {["mass","volume","count"].map((f,i) => <label key={f}>{["Gram","Milliliter","Antal"][i]}
+            <input type="number" min="0" step="any" value={draft.practicalModel.roles[r].absolute[f]}
+              onChange={e => setDraft(d => ({ ...d, practicalModel: { ...d.practicalModel, roles: { ...d.practicalModel.roles,
+                [r]: { ...d.practicalModel.roles[r], absolute: { ...d.practicalModel.roles[r].absolute, [f]: Number(e.target.value) } } } } }))} />
+          </label>)}
+        </div>
+      </details>)}
+      <h3>Roll för en viss användning</h3>
+      <label>Recept<select value={recipe} onChange={e => { setRecipe(e.target.value); setLine(""); }}>
+        {catalog.recipes.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+      </select></label>
+      <label>Ingrediens<select value={line} onChange={e => setLine(e.target.value)}>
+        <option value="">Välj ingrediens</option>
+        {(catalog.recipes.find(r => r.id === recipe)?.ingredients || []).map(l => <option key={l.ingredientId} value={l.ingredientId}>{l.name}</option>)}
+      </select></label>
+      <label>Roll<select value={role} onChange={e => setRole(e.target.value)}>
+        {quantityRoles.map(r => <option key={r} value={r}>{roleLabels[r]}</option>)}
+      </select></label>
+      <label>Motivering<input value={reason} onChange={e => setReason(e.target.value)} /></label>
+      <button disabled={!line || !reason.trim()} onClick={() => {
+        setDraft(d => ({ ...d, practicalModel: { ...d.practicalModel,
+          roleOverrides: { ...d.practicalModel.roleOverrides, [recipe+":"+line]: { role, reason: reason.trim() } } } }));
+        setReason("");
+      }}>Spara roll i utkast</button>
+      {Object.entries(draft.practicalModel.roleOverrides).map(([key, value]) => <p key={key}>
+        {key} · {roleLabels[value.role]} · {value.reason}{" "}
+        <button className="secondary" onClick={() => setDraft(d => {
+          const overrides = { ...d.practicalModel.roleOverrides }; delete overrides[key];
+          return { ...d, practicalModel: { ...d.practicalModel, roleOverrides: overrides } };
+        })}>Ta bort</button>
+      </p>)}
+    </section>
     <section className="paper">
       <h2>Naturliga mått och precision</h2>
       <p>Välj ingrediens i avsnittet ovan. Receptmått och handelsförpackningar hanteras separat.</p>
@@ -55,7 +100,7 @@ export function CulinaryAdmin({ draft, setDraft, catalog, ingredient }) {
           {policies.map(p => <option key={p} value={p}>{policyNames[p] || p}</option>)}
         </select>
       </label>
-      <p>Intervallen använder gram, milliliter eller antal. Stegen prövas från vänster till höger.</p>
+      <p>Äldre policyintervall bevaras för kompatibilitet. Version 5 använder köksrollerna ovan vid rangordning.</p>
       {(rules.policies[policy] || []).map((b, n) => <fieldset key={n}>
         <legend>{b.below == null ? "Sista intervallet" : `Under ${b.below}`}</legend>
         <div className="quantity-fields">

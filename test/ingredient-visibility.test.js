@@ -198,7 +198,7 @@ test("M009:s granskade legacy-ID kopplas till Smör 47 utan namnbaserad sammanbl
   result = shoppingList([r], [entry("M009", 6, { 7: { ingredientId: "10" } })]);
   assert.equal(result.length, 2);
   assert.equal(result.find((item) => item.name === "Rapsolja").checkOnly, true);
-  assert.equal(result.find((item) => item.name === "Smör").amount, 37.5);
+  assert.equal(result.find((item) => item.name === "Smör").amount, 40);
 
   const unrelated = recipe("M011", [line("999", "Smör", 10, "g")]);
   result = shoppingList([r, unrelated], [entry("M009"), entry("M011")]);

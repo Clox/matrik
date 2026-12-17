@@ -2,12 +2,13 @@ import { calculateQuantity, defaultQuantityConfig, profileFor, unitMeasure, form
 import { validateQuantityConfig } from "./quantity-validation.js";
 import { validateInstructionSets, structuredStepsFor } from "./instruction-quantities.js";
 import { ingredientCost } from "./pricing.js";
+import { quantityRoles, roleFor, proportionGroups } from "./practical-quantity.js";
 import { applyException, qualityFingerprint, validException } from "./quality-exceptions.js";
 import ingredientEs from "../data/i18n/ingredients-es.json" with { type: "json" };
 import textEs from "../data/i18n/catalog-es.json" with { type: "json" };
 import titlesEs from "../data/i18n/recipe-titles-es.json" with { type: "json" };
 
-export const qualityPortions = [1, 2, 3, 4, 6, 8, 12, 24, 50, 100];
+export const qualityPortions = [1,2,3,4,5,6,7,8,9,10,11,12,24,50,100];
 // Only editorial warnings may be waived. Structural errors always need a correction.
 const numeric = value => value !== "" && value != null && Number.isFinite(Number(value));
 const packageFamilies = new Set(["can", "bag", "packet", "bottle", "carton", "kit"]);
@@ -76,6 +77,8 @@ export function checkRecipe(recipe, options = {}) {
     for (const l of [line, ...alternatives.filter(a => a && typeof a === "object")]) {
       const ingredientId = String(l.ingredientId || "");
       const d = { ingredientId };
+      if (l.quantityRole && !quantityRoles.includes(l.quantityRole))
+        add("quantity-role", "error", "Okänd kulinarisk mängdroll.", d);
       const unit = unitMeasure(l.unit);
       const qualitative = ["Ingen", "Ungefärlig"].includes(l.quantityMode) &&
         l.purchaseMode === "Kontrollera hemma" && String(l.note || l.purchaseNote || "").trim();
@@ -102,9 +105,24 @@ export function checkRecipe(recipe, options = {}) {
       const decimals = (String(l.quantity).replace(",", ".").split(".")[1] || "").length;
       if (decimals > 3) add("precision", "warning", "Granska den höga precisionen i grundmängden.", d);
       const profile = profileFor(l, recipe, config);
-      for (const servings of new Set([Number(recipe.servings), ...qualityPortions])) {
+      const role = roleFor(l, recipe, profile.culinary?.policy, config.practicalModel);
+      // Independent checks of source quantities do not silently rewrite the base recipe.
+      const base = Number(l.quantity) * unit.factor;
+      const family = unit.family;
+      if ((family === "mass" && base >= 100 && base < 2000 && base % 5 === 0 && base % 25 !== 0 &&
+          ["main","produce","side"].includes(role.role)) ||
+          (family === "volume" && base >= 25 && base < 1000 && Math.abs(base / 2.5 - Math.round(base / 2.5)) < 1e-8 &&
+            Math.abs(base / 5 - Math.round(base / 5)) > 1e-8))
+        add("base-measure", "warning", "Granska om grundmängden kan anges med ett enklare köksmått.", d);
+      if (role.source === "conservative" && l.quantityRole)
+        add("role-context", "warning", "Granska ingrediensens kulinariska roll.", d);
+      let previous = 0;
+      for (const servings of qualityPortions) {
         if (!(Number(recipe.servings) > 0)) break;
         const q = calculateQuantity(l, servings, recipe.servings, recipe, config);
+        if (q.practical + 1e-8 < previous)
+          add("scale-step", "warning", "Mängden minskar vid " + servings + " portioner.", { ...d, servings });
+        previous = q.practical;
         if (q.exact > 0 && !(q.practical > 0)) {
           add("scaled-zero", "error", "Positiv mängd försvinner vid skalning.", { ...d, servings }); break;
         }
@@ -119,6 +137,22 @@ export function checkRecipe(recipe, options = {}) {
       if (options.prices && l.purchaseMode !== "Utelämna" && !qualitative) {
         const cost = ingredientCost(options.prices[ingredientId], Number(l.quantity), l.unit, ingredientId);
         if (cost.status !== "priced") add("price-missing", "warning", "Kostnad kan inte beräknas: " + cost.status, d);
+      }
+    }
+  }
+  if (Array.isArray(recipe?.ingredients) && Number(recipe.servings) > 0) {
+    for (const group of proportionGroups(recipe, config.practicalModel)) {
+      const pair = group.ids.map(id => recipe.ingredients.find(l => String(l.ingredientId) === String(id)));
+      if (pair.some(l => !l)) continue;
+      for (const servings of [1,3,6,12,24,50,100]) {
+        const quantities = pair.map(l => calculateQuantity(l, servings, recipe.servings, recipe, config));
+        if (quantities.some(q => !(q.exact > 0 && q.practical > 0))) continue;
+        const ratio = (quantities[0].practical / quantities[0].exact) /
+          (quantities[1].practical / quantities[1].exact);
+        if (Math.abs(ratio - 1) > group.tolerance + 1e-8) {
+          add("proportion", "warning", "Proportionen behöver granskas: " + group.label,
+            { ingredientId: String(group.ids[0]), servings }); break;
+        }
       }
     }
   }

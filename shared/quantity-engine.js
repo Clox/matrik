@@ -1,4 +1,6 @@
 import culinaryDefaults from "../data/culinary-quantity.json" with { type: "json" };
+import practicalModel from "../data/quantity-v5.json" with { type: "json" };
+import { roleFor, rankQuantity, proportionGroups, coordinateQuantities } from "./practical-quantity.js";
 import { culinaryFor, culinaryRound, packageGrams } from "./culinary-quantity.js";
 import ingredientReviews from "../data/quantity-ingredients.json" with { type: "json" };
 import annotationDefaults from "../data/quantity-annotations.json" with { type: "json" };
@@ -109,6 +111,7 @@ export function convertQuantity(amount, from, to, conversion = null) {
 export const defaultQuantityConfig = {
   version: 4,
   qualityStandardRevision: 1,
+  practicalModel,
   culinary: culinaryDefaults,
   profiles: {
     exact: {
@@ -266,7 +269,7 @@ export function profileFor(line, recipe = {}, config = activeConfig) {
   const finish = (key, extra = {}) => {
     const profile = { id: key, ...config.profiles[key], ...extra };
     const culinary = culinaryFor(line, recipe, profile, config, unit.family);
-    return culinary ? { ...profile, culinary } : profile;
+    return culinary ? { ...profile, culinary: { ...culinary, modelVersion: config.practicalModel?.version || 4 } } : profile;
   };
   if (name && config.profiles[name] &&
       (config.profiles[name].family === "any" ||
@@ -280,7 +283,7 @@ export function profileFor(line, recipe = {}, config = activeConfig) {
   name = unit.family === "mass" ? "weight" : unit.family === "volume" ? "liquid" : "exact";
   return finish(name);
 }
-export function calculateQuantity(
+function calculateIndependentQuantity(
   line,
   servings,
   baseServings = 4,
@@ -306,13 +309,32 @@ export function calculateQuantity(
       approximate: false,
       profile: "exact",
     };
-  const fixed = /fast|person/i.test(String(line.scaling || ""));
+  const profile = profileFor(line, recipe, config), unit = measure(line.unit);
+  const model = config.practicalModel;
+  const role = roleFor(line, recipe, profile.culinary?.policy, model);
+  const fixed = /fast|person/i.test(String(line.scaling || "")) || role.role === "fixed";
   const exact = val(fixed ? base : div(mul(base, count), reference));
-  const profile = profileFor(line, recipe, config),
-    unit = measure(line.unit);
   let practical = exact;
   let decision = null;
-  if (!fixed && exact > 0 && profile.culinary) {
+  // Preserve deliberate base quantities. Legacy projected estimates may be
+  // simplified, since the source describes a package rather than a measured dose.
+  const preserve = Number(servings) === Number(baseServings) &&
+    !(line.quantityReference?.estimated && unit.family === "volume" && profile.culinary?.policy === "liquid") &&
+    profile.culinary?.policy !== "riceVolume";
+  if (!fixed && !preserve && exact > 0 && /hela/i.test(String(line.scaling || "")) &&
+      (["can","bag","packet","bottle","carton","kit"].includes(unit.family) || !line.unit)) {
+    practical = Math.ceil(exact - 1e-10);
+  } else if (!fixed && !preserve && exact > 0 && (profile.culinary || ["declared", "override"].includes(role.source)) && model?.version === 5) {
+    const riceFactor = profile.culinary?.policy === "riceVolume" && profile.culinary.reference?.unit === "dl"
+      ? profile.culinary.reference.baseAmount / 100 : null;
+    const factor = riceFactor || 1;
+    decision = rankQuantity(exact * unit.factor / factor, riceFactor ? "volume" : unit.family, role.role, model);
+    if (riceFactor) {
+      decision = { ...decision, amount: decision.amount * factor,
+        candidates: decision.candidates.map(c => ({ ...c, value: c.value * factor })) };
+    }
+    practical = decision.amount / unit.factor;
+  } else if (!fixed && exact > 0 && profile.culinary && model?.version !== 5) {
     decision = culinaryRound(exact * unit.factor, profile.culinary);
     practical = decision.amount / unit.factor;
   } else if (!fixed && Number(servings) !== Number(baseServings) && exact > 0 && profile.step > 0) {
@@ -337,11 +359,52 @@ export function calculateQuantity(
     profile: profile.id,
     precisionLevel: profile.culinary?.level || (profile.id === "precision" ? "high" : null),
     usage: profile.culinary?.usage || null,
+    role: fixed ? "fixed" : role.role,
+    roleSource: role.source,
     estimated: Boolean(profile.culinary?.reference),
     decision,
     rule: fixed ? "fixed" : practical !== cleanQuantity(exact) ? "rounded" :
       Number(servings) === Number(baseServings) ? "original" : "exact",
   };
+}
+// Coordinate important ratios from the same unrounded base recipe. Each group
+// is evaluated against independent candidates, so repeated scaling never compounds.
+export function calculateQuantity(line, servings, baseServings = 4, recipe = {}, config = activeConfig) {
+  const result = calculateIndependentQuantity(line, servings, baseServings, recipe, config);
+  if (!result.decision?.candidates || !Array.isArray(recipe?.ingredients) || !config.practicalModel) return result;
+  const allGroups = proportionGroups(recipe, config.practicalModel);
+  const id = String(line.ingredientId || "");
+  const ids = new Set([id]), groups = [];
+  let expanded = true;
+  while (expanded) {
+    expanded = false;
+    for (const group of allGroups) {
+      if (groups.includes(group) || !Array.isArray(group.ids) || group.ids.length !== 2 ||
+          !group.ids.some(x => ids.has(String(x)))) continue;
+      const normalized = { ...group, ids: group.ids.map(String) };
+      groups.push(group);
+      for (const key of normalized.ids) if (!ids.has(key)) { ids.add(key); expanded = true; }
+    }
+  }
+  if (!groups.length) return result;
+  const rows = {};
+  for (const key of ids) {
+    const matches = recipe.ingredients.filter(l => String(l.ingredientId) === key);
+    if (matches.length !== 1) return result;
+    const item = key === id ? result : calculateIndependentQuantity(matches[0], servings, baseServings, recipe, config);
+    const factor = measure(matches[0].unit).factor;
+    rows[key] = { exact: item.exact * factor, practical: item.practical * factor,
+      candidates: item.decision?.candidates };
+  }
+  const normalizedGroups = groups.map(g => ({ ...g, ids: g.ids.map(String) }))
+    .filter(g => g.ids.every(k => rows[k]?.exact > 0));
+  const joint = coordinateQuantities(rows, normalizedGroups, config.practicalModel);
+  if (!joint?.choices[id]) return result;
+  const value = joint.choices[id].value, amount = cleanQuantity(value / measure(line.unit).factor);
+  return { ...result, practical: amount, normalized: value,
+    approximate: Math.abs(amount - result.exact) > Math.max(1e-12, result.exact * 1e-10),
+    decision: { ...result.decision, amount: value, rule: "coordinated", proportions: joint.errors },
+    rule: Math.abs(amount - result.exact) > 1e-10 ? "rounded" : "exact" };
 }
 // Allocate a portion from the already rounded total. The remainder is always
 // calculated by subtraction, so independently rounded parts cannot exceed it.
@@ -350,7 +413,9 @@ export function practicalPart(total, fraction, unit, profile = null) {
   if (fraction === 1 || profile?.id === "precision") return cleanQuantity(total * fraction);
   const m = measure(unit), target = total * fraction * m.factor;
   if (profile?.culinary?.version >= 4) {
-    const rounded = culinaryRound(target, profile.culinary).amount;
+    const rounded = activeConfig.practicalModel
+      ? rankQuantity(target, m.family, profile.culinary.policy?.endsWith("Precise") ? "precise" : "binder", activeConfig.practicalModel).amount
+      : culinaryRound(target, profile.culinary).amount;
     return rounded > 0 && rounded < total * m.factor
       ? cleanQuantity(rounded / m.factor) : cleanQuantity(total * fraction);
   }
@@ -454,7 +519,13 @@ export function kitchenMeasure(amount, unit, profile, language = "sv") {
       return { ...shown, estimated: true };
     }
   }
+  if (measure(unit).family === "volume" && base > 0 && base < 5 &&
+      culinary?.modelVersion === 5 && culinary?.policy?.toLowerCase().includes("spice") &&
+      Math.abs(base * 4 - Math.round(base * 4)) < 1e-8)
+    return { amount: kitchenNumber(base, language), unit: "krm" };
   if ((profile?.id === "precision" || culinary?.level === "high") && measure(unit).family === "volume" && base > 0) {
+    if (base >= 1000 && Math.abs(base / 1000 - Math.round(base / 1000)) < 1e-8)
+      return { amount: kitchenNumber(base / 1000, language), unit: "l" };
     if (culinary?.version >= 4 && base >= 100 && language !== "es" &&
         Math.abs(base / 10 - Math.round(base / 10)) < 1e-8)
       return { amount: kitchenNumber(base / 100, language), unit: "dl" };
@@ -493,8 +564,10 @@ export function kitchenMeasure(amount, unit, profile, language = "sv") {
         return { amount: `${spoons} ${first} + ${kitchenNumber(rest / 5, language)}`, unit: "tsk" };
       }
     }
-    const candidate = base >= 50 ? "dl" : base >= 15 ? "ml" : "tsk";
-    return { amount: formatQuantity(base / measure(candidate).factor, language, 3), unit: candidate };
+    const candidate = culinary?.modelVersion === 5 && base >= 50 && Math.abs(base - Math.round(base)) < 1e-8 ? "ml" :
+      base >= 50 ? "dl" : base >= 15 ? "ml" : "tsk";
+    return { amount: culinary?.modelVersion === 5 ? kitchenNumber(base / measure(candidate).factor, language) :
+      formatQuantity(base / measure(candidate).factor, language, 3), unit: candidate };
   }
   if (!culinary && ["spice", "oil"].includes(profile?.id) &&
       measure(unit).family === "volume" && base >= 15 && base < 100 &&

@@ -330,6 +330,7 @@ export function buildImportPlan(catalog, source) {
           comparable(old.required) ===
             (line.required === false ? "Nej" : "Ja") &&
           comparable(old.note) === alternativeNote(line) &&
+          comparable(old.quantityRole) === comparable(line.quantityRole) &&
           comparable(old.scaling) === comparable(line.scaling) &&
           comparable(old.rounding) === comparable(line.rounding) &&
           comparable(old.purchaseUnit) === comparable(line.purchaseUnit) &&
@@ -435,6 +436,11 @@ export function buildImportPlan(catalog, source) {
         canReplaceLinks && oldLinks[lineIndex]
           ? oldLinks[lineIndex].rowNumber
           : nextRow.links++;
+      if (line.quantityRole && column.links.quantityRole < 0) {
+        const used = changes.filter(c => c.kind === "links" && c.row === 1).map(c => c.column + 1);
+        column.links.quantityRole = Math.max(raw.links.headers.length, ...used);
+        add("links", 1, "quantityRole", "Mängdroll", "Schema: mängdroll");
+      }
       const values = {
         dishId: id,
         ingredientId: ingredient.id,
@@ -442,6 +448,7 @@ export function buildImportPlan(catalog, source) {
         unit: line.unit,
         required: line.required === false ? "Nej" : "Ja",
         note: alternativeNote(line),
+        quantityRole: line.quantityRole || "",
         scaling: line.scaling,
         rounding: line.rounding,
         purchaseUnit: line.purchaseUnit || "",

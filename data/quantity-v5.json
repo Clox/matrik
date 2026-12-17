@@ -1,0 +1,295 @@
+{
+  "version": 5,
+  "errorWeight": 20,
+  "countErrorWeight": 10,
+  "exactCost": 10,
+  "ratioWeight": 4,
+  "grids": {
+    "mass": [
+      [
+        100,
+        0
+      ],
+      [
+        50,
+        1
+      ],
+      [
+        25,
+        2.5
+      ],
+      [
+        10,
+        3.5
+      ],
+      [
+        5,
+        4.5
+      ],
+      [
+        2.5,
+        5.5
+      ],
+      [
+        1,
+        6.5
+      ],
+      [
+        0.5,
+        7.5
+      ],
+      [
+        0.1,
+        8.5
+      ]
+    ],
+    "volume": [
+      [
+        1000,
+        0
+      ],
+      [
+        500,
+        0
+      ],
+      [
+        250,
+        0
+      ],
+      [
+        100,
+        0
+      ],
+      [
+        50,
+        0
+      ],
+      [
+        25,
+        1.5
+      ],
+      [
+        15,
+        1.5
+      ],
+      [
+        10,
+        3.5
+      ],
+      [
+        7.5,
+        2,
+        45
+      ],
+      [
+        5,
+        3.5
+      ],
+      [
+        4,
+        5.2,
+        15
+      ],
+      [
+        3,
+        5.2,
+        15
+      ],
+      [
+        2.5,
+        5.2,
+        30
+      ],
+      [
+        2,
+        5.2,
+        15
+      ],
+      [
+        1.25,
+        6.5,
+        15
+      ],
+      [
+        1,
+        5.5,
+        15
+      ],
+      [
+        0.625,
+        7.5,
+        5
+      ],
+      [
+        0.5,
+        6.5,
+        5
+      ],
+      [
+        0.1,
+        8.5,
+        5
+      ]
+    ],
+    "count": [
+      [
+        1,
+        0
+      ],
+      [
+        0.5,
+        1.2
+      ],
+      [
+        0.25,
+        6
+      ],
+      [
+        0.125,
+        8
+      ],
+      [
+        0.0625,
+        9
+      ]
+    ]
+  },
+  "roles": {
+    "main": {
+      "relative": 0.12,
+      "absolute": {
+        "mass": 100,
+        "volume": 50,
+        "count": 0.5
+      }
+    },
+    "produce": {
+      "relative": 0.12,
+      "absolute": {
+        "mass": 100,
+        "volume": 50,
+        "count": 0.5
+      }
+    },
+    "side": {
+      "relative": 0.04,
+      "absolute": {
+        "mass": 100,
+        "volume": 50,
+        "count": 0.5
+      }
+    },
+    "garnish": {
+      "relative": 0.15,
+      "absolute": {
+        "mass": 30,
+        "volume": 15,
+        "count": 0.5
+      }
+    },
+    "seasoning": {
+      "relative": 0.12,
+      "absolute": {
+        "mass": 8,
+        "volume": 3,
+        "count": 0.25
+      },
+      "tinyBelow": 2,
+      "tinyRelative": 0.2
+    },
+    "salt": {
+      "relative": 0.05,
+      "absolute": {
+        "mass": 1,
+        "volume": 0.25,
+        "count": 0
+      },
+      "overRelative": 0.03
+    },
+    "liquid": {
+      "relative": 0.12,
+      "absolute": {
+        "mass": 50,
+        "volume": 50,
+        "count": 0.5
+      }
+    },
+    "binder": {
+      "relative": 0.35,
+      "absolute": {
+        "mass": 25,
+        "volume": 25,
+        "count": 0.5
+      }
+    },
+    "structure": {
+      "relative": 0.025,
+      "absolute": {
+        "mass": 10,
+        "volume": 5,
+        "count": 0.1
+      }
+    },
+    "fryingFat": {
+      "relative": 0.12,
+      "absolute": {
+        "mass": 50,
+        "volume": 50,
+        "count": 0
+      },
+      "overRelative": 0.1
+    },
+    "fat": {
+      "relative": 0.025,
+      "absolute": {
+        "mass": 10,
+        "volume": 5,
+        "count": 0.1
+      }
+    },
+    "leavening": {
+      "relative": 0.015,
+      "absolute": {
+        "mass": 0.5,
+        "volume": 0.25,
+        "count": 0
+      },
+      "overRelative": 0.01
+    },
+    "whole": {
+      "relative": 0.35,
+      "absolute": {
+        "mass": 0,
+        "volume": 0,
+        "count": 0.5
+      }
+    },
+    "wholeFlexible": {
+      "relative": 0.35,
+      "absolute": {
+        "mass": 0,
+        "volume": 0,
+        "count": 0.5
+      }
+    },
+    "fixed": {
+      "relative": 0,
+      "absolute": {
+        "mass": 0,
+        "volume": 0,
+        "count": 0
+      }
+    },
+    "precise": {
+      "relative": 0.025,
+      "absolute": {
+        "mass": 10,
+        "volume": 5,
+        "count": 0.1
+      }
+    }
+  },
+  "ingredientRoles": {},
+  "roleOverrides": {},
+  "ratioGroups": {}
+}

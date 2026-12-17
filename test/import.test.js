@@ -410,7 +410,7 @@ test("kortet visar endast standardråvaran medan redigeraren visar alternativen"
     ingredientDisplayName(ingredient),
     "Fläskkarré / picnicbog / fläskbog",
   );
-  assert.equal(scaledQuantity(ingredient, 6, 4), "1050");
+  assert.equal(scaledQuantity(ingredient, 6, 4), "1000");
   assert.match(renderCard(recipe, "back"), /Fläskkarré/);
   assert.doesNotMatch(renderCard(recipe, "back"), /picnicbog/);
   assert.equal(
