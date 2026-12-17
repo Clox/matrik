@@ -42,3 +42,14 @@ Regressionerna omfattar 1–100 portioner för salt och relationen mellan
 färs och krydda, känsligt salt, förpackningsbaser, priser, språk och
 upprepad import. Katalogkontrollen körs även mot den faktiskt publicerade
 DEV-katalogen före leverans.
+
+## Produktionsberedskap
+
+Produktionskontrollen identifierade aktiv och ren produktionskatalog på
+`cf947ff9036f10f95bb44279f8884837517f582b`. Revisionen är en förfader till
+DEV. Skillnaden omfattar migration 007 för receptpreferenser och 008 för
+mängdprofiler. Den första lägger till en JSONB-kolumn med standardvärde
+och typvillkor, den andra skapar en versionshistoriktabell. Befintliga
+recept och hushållsplaner skrivs inte om av dessa SQL-filer. Utökad risk
+ska hanteras med en ny komplett backup före ett eventuellt kodbyte.
+Driftsättning och automatisk återställning av produktionsdata har inte körts.

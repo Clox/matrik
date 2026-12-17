@@ -30,7 +30,8 @@ export function roleFor(line, recipe, policy, model) {
   const dish = String(recipe?.name || "").toLowerCase();
   if (/^salt$|^(?:fint|grovt|havssalt|flingsalt|bordssalt|koksalt)(?:\s|$)/.test(name)) {
     const context = String(recipe?.recipe || "").toLowerCase();
-    const sensitive = /konserver|inlägg|ferment|mjölksyr|rimma|rimmad|saltlag|saltning|surdeg|jäsa|jäsning|brödbak|\b(?:bröd|brödet|deg|degen|jäst)\b/.test(dish + " " + context) ||
+    const sensitive = /konserver|inlägg|ferment|mjölksyr|rimma|rimmad|saltlag|saltning|surdeg|jäsa|jäsning|brödbak/.test(dish + " " + context) ||
+      /\b(?:bröd|brödet|deg|degen|jäst)\b/.test(dish) ||
       recipe?.quantityUsage === "preservation" || recipe?.quantityUsage === "fermentation";
     return { role: sensitive ? "precise" : "salt", source: sensitive ? "context" : "ingredient" };
   }

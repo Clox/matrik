@@ -13,6 +13,7 @@ test("saltets uppåtgräns gäller ordinär matlagning och känsliga processer f
   const salt = { ingredientId:"8", name:"Salt", quantity:0.75, unit:"tsk" };
   const ordinary = { id:"M010", name:"Fisk med potatis", recipe:"Koka potatisen." };
   assert.equal(formatKitchenQuantity(calculateQuantity(salt,9,4,ordinary).practical,"tsk"),"1¾ tsk");
+  assert.equal(roleFor(salt,{name:"Panerad fisk",recipe:"Servera med bröd."},"spice",config.practicalModel).role,"salt");
   for (let n=1;n<=100;n++) {
     const q=calculateQuantity(salt,n,4,ordinary);
     assert.ok(q.practical <= q.exact * 1.05 + 1e-8);

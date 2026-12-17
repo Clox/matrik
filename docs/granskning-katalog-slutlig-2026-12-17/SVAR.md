@@ -7,3 +7,7 @@ M056 använder uppskattningsvis 8,4 g per matsked i grundreceptet.
 
 Detaljer och verifiering finns i [granskningen](GRANSKNING.md).
 PROD har inte ändrats. Produktionssättning kräver separat godkännande.
+
+Produktionskontrollen visar att DEV innehåller aktuell produktionsrevision.
+Två nya databasmigreringar ingår. En eventuell driftsättning kräver
+utökad riskhantering och separat godkännande.
