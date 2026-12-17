@@ -6,6 +6,9 @@ import { imageDisplayStore } from "./image-display.js";
 import { webImageFields } from "../shared/web-image.js";
 import { readPriceMeasures, readPrices } from "./prices.js";
 import { publicCards } from "./public-cards.js";
+import { checkChangedCatalog } from "../shared/recipe-quality.js";
+import { publicCatalog } from "../shared/catalog-privacy.js";
+import { readQuantityConfig } from "./quantity-config.js";
 
 const root = path.resolve(process.env.MATRIK_PUBLISHED_DIR || ".local/published");
 const catalogFile = path.join(root, "catalog.json");
@@ -23,6 +26,18 @@ export async function readPublishedCatalog() {
 export async function publishCatalog({ imageRecipeIds = null } = {}) {
   const auth = authClient();
   const source = withRevisions(await loadCatalog(auth));
+  const { config } = await readQuantityConfig();
+  const prior = await readPublishedCatalog().catch(error => {
+    if (error.status === 503) return null;
+    throw error;
+  });
+  const prices = readPrices(), priceMeasures = readPriceMeasures();
+  const visible = publicCatalog({ ...source, prices, priceMeasures });
+  const issues = checkChangedCatalog(visible, prior?.catalog, config);
+  const errors = issues.filter(i => i.severity === "error");
+  if (errors.length) throw Object.assign(new Error(
+    "Katalogen behöver rättas före publicering. " + errors.slice(0, 5).map(i => i.message).join(" ")
+  ), { status: 422 });
   const previous = imageRecipeIds === null ? null : await readPublishedCatalog().catch(() => null);
   const imageIndex = previous ? { ...previous.imageIndex } : {};
   await fs.mkdir(imageDir, { recursive: true, mode: 0o700 });
@@ -52,7 +67,7 @@ export async function publishCatalog({ imageRecipeIds = null } = {}) {
   const catalog = {
     recipes: source.recipes.map((recipe) => ({ ...recipe, ...webImageFields(recipe, focus[recipe.id]) })),
     ingredientOptions: source.ingredientOptions,
-    prices: readPrices(), priceMeasures: readPriceMeasures(),
+    prices, priceMeasures,
     preparationOptions: source.preparationOptions, schema: source.schema,
   };
   const output = { catalog, imageIndex, publishedAt: new Date().toISOString() };
@@ -66,7 +81,8 @@ export async function publishCatalog({ imageRecipeIds = null } = {}) {
     console.error("Webbkort kunde inte uppdateras efter katalogpublicering:", error.message);
     webCards = { warning: "Webbkorten kunde inte genereras. Försök publicera igen." };
   }
-  return { publishedAt: output.publishedAt, recipes: catalog.recipes.length, images: Object.keys(imageIndex).length, webCards };
+  return { publishedAt: output.publishedAt, recipes: catalog.recipes.length, images: Object.keys(imageIndex).length,
+    qualityWarnings: issues.filter(i => i.severity === "warning").length, webCards };
 }
 
 export async function publishedImage(recipeId, variantId = "base") {

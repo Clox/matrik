@@ -470,6 +470,7 @@ export default function CookingRecipe({
                         {selected.packageSizeUnknown && <small className="quantity-guidance">
                           {contentLanguage === "es" ? "Tamaño del envase sin indicar." : "Förpackningsstorlek saknas."}
                         </small>}
+                        {shown.referenceWeightG != null && <span> ({formatQuantity(shown.referenceWeightG, contentLanguage || "sv")} g)</span>}
                         {selected.ingredientId === "40" && result.practical % 1 !== 0 &&
                           <small className="quantity-guidance">{contentLanguage === "es" ? "Bate el huevo y usa la parte indicada." : "Vispa upp ägget och använd angiven del."}</small>}</>;
                     })()}</span></label>

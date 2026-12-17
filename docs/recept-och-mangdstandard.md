@@ -1,0 +1,85 @@
+# Matrik: standard för recept och mängder
+
+Denna standard gäller nya och ändrade recept, ingredienser, översättningar och mängdregler. Läs den före redaktionellt arbete och ändringar i mängdmotorn. Använd samma bedömning för människor och AI. Receptets råvarumängd är utgångspunkten; visning, skalning och inköp använder den gemensamma motorn.
+
+Detta är den auktoritativa källan för gällande principer. Historiska rapporter beskriver beslut vid respektive tillfälle. När ett beslut ersätts uppdateras denna standard och berörda regler och tester. [Exempelsamlingen](recept-och-mangdexempel.md) tillämpar principerna och underhålls tillsammans med dem.
+
+## Recept och register
+
+* Ge receptet ett tydligt namn, typ, grundportioner, aktiv och total tid, ingredienslista och ordnade steg. Skriv vad som görs, med vilken råvara, när den tillsätts och hur färdigt resultat känns igen. Skriv en kort version som går att laga efter och en utförlig version med tider, temperaturer och hållpunkter. Båda ska beskriva samma mängder och alternativ.
+* Återanvänd ett befintligt ingrediens-ID när råvaran faktiskt är densamma. Skapa ett nytt för en annan produkt eller tillagning som påverkar mängd, pris eller användning. Skilj exempelvis okokt ris från färdigkokt ris. Registrera svenskt och spanskt namn, naturlig enhet, profil och inköpsuppgifter. Kontrollera dubbletter och alternativ innan publicering.
+* Välj mått som går att mäta i köket. Kött och potatis passar i g eller kg, mjölk och grädde ofta i dl, små kryddmängder i krm eller tsk. Vitlök anges i klyftor, bröd i stycken eller skivor när det är relevant. 1 msk = 15 ml, 1 tsk = 5 ml, 1 krm = 1 ml, 1 dl = 100 ml. Vikt och volym är olika dimensioner.
+* Hushållsspecifika råvaror hör till behörigt hushåll. Publicera inte privata namn eller anteckningar i det globala registret. Äldre privata poster utan känt ägarskap bevaras tills ägarskapet är klarlagt.
+
+## Precision och skalning
+
+Behåll grundvärdet och skala proportionellt från grundportionerna. Den praktiska mängden väljs med ingrediensens profil, användning och mängdintervall. En avrundning måste rymmas inom både absolut och relativ tolerans. Behåll exakt värde om inget praktiskt steg passar. En positiv mängd får aldrig avrundas till noll. Fasta mängder och mängder per person ska anges med rätt skalningstyp.
+
+Kulinarisk och praktisk användbarhet väger tyngre än onödig matematisk precision. Bedöm om själva mängden behöver precisionen. Vid stekning kan 2 msk olja vara bättre än 2 msk + 1 tsk när skillnaden saknar betydelse. I en känslig deg kan samma skillnad påverka resultatet. Välj ett genomtänkt grundvärde redan när receptet skapas och dokumentera känsliga undantag.
+
+Grundreceptet ska ha rimliga proportioner, naturliga enheter och mätbara mängder vid angivet portionstal. Kontrollera smak, konsistens, utbyte och tillagningsmetod. Mängdmotorns avrundning hjälper vid skalning och presentation. Redaktionellt olämpliga grundvärden ska rättas vid källan efter bedömning.
+
+Se [exempelsamlingen](recept-och-mangdexempel.md) för praktiska val och motiverade undantag.
+
+Version 4 av motorn bevarar flera redan naturliga mängder. Ett redaktionellt förslag i exempelsamlingen är inte ett löfte om automatisk avrundning. Exempelvis kan 525 g kött förenklas till 500 g i grundreceptet efter bedömning, medan motorn kan visa 525 g oförändrat. Granska motsvarande fall vid skalning innan grundvärden ändras.
+
+Välj mellan ml, cl, dl och liter samt g och kg efter mätbarhet. Använd helst ett mått och minimera antalet mätmoment. Föredra hela och halva mängder när funktionen tillåter det. Fjärdedelar, åttondelar och kombinerade mått behöver särskilda skäl. Bevara redan naturliga mängder. Normal avrundning ger inte prefixet ”ca”. Visa tekniska referenser och avrundningsbeslut i administrationen. Ingrediensnamnet visas en gång, separat från mängden.
+
+Matlagning tillåter ofta grövre steg för stekfett, grönsaker och stora viktmängder. Bakning, jäsmedel och känsliga kryddor kräver snävare regler. Ange användningsundantag när samma råvara fungerar olika i deg och stekpanna. Hela stycken kan behöva avrundas uppåt; delbara lökar, citroner och skivor får använda lämpliga delar. Dela ägg genom att vispa och mäta när det behövs. Smaka av salt, chili och andra känsliga kryddor.
+
+Kontrollera även 1, 3, 6, 8, 12 och större portionstal. Ugnsyta, stekomgångar och tillagningstid skalar inte automatiskt med råvarorna. Ange omgångar och kontrollpunkter. Fasta tider och temperaturer är inte ingrediensmängder.
+
+## Förpackningar och omräkning
+
+Använd vikt eller volym i receptet när innehållet är känt. En burk, påse eller ett paket är ingen universell mängd. Registrera produkt, marknad, nettovikt, eventuell avrunnen vikt, källa och referensens räckvidd. Tomater kan anges i nettovikt; bönor som ska hällas av anges i avrunna gram. En burk kokosmjölk kan vara 250 eller 400 ml. Bevara ett okänt äldre mått som en granskningsfråga tills storleken är känd.
+
+Dokumentera ingrediens, från och till, faktor, källa, om värdet är exakt eller uppskattat, osäkerhet och godkännande. Granska källan innan faktorn aktiveras. Omräkning inom samma måttfamilj är exakt; gram till dl kräver råvaruspecifik densitet. Ris kan visas i dl med dokumenterad sortfaktor eller en godkänd ingrediensspecifik omräkning. Behåll gram när underlag saknas. Färdig tacokrydda anges primärt i gram. Ett kompletterande skedmått kräver dokumenterad produktfaktor. M007 använder en uppskattad referens på 28 g. Bacon behåller vikt som grund och kan visas som 1 paket (140 g) eller 1½ paket (210 g) med dokumenterad referens. Kokosmjölk visas normalt i dl i svenska recept. Se [källor och beslut](granskning-mangder-omgang3-2026-12-17/FORPACKNINGAR.md).
+
+## Instruktioner och språk
+
+Använd strukturerade referenser till ingrediensens praktiska mängd: hel mängd, andel, delmängd eller återstod. Delar får inte tillsammans överstiga totalen. Fasta mängder ska vara uttryckligen fasta. Vid ändrad text måste referenser granskas på nytt; källfingeravtrycket hindrar gamla referenser från att appliceras på ny text. Behåll kvalitativa fördelningar när exakt förhållande saknas. Exempel: M060 använder drygt hälften av grädden till gratängen och resten till såsen. 3 dl och 2 dl kan provas innan ett exakt beslut fattas. För D013 kan 0,5 dl och 0,25 dl socker provsmakas; lika delar ändrar såsens sötma.
+
+Svenska och spanska ska använda samma mängder, val och instruktioner. Kontrollera båda korta och långa texterna, decimaltecken och enhetsord. Exempel: 1 msk motsvarar 1 cucharada sopera och 1 tsk 1 cucharadita. Översätt råvaran efter betydelse och marknad. Granska ny text och nya ingrediensnamn i översättningsregistren; en befintlig översättning kan sluta matcha när källtexten ändras.
+
+## Lager, inköp och pris
+
+Summera praktiska mängder per stabilt ingrediens-ID och kompatibel enhetsfamilj. Använd endast godkända omräkningar mellan familjer. Dra av inventerat och redan inköpt i basenheter före köpavrundning. Exempel: 210 g behövs, 100 g finns hemma, ett paket på 125 g täcker återstående 110 g. Överskott läggs inte automatiskt i lager. Exempelvis kan 1½ gul lök i receptet kräva inköp av 2 gula lökar när inget finns hemma. Beräkna pris på rätt mängd och prisbas; saknat pris eller faktor ska synas som en lucka. Alternativ har eget ID, mängd, enhet, skalning och vid behov tillagningsanpassning. Räkna bara valt alternativ. Efter smak och stekfett kan markeras kontrollera hemma.
+
+## Granskning och publicering
+
+### Arbetsflöde för enskilda recept och batcher
+
+1. Bestäm rättens typ, antal portioner, förväntat utbyte, tider och metod. Utforma ett rimligt grundrecept och granska känsliga proportioner. Provlagning kan behövas.
+2. Matcha råvaror mot registret med stabila ID:n. Granska möjliga dubbletter, råvarans tillstånd, naturlig enhet och profil. Lägg till nya råvaror med källa, inköpsuppgifter och svenska och spanska namn. Dokumentera och godkänn eventuella omräkningar.
+3. Ange alternativ med egna mängder, enheter och tillagningsanpassningar. Skriv full och kort instruktion med strukturerade mängdreferenser där de behövs. Kontrollera att delmängder och återstod stämmer.
+4. Översätt till spanska och granska båda språkens namn, mängder, instruktioner och alternativ. Registrera nya översättningar i projektets översättningsregister.
+5. Kör kontrollen för grundportioner och flera andra portionstal. Granska praktiska mått, hela stycken, omgångar och känsliga råvaror. Kontrollera lageravdrag, köpstorlek och pris med valt alternativ. Notera saknade priser.
+6. För batcher, validera varje recept och ny ingrediens samt dubbletter inom batchen och mot katalogen. Granska konflikter och varningar i importens dry-run. Spara granskningsbeslut och källor privat när underlaget innehåller privata uppgifter.
+7. Rätta fel, bedöm varningar och dokumentera motiverade undantag. Granska importplanen innan godkänd import. Publicera genom ordinarie flöde och kontrollera resultatet på nytt. En godkänd import och katalogpublicering är separata steg.
+
+### Kontrollernas täckning
+
+| Krav | Automatiskt stöd | Redaktionellt eller återstående |
+|---|---|---|
+| Enhet, mängd och portioner | Fel för okänd enhet, ogiltig mängd och portioner | Naturlig enhet och rimliga proportioner bedöms av redaktör |
+| Precision och skalning | Varning för många decimaler och svårmätta värden vid flera portionstal | Smak, funktion och känslig bakning kräver bedömning |
+| Profil och förpackning | Varning för automatisk profil och okänd storlek | Produkt, marknad och faktisk förpackning måste styrkas |
+| Omräkning | Konfiguration och källor kontrolleras, ej godkända faktorer flaggas | Godkännande av källa och räckvidd är redaktionellt |
+| Instruktioner | Strukturerade referenser valideras, numerisk fri text flaggas | Fullständig semantisk jämförelse av fria texter saknar stöd |
+| Svenska och spanska | Saknade kända översättningar flaggas | Språkets riktighet och nya översättningar kräver granskning |
+| Lager, inköp och pris | Gemensam motor och befintliga tester; katalogkontroll kan granska pris om priser skickas med | Verkligt lager, produktpris och köpbeslut kräver aktuella uppgifter |
+| Grundrecept | Opraktisk precision flaggas | Kulinarisk kvalitet och provlagning kräver bedömning |
+
+Kontrollen används vid receptredigering, API-sparande, importplanering och publicering av ändrade katalogposter. Katalogkommandot kan köras på exporter i ordinarie kvalitetsarbete. Regressionstester körs med `npm test`. Exporter med verkliga data hålls utanför Git. Katalogimport till DEV kopierar en befintlig katalog och kan granskas med samma kommando. Nya batchverktyg ska använda den gemensamma kontrollen före skrivning. Fri text kräver redaktionell granskning.
+
+För ordinarie automatiserade körningar kan `MATRIK_QUALITY_CATALOG` peka på en privat katalogfil. Då kör `npm test` även katalogkontrollen. Utan filen hoppas just detta prov över. `quality:check` visar detaljer och använder katalogens priser när de finns. Kontrollera varningar separat även när exitkoden är noll.
+
+Kvalitetsundantag sparas som JSON i kolumnen Kvalitetsundantag på Rätter eller Ingredienser. Redigeraren och API:t sparar kod, varningens text, berört ingrediens-ID, motivering, granskare, tid och fingeravtryck av innehåll och regler. Ett ändrat recept eller ändrade regler gör beslutet inaktuellt och kräver ny granskning. Ändringar av andra delar av mängdkonfigurationen kan också kräva omprövning. Strukturella fel kan aldrig undantas. Importen bevarar giltiga beslut och flaggar inaktuella fingeravtryck. Katalogexport och publicering bevarar fälten för offentliga poster. Hushållsspecifika uppgifter skyddas av katalogens vanliga åtkomstfilter.
+
+## Ändra standarden
+
+Vid ett nytt principbeslut: dokumentera skäl och exempel här, uppdatera register och regler i `data/culinary-quantity.json` och vid behov mängdprofilerna, uppdatera kontrollen i `shared/recipe-quality.js` och lägg till regressioner i `test/`. Kontrollera kompatibilitet med sparade konfigurationsversioner och provkör representativa portionstal, språk, lager och inköp. Granska konsekvenser för befintlig katalog innan regler aktiveras. Höj qualityStandardRevision när kontrollernas principer ändras så att tidigare undantag behöver omprövas. Administrativa regler versionshanteras. Ändra inte historiska kvitton.
+
+## Underlag
+
+Beslut och motiv kommer från [omgång 1](granskning-mangder-2026-12-17/ARKITEKTUR.md), [omgång 2](granskning-mangder-omgang2-2026-12-17/ARKITEKTUR.md) och [omgång 3](granskning-mangder-omgang3-2026-12-17/ARKITEKTUR.md). Historiska register och receptgranskningar ligger kvar i respektive granskningsmapp. Motorn finns i `shared/quantity-engine.js`, köksreglerna i `shared/culinary-quantity.js`, instruktionsreferenserna i `shared/instruction-quantities.js` och inköpslogiken i `shared/shopping-list.js`.

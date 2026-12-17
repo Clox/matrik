@@ -1,8 +1,10 @@
 import crypto from "node:crypto";
-import { a1, normalize } from "./schema.js";
+import { a1, normalize, makeCatalog } from "./schema.js";
 import { validateCard } from "./cards.js";
 import { alternativeNote, ingredientListLine } from "./ingredient-label.js";
 import { recipePrefix, recipeType } from "./recipe-type.js";
+import { checkRecipe, checkIngredient } from "./recipe-quality.js";
+import { validException } from "./quality-exceptions.js";
 
 const SCALING = new Set([
   "Proportionell",
@@ -154,6 +156,20 @@ export function buildImportPlan(catalog, source) {
       preparations: "Rätt-förberedelser",
     }[kind];
   }
+  function addExceptions(kind, row, entries, context, replace) {
+    if (entries === undefined) return;
+    if (!Array.isArray(entries) || entries.some(e => !validException(e))) {
+      conflicts.push(`${context}: ogiltiga kvalitetsundantag.`);
+      return;
+    }
+    if (column[kind].qualityExceptions < 0 && entries.length) {
+      const used = changes.filter(c => c.kind === kind && c.row === 1).map(c => c.column + 1);
+      column[kind].qualityExceptions = Math.max(raw[kind].headers.length, ...used);
+      add(kind, 1, "qualityExceptions", "Kvalitetsundantag", "Schema: kvalitetsundantag");
+    }
+    if (column[kind].qualityExceptions >= 0)
+      add(kind, row, "qualityExceptions", entries.length ? JSON.stringify(entries) : "", context, { replace });
+  }
 
   if (raw.dishes.columns.cardRecipe < 0) {
     if (raw.dishes.headers.length >= 26)
@@ -283,6 +299,7 @@ export function buildImportPlan(catalog, source) {
       allFields.type = requestedType;
     for (const [key, value] of Object.entries(allFields))
       add("dishes", row, key, value, context, { replace: mode === "replace" });
+    addExceptions("dishes", row, recipe.qualityExceptions, context, mode === "replace");
     if (!isNew && recipe.status)
       add("dishes", row, "status", recipe.status, context, {
         replace:
@@ -374,6 +391,11 @@ export function buildImportPlan(catalog, source) {
           rowNumber: ingredientRow,
         };
         ingredientByName.set(normalized, ingredient);
+        for (const issue of checkIngredient({ ...ingredient, defaultUnit: line.unit })) {
+          const message = `${lineContext}: ${issue.message}`;
+          if (issue.severity === "error") conflicts.push(message);
+          else warnings.push(message);
+        }
         for (const [key, value] of Object.entries({
           id: ingredientId,
           name: line.name,
@@ -407,6 +429,8 @@ export function buildImportPlan(catalog, source) {
           }
         }
       }
+      addExceptions("ingredients", ingredient.rowNumber, line.ingredientQualityExceptions, lineContext,
+        line.replaceIngredientQualityExceptions === true);
       const linkRow =
         canReplaceLinks && oldLinks[lineIndex]
           ? oldLinks[lineIndex].rowNumber
@@ -511,9 +535,15 @@ export function buildImportPlan(catalog, source) {
       cardRecipe: recipe.cardRecipe,
       ingredients: proposedLines.map((line) => ({
         ...line,
+        ingredientId: ingredientByName.get(normalize(line.name))?.id,
         note: alternativeNote(line),
       })),
     };
+    for (const issue of checkRecipe(previewRecipe, { allowNewIngredients: true })) {
+      const message = `${context}: ${issue.message}`;
+      if (issue.severity === "error") conflicts.push(message);
+      else warnings.push(message);
+    }
     for (const issue of validateCard(previewRecipe)) {
       const message = `${context}: ${issue.message}`;
       if (issue.level === "error") conflicts.push(message);
@@ -528,6 +558,37 @@ export function buildImportPlan(catalog, source) {
     .digest("hex")
     .slice(0, 16);
   return plan;
+}
+
+// Check the resulting rows as well as the proposal. Reviewed cell edits can
+// change a recipe or ingredient without passing through the proposal fields.
+export function checkImportChanges(catalog, changes) {
+  const kinds = Object.keys(catalog.raw);
+  const sheets = Object.fromEntries(kinds.map(kind => {
+    const sheet = catalog.raw[kind];
+    return [kind, [sheet.headers.slice(), ...sheet.rows.map(row => row.cells.slice())]];
+  }));
+  const touched = Object.fromEntries(kinds.map(kind => [kind, new Set()]));
+  for (const change of changes) {
+    if (!sheets[change.kind] || change.formula || change.row < 1) continue;
+    const rows = sheets[change.kind];
+    while (rows.length < change.row) rows.push([]);
+    rows[change.row - 1][change.column] = change.writeValue ?? change.after;
+    if (change.row > 1) touched[change.kind].add(change.row);
+  }
+  const next = makeCatalog(sheets);
+  const dishIds = new Set(), ingredientIds = new Set();
+  for (const row of next.raw.dishes.rows) if (touched.dishes.has(row.rowNumber)) dishIds.add(row.id);
+  for (const row of next.raw.ingredients.rows) if (touched.ingredients.has(row.rowNumber)) ingredientIds.add(row.id);
+  for (const kind of ["links", "alternatives"])
+    for (const row of next.raw[kind]?.rows || [])
+      if (touched[kind]?.has(row.rowNumber)) dishIds.add(row.dishId);
+  const issues = [
+    ...next.ingredientOptions.filter(i => ingredientIds.has(i.id)).flatMap(i => checkIngredient(i)),
+    ...next.recipes.filter(r => dishIds.has(r.id) || r.ingredients.some(l => ingredientIds.has(l.ingredientId)))
+      .flatMap(r => checkRecipe(r)),
+  ];
+  return issues;
 }
 
 export function planMarkdown(plan) {

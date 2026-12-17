@@ -1,4 +1,5 @@
 import { preservePrivateRecipe } from "../shared/catalog-privacy.js";
+import { prepareExceptions } from "../shared/quality-exceptions.js";
 import { devGoogleConfigured } from "./dev-google-login.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -255,6 +256,14 @@ function setFields(catalog, kind, rowNumber, values, data) {
     addCell(data, kind, rowNumber, index, value);
   }
 }
+function ensureQualityColumn(catalog, kind, edits) {
+  const sheet = catalog.raw[kind];
+  if (sheet.columns.qualityExceptions >= 0) return;
+  const index = Math.max(sheet.headers.length, ...sheet.rows.map(r => r.cells.length));
+  sheet.columns.qualityExceptions = index;
+  sheet.headers[index] = "Kvalitetsundantag";
+  addCell(edits, kind, 1, index, "Kvalitetsundantag");
+}
 function revisionOf(recipe) {
   return crypto
     .createHash("sha256")
@@ -364,7 +373,7 @@ export function withRevisions(catalog) {
     recipes: catalog.recipes.map((r) => ({ ...r, revision: revisionOf(r) })),
   };
 }
-export async function saveRecipe(auth, id, input) {
+export async function saveRecipe(auth, id, input, qualityContext = null) {
   validateDisplayOrder(input.ingredients || []);
   const catalog = withRevisions(await loadCatalog(auth));
   const current = catalog.recipes.find((r) => r.id === id);
@@ -379,11 +388,18 @@ export async function saveRecipe(auth, id, input) {
       ),
       { status: 409 },
     );
-  input = preservePrivateRecipe(current, input);
   if (!input.name?.trim())
     throw Object.assign(new Error("Namn krävs."), { status: 422 });
   const dishRow = catalog.raw.dishes.rows.find((r) => r.id === id);
   const edits = [];
+  if (input.qualityExceptions !== undefined && qualityContext) {
+    try {
+      input = { ...input, qualityExceptions: prepareExceptions(input.qualityExceptions,
+        current.qualityExceptions, "recipe", input, qualityContext.config, qualityContext.reviewer) };
+    } catch (error) { throw Object.assign(error, { status: 422 }); }
+    if (input.qualityExceptions.length) ensureQualityColumn(catalog, "dishes", edits);
+  }
+  input = preservePrivateRecipe(current, input);
   setFields(
     catalog,
     "dishes",
@@ -397,6 +413,7 @@ export async function saveRecipe(auth, id, input) {
       recipe: input.recipe,
       cardRecipe: input.cardRecipe,
       status: input.status,
+      ...(input.qualityExceptions !== undefined ? { qualityExceptions: input.qualityExceptions.length ? JSON.stringify(input.qualityExceptions) : "" } : {}),
       ...(catalog.raw.dishes.columns.tags >= 0
         ? { tags: (input.tags || []).join(", ") }
         : {}),
@@ -662,6 +679,29 @@ export async function saveRecipe(auth, id, input) {
   return withRevisions(await loadCatalog(auth)).recipes.find(
     (r) => r.id === id,
   );
+}
+export async function saveIngredientQualityExceptions(auth, id, entries, config, reviewer, expected) {
+  const catalog = await loadCatalog(auth);
+  const item = catalog.ingredientOptions.find(i => i.id === id);
+  const row = catalog.raw.ingredients.rows.find(r => r.id === id);
+  if (!item || !row) throw Object.assign(new Error("Ingrediensen saknas."), { status: 404 });
+  if (JSON.stringify(item.qualityExceptions || []) !== JSON.stringify(expected || []))
+    throw Object.assign(new Error("Ingrediensen har ändrats. Läs in den igen."), { status: 409 });
+  let prepared;
+  try { prepared = prepareExceptions(entries, item.qualityExceptions, "ingredient", item, config, reviewer); }
+  catch (error) { throw Object.assign(error, { status: 422 }); }
+  const edits = [];
+  if (prepared.length) ensureQualityColumn(catalog, "ingredients", edits);
+  setFields(catalog, "ingredients", row.rowNumber, {
+    qualityExceptions: prepared.length ? JSON.stringify(prepared) : "",
+  }, edits);
+  if (edits.length) {
+    await extendGrid(auth, edits);
+    await sheets(auth).spreadsheets.values.batchUpdate({ spreadsheetId, requestBody: {
+      valueInputOption: "RAW", data: edits.map(({ range, values }) => ({ range, values })),
+    } });
+  }
+  return { ...item, qualityExceptions: prepared };
 }
 export async function findImageFile(auth, recipe) {
   if (!folderId) return null;

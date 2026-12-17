@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeCatalog } from "../shared/schema.js";
-import { buildImportPlan, planMarkdown } from "../shared/import-plan.js";
+import { buildImportPlan, checkImportChanges, planMarkdown } from "../shared/import-plan.js";
 import {
   cardUnit,
   ingredientDisplayName,
@@ -449,4 +449,29 @@ test("kortet visar endast standardråvaran medan redigeraren visar alternativen"
     ]),
     "",
   );
+});
+
+test("import bevarar kvalitetsundantag i båda registerkolumnerna", () => {
+  const source = structuredClone(proposal);
+  const exception = { code: "translation", ingredientId: "", detail: "Spansk översättning saknas", reason: "Granskad befintlig översättning",
+    fingerprint: "0123456789abcdef", reviewedBy: "reviewer", reviewedAt: "2026-12-17T10:00:00Z" };
+  source.recipes[0].qualityExceptions = [exception];
+  source.recipes[0].ingredients[0].ingredientQualityExceptions = [exception];
+  source.recipes[1].ingredients[0].ingredientQualityExceptions = [exception];
+  const plan = buildImportPlan(makeCatalog(data), source);
+  assert.deepEqual(plan.conflicts, []);
+  const result = appliedCatalog(plan);
+  assert.deepEqual(result.recipes[0].qualityExceptions, [exception]);
+  assert.deepEqual(result.ingredientOptions.find(i => i.id === "1").qualityExceptions, [exception]);
+  assert.deepEqual(result.ingredientOptions.find(i => i.name === "Morotssoppa" || i.name === "Morötter").qualityExceptions, [exception]);
+  assert.ok(plan.changes.some(c => c.kind === "dishes" && c.after === "Kvalitetsundantag"));
+  assert.ok(plan.changes.some(c => c.kind === "ingredients" && c.after === "Kvalitetsundantag"));
+});
+
+test("slutkontroll av celländringar upptäcker okänd enhet", () => {
+  const catalog = makeCatalog(data);
+  const column = catalog.raw.links.columns.unit;
+  const row = catalog.raw.links.rows.find(r => r.dishId && r.ingredientId).rowNumber;
+  const issues = checkImportChanges(catalog, [{ kind: "links", row, column, after: "skvätt" }]);
+  assert.ok(issues.some(i => i.code === "unit" && i.severity === "error"));
 });

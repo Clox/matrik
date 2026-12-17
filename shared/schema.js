@@ -1,4 +1,5 @@
 import { recipeType } from "./recipe-type.js";
+import { parseQualityExceptions } from "./quality-exceptions.js";
 
 export const SHEETS = {
   dishes: "Rätter",
@@ -11,6 +12,7 @@ export const ALTERNATIVE_SHEET = "Rätt-ingrediensalternativ";
 
 export const FIELDS = {
   dishes: {
+    qualityExceptions: ["Kvalitetsundantag"],
     id: ["rätt-id", "rättid", "id", "mat-id"],
     name: ["namn", "rätt", "rättnamn", "titel"],
     shortName: ["kortnamn", "kort namn", "korttitel"],
@@ -40,6 +42,7 @@ export const FIELDS = {
     hasPreparations: ["har förberedelser"],
   },
   ingredients: {
+    qualityExceptions: ["Kvalitetsundantag"],
     id: ["ingrediens-id", "ingrediensid", "id"],
     name: ["namn", "ingrediens", "ingrediensnamn"],
     defaultUnit: ["enhet", "standardenhet"],
@@ -217,6 +220,7 @@ export function makeCatalog(data) {
       totalTime: row.totalTime,
       recipe: row.recipe,
       cardRecipe: row.cardRecipe,
+      ...(row.qualityExceptions ? { qualityExceptions: parseQualityExceptions(row.qualityExceptions) } : {}),
       status: row.status,
       tags: [
         ...new Set(
@@ -311,6 +315,10 @@ export function makeCatalog(data) {
         id: row.id,
         name: row.name,
         defaultUnit: row.defaultUnit,
+        ...(row.packageSize ? { packageSize: row.packageSize } : {}),
+        ...(row.purchaseUnit ? { purchaseUnit: row.purchaseUnit } : {}),
+        ...(row.purchaseNote ? { purchaseNote: row.purchaseNote } : {}),
+        ...(row.qualityExceptions ? { qualityExceptions: parseQualityExceptions(row.qualityExceptions) } : {}),
       })),
     schema: {
       dishes: dishes.columns,

@@ -2,6 +2,7 @@ import { publicCatalog, publicRecipe, householdRecipes } from "../shared/catalog
 import { validateInstructionSets, validateAnnotations } from "../shared/instruction-quantities.js";
 import { readQuantityConfig, saveQuantityConfig, listQuantityVersions } from "./quantity-config.js";
 import { setQuantityConfig } from "../shared/quantity-engine.js";
+import { checkRecipe } from "../shared/recipe-quality.js";
 import { validRecipePreferencesPatch } from "../shared/recipe-preferences.js";
 import { devGoogleAllowed } from "./dev-google-login.js";
 import "dotenv/config";
@@ -31,6 +32,7 @@ import {
   oauth,
   readTokens,
   saveRecipe,
+  saveIngredientQualityExceptions,
   saveImageVariant,
   saveTokens,
   uploadImage,
@@ -662,6 +664,14 @@ app.post(
     }
   }),
 );
+app.put("/api/admin/ingredients/:id/quality-exceptions", sameOrigin, systemAdmin, asyncRoute(async (req, res) => {
+  const { config } = await readQuantityConfig();
+  const item = await saveIngredientQualityExceptions(authClient(), req.params.id, req.body.entries, config,
+    crypto.createHash("sha256").update(String(req.account.id)).digest("hex").slice(0, 16), req.body.expected);
+  const publication = await publishCatalog({ imageRecipeIds: [] });
+  imageCatalogCache = null;
+  res.json({ item, webCardsWarning: publication.webCards?.warning });
+}));
 app.put(
   "/api/recipes/:id",
   sameOrigin,
@@ -671,7 +681,12 @@ app.put(
       throw Object.assign(new Error("Rätt-ID kan inte ändras."), {
         status: 422,
       });
-    const result = await saveRecipe(authClient(), req.params.id, req.body);
+    const { config } = await readQuantityConfig();
+    const errors = checkRecipe(req.body, { config, allowNewIngredients: true }).filter(i => i.severity === "error");
+    if (errors.length) throw Object.assign(new Error(errors.map(i => i.message).join(" ")), { status: 422 });
+    const result = await saveRecipe(authClient(), req.params.id, req.body, {
+      config, reviewer: crypto.createHash("sha256").update(String(req.account.id)).digest("hex").slice(0, 16),
+    });
     const publication = await publishCatalog({ imageRecipeIds:[req.params.id] });
     imageCatalogCache = null;
     res.json({ ...publicRecipe(result), webCardsWarning: publication.webCards?.warning });

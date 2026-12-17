@@ -34,7 +34,7 @@ test("vanliga köksmått och känslig bakning använder olika precision",()=>{
 });
 test("bacon behåller vikt och visar bara hela eller halva referenspaket",()=>{
   assert.equal(show("111",300,"g")[1],"300 g");
-  assert.equal(show("111",210,"g")[1],"1½ paket");
+  assert.equal(show("111",210,"g")[1],"1½ paket (210 g)");
   assert.equal(show("111",125,"g")[0].practical,125);
   const projected=publicRecipe({id:"M013",ingredients:[line("111",8,"skivor")]});
   assert.equal(projected.ingredients[0].quantity,160);

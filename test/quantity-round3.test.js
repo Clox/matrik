@@ -34,8 +34,8 @@ test("köksmått och språk följer samma praktiska mängd", () => {
   assert.equal(quantityUncertain({quantityMode:"Ungefärlig",note:"Efter smak"}),true);
 });
 test("receptreferens och kommersiella förpackningar hålls isär", () => {
-  for (const [n,expected,shown] of [[70,70,"½ paket"],[125,125,"125 g"],[140,140,"1 paket"],
-    [150,150,"150 g"],[210,210,"1½ paket"],[280,280,"2 paket"]]) {
+  for (const [n,expected,shown] of [[70,70,"½ paket (70 g)"],[125,125,"125 g"],[140,140,"1 paket (140 g)"],
+    [150,150,"150 g"],[210,210,"1½ paket (210 g)"],[280,280,"2 paket (280 g)"]]) {
     const l=line("111",n,"g"), r={id:"M999",servings:4,ingredients:[l]};
     const x=calculateQuantity(l,4,4,r);
     assert.equal(x.practical,expected);

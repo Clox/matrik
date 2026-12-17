@@ -1,6 +1,7 @@
 import RecipeThumbnail from "./RecipeThumbnail.jsx";
 import QuantityAdmin from "./QuantityAdmin.jsx";
 import { setQuantityConfig } from "../shared/quantity-engine.js";
+import QualityReview from "./QualityReview.jsx";
 import RecipeLibrary from "./RecipeLibrary.jsx";
 import { RecipePreferenceSettings } from "./RecipePreferences.jsx";
 import { defaultRecipePreferences } from "../shared/recipe-preferences.js";
@@ -2730,6 +2731,8 @@ function App() {
         body: JSON.stringify(payload),
       });
       const updatedCatalog = await json("/api/catalog");
+      setDraft(current => current?.id === saved.id ? { ...current, revision: saved.revision,
+        qualityExceptions: saved.qualityExceptions || [] } : current);
       setCatalogRequest({
         phase: "success",
         data: updatedCatalog,
@@ -3693,6 +3696,15 @@ function App() {
                   orderAvailable={catalog.schema.links.displayOrder >= 0}
                   canExcludeAvailable={catalog.schema.links.canExclude >= 0}
                 />
+                <QualityReview key={draft.id} recipe={draft} catalog={catalog}
+                  onChange={entries => edit("qualityExceptions", entries)}
+                  onSaveIngredient={async (id, entries, expected) => {
+                    await json("/api/admin/ingredients/" + encodeURIComponent(id) + "/quality-exceptions", {
+                      method: "PUT", headers: { "Content-Type": "application/json", "x-matrik-csrf": status.csrf },
+                      body: JSON.stringify({ entries, expected }),
+                    });
+                    await refreshPlanRecipes();
+                  }} />
                 <PreparationEditor
                   preparations={draft.preparations}
                   options={catalog.preparationOptions || {}}

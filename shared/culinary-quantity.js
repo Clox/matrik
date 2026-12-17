@@ -32,6 +32,12 @@ export function culinaryFor(line, recipe, profile, config, family) {
     if (!pkg || pkg.market !== rules.market || pkg.ingredientId !== id) reference = null;
     else reference = { ...reference, baseAmount: packageGrams(pkg, reference.basis) };
   }
+  if (!reference && policy === "riceVolume" && family === "mass") {
+    const conversion = (config.conversions || []).find(c => String(c.ingredientId) === id &&
+      c.approved && c.source && c.from === "dl" && c.to === "g" && Number(c.factor) > 0);
+    if (conversion) reference = { unit: "dl", baseUnit: "g", baseAmount: conversion.factor,
+      source: conversion.source, kind: conversion.kind };
+  }
   if (family === "mass" && !reference && ["dry", "spice", "liquid", "fryingFat", "riceVolume"].includes(policy))
     policy = "weightNormal";
   if (family === "mass" && !reference && ["dryPrecise", "spicePrecise", "fatPrecise"].includes(policy))

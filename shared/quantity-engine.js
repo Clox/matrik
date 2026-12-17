@@ -108,6 +108,7 @@ export function convertQuantity(amount, from, to, conversion = null) {
 // Steps are expressed in the profile's base unit. Tolerance is relative.
 export const defaultQuantityConfig = {
   version: 4,
+  qualityStandardRevision: 1,
   culinary: culinaryDefaults,
   profiles: {
     exact: {
@@ -240,6 +241,9 @@ export const defaultQuantityConfig = {
   ingredientReviews,
   overrides: {},
   conversions: [{
+    ingredientId: "14", from: "g", to: "msk", factor: 1 / 8.4,
+    kind: "estimated", approved: true, source: "https://www.recepten.se/info/tacokrydda.html",
+  }, {
     ingredientId: "47", from: "dl", to: "g", factor: 95,
     kind: "estimated", approved: true,
     source: "https://www.arla.se/artiklar/smor-innehall-anvandning/",
@@ -443,7 +447,7 @@ export function kitchenMeasure(amount, unit, profile, language = "sv") {
     const ref = culinary.reference;
     const value = base / ref.baseAmount;
     if (ref.unit === "paket" && (culinary.version < 4 || Math.abs(value * 2 - Math.round(value * 2)) < 1e-8))
-      return { amount: kitchenNumber(value, language), unit: "paket", estimated: true };
+      return { amount: kitchenNumber(value, language), unit: "paket", estimated: true, referenceWeightG: base };
     if (ref.unit === "dl") {
       const shown = language === "es" ? { amount: kitchenNumber(value * 100, language), unit: "ml" } :
         { amount: kitchenNumber(value, language), unit: "dl" };
@@ -527,5 +531,6 @@ export function formatKitchenQuantity(amount, unit, profile = null, language = "
   const label = language === "es" && shown.unit === "paket"
     ? (quantityInBase(amount, unit) / (profile?.culinary?.reference?.baseAmount || 1) > 1 ? "paquetes" : "paquete")
     : labels[shown.unit] || shown.unit;
-  return `${shown.amount} ${label}`.trim();
+  const weight = shown.referenceWeightG != null ? ` (${formatQuantity(shown.referenceWeightG, language)} g)` : "";
+  return `${shown.amount} ${label}${weight}`.trim();
 }

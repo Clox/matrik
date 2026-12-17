@@ -5290,3 +5290,26 @@ select:not([multiple]) {
     grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
   }
 }
+.quality-review .quality-issue {
+  border-top: 1px solid #dedbd2;
+  padding: 12px 0;
+}
+.quality-review .quality-issue p { margin: 0 0 8px; }
+.quality-review .quality-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+}
+.quality-review label { display: grid; gap: 5px; font-size: .9rem; }
+.quality-review input, .quality-review select {
+  border: 1px solid #b6b9ad;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  padding: 8px 10px;
+  min-width: 0;
+  font: inherit;
+}
+.quality-review .quality-actions label { flex: 1 1 230px; }
+.quality-review > label { margin-top: 12px; max-width: 420px; }

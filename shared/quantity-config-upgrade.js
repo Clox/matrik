@@ -4,10 +4,19 @@ import previousCulinaryPolicies from "../data/quantity-v3-culinary-policies.json
 
 // Keep saved administrator changes while adopting defaults for untouched fields.
 export function upgradeQuantityConfig(saved, defaults) {
+  if (saved?.version === 4 && !saved.qualityStandardRevision) {
+    const result = structuredClone(saved);
+    result.qualityStandardRevision = defaults.qualityStandardRevision;
+    const conversion = defaults.conversions.find(c => c.ingredientId === "14" && c.from === "g");
+    if (conversion && !result.conversions.some(c => c.ingredientId === "14" && c.from === "g"))
+      result.conversions.push(structuredClone(conversion));
+    return result;
+  }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const upgradeCulinary = old => {
     const result = structuredClone(old);
     result.version = 4;
+    result.qualityStandardRevision = defaults.qualityStandardRevision;
     const rules = result.culinary;
     if (!rules) return result;
     // Adopt new defaults only for policies that the administrator left unchanged.
