@@ -3696,7 +3696,7 @@ function App() {
                 />
                 <section className="paper" aria-label="Kvalitetskontroll">
                   <h3>Kvalitetskontroll</h3>
-                  {checkRecipe(draft, { config: catalog.quantity?.config }).map((issue, index) =>
+                  {checkRecipe(draft, { config: catalog.quantity?.config, allowNewIngredients: true }).map((issue, index) =>
                     <p key={index}><strong>{issue.severity === "error" ? "Fel" : issue.severity === "exception" ? "Undantag" : "Varning"}</strong>
                       {issue.ingredientId ? " · " + issue.ingredientId : ""} · {issue.message}
                       {issue.reason ? " " + issue.reason : ""}</p>)}

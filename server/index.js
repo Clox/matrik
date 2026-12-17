@@ -673,7 +673,7 @@ app.put(
         status: 422,
       });
     const { config } = await readQuantityConfig();
-    const errors = checkRecipe(req.body, { config }).filter(i => i.severity === "error");
+    const errors = checkRecipe(req.body, { config, allowNewIngredients: true }).filter(i => i.severity === "error");
     if (errors.length) throw Object.assign(new Error(errors.map(i => i.message).join(" ")), { status: 422 });
     const result = await saveRecipe(authClient(), req.params.id, req.body);
     const publication = await publishCatalog({ imageRecipeIds:[req.params.id] });

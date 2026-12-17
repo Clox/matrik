@@ -1,7 +1,7 @@
-# Omgång 4: permanent kvalitetsstandard
+# Omgång 4
 
-Standarden finns i [recept- och mängdstandarden](../recept-och-mangdstandard.md). AGENTS.md hänvisar till den. Gemensam kvalitetskontroll används i receptredigeringen och vid API-sparande. Kör `npm run quality:check -- KATALOGJSON` för katalogkontroll.
+Den [permanenta standarden](../recept-och-mangdstandard.md) är auktoritativ och länkar till [exempelsamlingen](../recept-och-mangdexempel.md). Den omfattar grundrecept, praktiska mått och arbetsflödet från framtagning till publicering.
 
-Strukturella fel stoppar sparande. Redaktionella varningar kräver granskning; dokumenterade undantag ändrar varningens status. Kontroll av fri text och råvarors faktiska egenskaper kräver redaktionell bedömning.
+Kontrollen används vid redigering, API, import och publicering av ändrade poster. Katalogkontroll kan ingå i `npm test` med `MATRIK_QUALITY_CATALOG`. [Standarden](../recept-och-mangdstandard.md) beskriver automatiskt stöd och redaktionella gränser. Fri text och smak kräver bedömning. Undantag saknar beständig lagring i Sheet.
 
-Nya riktade regressioner kördes med `node test/recipe-quality.test.js`. PROD har inte ändrats. Produktionsrevision och GitHub kunde inte verifieras från den isolerade miljön.
+Projektets tester och byggkontroll har körts i en isolerad utvecklingskopia. Katalogtest med verkliga privata data har inte körts. PROD är oförändrad. GitHub kunde inte nås från körmiljön.

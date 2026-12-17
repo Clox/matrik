@@ -7,6 +7,7 @@ import { authClient, loadCatalog } from "../server/google.js";
 import { copyFormulaToRow } from "../shared/formula-plan.js";
 import {
   buildImportPlan,
+  checkImportChanges,
   planMarkdown,
   proposalMarkdown,
 } from "../shared/import-plan.js";
@@ -87,6 +88,13 @@ function appendReviewedChanges(current, target) {
   }
 }
 appendReviewedChanges(catalog, plan);
+if (source.extraChanges?.length) {
+  for (const issue of checkImportChanges(catalog, plan.changes)) {
+    const message = `Slutkontroll ${issue.recipeId || issue.ingredientId || ""}: ${issue.message}`;
+    if (issue.severity === "error") plan.conflicts.push(message);
+    else plan.warnings.push(message);
+  }
+}
 
 const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID;
 const sheets = google.sheets({ version: "v4", auth });

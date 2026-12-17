@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeCatalog } from "../shared/schema.js";
-import { buildImportPlan, planMarkdown } from "../shared/import-plan.js";
+import { buildImportPlan, checkImportChanges, planMarkdown } from "../shared/import-plan.js";
 import {
   cardUnit,
   ingredientDisplayName,
@@ -449,4 +449,12 @@ test("kortet visar endast standardråvaran medan redigeraren visar alternativen"
     ]),
     "",
   );
+});
+
+test("slutkontroll av celländringar upptäcker okänd enhet", () => {
+  const catalog = makeCatalog(data);
+  const column = catalog.raw.links.columns.unit;
+  const row = catalog.raw.links.rows.find(r => r.dishId && r.ingredientId).rowNumber;
+  const issues = checkImportChanges(catalog, [{ kind: "links", row, column, after: "skvätt" }]);
+  assert.ok(issues.some(i => i.code === "unit" && i.severity === "error"));
 });

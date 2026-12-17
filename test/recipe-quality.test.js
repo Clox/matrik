@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkRecipe, checkIngredient, checkCatalog } from "../shared/recipe-quality.js";
+import { checkRecipe, checkIngredient, checkCatalog, checkChangedCatalog } from "../shared/recipe-quality.js";
 
 const recipe = () => ({ id: "M999", name: "Soppa", servings: 4, recipe: "Koka.", cardRecipe: "Koka.",
-  translations: { es: { recipe: "Cuece.", cardRecipe: "Cuece." } },
+  translations: { es: { name: "Sopa", recipe: "Cuece.", cardRecipe: "Cuece." } },
   ingredients: [{ ingredientId: "3", name: "Lök", quantity: 2, unit: "st", scaling: "Proportionell" }] });
 test("fel i enhet och mängd skiljs från redaktionella varningar", () => {
   const r = recipe();
@@ -29,4 +29,14 @@ test("översättning, precision och förpackning granskas", () => {
   for (const code of ["translation", "precision", "package-unknown"]) assert.ok(codes.includes(code));
   assert.ok(checkIngredient({ id: "999", name: "Ny", defaultUnit: "g" }).some(i => i.code === "profile-implicit"));
   assert.deepEqual(checkCatalog({ recipes: [], ingredientOptions: [] }).configErrors, []);
+});
+test("publicering granskar ändrade poster och lämnar historiska poster till kataloggranskning", () => {
+  const old = { ...recipe(), revision: "a" };
+  const invalid = { ...old, ingredients: [{ ...old.ingredients[0], unit: "okänd" }] };
+  const previous = { recipes: [old], ingredientOptions: [] };
+  assert.deepEqual(checkChangedCatalog({ recipes: [invalid], ingredientOptions: [] }, previous), []);
+  const changed = { ...invalid, revision: "b" };
+  assert.ok(checkChangedCatalog({ recipes: [changed], ingredientOptions: [] }, previous)
+    .some(i => i.code === "unit" && i.severity === "error"));
+  assert.ok(checkCatalog({ recipes: [invalid], ingredientOptions: [] }).recipes.some(i => i.code === "unit"));
 });

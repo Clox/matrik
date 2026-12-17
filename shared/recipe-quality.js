@@ -4,6 +4,7 @@ import { validateInstructionSets, structuredStepsFor } from "./instruction-quant
 import { ingredientCost } from "./pricing.js";
 import ingredientEs from "../data/i18n/ingredients-es.json" with { type: "json" };
 import textEs from "../data/i18n/catalog-es.json" with { type: "json" };
+import titlesEs from "../data/i18n/recipe-titles-es.json" with { type: "json" };
 
 export const qualityPortions = [1, 2, 3, 4, 6, 8, 12, 24, 50, 100];
 // Only editorial warnings may be waived. Structural errors always need a correction.
@@ -40,6 +41,8 @@ export function checkRecipe(recipe, options = {}) {
     issues.push(issue);
   };
   if (!recipe || !String(recipe.name || "").trim()) add("name", "error", "Receptnamn saknas.");
+  if (!titlesEs[recipe?.id]?.[0] && !recipe?.translations?.es?.name)
+    add("translation", "warning", "Spanskt receptnamn saknas.");
   if (!Number.isInteger(Number(recipe?.servings)) || Number(recipe.servings) < 1 || Number(recipe.servings) > 100)
     add("servings", "error", "Grundportioner måste vara ett heltal mellan 1 och 100.");
   if (!Array.isArray(recipe?.ingredients) || !recipe.ingredients.length)
@@ -59,14 +62,21 @@ export function checkRecipe(recipe, options = {}) {
       }
     }
   }
-  for (const line of recipe?.ingredients || []) {
-    for (const l of [line, ...(line.alternatives || [])]) {
+  for (const line of Array.isArray(recipe?.ingredients) ? recipe.ingredients : []) {
+    if (!line || typeof line !== "object") {
+      add("ingredient", "error", "Ogiltig ingrediensrad.");
+      continue;
+    }
+    const alternatives = Array.isArray(line.alternatives) ? line.alternatives : [];
+    if (alternatives.some(a => !a || typeof a !== "object"))
+      add("alternative-unstructured", "warning", "Alternativ i fri text behöver granskas och registreras med egen mängd.", { ingredientId: String(line.ingredientId || "") });
+    for (const l of [line, ...alternatives.filter(a => a && typeof a === "object")]) {
       const ingredientId = String(l.ingredientId || "");
       const d = { ingredientId };
       const unit = unitMeasure(l.unit);
       const qualitative = ["Ingen", "Ungefärlig"].includes(l.quantityMode) &&
         l.purchaseMode === "Kontrollera hemma" && String(l.note || l.purchaseNote || "").trim();
-      if (!ingredientId || !String(l.name || "").trim()) add("ingredient", "error", "Ingrediens-ID eller namn saknas.", d);
+      if ((!ingredientId && !options.allowNewIngredients) || !String(l.name || "").trim()) add("ingredient", "error", "Ingrediens-ID eller namn saknas.", d);
       if (!unit && !qualitative) add("unit", "error", "Okänd eller saknad receptenhet.", d);
       if (!numeric(l.quantity) || Number(l.quantity) <= 0) {
         if (!qualitative) add("amount", "error", "Mängden måste vara positiv eller uttryckligen kvalitativ.", d);
@@ -103,7 +113,7 @@ export function checkRecipe(recipe, options = {}) {
           add("scaled-awkward", "warning", "Svårmätt mängd vid " + servings + " portioner: " + shown, d); break;
         }
       }
-      if (options.prices) {
+      if (options.prices && l.purchaseMode !== "Utelämna" && !qualitative) {
         const cost = ingredientCost(options.prices[ingredientId], Number(l.quantity), l.unit, ingredientId);
         if (cost.status !== "priced") add("price-missing", "warning", "Kostnad kan inte beräknas: " + cost.status, d);
       }
@@ -117,6 +127,19 @@ export function checkCatalog(catalog, options = {}) {
   return {
     configErrors: validateQuantityConfig(config),
     ingredients: (catalog.ingredientOptions || []).flatMap(i => checkIngredient(i, config)),
-    recipes: (catalog.recipes || []).flatMap(r => checkRecipe(r, options)),
+    recipes: (catalog.recipes || []).flatMap(r => checkRecipe(r, { ...options, prices: options.prices ?? catalog.prices })),
   };
+}
+
+// Publication checks changed records. A full catalogue audit remains available
+// separately for historical records.
+export function checkChangedCatalog(catalog, previous, config = defaultQuantityConfig) {
+  const recipes = new Map((previous?.recipes || []).map(r => [r.id, r.revision]));
+  const ingredients = new Map((previous?.ingredientOptions || []).map(i => [i.id, JSON.stringify(i)]));
+  return [
+    ...(catalog.recipes || []).filter(r => !r.revision || recipes.get(r.id) !== r.revision)
+      .flatMap(r => checkRecipe(r, { config })),
+    ...(catalog.ingredientOptions || []).filter(i => ingredients.get(i.id) !== JSON.stringify(i))
+      .flatMap(i => checkIngredient(i, config)),
+  ];
 }

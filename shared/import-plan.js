@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
-import { a1, normalize } from "./schema.js";
+import { a1, normalize, makeCatalog } from "./schema.js";
 import { validateCard } from "./cards.js";
 import { alternativeNote, ingredientListLine } from "./ingredient-label.js";
 import { recipePrefix, recipeType } from "./recipe-type.js";
+import { checkRecipe, checkIngredient } from "./recipe-quality.js";
 
 const SCALING = new Set([
   "Proportionell",
@@ -374,6 +375,11 @@ export function buildImportPlan(catalog, source) {
           rowNumber: ingredientRow,
         };
         ingredientByName.set(normalized, ingredient);
+        for (const issue of checkIngredient({ ...ingredient, defaultUnit: line.unit })) {
+          const message = `${lineContext}: ${issue.message}`;
+          if (issue.severity === "error") conflicts.push(message);
+          else warnings.push(message);
+        }
         for (const [key, value] of Object.entries({
           id: ingredientId,
           name: line.name,
@@ -511,9 +517,15 @@ export function buildImportPlan(catalog, source) {
       cardRecipe: recipe.cardRecipe,
       ingredients: proposedLines.map((line) => ({
         ...line,
+        ingredientId: ingredientByName.get(normalize(line.name))?.id,
         note: alternativeNote(line),
       })),
     };
+    for (const issue of checkRecipe(previewRecipe, { allowNewIngredients: true })) {
+      const message = `${context}: ${issue.message}`;
+      if (issue.severity === "error") conflicts.push(message);
+      else warnings.push(message);
+    }
     for (const issue of validateCard(previewRecipe)) {
       const message = `${context}: ${issue.message}`;
       if (issue.level === "error") conflicts.push(message);
@@ -528,6 +540,37 @@ export function buildImportPlan(catalog, source) {
     .digest("hex")
     .slice(0, 16);
   return plan;
+}
+
+// Check the resulting rows as well as the proposal. Reviewed cell edits can
+// change a recipe or ingredient without passing through the proposal fields.
+export function checkImportChanges(catalog, changes) {
+  const kinds = Object.keys(catalog.raw);
+  const sheets = Object.fromEntries(kinds.map(kind => {
+    const sheet = catalog.raw[kind];
+    return [kind, [sheet.headers.slice(), ...sheet.rows.map(row => row.cells.slice())]];
+  }));
+  const touched = Object.fromEntries(kinds.map(kind => [kind, new Set()]));
+  for (const change of changes) {
+    if (!sheets[change.kind] || change.formula || change.row < 2) continue;
+    const rows = sheets[change.kind];
+    while (rows.length < change.row) rows.push([]);
+    rows[change.row - 1][change.column] = change.writeValue ?? change.after;
+    touched[change.kind].add(change.row);
+  }
+  const next = makeCatalog(sheets);
+  const dishIds = new Set(), ingredientIds = new Set();
+  for (const row of next.raw.dishes.rows) if (touched.dishes.has(row.rowNumber)) dishIds.add(row.id);
+  for (const row of next.raw.ingredients.rows) if (touched.ingredients.has(row.rowNumber)) ingredientIds.add(row.id);
+  for (const kind of ["links", "alternatives"])
+    for (const row of next.raw[kind]?.rows || [])
+      if (touched[kind]?.has(row.rowNumber)) dishIds.add(row.dishId);
+  const issues = [
+    ...next.ingredientOptions.filter(i => ingredientIds.has(i.id)).flatMap(i => checkIngredient(i)),
+    ...next.recipes.filter(r => dishIds.has(r.id) || r.ingredients.some(l => ingredientIds.has(l.ingredientId)))
+      .flatMap(r => checkRecipe(r)),
+  ];
+  return issues;
 }
 
 export function planMarkdown(plan) {

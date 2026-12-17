@@ -2,6 +2,8 @@
 
 Denna standard gäller nya och ändrade recept, ingredienser, översättningar och mängdregler. Läs den före redaktionellt arbete och ändringar i mängdmotorn. Använd samma bedömning för människor och AI. Receptets råvarumängd är utgångspunkten; visning, skalning och inköp använder den gemensamma motorn.
 
+Detta är den auktoritativa källan för gällande principer. Historiska rapporter beskriver beslut vid respektive tillfälle. När ett beslut ersätts uppdateras denna standard och berörda regler och tester. [Exempelsamlingen](recept-och-mangdexempel.md) tillämpar principerna och underhålls tillsammans med dem.
+
 ## Recept och register
 
 * Ge receptet ett tydligt namn, typ, grundportioner, aktiv och total tid, ingredienslista och ordnade steg. Skriv vad som görs, med vilken råvara, när den tillsätts och hur färdigt resultat känns igen. Skriv en kort version som går att laga efter och en utförlig version med tider, temperaturer och hållpunkter. Båda ska beskriva samma mängder och alternativ.
@@ -12,6 +14,10 @@ Denna standard gäller nya och ändrade recept, ingredienser, översättningar o
 ## Precision och skalning
 
 Behåll grundvärdet och skala proportionellt från grundportionerna. Den praktiska mängden väljs med ingrediensens profil, användning och mängdintervall. En avrundning måste rymmas inom både absolut och relativ tolerans. Behåll exakt värde om inget praktiskt steg passar. En positiv mängd får aldrig avrundas till noll. Fasta mängder och mängder per person ska anges med rätt skalningstyp.
+
+Kulinarisk och praktisk användbarhet väger tyngre än onödig matematisk precision. Bedöm om själva mängden behöver precisionen. Vid stekning kan 2 msk olja vara bättre än 2 msk + 1 tsk när skillnaden saknar betydelse. I en känslig deg kan samma skillnad påverka resultatet. Välj ett genomtänkt grundvärde redan när receptet skapas och dokumentera känsliga undantag.
+
+Grundreceptet ska ha rimliga proportioner, naturliga enheter och mätbara mängder vid angivet portionstal. Kontrollera smak, konsistens, utbyte och tillagningsmetod. Mängdmotorns avrundning hjälper vid skalning och presentation. Redaktionellt olämpliga grundvärden ska rättas vid källan efter bedömning.
 
 | Bra | Dåligt | Varför |
 |---|---|---|
@@ -42,6 +48,35 @@ Svenska och spanska ska använda samma mängder, val och instruktioner. Kontroll
 Summera praktiska mängder per stabilt ingrediens-ID och kompatibel enhetsfamilj. Använd endast godkända omräkningar mellan familjer. Dra av inventerat och redan inköpt i basenheter före köpavrundning. Exempel: 210 g behövs, 100 g finns hemma, ett paket på 125 g täcker återstående 110 g. Överskott läggs inte automatiskt i lager. Beräkna pris på rätt mängd och prisbas; saknat pris eller faktor ska synas som en lucka. Alternativ har eget ID, mängd, enhet, skalning och vid behov tillagningsanpassning. Räkna bara valt alternativ. Efter smak och stekfett kan markeras kontrollera hemma.
 
 ## Granskning och publicering
+
+### Arbetsflöde för enskilda recept och batcher
+
+1. Bestäm rättens typ, antal portioner, förväntat utbyte, tider och metod. Utforma ett rimligt grundrecept och granska känsliga proportioner. Provlagning kan behövas.
+2. Matcha råvaror mot registret med stabila ID:n. Granska möjliga dubbletter, råvarans tillstånd, naturlig enhet och profil. Lägg till nya råvaror med källa, inköpsuppgifter och svenska och spanska namn. Dokumentera och godkänn eventuella omräkningar.
+3. Ange alternativ med egna mängder, enheter och tillagningsanpassningar. Skriv full och kort instruktion med strukturerade mängdreferenser där de behövs. Kontrollera att delmängder och återstod stämmer.
+4. Översätt till spanska och granska båda språkens namn, mängder, instruktioner och alternativ. Registrera nya översättningar i projektets översättningsregister.
+5. Kör kontrollen för grundportioner och flera andra portionstal. Granska praktiska mått, hela stycken, omgångar och känsliga råvaror. Kontrollera lageravdrag, köpstorlek och pris med valt alternativ. Notera saknade priser.
+6. För batcher, validera varje recept och ny ingrediens samt dubbletter inom batchen och mot katalogen. Granska konflikter och varningar i importens dry-run. Spara granskningsbeslut och källor privat när underlaget innehåller privata uppgifter.
+7. Rätta fel, bedöm varningar och dokumentera motiverade undantag. Granska importplanen innan godkänd import. Publicera genom ordinarie flöde och kontrollera resultatet på nytt. En godkänd import och katalogpublicering är separata steg.
+
+### Kontrollernas täckning
+
+| Krav | Automatiskt stöd | Redaktionellt eller återstående |
+|---|---|---|
+| Enhet, mängd och portioner | Fel för okänd enhet, ogiltig mängd och portioner | Naturlig enhet och rimliga proportioner bedöms av redaktör |
+| Precision och skalning | Varning för många decimaler och svårmätta värden vid flera portionstal | Smak, funktion och känslig bakning kräver bedömning |
+| Profil och förpackning | Varning för automatisk profil och okänd storlek | Produkt, marknad och faktisk förpackning måste styrkas |
+| Omräkning | Konfiguration och källor kontrolleras, ej godkända faktorer flaggas | Godkännande av källa och räckvidd är redaktionellt |
+| Instruktioner | Strukturerade referenser valideras, numerisk fri text flaggas | Fullständig semantisk jämförelse av fria texter saknar stöd |
+| Svenska och spanska | Saknade kända översättningar flaggas | Språkets riktighet och nya översättningar kräver granskning |
+| Lager, inköp och pris | Gemensam motor och befintliga tester; katalogkontroll kan granska pris om priser skickas med | Verkligt lager, produktpris och köpbeslut kräver aktuella uppgifter |
+| Grundrecept | Opraktisk precision flaggas | Kulinarisk kvalitet och provlagning kräver bedömning |
+
+Kontrollen används vid receptredigering, API-sparande, importplanering och publicering av ändrade katalogposter. Katalogkommandot kan köras på exporter i ordinarie kvalitetsarbete. Regressionstester körs med `npm test`. Exporter med verkliga data hålls utanför Git. Katalogimport till DEV kopierar en befintlig katalog och kan granskas med samma kommando. Fri text och nya batchverktyg behöver fortsatt kopplas till kontrollen när de införs.
+
+För ordinarie automatiserade körningar kan `MATRIK_QUALITY_CATALOG` peka på en privat katalogfil. Då kör `npm test` även katalogkontrollen. Utan filen hoppas just detta prov över. `quality:check` visar detaljer och använder katalogens priser när de finns. Kontrollera varningar separat även när exitkoden är noll.
+
+Undantag i kontrollens indata lagras i `qualityExceptions` med kod, eventuellt ingrediens-ID och motivering. Nuvarande Sheet-redigerare sparar inte dessa fält. Bevara därför motiverade beslut i privat granskningsunderlag och inför beständigt stöd innan undantag ska följa med publicerade poster. Importens fria celländringar kontrolleras mot de berörda slutraderna före skrivning.
 
 1. Kontrollera register, naturlig enhet, profil, källa, alternativ och båda språken. Granska full och kort text mot ingredienslistan.
 2. Kör receptkontrollen i administrationen och vid kataloggranskning: `npm run quality:check -- /absolut/katalog.json`. En export kan innehålla ett `catalog`-objekt. Ange vid behov en separat konfigurationsfil som andra argument. Rapporten är JSON; fel ger exitkod 1. Hantera privata exporter enligt utvecklingsmiljön.
