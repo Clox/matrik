@@ -1,3 +1,4 @@
+import { calculateQuantity, formatQuantity } from "./quantity-engine.js";
 import QRCode from "qrcode";
 import { DEFAULT_PRINT_PROFILE, resolvePrintProfile } from "./print-profile.js";
 import { cardUnit, cardIngredientName } from "./ingredient-label.js";
@@ -99,17 +100,10 @@ const fmt = (number) =>
   Number.isInteger(number)
     ? String(number)
     : String(Math.round(number * 10) / 10).replace(".", ",");
-export function scaledQuantity(line, portions, baseServings) {
+export function scaledQuantity(line, portions, baseServings, recipe = {}, language = "sv") {
   if (line.quantityMode === "Ingen" || line.quantity === "") return "";
-  const base = asNumber(line.quantity);
-  const kind = String(line.scaling || "").toLowerCase();
-  if (kind.includes("fast") || kind.includes("person"))
-    return `${line.quantityMode === "Ungefärlig" ? "ca " : ""}${fmt(base)}`;
-  const result = (base * portions) / (asNumber(baseServings) || 4);
-  if (kind.includes("hela"))
-    return `${line.quantityMode === "Ungefärlig" ? "ca " : ""}${fmt(Math.ceil(result))}`;
-  const step = asNumber(line.rounding);
-  return `${line.quantityMode === "Ungefärlig" ? "ca " : ""}${fmt(step > 0 ? Math.round(result / step) * step : result)}`;
+  const result = calculateQuantity(line, portions, baseServings, recipe);
+  return `${line.quantityMode === "Ungefärlig" || (result.approximate && result.profile !== "whole") ? "ca " : ""}${formatQuantity(result.practical, language)}`;
 }
 function wrap(text, maxChars) {
   const out = [];

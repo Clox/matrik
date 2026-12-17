@@ -1,3 +1,6 @@
+import { validateInstructionSets } from "../shared/instruction-quantities.js";
+import { readQuantityConfig, saveQuantityConfig, listQuantityVersions } from "./quantity-config.js";
+import { setQuantityConfig } from "../shared/quantity-engine.js";
 import { validRecipePreferencesPatch } from "../shared/recipe-preferences.js";
 import { devGoogleAllowed } from "./dev-google-login.js";
 import "dotenv/config";
@@ -412,7 +415,12 @@ app.patch("/api/account/recipe-preferences", sameOrigin, asyncRoute(async (req, 
   if (!validRecipePreferencesPatch(req.body))
     return res.status(422).json({ error: "Ogiltiga receptinställningar." });
   const { rows } = await database().query(
-    "UPDATE accounts SET recipe_preferences=recipe_preferences || $2::jsonb WHERE id=$1 RETURNING recipe_preferences",
+    `UPDATE accounts SET recipe_preferences=CASE
+       WHEN COALESCE((recipe_preferences || $2::jsonb)->>'quickEnabled','false')='true'
+        AND jsonb_array_length(COALESCE((recipe_preferences || $2::jsonb)->'quickLanguages','[]'::jsonb)) < 2
+       THEN (recipe_preferences || $2::jsonb) || '{"quickEnabled":false}'::jsonb
+       ELSE recipe_preferences || $2::jsonb END
+       WHERE id=$1 RETURNING recipe_preferences`,
     [req.account.id, JSON.stringify(req.body)],
   );
   res.set("Cache-Control", "no-store").json(rows[0].recipe_preferences);
@@ -537,18 +545,37 @@ app.put("/api/admin/public-cards/:id", sameOrigin, systemAdmin, asyncRoute(async
 app.post("/api/admin/publish", sameOrigin, systemAdmin, asyncRoute(async (req,res) => {
   const result = await publishCatalog(); imageCatalogCache = null; res.json(result);
 }));
+app.get("/api/admin/quantity-config", sameOrigin, systemAdmin, asyncRoute(async (req,res) =>
+  res.set("Cache-Control","no-store").json(await readQuantityConfig())));
+app.get("/api/admin/quantity-config/versions", sameOrigin, systemAdmin, asyncRoute(async (req,res) =>
+  res.set("Cache-Control","no-store").json(await listQuantityVersions())));
+app.put("/api/admin/quantity-config", sameOrigin, systemAdmin, asyncRoute(async (req,res) => {
+  const catalog=(await readPublishedCatalog()).catalog;
+  for (const [id,sets] of Object.entries(req.body.config?.instructions || {})) {
+    const recipe=catalog.recipes.find(r=>r.id===id);
+    if (!recipe) throw Object.assign(new Error("Recept saknas."),{status:422});
+    try { validateInstructionSets(recipe,sets); }
+    catch (error) { throw Object.assign(error,{status:422}); }
+  }
+  const result=await saveQuantityConfig(req.body.revision,req.body.config,req.account.id);
+  setQuantityConfig(result.config);
+  res.json(result);
+}));
 app.get(
   "/api/catalog",
   sameOrigin,
   asyncRoute(async (req, res) => {
     const catalog = (await readPublishedCatalog()).catalog;
     const displayFocus = imageDisplay.read();
+    const quantity = await readQuantityConfig();
+    setQuantityConfig(quantity.config);
     res.set("Cache-Control", "no-store");
     res.json({
       recipes: catalog.recipes.map((recipe) => ({
         ...recipe,
         ...webImageFields(recipe, displayFocus[recipe.id]),
       })),
+      quantity,
       ingredientOptions: catalog.ingredientOptions,
       prices: readPrices(), priceMeasures: readPriceMeasures(),
       preparationOptions: catalog.preparationOptions,
@@ -617,7 +644,9 @@ app.post(
         revision,
         action,
         async (type) => {
-          return (await imageCatalog()).recipes;
+          const recipes=(await imageCatalog()).recipes;
+          setQuantityConfig((await readQuantityConfig()).config);
+          return recipes;
         },
         operationId,
         generatedIds,
@@ -663,7 +692,7 @@ app.get(
     const sourceEtag = `"${file.etag}"`;
     res.set({
       "Content-Type": size === "original" ? file.mimeType : "image/webp",
-      "Cache-Control": "no-store",
+      "Cache-Control": "private, max-age=60, must-revalidate",
       ETag:
         size === "original"
           ? sourceEtag
@@ -694,7 +723,7 @@ app.get(
     if (!file) return res.sendStatus(404);
     res.set({
       "Content-Type": file.mimeType,
-      "Cache-Control": "no-store",
+      "Cache-Control": "private, max-age=60, must-revalidate",
       ETag: `"${file.etag}"`,
     });
     if (req.fresh) return res.status(304).end();

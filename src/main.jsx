@@ -1,3 +1,5 @@
+import QuantityAdmin from "./QuantityAdmin.jsx";
+import { setQuantityConfig } from "../shared/quantity-engine.js";
 import RecipeLibrary from "./RecipeLibrary.jsx";
 import { RecipePreferenceSettings } from "./RecipePreferences.jsx";
 import { defaultRecipePreferences } from "../shared/recipe-preferences.js";
@@ -1280,8 +1282,7 @@ function Settings({
   return (
     <div className="settings-view">
       <SettingsHeading title={mode === "admin" ? t("Kortdesign och tryck") : t("Inställningar")} back={t(backLabel)} onBack={onBack} />
-      {mode === "household" && <section className="paper settings-card"><LanguageSelect language={language} onChange={onLanguageChange} /></section>}
-      {mode === "household" && <RecipePreferenceSettings preferences={recipePreferences} onChange={onRecipePreferencesChange} />}
+      {mode === "household" && <RecipePreferenceSettings preferences={recipePreferences} onChange={onRecipePreferencesChange} language={language} onLanguageChange={onLanguageChange} />}
       {mode === "household" && (
         <SettingsNavCard icon={UserRound} title={t("Mitt konto")} description={t("Visningsnamn och personliga inställningar.")} onClick={onAccount} />
       )}
@@ -2212,6 +2213,7 @@ function App() {
     return dataUrl;
   };
   const catalog = catalogRequest.data;
+  setQuantityConfig(catalog?.quantity?.config);
   useEffect(() => {
     if (catalog?.recipes) warmRecipeImages(catalog.recipes);
   }, [catalogRequest.generation]);
@@ -3442,10 +3444,16 @@ function App() {
             />
           ) : (
             <div className="admin-home">
-              <SettingsHeading title={adminView === "recipes" ? t("Receptadministration") : adminView === "prices" ? t("Ingredienser") : t("Administration")}
+              <SettingsHeading title={adminView === "quantity" ? t("Mängdprofiler") : adminView === "recipes" ? t("Receptadministration") : adminView === "prices" ? t("Ingredienser") : t("Administration")}
                 back={adminView === "home" ? t("Inställningar") : t("Administration")}
                 onBack={adminView === "home" ? () => window.history.state?.matrikAdminFromSettings ? window.history.back() : openSettings("1", { replace: true, preserveReturnTo: true }) : () => openAdminView("home")} />
-              {adminView === "prices" ? (
+              {adminView === "quantity" ? (
+                <QuantityAdmin catalog={catalog} csrf={status.csrf} json={json} onSaved={quantity=>{
+                  const data={...catalog,quantity};
+                  setCatalogRequest(current=>({...current,data,generation:current.generation+1}));
+                  void saveOfflineData("/api/catalog",data);
+                }} />
+              ) : adminView === "prices" ? (
                 <IngredientPrices
                   ingredients={catalog.ingredientOptions}
                   recipes={catalog.recipes}
@@ -3488,6 +3496,7 @@ function App() {
                 <div className="admin-home-grid">
                   <SettingsNavCard icon={Utensils} title={t("Receptadministration")} description={t("Sök, filtrera och redigera recept.")} onClick={() => openAdminView("recipes")} />
                   <SettingsNavCard icon={SettingsIcon} title={t("Kortdesign och tryck")} description={t("Framsidans utseende och tryckprofil.")} onClick={() => openAdminView("cards")} />
+                  <SettingsNavCard icon={SettingsIcon} title={t("Mängdprofiler")} description={t("Granska och simulera mängdregler.")} onClick={() => openAdminView("quantity")} />
                   <SettingsNavCard icon={Carrot} title={t("Ingredienser")} description={t("Granska referenspriser och saknade omräkningar.")} onClick={() => openAdminView("prices")} />
                   <section className="paper">
                     <h2>{t("Google-synkronisering")}</h2>
@@ -3536,8 +3545,9 @@ function App() {
             }}
             backLabel={["plan", "shopping"].includes(recipeReturnTo) ? "Tillbaka" : "Alla recept"}
             backToCatalog={ !["plan", "shopping"].includes(recipeReturnTo)}
-            onPlan={() => {
+            onPlan={(servings) => {
               setPlanRecipeRequest({
+                servings,
                 id: selected,
                 type: recipeType(draft),
                 date: new Date().toLocaleDateString("sv-SE"),

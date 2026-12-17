@@ -1,10 +1,11 @@
+import { quantityConfig, calculateQuantity, formatQuantity, profileFor, kitchenMeasure } from "../shared/quantity-engine.js";
+import { renderQuantitySteps, structuredStepsFor } from "../shared/instruction-quantities.js";
 import { t } from "./language.jsx";
 import IngredientIcon from "./IngredientIcon.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, Pencil } from "lucide-react";
 import BackNavigation from "./BackNavigation.jsx";
 import { displayIngredientEntries } from "../shared/ingredient-order.js";
-import { scaledQuantity } from "../shared/cards.js";
 import {
   canToggleIngredient,
   lineKey,
@@ -17,7 +18,7 @@ import { currentMealPlan, sendMealAction } from "./meal-plan-actions.js";
 import { recipeCost, roundedKronor } from "../shared/pricing.js";
 import { householdContext, mealPlanUrl } from "./household-context.js";
 import { localeDate } from "./locale-date.js";
-import { catalogText, cookingIngredientLine, hasMissingRecipeTranslation, recipeName as localizedRecipeName } from "./catalog-language.js";
+import { catalogText, displayMeasure, cookingIngredientLine, hasMissingRecipeTranslation, recipeName as localizedRecipeName } from "./catalog-language.js";
 import { RecipeLanguageSwitch } from "./RecipePreferences.jsx";
 import { maxWebImageZoom, webImageOptions } from "../shared/web-image.js";
 
@@ -116,7 +117,14 @@ export default function CookingRecipe({
     plannedMeal?.choices || null,
     priceMeasures,
   );
-  const { before, steps, after } = instructionParts(instructions);
+  const legacyParts = instructionParts(instructions);
+  const structured = structuredStepsFor(recipe,version,quantityConfig());
+  let renderedSteps = null;
+  try {
+    renderedSteps = renderQuantitySteps(recipe, structured, Number(portions), contentLanguage || "sv",
+      (amount, unit, ref) => { if (ref.bare) return formatQuantity(amount, contentLanguage || "sv"); const shown = displayMeasure(amount, unit, contentLanguage); return `${new Intl.NumberFormat(contentLanguage || "sv", {maximumFractionDigits: 6}).format(shown.amount)} ${shown.unit}`; });
+  } catch { /* Invalid or obsolete references retain the original text. */ }
+  const { before, steps, after } = renderedSteps ? instructionParts(renderedSteps.join("\n")) : legacyParts;
   useEffect(() => {
     const restoreImage = () => {
       const hash = new URLSearchParams(window.location.hash.slice(1));
@@ -289,7 +297,7 @@ export default function CookingRecipe({
     <article className="cooking-recipe">
       <div className="cooking-recipe-actions">
         <BackNavigation className={`cooking-recipe-back ${backToCatalog ? "cooking-recipe-back-to-catalog" : ""}`} onClick={onBack}>{t(backLabel)}</BackNavigation>
-        {hasHousehold && <button type="button" className="primary cooking-plan-mobile" onClick={onPlan}>{t("+ Lägg till i måltidsplan")}</button>}
+        {hasHousehold && <button type="button" className="primary cooking-plan-mobile" onClick={()=>onPlan(Number.isInteger(Number(portions)) && Number(portions)>=1 && Number(portions)<=100 ? Number(portions) : recipe.servings || 4)}>{t("+ Lägg till i måltidsplan")}</button>}
       </div>
       <header className={`cooking-recipe-hero${editingImage ? " is-editing" : ""}`} ref={imageFrame}>
         <button
@@ -329,7 +337,7 @@ export default function CookingRecipe({
       </div>}
       <div className="cooking-recipe-heading">
         <p className="eyebrow">{t("Recept ·")} {recipe.id}</p>
-        <div className="cooking-heading-row"><h1>{recipeName(recipe)}</h1>{hasHousehold && <button type="button" className="primary cooking-plan-desktop" onClick={onPlan}>{t("+ Lägg till i måltidsplan")}</button>}</div>
+        <div className="cooking-heading-row"><h1>{recipeName(recipe)}</h1>{hasHousehold && <button type="button" className="primary cooking-plan-desktop" onClick={()=>onPlan(Number.isInteger(Number(portions)) && Number(portions)>=1 && Number(portions)<=100 ? Number(portions) : recipe.servings || 4)}>{t("+ Lägg till i måltidsplan")}</button>}</div>
         {recipe.totalTime ? <p>{recipe.totalTime} {t("min")}</p> : null}
       </div>
       {recipe.description && <p>{catalogText(recipe.description, contentLanguage)}</p>}
@@ -439,14 +447,14 @@ export default function CookingRecipe({
                     <input type="checkbox" checked={Boolean(checkedIngredients[lineKey(line, index)])}
                       onChange={e => setCheckedIngredients(current => ({ ...current, [lineKey(line, index)]: e.target.checked }))} />
                     <IngredientIcon ingredientId={selected.ingredientId} />
-                    <span>{cookingIngredientLine({
-                      ...selected,
-                      quantity: scaledQuantity(
-                        selected,
-                        Number(portions) || recipe.servings || 4,
-                        recipe.servings,
-                      ),
-                    }, contentLanguage)}</span></label>
+                    <span>{(() => {
+                      const result=calculateQuantity(selected, Number(portions) || recipe.servings || 4, recipe.servings, recipe);
+                      const profile=profileFor(selected,recipe);
+                      const shown=kitchenMeasure(result.practical, selected.unit, profile, contentLanguage || "sv");
+                      const quantity=selected.quantityMode === "Ingen" || selected.quantity === "" ? "" :
+                        `${selected.quantityMode === "Ungefärlig" || result.approximate ? "ca " : ""}${shown.amount}`;
+                      return cookingIngredientLine({...selected, quantity, unit:shown.unit}, contentLanguage);
+                    })()}</span></label>
                   </li>
                 );
               },
@@ -483,8 +491,8 @@ export default function CookingRecipe({
                   </div>
                 )}
             </div>
-            {Number(portions) !== Number(recipe.servings || 4) && (
-              <p className="cooking-base-note">{t("Mängder i tillagningstexten utgår från")}{recipe.servings || 4}{" "}{t("portioner.")}</p>
+            {(!renderedSteps || structured?.[0]?.partial) && Number(portions) !== Number(recipe.servings || 4) && (
+              <p className="cooking-base-note">{structured?.[0]?.partial ? t("Vissa mängder i tillagningstexten utgår från") : t("Mängder i tillagningstexten utgår från")}{recipe.servings || 4}{" "}{t("portioner.")}</p>
             )}
             {before.map((paragraph, index) => (
               <p key={`before-${index}`}>{paragraph}</p>

@@ -7,38 +7,10 @@ import {
 } from "./shopping-list.js";
 import seedMeasures from "../data/price-measures.json" with { type: "json" };
 
-const units = {
-  g: ["mass", 1],
-  kg: ["mass", 1000],
-  ml: ["volume", 1],
-  cl: ["volume", 10],
-  dl: ["volume", 100],
-  l: ["volume", 1000],
-  tsk: ["volume", 5],
-  msk: ["volume", 15],
-  krm: ["volume", 1],
-  st: ["count", 1],
-  styck: ["count", 1],
-  skivor: ["slice", 1],
-  skiva: ["slice", 1],
-  klyftor: ["clove", 1],
-  klyfta: ["clove", 1],
-  burkar: ["can", 1],
-  burk: ["can", 1],
-  påse: ["bag", 1],
-  påsar: ["bag", 1],
-  kit: ["kit", 1],
-};
-// Ingredient-specific approximations from https://www.ica.se/artikel/omvandlingstabell/
-// Keys are stable Matrik ingredient IDs. No generic mass/volume conversion exists.
+export { unitMeasure } from "./quantity-engine.js";
+import { unitMeasure, quantityConfig, convertQuantity, purchaseQuantity } from "./quantity-engine.js";
+// Existing ingredient-specific price estimates remain available.
 export const ingredientMeasures = seedMeasures;
-export function unitMeasure(unit) {
-  const key = String(unit || "")
-    .trim()
-    .toLowerCase();
-  const known = units[key];
-  return known ? { family: known[0], factor: known[1] } : null;
-}
 export function pricePerBase(reference) {
   const price = Number(reference?.price);
   const amount = Number(reference?.amount);
@@ -67,15 +39,24 @@ export function ingredientCost(
     return { status: "quantity-needed" };
   if (!usedUnit) return { status: "conversion-needed" };
   let baseAmount = Number(amount) * usedUnit.factor;
+  let estimatedConversion = false;
   if (usedUnit.family !== pricedUnit.family) {
+    const explicit = quantityConfig().conversions.find(c=>c.ingredientId===ingredientId && c.approved && c.source &&
+      ((unitMeasure(c.from)?.family===usedUnit.family && unitMeasure(c.to)?.family===pricedUnit.family) ||
+       (unitMeasure(c.to)?.family===usedUnit.family && unitMeasure(c.from)?.family===pricedUnit.family)));
+    if (explicit) {
+      const converted=convertQuantity(amount,unit,reference.unit,explicit);
+      if (converted!=null) return {status:"priced",amount:converted*pricedUnit.factor*perBase,estimated:explicit.kind==="estimated"};
+    }
     const rates = measures[ingredientId]?.rates;
     const usedRate = Number(rates?.[usedUnit.family]);
     const pricedRate = Number(rates?.[pricedUnit.family]);
     if (!(usedRate > 0) || !(pricedRate > 0))
       return { status: "conversion-needed" };
     baseAmount *= usedRate / pricedRate;
+    estimatedConversion = true;
   }
-  return { status: "priced", amount: baseAmount * perBase };
+  return { status: "priced", amount: baseAmount * perBase, ...(estimatedConversion ? {estimated:true} : {}) };
 }
 export function recipeCost(
   recipe,
@@ -96,7 +77,7 @@ export function recipeCost(
     if (!included) continue;
     const selected = selectedIngredient(line, choice);
     const ingredientId = shoppingIngredientId(recipe, line, selected);
-    const amount = scaledAmount(selected, count, recipe.servings);
+    const amount = scaledAmount(selected, count, recipe.servings, recipe);
     const result =
       selected.quantity === "" || selected.quantity == null
         ? { status: "quantity-needed" }
@@ -163,3 +144,23 @@ export const roundedKronor = (value) =>
   new Intl.NumberFormat("sv-SE", {
     maximumFractionDigits: 0,
   }).format(Math.round(value));
+
+// Each entry carries the remaining need after inventory and prior purchases.
+export function purchaseCost(entries, prices={}, measures=ingredientMeasures) {
+  let known=0;
+  const gaps=[];
+  for (const {item,remaining} of entries) {
+    if (remaining===0) continue;
+    if (remaining==null || item.checkOnly) { gaps.push({name:item.name,status:"quantity-needed"}); continue; }
+    let amount=purchaseQuantity(remaining,item.unit,item.profile);
+    const pack=item.packages && /^(?:ca\s+)?(\d+(?:[,.]\d+)?)\s*([a-zåäö]+)$/i.exec(item.packages.size);
+    if (pack) {
+      const size=convertQuantity(Number(pack[1].replace(",",".")),pack[2],item.unit);
+      if (size>0) amount=Math.ceil(amount/size-1e-10)*size;
+    }
+    const result=ingredientCost(prices[item.ingredientId],amount,item.unit,item.ingredientId,measures);
+    if (result.status==="priced") known+=result.amount;
+    else gaps.push({name:item.name,status:result.status});
+  }
+  return {known,complete:gaps.length===0,gaps};
+}

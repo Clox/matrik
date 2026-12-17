@@ -1,3 +1,4 @@
+import { purchaseCost } from "../shared/pricing.js";
 import IngredientIcon from "./IngredientIcon.jsx";
 import { t, translate } from "./language.jsx";
 import React, {
@@ -34,6 +35,7 @@ import {
   applyIngredientChoice,
   formatAmount,
   packagesToBuy,
+  remainingPurchase,
   shoppingList,
 } from "../shared/shopping-list.js";
 import { grammaticalUnit } from "../shared/ingredient-label.js";
@@ -891,8 +893,8 @@ function ShoppingItem({ item, check, setCheck, phase }) {
     !zeroQuantity &&
     (phase === "home" ? homeRemaining > 0 : remaining > 0);
   const visuallyChecked = checked && !zeroQuantity;
-  const packages = remaining > 0 ? packagesToBuy(item, remaining) : null;
-  const targetAmount = phase === "home" ? item.amount : purchaseNeed;
+  const packages = remaining > 0 ? packagesToBuy(item, remainingPurchase(item, remaining)) : null;
+  const targetAmount = phase === "home" ? item.amount : purchaseNeed == null ? null : remainingPurchase(item, purchaseNeed);
   const targetText = quantityText(targetAmount, item.unit);
   const quantityPlaceholder = `${t("Minst")} ${formatAmount(displayMeasure(targetAmount, item.unit).amount)}`;
   const commitQuantity = () => {
@@ -926,6 +928,7 @@ function ShoppingItem({ item, check, setCheck, phase }) {
           <IngredientIcon ingredientId={item.ingredientId} /><strong>{ingredientName(item)}</strong>
         </label>
         <div className="meal-item-amount">
+          {phase !== "home" && !item.checkOnly && purchaseNeed != null && targetAmount !== purchaseNeed && <small>{t("Behov")}: {quantityText(purchaseNeed, item.unit)}</small>}
           {checked && !item.checkOnly ? (
             <label className="meal-inline-quantity">
               <span className="sr-only">{t("Exakt mängd")} {phase === "home" ? t("hemma") : t("köpt")}
@@ -971,6 +974,13 @@ function ShoppingItem({ item, check, setCheck, phase }) {
           <UiIcon name={sourcesOpen ? "down" : "right"} />
         </button>
       </div>
+      {phase === "home" && checked && !item.checkOnly && item.profile?.step > 0 &&
+        ["count","slice","clove"].includes(item.family) && <div className="quantity-shortcuts">
+          {[0,0.25,0.5,1].filter(n=>n<=item.amount && (n===0 || n>=item.profile.minimum)).map(n=>
+            <button type="button" className="secondary" key={n} onClick={()=>{setQuantity(shownQuantity(n));setCheck(field,n);}}>
+              {quantityText(n,item.unit)}
+            </button>)}
+        </div>}
       {check.needsReview && (
         <small className="meal-item-review">{t("Kontrollera den ökade mängden hemma.")}</small>
       )}
@@ -1416,6 +1426,7 @@ export default function MealCalendar({
     recordDateChange(recipeRequest.date || dateKey(new Date()));
     setDate(recipeRequest.date || dateKey(new Date()));
     setCode(recipeRequest.id);
+    if (recipeRequest.servings) setAddServings(String(recipeRequest.servings));
     setCategory(recipeRequest.type || "Maträtt");
     navigateCalendar("day", recipeRequest.date || dateKey(new Date()));
     onRecipeRequestConsumed();
@@ -2743,6 +2754,8 @@ export default function MealCalendar({
                   ? "Uppskattat värde av ingredienserna i den pågående listans måltider, inte vad du behöver betala i butiken."
                   : "Uppskattat värde av ingredienserna i de valda måltiderna, inte vad du behöver betala i butiken.")}
               </p>
+              {draft && (()=>{ const estimate=purchaseCost(draft.items.map(item=>({item,remaining:amountToBuy(item,draft.checks[item.key] || {})})),prices,priceMeasures);
+                return <p>{t("Återstående inköp, uppskattat")}: {estimate.complete ? "" : t("känt delbelopp ")}{roundedKronor(estimate.known)} kr{!estimate.complete && ` · ${estimate.gaps.length} ${t("saknar pris eller mängd")}`}</p>; })()}
               {!shoppingCost.complete && <p>{t("Fullständig kostnad saknas för")} {shoppingCost.gaps.length} {t("ingrediensrader.")}</p>}
               {draft && (draft.inventoryMealIds?.length ?? remainingEntries.length) !== shoppingCost.meals && <p>{t("Inventeringen omfattar")} {draft.inventoryMealIds?.length ?? remainingEntries.length} {t("återstående rätter; kostnaden ovan avser måltiderna i den pågående listan.")}</p>}
             </details>

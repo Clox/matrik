@@ -924,5 +924,16 @@
   "Listvy": "Lista",
   "Kunde inte spara receptinställningarna.": "No se pudo guardar la configuración de recetas.",
   "Visuell receptsamling": "Biblioteca visual de recetas",
-  "Vissa delar saknar översättning och visas på svenska.": "Algunas partes no están traducidas y se muestran en sueco."
+  "Vissa delar saknar översättning och visas på svenska.": "Algunas partes no están traducidas y se muestran en sueco.",
+  "Språk": "Idioma",
+  "Förhandsvisning": "Vista previa",
+  "Mängdprofiler": "Perfiles de cantidades",
+  "Behov": "Necesario",
+  "Återstående inköp, uppskattat": "Compra pendiente estimada",
+  "känt delbelopp ": "subtotal conocido ",
+  "saknar pris eller mängd": "sin precio o cantidad",
+  "Granska och simulera mängdregler.": "Revisar y simular reglas de cantidades.",
+  "Vissa mängder i tillagningstexten utgår från": "Algunas cantidades del texto corresponden a ",
+  "Enheterna kan inte summeras utan en godkänd omräkning.": "Las unidades no se pueden sumar sin una conversión aprobada.",
+  "Behovet innehåller en uppskattad omräkning.": "La cantidad incluye una conversión estimada."
 }

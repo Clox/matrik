@@ -1,7 +1,7 @@
 import { quantityInBase, shoppingList } from "./shopping-list.js";
 import { currentRecipes } from "./recipe-status.js";
 
-const round = (n) => Math.round((n + Number.EPSILON) * 10000) / 10000;
+const round = n => Number.isFinite(n) ? Number(n.toPrecision(14)) : 0;
 const nonnegative = (n) => Number.isFinite(n) && n >= 0;
 const fail = (message, status = 422) => {
   throw Object.assign(new Error(message), { status });
@@ -159,7 +159,8 @@ export function isCovered(plan, needs, entry) {
   return requirements.every(([key, total, checkOnly]) =>
     checkOnly
       ? credit[key]?.checked
-      : (credit[key]?.amount || 0) + 0.0001 >= total,
+      : (credit[key]?.amount || 0) >= total ||
+        (credit[key]?.amount > 0 && Math.abs(credit[key].amount - total) <= Number.EPSILON * total * 8),
   );
 }
 export function shoppingScope(plan, needs, from, to) {
@@ -374,7 +375,7 @@ function rebuildDraft(
         (!onlyKeys || onlyKeys.includes(item.key)) &&
         (item.checkOnly
           ? item.sources.some((source) => source.outstandingBase > 0)
-          : item.total > 0.0001),
+          : item.total > 1e-9),
     );
   const checks = {};
   for (const item of items) {
@@ -386,7 +387,7 @@ function rebuildDraft(
       next.home = true;
       next.homeQuantity = check.quantity;
     }
-    if (item.total > old.total + 0.0001) {
+    if (item.total > old.total + 1e-9) {
       if (check.home && check.homeQuantity == null) {
         next.home = false;
         next.needsReview = true;
@@ -1118,7 +1119,7 @@ export function applyMealPlanAction(
       };
       if (action.phase === "home" && checks[key].home && item.amount != null) {
         const full = draft.items.find((row) => row.key === key);
-        if (full && full.amount > item.amount + 0.0001) checks[key].homeQuantity = item.amount;
+        if (full && full.amount > item.amount + 1e-9) checks[key].homeQuantity = item.amount;
       }
     }
     return { ...plan, draft: { ...draft, checks } };
@@ -1149,7 +1150,7 @@ export function applyMealPlanAction(
     if (action.field === "home" && !action.value) change.homeQuantity = null;
     if (action.field === "home" && action.value && change.homeQuantity == null) {
       const scoped = bulkItems(draft, "home").find((row) => row.key === action.key);
-      if (scoped && item.amount > scoped.amount + 0.0001) change.homeQuantity = scoped.amount;
+      if (scoped && item.amount > scoped.amount + 1e-9) change.homeQuantity = scoped.amount;
     }
     if (action.field === "bought" && !action.value)
       change.boughtQuantity = null;

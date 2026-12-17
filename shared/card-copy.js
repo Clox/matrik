@@ -13,7 +13,7 @@ function cardContent(recipe) {
       .join(" · "),
     rows: standardCardIngredients(recipe).map((line) => {
       const quantities = [4, 6, 8].map((portions) =>
-        scaledQuantity(line, portions, recipe.servings),
+        scaledQuantity(line, portions, recipe.servings, recipe),
       );
       return [
         cardIngredientName(line),

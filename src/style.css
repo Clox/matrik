@@ -5218,3 +5218,46 @@ select:not([multiple]) {
 }
 .recipe-preferences .check { font-size: 15px; }
 .recipe-preferences fieldset { margin: 0; padding: 10px 12px; }
+
+/* Adapt the list to its available content width, including the sidebar. */
+.recipe-library { container-type: inline-size; }
+@container (min-width: 700px) {
+  .library-results.is-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.library-photo img[data-failed] { visibility: hidden; }
+@media (max-width: 480px) {
+  .library-results.is-cards { grid-template-columns: 1fr; }
+  .is-cards .library-recipe { flex-direction: row; align-items: center; }
+  .is-cards .library-photo { width: 76px; height: 76px; aspect-ratio: 1; }
+}
+.meal-calendar-meal { display: grid; grid-template-columns: 1fr auto; gap: 2px 4px; }
+.meal-calendar-meal-name { grid-column: 1 / -1; overflow-wrap: normal; word-break: normal; hyphens: auto; }
+.meal-calendar-portions { display: inline-flex; align-items: center; gap: 3px; justify-self: start; font-size: 11px; }
+.meal-calendar-meal-status { justify-self: end; }
+.recipe-preferences input[type="checkbox"] { accent-color: #365b3d; width: 18px; height: 18px; min-height: 0; }
+.recipe-preferences .check { display: inline-flex; align-items: center; gap: 7px; }
+.language-preview { padding: 5px 9px; color: #35553c; }
+
+.quantity-admin, .quantity-admin .paper { display: grid; gap: 12px; }
+.quantity-admin label { display: grid; gap: 5px; }
+.quantity-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 10px; }
+.quantity-admin dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.quantity-admin dd { margin: 0; }
+.quantity-admin textarea { width: 100%; font-family: monospace; }
+.quantity-shortcuts { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 0; }
+.quantity-shortcuts button { min-height: 32px; padding: 3px 8px; font-size: 12px; }
+.quantity-admin :is(input:not([type="checkbox"]), select, textarea) {
+  min-height: 42px; padding: 8px 10px; border: 1px solid #bac9b6;
+  border-radius: 7px; background: #fffdf6; color: #253729; font: inherit;
+}
+.quantity-admin button:not(.secondary) {
+  min-height: 42px; padding: 8px 14px; border: 1px solid #365b3d;
+  border-radius: 7px; background: #365b3d; color: white; font: inherit; cursor: pointer;
+}
+.quantity-admin button:disabled { opacity: .55; cursor: default; }
+.quantity-admin h2 { margin: 0; }
+.quantity-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.quantity-admin :is(label, input, select, textarea) { min-width: 0; box-sizing: border-box; }
+.quantity-admin :is(input:not([type="checkbox"]), select, textarea) { width: 100%; }
+.quantity-admin label.check { display: flex; align-items: center; gap: 8px; }
+.quantity-admin input[type="checkbox"] { accent-color: #365b3d; flex: none; }

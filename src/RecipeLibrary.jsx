@@ -14,6 +14,17 @@ export function RecipeMetadata({ recipe, catalog }) {
   </span>;
 }
 
+function LibraryImage({ recipe, view, index }) {
+  const preferred=recipeImageUrl(recipe, view === "cards" ? "display" : "thumb");
+  return <img key={preferred} src={preferred} alt="" loading={index < 4 ? "eager" : "lazy"} decoding="async"
+    style={displayImageStyle(recipe.webImageFocus)} onError={event => {
+      const image=event.currentTarget;
+      if (!image.dataset.fallback && view === "cards") {
+        image.dataset.fallback="true"; image.src=recipeImageUrl(recipe,"thumb");
+      } else image.dataset.failed="true";
+    }} />;
+}
+
 export default function RecipeLibrary({ recipes, matches, catalog, view, onView, onOpen }) {
   return <section className="recipe-library" aria-label={t("Alla recept")}>
     <header className="library-heading">
@@ -27,8 +38,7 @@ export default function RecipeLibrary({ recipes, matches, catalog, view, onView,
     {!recipes.length && <p>{t("Inga recept matchar filtret.")}</p>}
     <div className={`library-results is-${view}`}>
       {recipes.map((recipe, index) => <button key={recipe.id} type="button" className="library-recipe" onClick={() => onOpen(recipe.id)}>
-        <span className="library-photo"><img src={recipeImageUrl(recipe, view === "cards" ? "display" : "thumb")}
-          alt="" loading={index < 4 ? "eager" : "lazy"} decoding="async" style={displayImageStyle(recipe.webImageFocus)} /></span>
+        <span className="library-photo"><LibraryImage recipe={recipe} view={view} index={index} /></span>
         <span className="library-copy"><strong>{recipeName(recipe)}</strong><RecipeMetadata recipe={recipe} catalog={catalog} />
           {matches[index]?.reason === "ingredient" && <small>{t("Ingrediens")}: {ingredientName(matches[index].ingredient)}</small>}
         </span>

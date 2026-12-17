@@ -1,29 +1,10 @@
 import { normalize } from "./schema.js";
 
-const UNIT = {
-  g: ["mass", 1],
-  kg: ["mass", 1000],
-  ml: ["volume", 1],
-  cl: ["volume", 10],
-  dl: ["volume", 100],
-  l: ["volume", 1000],
-  tsk: ["volume", 5],
-  msk: ["volume", 15],
-};
-const number = (value) => Number(String(value ?? "").replace(",", "."));
-const neat = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
-export function quantityInBase(amount, unit) {
-  const metric = measure(
-    String(unit || "")
-      .trim()
-      .toLowerCase(),
-  );
-  return Number(amount) * metric.factor;
-}
-export const formatAmount = (value) =>
-  new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 2 }).format(
-    neat(value),
-  );
+import { calculateQuantity, measure, quantityInBase, cleanQuantity, formatQuantity, purchaseQuantity, profileFor, quantityConfig, convertQuantity } from "./quantity-engine.js";
+export { quantityInBase };
+const number = value => Number(String(value ?? "").replace(",", "."));
+const neat = cleanQuantity;
+export const formatAmount = value => formatQuantity(value);
 
 export function ingredientChoices(line) {
   return ingredientOptions(line).map((option) => option.name);
@@ -162,35 +143,12 @@ export function applyIngredientChoice(entry, recipe, index, patch) {
   return { ...entry, choices };
 }
 
-export function scaledAmount(line, servings, baseServings = 4) {
-  const base = number(line.quantity);
-  if (!Number.isFinite(base) || base < 0) return 0;
-  const scale = String(line.scaling || "").toLowerCase();
-  if (scale.includes("fast") || scale.includes("person")) return base;
-  const result = (base * servings) / (number(baseServings) || 4);
-  if (
-    scale.includes("hela") ||
-    String(line.rounding || "")
-      .toLowerCase()
-      .includes("upp")
-  )
-    return Math.ceil(result);
-  const step = number(line.rounding);
-  return neat(
-    Number.isFinite(step) && step > 0
-      ? Math.round(result / step) * step
-      : result,
-  );
+export function scaledAmount(line, servings, baseServings = 4, recipe = {}) {
+  return calculateQuantity(line, servings, baseServings, recipe).practical;
 }
 
-function measure(unit) {
-  const text = String(unit || "")
-    .trim()
-    .toLowerCase();
-  const converted = UNIT[text];
-  return converted
-    ? { family: converted[0], factor: converted[1] }
-    : { family: `unit:${text}`, factor: 1 };
+export function remainingPurchase(item, amount = item.amount) {
+  return purchaseQuantity(amount, item.unit, item.profile);
 }
 
 function display(total, family, sourceUnits, purchaseUnits) {
@@ -302,21 +260,29 @@ export function shoppingList(recipes, plan) {
       const unit = String(selected.unit || "")
         .trim()
         .toLowerCase();
-      const metric = measure(unit);
-      const amount = scaledAmount(selected, servings, recipe.servings);
-      const key = `${identity}|${metric.family}`;
+          let amount = scaledAmount(selected, servings, recipe.servings, recipe);
+      let normalizedUnit = unit;
+      const conversion = quantityConfig().conversions.find(c => c.ingredientId === ingredientId &&
+        c.approved && c.source && measure(c.from).family === measure(unit).family && measure(c.to).family !== measure(unit).family);
+      if (conversion) {
+        const converted = convertQuantity(amount, unit, conversion.to, conversion);
+        if (converted != null) { amount = converted; normalizedUnit = conversion.to; }
+      }
+      const normalizedMetric = measure(normalizedUnit);
+      const key = `${identity}|${normalizedMetric.family}`;
       if (!groups.has(key))
         groups.set(key, {
           key,
           identity,
           ingredientId,
           name,
-          family: metric.family,
+          family: normalizedMetric.family,
+          profile: profileFor(selected, recipe),
           total: 0,
           sources: [],
         });
       const group = groups.get(key);
-      group.total += amount * metric.factor;
+      group.total = cleanQuantity(group.total + quantityInBase(amount, normalizedUnit));
       group.sources.push({
         entryId: entry.id,
         day: entry.day || "unscheduled",
@@ -324,11 +290,12 @@ export function shoppingList(recipes, plan) {
         recipeName: recipe.name,
         servings,
         amount,
-        unit,
+        unit: normalizedUnit,
         purchaseUnit: selected.purchaseUnit || "",
         packageSize: selected.packageSize || "",
         purchaseNote: selected.purchaseNote || "",
         preparation: selected.preparation || "",
+        estimatedConversion: Boolean(conversion?.kind === "estimated"),
       });
     }
   }
@@ -353,12 +320,21 @@ export function shoppingList(recipes, plan) {
         ),
       ],
       notes: [
+        ...(group.sources.some(s=>s.estimatedConversion) ? ["Behovet innehåller en uppskattad omräkning."] : []),
         ...new Set(
           group.sources.map((source) => source.purchaseNote).filter(Boolean),
         ),
       ],
     };
   });
+  const familiesByIdentity=new Map();
+  for (const item of measured) {
+    const families=familiesByIdentity.get(item.identity) || new Set();
+    families.add(item.family); familiesByIdentity.set(item.identity,families);
+  }
+  for (const item of measured)
+    if (familiesByIdentity.get(item.identity).size>1)
+      item.notes.push("Enheterna kan inte summeras utan en godkänd omräkning.");
   for (const check of checks.values()) {
     const measuredForItem = measured.find(
       (item) => item.identity === check.identity,
