@@ -108,6 +108,7 @@ export function convertQuantity(amount, from, to, conversion = null) {
 // Steps are expressed in the profile's base unit. Tolerance is relative.
 export const defaultQuantityConfig = {
   version: 3,
+  qualityStandardRevision: 1,
   culinary: culinaryDefaults,
   profiles: {
     exact: {
@@ -220,7 +221,7 @@ export const defaultQuantityConfig = {
       tolerance: 0,
       purchaseStep: 0,
     },
-    clove: { family: "clove", baseUnit: "klyftor", allowedUnits: ["klyfta", "klyftor"], preferred: ["klyftor"], step: 0.5, direction: "nearest", minimum: 0.25, tolerance: 0.25, purchaseStep: 1 },
+    clove: { family: "clove", baseUnit: "klyftor", allowedUnits: ["klyfta", "klyftor"], preferred: ["klyftor"], step: 0.5, direction: "nearest", minimum: 0.25, tolerance: 0.34, purchaseStep: 1 },
     slice_whole: { family: "slice", baseUnit: "skivor", allowedUnits: ["skiva", "skivor"], preferred: ["skivor"], step: 1, direction: "nearest", minimum: 1, tolerance: 0.3, purchaseStep: 1 },
     slice: { family: "slice", baseUnit: "skivor", allowedUnits: ["skiva", "skivor"], preferred: ["skivor"], step: 0.5, direction: "nearest", minimum: 0.5, tolerance: 0.25, purchaseStep: 1 },
   },
@@ -240,6 +241,9 @@ export const defaultQuantityConfig = {
   ingredientReviews,
   overrides: {},
   conversions: [{
+    ingredientId: "14", from: "g", to: "msk", factor: 1 / 8.4,
+    kind: "estimated", approved: true, source: "https://www.recepten.se/info/tacokrydda.html",
+  }, {
     ingredientId: "47", from: "dl", to: "g", factor: 95,
     kind: "estimated", approved: true,
     source: "https://www.arla.se/artiklar/smor-innehall-anvandning/",
@@ -311,6 +315,20 @@ export function calculateQuantity(
   if (!fixed && exact > 0 && profile.culinary) {
     decision = culinaryRound(exact * unit.factor, profile.culinary);
     practical = decision.amount / unit.factor;
+  } else if (!fixed && exact > 0 && (profile.id === "clove" ||
+      (["half", "quarter"].includes(profile.id) && Number(servings) === Number(baseServings)))) {
+    // Prefer a whole item only within the profile tolerance. Garlic cloves can
+    // tolerate a larger change in ordinary cooking; sensitive uses choose exact.
+    const whole = Math.round(exact);
+    const tolerance = profile.tolerance;
+    if (whole > 0 && Math.abs(whole - exact) / exact <= tolerance + 1e-10)
+      practical = whole;
+    else if (Number(servings) !== Number(baseServings)) {
+      const step = profile.step;
+      const candidate = Math.round(exact / step) * step;
+      if (candidate > 0 && Math.abs(candidate - exact) / exact <= profile.tolerance + 1e-10)
+        practical = candidate;
+    }
   } else if (!fixed && Number(servings) !== Number(baseServings) && exact > 0 && profile.step > 0) {
     const normalized = exact * unit.factor;
     const bands = config.roundingBands?.[profile.id];
@@ -437,7 +455,7 @@ export function kitchenMeasure(amount, unit, profile, language = "sv") {
   if (culinary?.reference && measure(unit).family === "mass") {
     const ref = culinary.reference;
     const value = base / ref.baseAmount;
-    if (ref.unit === "paket") return { amount: kitchenNumber(value, language), unit: "paket", estimated: true };
+    if (ref.unit === "paket") return { amount: kitchenNumber(value, language), unit: "paket", estimated: true, referenceWeightG: base };
     if (ref.unit === "dl") {
       const shown = language === "es" ? { amount: kitchenNumber(value * 100, language), unit: "ml" } :
         { amount: kitchenNumber(value, language), unit: "dl" };
@@ -510,5 +528,6 @@ export function formatKitchenQuantity(amount, unit, profile = null, language = "
   const label = language === "es" && shown.unit === "paket"
     ? (quantityInBase(amount, unit) / (profile?.culinary?.reference?.baseAmount || 1) > 1 ? "paquetes" : "paquete")
     : labels[shown.unit] || shown.unit;
-  return `${shown.amount} ${label}`.trim();
+  const weight = shown.referenceWeightG != null ? ` (${formatQuantity(shown.referenceWeightG, language)} g)` : "";
+  return `${shown.amount} ${label}${weight}`.trim();
 }

@@ -34,8 +34,8 @@ test("köksmått och språk följer samma praktiska mängd", () => {
   assert.equal(quantityUncertain({quantityMode:"Ungefärlig",note:"Efter smak"}),true);
 });
 test("receptreferens och kommersiella förpackningar hålls isär", () => {
-  for (const [n,expected,shown] of [[70,70,"½ paket"],[125,140,"1 paket"],[140,140,"1 paket"],
-    [150,140,"1 paket"],[210,210,"1½ paket"],[280,280,"2 paket"]]) {
+  for (const [n,expected,shown] of [[70,70,"½ paket (70 g)"],[125,140,"1 paket (140 g)"],[140,140,"1 paket (140 g)"],
+    [150,140,"1 paket (140 g)"],[210,210,"1½ paket (210 g)"],[280,280,"2 paket (280 g)"]]) {
     const l=line("111",n,"g"), r={id:"M999",servings:4,ingredients:[l]};
     const x=calculateQuantity(l,4,4,r);
     assert.equal(x.practical,expected);
@@ -64,7 +64,7 @@ test("ris använder dokumenterat volymmått endast för angiven rissort", () => 
 test("äldre förpackningsmått kräver en uttrycklig receptreferens", () => {
   const raw={id:"M007",ingredients:[line("14",1,"påse"),line("17",1,"burk"),line("18",1,"påse")]};
   const projected=publicRecipe(raw);
-  assert.deepEqual(projected.ingredients.map(x=>[x.quantity,x.unit]),[[50,"ml"],[230,"ml"],[1,"påse"]]);
+  assert.deepEqual(projected.ingredients.map(x=>[x.quantity,x.unit]),[[28,"g"],[230,"ml"],[1,"påse"]]);
   assert.equal(raw.ingredients[0].unit,"påse");
   assert.ok(projected.ingredients[0].quantityReference.source);
   assert.equal(publicRecipe({...raw,id:"M999"}).ingredients[0].unit,"påse");

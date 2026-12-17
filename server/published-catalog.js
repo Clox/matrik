@@ -31,7 +31,8 @@ export async function publishCatalog({ imageRecipeIds = null } = {}) {
     if (error.status === 503) return null;
     throw error;
   });
-  const visible = publicCatalog(source);
+  const prices = readPrices(), priceMeasures = readPriceMeasures();
+  const visible = publicCatalog({ ...source, prices, priceMeasures });
   const issues = checkChangedCatalog(visible, prior?.catalog, config);
   const errors = issues.filter(i => i.severity === "error");
   if (errors.length) throw Object.assign(new Error(
@@ -66,7 +67,7 @@ export async function publishCatalog({ imageRecipeIds = null } = {}) {
   const catalog = {
     recipes: source.recipes.map((recipe) => ({ ...recipe, ...webImageFields(recipe, focus[recipe.id]) })),
     ingredientOptions: source.ingredientOptions,
-    prices: readPrices(), priceMeasures: readPriceMeasures(),
+    prices, priceMeasures,
     preparationOptions: source.preparationOptions, schema: source.schema,
   };
   const output = { catalog, imageIndex, publishedAt: new Date().toISOString() };

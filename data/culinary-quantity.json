@@ -32,6 +32,7 @@
       {
         "below": 500,
         "steps": [
+          50,
           25,
           10,
           5,
@@ -43,6 +44,7 @@
       {
         "below": 2000,
         "steps": [
+          100,
           50,
           25,
           10,
@@ -247,7 +249,7 @@
           25,
           10
         ],
-        "relative": 0.04,
+        "relative": 0.05,
         "absolute": 40
       }
     ],
@@ -601,8 +603,8 @@
       "level": "normal"
     },
     "14": {
-      "policy": "spice",
-      "naturalUnit": "msk",
+      "policy": "weightLoose",
+      "naturalUnit": "g",
       "level": "normal",
       "basis": "net"
     },
@@ -1106,7 +1108,7 @@
     },
     "111": {
       "policy": "package",
-      "naturalUnit": "paket",
+      "naturalUnit": "g",
       "level": "normal",
       "reference": {
         "unit": "paket",
@@ -1594,8 +1596,8 @@
     "M007:14": {
       "fromUnit": "påse",
       "fromAmount": 1,
-      "amount": 50,
-      "unit": "ml",
+      "amount": 28,
+      "unit": "g",
       "basis": "net",
       "estimated": true,
       "source": "https://www.recepten.se/info/tacokrydda.html",

@@ -29,7 +29,7 @@ test("köksmått och lokalisering bevarar mängden", () => {
   assert.equal(formatKitchenQuantity(22.5, "ml", { id: "oil" }), "1½ msk");
   assert.equal(formatKitchenQuantity(3.75, "ml", { id: "spice" }, "es"), "¾ cdta.");
   assert.equal(formatKitchenQuantity(2, "dl", null, "es"), "200 ml");
-  assert.equal(convertQuantity(1, "dl", "g", defaultQuantityConfig.conversions[0]), 95);
+  assert.equal(convertQuantity(1, "dl", "g", defaultQuantityConfig.conversions.find(c => c.ingredientId === "47")), 95);
   assert.equal(convertQuantity(1, "dl", "g"), null);
 });
 

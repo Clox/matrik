@@ -4,6 +4,7 @@ import { validateCard } from "./cards.js";
 import { alternativeNote, ingredientListLine } from "./ingredient-label.js";
 import { recipePrefix, recipeType } from "./recipe-type.js";
 import { checkRecipe, checkIngredient } from "./recipe-quality.js";
+import { validException } from "./quality-exceptions.js";
 
 const SCALING = new Set([
   "Proportionell",
@@ -155,6 +156,20 @@ export function buildImportPlan(catalog, source) {
       preparations: "Rätt-förberedelser",
     }[kind];
   }
+  function addExceptions(kind, row, entries, context, replace) {
+    if (entries === undefined) return;
+    if (!Array.isArray(entries) || entries.some(e => !validException(e))) {
+      conflicts.push(`${context}: ogiltiga kvalitetsundantag.`);
+      return;
+    }
+    if (column[kind].qualityExceptions < 0 && entries.length) {
+      const used = changes.filter(c => c.kind === kind && c.row === 1).map(c => c.column + 1);
+      column[kind].qualityExceptions = Math.max(raw[kind].headers.length, ...used);
+      add(kind, 1, "qualityExceptions", "Kvalitetsundantag", "Schema: kvalitetsundantag");
+    }
+    if (column[kind].qualityExceptions >= 0)
+      add(kind, row, "qualityExceptions", entries.length ? JSON.stringify(entries) : "", context, { replace });
+  }
 
   if (raw.dishes.columns.cardRecipe < 0) {
     if (raw.dishes.headers.length >= 26)
@@ -284,6 +299,7 @@ export function buildImportPlan(catalog, source) {
       allFields.type = requestedType;
     for (const [key, value] of Object.entries(allFields))
       add("dishes", row, key, value, context, { replace: mode === "replace" });
+    addExceptions("dishes", row, recipe.qualityExceptions, context, mode === "replace");
     if (!isNew && recipe.status)
       add("dishes", row, "status", recipe.status, context, {
         replace:
@@ -413,6 +429,8 @@ export function buildImportPlan(catalog, source) {
           }
         }
       }
+      addExceptions("ingredients", ingredient.rowNumber, line.ingredientQualityExceptions, lineContext,
+        line.replaceIngredientQualityExceptions === true);
       const linkRow =
         canReplaceLinks && oldLinks[lineIndex]
           ? oldLinks[lineIndex].rowNumber
@@ -552,11 +570,11 @@ export function checkImportChanges(catalog, changes) {
   }));
   const touched = Object.fromEntries(kinds.map(kind => [kind, new Set()]));
   for (const change of changes) {
-    if (!sheets[change.kind] || change.formula || change.row < 2) continue;
+    if (!sheets[change.kind] || change.formula || change.row < 1) continue;
     const rows = sheets[change.kind];
     while (rows.length < change.row) rows.push([]);
     rows[change.row - 1][change.column] = change.writeValue ?? change.after;
-    touched[change.kind].add(change.row);
+    if (change.row > 1) touched[change.kind].add(change.row);
   }
   const next = makeCatalog(sheets);
   const dishIds = new Set(), ingredientIds = new Set();

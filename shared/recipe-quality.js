@@ -2,14 +2,13 @@ import { calculateQuantity, defaultQuantityConfig, profileFor, unitMeasure, form
 import { validateQuantityConfig } from "./quantity-validation.js";
 import { validateInstructionSets, structuredStepsFor } from "./instruction-quantities.js";
 import { ingredientCost } from "./pricing.js";
+import { applyException, qualityFingerprint, validException } from "./quality-exceptions.js";
 import ingredientEs from "../data/i18n/ingredients-es.json" with { type: "json" };
 import textEs from "../data/i18n/catalog-es.json" with { type: "json" };
 import titlesEs from "../data/i18n/recipe-titles-es.json" with { type: "json" };
 
 export const qualityPortions = [1, 2, 3, 4, 6, 8, 12, 24, 50, 100];
 // Only editorial warnings may be waived. Structural errors always need a correction.
-const waivable = new Set(["profile-implicit", "precision", "awkward", "package-unknown",
-  "translation", "instruction-text", "price-missing", "conversion-unapproved", "scaled-awkward"]);
 const numeric = value => value !== "" && value != null && Number.isFinite(Number(value));
 const packageFamilies = new Set(["can", "bag", "packet", "bottle", "carton", "kit"]);
 const packSize = value => {
@@ -21,25 +20,28 @@ export function checkIngredient(item, config = defaultQuantityConfig) {
   const issues = [];
   const add = (code, severity, message) => issues.push({ code, severity, message, ingredientId: String(item?.id || "") });
   if (!item || !String(item.name || "").trim()) add("name", "error", "Ingrediensnamn saknas.");
-  if (!unitMeasure(item?.defaultUnit)) add("unit", "error", "Okänd eller saknad standardenhet.");
+  if (!String(item?.defaultUnit || "").trim()) add("default-unit", "warning", "Standardenhet saknas; kontrollera receptenhet och registrera en naturlig enhet.");
+  else if (!unitMeasure(item.defaultUnit)) add("unit", "error", "Okänd standardenhet.");
   if (!config.culinary?.ingredients?.[item?.id]) add("profile-implicit", "warning", "Granska naturlig enhet och mängdprofil; endast automatisk profil finns.");
   if (!String(ingredientEs[item?.id] || item?.nameEs || "").trim()) add("translation", "warning", "Spanskt ingrediensnamn saknas.");
   if (item?.packageSize && !packSize(item.packageSize)) add("package-unknown", "warning", "Förpackningsstorleken behöver en positiv vikt eller volym.");
-  return issues;
+  const entries = Array.isArray(item?.qualityExceptions) ? item.qualityExceptions : [];
+  if (entries.some(e => !validException(e))) add("exception-format", "error", "Ogiltigt kvalitetsundantag.");
+  if (!entries.length) return issues;
+  const fingerprint = qualityFingerprint("ingredient", item, config);
+  return issues.map(i => applyException(i, entries, fingerprint));
 }
 
 export function checkRecipe(recipe, options = {}) {
   const config = options.config || defaultQuantityConfig;
   const issues = [];
+  const exceptions = Array.isArray(recipe?.qualityExceptions) ? recipe.qualityExceptions : [];
+  const fingerprint = exceptions.length ? qualityFingerprint("recipe", recipe, config) : null;
   const add = (code, severity, message, details = {}) => {
     const issue = { code, severity, message, recipeId: recipe?.id || "", ...details };
-    const exception = (Array.isArray(recipe?.qualityExceptions) ? recipe.qualityExceptions : []).find(e => e?.code === code &&
-      String(e.ingredientId || "") === String(details.ingredientId || "") &&
-      typeof e.reason === "string" && e.reason.trim().length >= 10);
-    if (severity === "warning" && waivable.has(code) && exception)
-      Object.assign(issue, { severity: "exception", reason: exception.reason });
-    issues.push(issue);
+    issues.push(applyException(issue, exceptions, fingerprint));
   };
+  if (exceptions.some(e => !validException(e))) add("exception-format", "error", "Ogiltigt kvalitetsundantag.");
   if (!recipe || !String(recipe.name || "").trim()) add("name", "error", "Receptnamn saknas.");
   if (!titlesEs[recipe?.id]?.[0] && !recipe?.translations?.es?.name)
     add("translation", "warning", "Spanskt receptnamn saknas.");
@@ -49,13 +51,14 @@ export function checkRecipe(recipe, options = {}) {
     add("ingredients", "error", "Ingredienslista saknas.");
   for (const [field, version] of [["recipe", "full"], ["cardRecipe", "short"]]) {
     const text = recipe?.[field];
-    if (!String(text || "").trim()) add("instruction-text", "warning", "Instruktion saknas: " + field);
+    const label = version === "full" ? "utförlig instruktion" : "kort instruktion";
+    if (!String(text || "").trim()) add("instruction-text", "warning", "Saknas: " + label);
     else {
       if (!textEs[text] && !recipe?.translations?.es?.[field])
-        add("translation", "warning", "Spansk instruktion saknas: " + field);
+        add("translation", "warning", "Spansk översättning saknas för " + label);
       const steps = structuredStepsFor(recipe, version, config);
       if (!steps && /\b\d+(?:[,.]\d+)?\s*(?:kg|g|ml|dl|msk|tsk|krm)\b/i.test(text))
-        add("instruction-text", "warning", "Kontrollera numeriska mängder i " + field + "; använd strukturerade referenser.");
+        add("instruction-text", "warning", "Kontrollera numeriska mängder i " + label + "; använd strukturerade referenser.");
       if (steps) {
         try { validateInstructionSets(recipe, { [version]: steps }); }
         catch (error) { add("instruction-reference", "error", error.message); }
@@ -136,10 +139,14 @@ export function checkCatalog(catalog, options = {}) {
 export function checkChangedCatalog(catalog, previous, config = defaultQuantityConfig) {
   const recipes = new Map((previous?.recipes || []).map(r => [r.id, r.revision]));
   const ingredients = new Map((previous?.ingredientOptions || []).map(i => [i.id, JSON.stringify(i)]));
+  const recipeChanged = r => !r.revision || recipes.get(r.id) !== r.revision;
+  const ingredientChanged = i => ingredients.get(i.id) !== JSON.stringify(i);
   return [
-    ...(catalog.recipes || []).filter(r => !r.revision || recipes.get(r.id) !== r.revision)
-      .flatMap(r => checkRecipe(r, { config })),
-    ...(catalog.ingredientOptions || []).filter(i => ingredients.get(i.id) !== JSON.stringify(i))
-      .flatMap(i => checkIngredient(i, config)),
+    ...(catalog.recipes || []).flatMap(r => recipeChanged(r)
+      ? checkRecipe(r, { config, prices: catalog.prices })
+      : r.qualityExceptions?.length ? checkRecipe(r, { config }).filter(i => i.staleException) : []),
+    ...(catalog.ingredientOptions || []).flatMap(i => ingredientChanged(i)
+      ? checkIngredient(i, config)
+      : i.qualityExceptions?.length ? checkIngredient(i, config).filter(x => x.staleException) : []),
   ];
 }

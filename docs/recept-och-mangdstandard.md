@@ -19,13 +19,9 @@ Kulinarisk och praktisk användbarhet väger tyngre än onödig matematisk preci
 
 Grundreceptet ska ha rimliga proportioner, naturliga enheter och mätbara mängder vid angivet portionstal. Kontrollera smak, konsistens, utbyte och tillagningsmetod. Mängdmotorns avrundning hjälper vid skalning och presentation. Redaktionellt olämpliga grundvärden ska rättas vid källan efter bedömning.
 
-| Bra | Dåligt | Varför |
-|---|---|---|
-| 190 g svamp när toleransen medger det | 187,5 g svamp utan behov av precision | Svamp tål små skillnader och 190 g går lättare att väga. |
-| ½ tsk bakpulver när receptet kräver det | Avrunda alltid till 1 tsk | Jäsmedel påverkar bakverkets struktur; granska små mängder noga. |
-| 1 ägg och vid behov del av uppvispat ägg | 0 ägg efter avrundning | Hela ägg är praktiska när toleransen tillåter; känslig smet kräver precision. |
-| 2 msk + 1 tsk olja när 35 ml behövs | 0,035 l olja | Köksmåttet går att använda direkt. |
-| Salt efter smak, med kontroll hemma | Hitta på 1 g salt när källan saknar mängd | Avsmakning är legitim och ska inte bli ett exakt inköpsbehov. |
+Se [exempelsamlingen](recept-och-mangdexempel.md) för praktiska val och motiverade undantag.
+
+Välj mellan ml, cl, dl och liter samt g och kg efter mätbarhet. Använd helst ett mått och minimera antalet mätmoment. Föredra hela och halva mängder när funktionen tillåter det. Fjärdedelar, åttondelar och kombinerade mått behöver särskilda skäl. Bevara redan naturliga mängder. Normal avrundning ger inte prefixet ”ca”. Visa tekniska referenser och avrundningsbeslut i administrationen. Ingrediensnamnet visas en gång, separat från mängden.
 
 Matlagning tillåter ofta grövre steg för stekfett, grönsaker och stora viktmängder. Bakning, jäsmedel och känsliga kryddor kräver snävare regler. Ange användningsundantag när samma råvara fungerar olika i deg och stekpanna. Hela stycken kan behöva avrundas uppåt; delbara lökar, citroner och skivor får använda lämpliga delar. Dela ägg genom att vispa och mäta när det behövs. Smaka av salt, chili och andra känsliga kryddor.
 
@@ -35,7 +31,7 @@ Kontrollera även 1, 3, 6, 8, 12 och större portionstal. Ugnsyta, stekomgångar
 
 Använd vikt eller volym i receptet när innehållet är känt. En burk, påse eller ett paket är ingen universell mängd. Registrera produkt, marknad, nettovikt, eventuell avrunnen vikt, källa och referensens räckvidd. Tomater kan anges i nettovikt; bönor som ska hällas av anges i avrunna gram. En burk kokosmjölk kan vara 250 eller 400 ml. Bevara ett okänt äldre mått som en granskningsfråga tills storleken är känd.
 
-Dokumentera ingrediens, från och till, faktor, källa, om värdet är exakt eller uppskattat, osäkerhet och godkännande. Granska källan innan faktorn aktiveras. Omräkning inom samma måttfamilj är exakt; gram till dl kräver råvaruspecifik densitet. Risets dokumenterade volymreferens gäller angiven sort. Tacokryddans påsreferens och tacosåsens burkreferens i M007 är uppskattningar. Baconets svenska referens är 140 g; välj faktisk produktstorlek när den är känd. Se [källor och beslut](granskning-mangder-omgang3-2026-12-17/FORPACKNINGAR.md).
+Dokumentera ingrediens, från och till, faktor, källa, om värdet är exakt eller uppskattat, osäkerhet och godkännande. Granska källan innan faktorn aktiveras. Omräkning inom samma måttfamilj är exakt; gram till dl kräver råvaruspecifik densitet. Ris kan visas i dl med dokumenterad sortfaktor eller en godkänd ingrediensspecifik omräkning. Behåll gram när underlag saknas. Färdig tacokrydda anges primärt i gram. Ett kompletterande skedmått kräver dokumenterad produktfaktor. M007 använder en uppskattad referens på 28 g. Bacon behåller vikt som grund och kan visas som 1 paket (140 g) eller 1½ paket (210 g) med dokumenterad referens. Kokosmjölk visas normalt i dl i svenska recept. Se [källor och beslut](granskning-mangder-omgang3-2026-12-17/FORPACKNINGAR.md).
 
 ## Instruktioner och språk
 
@@ -45,7 +41,7 @@ Svenska och spanska ska använda samma mängder, val och instruktioner. Kontroll
 
 ## Lager, inköp och pris
 
-Summera praktiska mängder per stabilt ingrediens-ID och kompatibel enhetsfamilj. Använd endast godkända omräkningar mellan familjer. Dra av inventerat och redan inköpt i basenheter före köpavrundning. Exempel: 210 g behövs, 100 g finns hemma, ett paket på 125 g täcker återstående 110 g. Överskott läggs inte automatiskt i lager. Beräkna pris på rätt mängd och prisbas; saknat pris eller faktor ska synas som en lucka. Alternativ har eget ID, mängd, enhet, skalning och vid behov tillagningsanpassning. Räkna bara valt alternativ. Efter smak och stekfett kan markeras kontrollera hemma.
+Summera praktiska mängder per stabilt ingrediens-ID och kompatibel enhetsfamilj. Använd endast godkända omräkningar mellan familjer. Dra av inventerat och redan inköpt i basenheter före köpavrundning. Exempel: 210 g behövs, 100 g finns hemma, ett paket på 125 g täcker återstående 110 g. Överskott läggs inte automatiskt i lager. Exempelvis kan 1½ gul lök i receptet kräva inköp av 2 gula lökar när inget finns hemma. Beräkna pris på rätt mängd och prisbas; saknat pris eller faktor ska synas som en lucka. Alternativ har eget ID, mängd, enhet, skalning och vid behov tillagningsanpassning. Räkna bara valt alternativ. Efter smak och stekfett kan markeras kontrollera hemma.
 
 ## Granskning och publicering
 
@@ -72,20 +68,15 @@ Summera praktiska mängder per stabilt ingrediens-ID och kompatibel enhetsfamilj
 | Lager, inköp och pris | Gemensam motor och befintliga tester; katalogkontroll kan granska pris om priser skickas med | Verkligt lager, produktpris och köpbeslut kräver aktuella uppgifter |
 | Grundrecept | Opraktisk precision flaggas | Kulinarisk kvalitet och provlagning kräver bedömning |
 
-Kontrollen används vid receptredigering, API-sparande, importplanering och publicering av ändrade katalogposter. Katalogkommandot kan köras på exporter i ordinarie kvalitetsarbete. Regressionstester körs med `npm test`. Exporter med verkliga data hålls utanför Git. Katalogimport till DEV kopierar en befintlig katalog och kan granskas med samma kommando. Fri text och nya batchverktyg behöver fortsatt kopplas till kontrollen när de införs.
+Kontrollen används vid receptredigering, API-sparande, importplanering och publicering av ändrade katalogposter. Katalogkommandot kan köras på exporter i ordinarie kvalitetsarbete. Regressionstester körs med `npm test`. Exporter med verkliga data hålls utanför Git. Katalogimport till DEV kopierar en befintlig katalog och kan granskas med samma kommando. Nya batchverktyg ska använda den gemensamma kontrollen före skrivning. Fri text kräver redaktionell granskning.
 
 För ordinarie automatiserade körningar kan `MATRIK_QUALITY_CATALOG` peka på en privat katalogfil. Då kör `npm test` även katalogkontrollen. Utan filen hoppas just detta prov över. `quality:check` visar detaljer och använder katalogens priser när de finns. Kontrollera varningar separat även när exitkoden är noll.
 
-Undantag i kontrollens indata lagras i `qualityExceptions` med kod, eventuellt ingrediens-ID och motivering. Nuvarande Sheet-redigerare sparar inte dessa fält. Bevara därför motiverade beslut i privat granskningsunderlag och inför beständigt stöd innan undantag ska följa med publicerade poster. Importens fria celländringar kontrolleras mot de berörda slutraderna före skrivning.
-
-1. Kontrollera register, naturlig enhet, profil, källa, alternativ och båda språken. Granska full och kort text mot ingredienslistan.
-2. Kör receptkontrollen i administrationen och vid kataloggranskning: `npm run quality:check -- /absolut/katalog.json`. En export kan innehålla ett `catalog`-objekt. Ange vid behov en separat konfigurationsfil som andra argument. Rapporten är JSON; fel ger exitkod 1. Hantera privata exporter enligt utvecklingsmiljön.
-3. Rätta fel före sparande. Varningar kräver redaktionell bedömning och kan vara rimliga, exempelvis okänd äldre förpackning eller en kvalitativ fördelning. Dokumentera beslut och källa i granskningsunderlaget. Ett undantag i kontrollens indata har kod, ingrediens-ID när relevant och en motivering på minst tio tecken; det ändrar bara varningens status. Ett strukturellt fel kan inte undantas.
-4. Granska praktiska mängder vid flera portionstal, lageravdrag, köpstorlek och kostnad. Kontrollera att båda språkversionerna visar samma mängd. Kontrollen kan flagga risker men kan inte avgöra smak, alla fria textpåståenden eller produktens verkliga innehåll. Publicera först efter genomgång.
+Kvalitetsundantag sparas som JSON i kolumnen Kvalitetsundantag på Rätter eller Ingredienser. Redigeraren och API:t sparar kod, varningens text, berört ingrediens-ID, motivering, granskare, tid och fingeravtryck av innehåll och regler. Ett ändrat recept eller ändrade regler gör beslutet inaktuellt och kräver ny granskning. Ändringar av andra delar av mängdkonfigurationen kan också kräva omprövning. Strukturella fel kan aldrig undantas. Importen bevarar giltiga beslut och flaggar inaktuella fingeravtryck. Katalogexport och publicering bevarar fälten för offentliga poster. Hushållsspecifika uppgifter skyddas av katalogens vanliga åtkomstfilter.
 
 ## Ändra standarden
 
-Vid ett nytt principbeslut: dokumentera skäl och exempel här, uppdatera register och regler i `data/culinary-quantity.json` och vid behov mängdprofilerna, uppdatera kontrollen i `shared/recipe-quality.js` och lägg till regressioner i `test/`. Kontrollera kompatibilitet med sparade konfigurationsversioner och provkör representativa portionstal, språk, lager och inköp. Granska konsekvenser för befintlig katalog innan regler aktiveras. Administrativa regler versionshanteras; ändra inte historiska kvitton.
+Vid ett nytt principbeslut: dokumentera skäl och exempel här, uppdatera register och regler i `data/culinary-quantity.json` och vid behov mängdprofilerna, uppdatera kontrollen i `shared/recipe-quality.js` och lägg till regressioner i `test/`. Kontrollera kompatibilitet med sparade konfigurationsversioner och provkör representativa portionstal, språk, lager och inköp. Granska konsekvenser för befintlig katalog innan regler aktiveras. Höj qualityStandardRevision när kontrollernas principer ändras så att tidigare undantag behöver omprövas. Administrativa regler versionshanteras. Ändra inte historiska kvitton.
 
 ## Underlag
 

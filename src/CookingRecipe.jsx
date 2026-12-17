@@ -462,8 +462,7 @@ export default function CookingRecipe({
                       const quantity=selected.quantityMode === "Ingen" || selected.quantity === "" ? "" :
                         `${quantityUncertain(selected) ? "ca " : ""}${shown.amount}`;
                       return <>{cookingIngredientLine({...selected, quantity, numericQuantity:result.practical, unit:shown.unit}, contentLanguage)}
-                        {(shown.estimated || selected.quantityReference?.estimated) && <small className="quantity-guidance"
-                          title={selected.quantityReference?.source}>{contentLanguage === "es" ? "Medida de referencia" : "Referensmått"}</small>}
+                        {shown.referenceWeightG != null && <span> ({formatQuantity(shown.referenceWeightG, contentLanguage || "sv")} g)</span>}
                         {selected.ingredientId === "40" && result.practical % 1 !== 0 &&
                           <small className="quantity-guidance">{contentLanguage === "es" ? "Bate el huevo y usa la parte indicada." : "Vispa upp ägget och använd angiven del."}</small>}</>;
                     })()}</span></label>

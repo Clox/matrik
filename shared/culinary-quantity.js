@@ -29,6 +29,14 @@ export function culinaryFor(line, recipe, profile, config, family) {
     if (!pkg || pkg.market !== rules.market || pkg.ingredientId !== id) reference = null;
     else reference = { ...reference, baseAmount: packageGrams(pkg, reference.basis) };
   }
+  // A rice volume reference may be supplied by an approved ingredient conversion.
+  // The documented factor is grams per decilitre for this ingredient.
+  if (!reference && policy === "riceVolume" && family === "mass") {
+    const conversion = (config.conversions || []).find(c => String(c.ingredientId) === id &&
+      c.approved && c.source && c.from === "dl" && c.to === "g" && Number(c.factor) > 0);
+    if (conversion) reference = { unit: "dl", baseUnit: "g", baseAmount: conversion.factor,
+      source: conversion.source, kind: conversion.kind };
+  }
   if (family === "mass" && !reference && ["dry", "spice", "liquid", "fryingFat", "riceVolume"].includes(policy))
     policy = "weightNormal";
   if (family === "mass" && !reference && ["dryPrecise", "spicePrecise", "fatPrecise"].includes(policy))
@@ -50,8 +58,11 @@ export function culinaryRound(base, culinary) {
   const value = base / factor;
   const band = culinary.bands.find(b => b.below == null || value < b.below);
   if (!band) return { amount: base, rule: "exact" };
-  if (["weightLoose", "weightNormal", "weightPrecise"].includes(culinary.policy) &&
+  if (["weightNormal", "weightPrecise"].includes(culinary.policy) &&
       value >= 20 && value < 1000 && Math.abs(value / 5 - Math.round(value / 5)) < 1e-9)
+    return { amount: base, rule: "exact", relative: 0, absolute: 0 };
+  if (culinary.policy === "weightLoose" && value >= 1000 &&
+      Math.abs(value / 50 - Math.round(value / 50)) < 1e-9)
     return { amount: base, rule: "exact", relative: 0, absolute: 0 };
   for (const step of band.steps) {
     const candidate = Math.round(value / step + 1e-10) * step;

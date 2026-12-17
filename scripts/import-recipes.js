@@ -88,7 +88,8 @@ function appendReviewedChanges(current, target) {
   }
 }
 appendReviewedChanges(catalog, plan);
-if (source.extraChanges?.length) {
+if (source.extraChanges?.length || source.recipes.some(r => r.qualityExceptions !== undefined ||
+    (Array.isArray(r.ingredients) && r.ingredients.some(i => i.ingredientQualityExceptions !== undefined)))) {
   for (const issue of checkImportChanges(catalog, plan.changes)) {
     const message = `Slutkontroll ${issue.recipeId || issue.ingredientId || ""}: ${issue.message}`;
     if (issue.severity === "error") plan.conflicts.push(message);
@@ -198,6 +199,7 @@ for (const [title, rows, firstColumn, width] of [
     }
   }
 }
+const qualityExpansions = [];
 for (const [kind, sheet] of Object.entries(catalog.raw)) {
   const title = {
     dishes: "Rätter",
@@ -230,10 +232,16 @@ for (const [kind, sheet] of Object.entries(catalog.raw)) {
         change.before === "" &&
         change.after === "Kan väljas bort",
     );
+  const qualityHeader = plan.changes.find(c => c.kind === kind && c.row === 1 && c.after === "Kvalitetsundantag");
+  const qualityExpansion = qualityHeader && maxColumn === qualityHeader.column + 1 &&
+    qualityHeader.column >= gridSize?.columnCount &&
+    plan.changes.filter(c => c.kind === kind && c.column >= gridSize.columnCount)
+      .every(c => c.column === qualityHeader.column);
+  if (qualityExpansion) qualityExpansions.push({ title, columns: maxColumn });
   if (
     !gridSize ||
     maxRow > gridSize.rowCount ||
-    (maxColumn > gridSize.columnCount && !schemaExpansion)
+    (maxColumn > gridSize.columnCount && !schemaExpansion && !qualityExpansion)
   )
     throw new Error(
       `${title} behöver större rutnät; importen stoppas utan ändringar.`,
@@ -299,6 +307,15 @@ fs.writeFileSync(
 fs.chmodSync(backupPath, 0o600);
 console.log(`Säkerhetskopia skapad i Drive och lokalt: ${backupPath}`);
 const linkGrid = sizes["Rätt-ingredienser"];
+if (qualityExpansions.length) {
+  const requests = qualityExpansions.map(({ title, columns }) => ({
+    updateSheetProperties: { properties: {
+      sheetId: properties.data.sheets.find(s => s.properties.title === title).properties.sheetId,
+      gridProperties: { columnCount: columns },
+    }, fields: "gridProperties.columnCount" },
+  }));
+  await sheets.spreadsheets.batchUpdate({ spreadsheetId, requestBody: { requests } });
+}
 if (
   plan.changes.some((change) => change.range === "'Rätt-ingredienser'!T1") &&
   linkGrid.columnCount === 19
