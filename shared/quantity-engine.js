@@ -1,3 +1,4 @@
+import { grammaticalUnit } from "./ingredient-label.js";
 import culinaryDefaults from "../data/culinary-quantity.json" with { type: "json" };
 import practicalModel from "../data/quantity-v5.json" with { type: "json" };
 import { roleFor, rankQuantity, proportionGroups, coordinateQuantities } from "./practical-quantity.js";
@@ -604,12 +605,23 @@ export function formatKitchenQuantity(amount, unit, profile = null, language = "
   if (language === "es" && ["dl", "cl"].includes(shown.unit)) {
     shown = { amount: formatQuantity(quantityInBase(amount, unit), language), unit: "ml" };
   }
+  const unitLabel = grammaticalUnit(shown.unit, amount);
+  const spanishCount = {
+    klyfta: ["diente", "dientes"], klyftor: ["diente", "dientes"],
+    skiva: ["rebanada", "rebanadas"], skivor: ["rebanada", "rebanadas"],
+    burk: ["lata", "latas"], burkar: ["lata", "latas"],
+    "påse": ["bolsa", "bolsas"], "påsar": ["bolsa", "bolsas"],
+    flaska: ["botella", "botellas"], flaskor: ["botella", "botellas"],
+    kartong: ["cartón", "cartones"], kartonger: ["cartón", "cartones"]
+  };
   const labels = language === "es"
     ? { msk: "cda.", tsk: "cdta.", krm: "ml", st: "ud.", klyftor: "dientes", klyfta: "diente", skivor: "rebanadas", skiva: "rebanada", burk: "lata", burkar: "latas", påse: "bolsa", påsar: "bolsas", kit: "kit", paket: "paquete" }
     : {};
   const label = language === "es" && shown.unit === "paket"
     ? (quantityInBase(amount, unit) / (profile?.culinary?.reference?.baseAmount || 1) > 1 ? "paquetes" : "paquete")
-    : labels[shown.unit] || shown.unit;
+    : language === "es" && spanishCount[shown.unit]
+      ? spanishCount[shown.unit][Number(amount) > 1 ? 1 : 0]
+      : language === "es" ? labels[shown.unit] || shown.unit : unitLabel;
   const weight = shown.referenceWeightG != null ? ` (${formatQuantity(shown.referenceWeightG, language)} g)` : "";
   return `${shown.amount} ${label}${weight}`.trim();
 }
