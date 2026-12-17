@@ -4,7 +4,7 @@ Datumfältet har en sammanhållen kalenderknapp, manuell inmatning, ISO-veckor, 
 
 Inventeringen omfattar sex datumfält i planering och kostnadsintervall samt inköpskalendern. Svenska och spanska har verifierats i faktiska Matrik-flöden på dator, surfplatta och mobil.
 
-Den vanliga testsviten gav 306 godkända och 18 överhoppade. Samma 18 hoppades över före ändringen. 17 kräver isolerad PostgreSQL och ett kräver en angiven katalogfil. Fullständig databastestning gav 323 godkända och ett separat katalogprov passerade också. Bygget och Chromium-proven passerade. Safari och fysiska enheter har inte verifierats.
+Den vanliga testsviten gav 312 godkända och 18 överhoppade. Samma 18 hoppades över före ändringen. 17 kräver isolerad PostgreSQL och ett kräver en angiven katalogfil. Fullständig databastestning gav 329 godkända och ett separat katalogprov passerade också. Bygget och Chromium-proven passerade. Safari och fysiska enheter har inte verifierats.
 
 Mängdmotorn och dess kvalitetskontroller har lämnats orörda av datumändringarna. PROD har inte ändrats.
 

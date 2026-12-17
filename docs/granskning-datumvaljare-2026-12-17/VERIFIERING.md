@@ -16,9 +16,9 @@ Kalendern placeras inom den synliga viewporten och justeras vid rullning och sto
 
 ## Prov
 
-- `npm test` före ändringen gav 302 godkända och 18 överhoppade av 320. Efter ändringen gav samma kommando 306 godkända och 18 överhoppade av 324. De fyra nya proven gäller ISO-veckor, månadsgränser, skottår och lokalisering.
+- `npm test` på basrevisionen `3f8259d` gav 308 godkända och 18 överhoppade av 326. Med datumändringarna gav samma kommando 312 godkända och 18 överhoppade av 330. De fyra nya proven gäller ISO-veckor, månadsgränser, skottår och lokalisering.
 - Av de 18 var 17 databas- eller HTTP-integrationstester som kräver en isolerad PostgreSQL-miljö. Ett prov kräver sökväg till katalogen via `MATRIK_QUALITY_CATALOG`. Samma villkor gällde i föregående revision. Det vanliga kommandot saknar dessa testförutsättningar.
-- `npm run test:full` kördes med en separat DEV-profil och unik testdatabas. Resultatet var 323 godkända och ett överhoppat katalogprov. Katalogprovet kördes därefter separat med den publicerade utvecklingskatalogen och passerade. Alla 324 prov har därmed körts.
+- `npm run test:full` kördes med en separat DEV-profil och unik testdatabas. Resultatet var 329 godkända och ett överhoppat katalogprov. Katalogprovet kördes därefter separat med den publicerade utvecklingskatalogen och passerade. Alla 330 prov har därmed körts.
 - `npm run test:date-field-browser` passerade för datumval, Escape i dialog, fokus, skrivskydd och inaktivering.
 - `npm run test:date-fields-app` passerade i faktisk planering, kostnadsintervall och inköpsurval. Chromium kördes med dator-, surfplatte- och mobilviewport på svenska och spanska. Proven omfattade månad och år, skottdag, manuell inmatning, ogiltigt datum, tangentbord, Idag och kalenderns gränser i viewporten.
 - Med demoprovet aktiverat passerade även flytt och kopiering i planeringen. Menyn för dessa åtgärder visas ovanför den fasta datumraden när den är öppen.
