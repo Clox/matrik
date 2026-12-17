@@ -5011,6 +5011,13 @@ select:not([multiple]) {
 .date-field-footer { display: flex; justify-content: flex-end; margin-top: .5rem; }
 .date-field-footer button { padding: .25rem .8rem; cursor: pointer; }
 .date-field-footer button:disabled { opacity: .45; cursor: default; }
+.date-field-popover.is-compact { padding: .35rem; }
+.date-field-popover.is-compact .calendar-day { min-height: 1.65rem; }
+.date-field-popover.is-compact .calendar-navigation { margin-bottom: .15rem; }
+.date-field-popover.is-compact .calendar-navigation select,
+.date-field-popover.is-compact .calendar-nav-arrow,
+.date-field-popover.is-compact .date-field-footer button { min-height: 1.75rem; }
+.date-field-popover.is-compact .date-field-footer { margin-top: .2rem; }
 .mini-calendar .calendar-day { min-height: 2.6rem; font-size: .8rem; }
 .mini-calendar .calendar-navigation { grid-template-columns: 2rem minmax(0, 1fr) minmax(3.9rem, .75fr) 2rem; }
 .mini-calendar .calendar-grid .calendar-week-heading, .mini-calendar .calendar-grid .calendar-week { width: 1.55rem; }

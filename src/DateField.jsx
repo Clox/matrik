@@ -41,17 +41,23 @@ export default function DateField({ value = "", onChange, language = document.do
       if (!root.current) return;
       const rect = root.current.getBoundingClientRect();
       const vv = window.visualViewport;
-      const left = vv?.offsetLeft || 0, top = vv?.offsetTop || 0;
+      const viewportLeft = vv?.offsetLeft || 0, top = vv?.offsetTop || 0;
       const width = vv?.width || document.documentElement.clientWidth;
       const height = vv?.height || document.documentElement.clientHeight;
+      // The root's layout rectangle excludes a reserved scrollbar gutter, which
+      // visualViewport and clientWidth can still include in some browsers.
+      const layout = document.documentElement.getBoundingClientRect();
+      const left = Math.max(viewportLeft, layout.left);
+      const right = Math.min(viewportLeft + width, layout.right);
       const gap = 6, edge = 8;
-      panel.style.width = `min(22rem, ${Math.max(0, width - edge * 2)}px)`;
+      panel.style.width = `min(22rem, ${Math.max(0, right - left - edge * 2)}px)`;
       panel.style.maxHeight = `${Math.max(0, height - edge * 2)}px`;
+      panel.classList.toggle("is-compact", height < 340);
       const h = panel.getBoundingClientRect().height, pWidth = panel.getBoundingClientRect().width;
       const below = top + height - rect.bottom - gap - edge;
       const above = rect.top - top - gap - edge;
       const y = below >= h || below >= above ? rect.bottom + gap : rect.top - gap - h;
-      panel.style.left = `${Math.max(left + edge, Math.min(rect.left, left + width - pWidth - edge))}px`;
+      panel.style.left = `${Math.max(left + edge, Math.min(rect.left, right - pWidth - edge))}px`;
       panel.style.top = `${Math.max(top + edge, Math.min(y, top + height - h - edge))}px`;
     };
     position();
@@ -68,6 +74,7 @@ export default function DateField({ value = "", onChange, language = document.do
     };
     const observer = new ResizeObserver(position);
     observer.observe(panel);
+    observer.observe(document.documentElement);
     if (root.current) observer.observe(root.current);
     window.addEventListener("resize", position);
     window.addEventListener("scroll", position, true);

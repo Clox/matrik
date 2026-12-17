@@ -50,7 +50,8 @@
     "release:verify": "node scripts/verify-release.js",
     "prod:reconcile": "node scripts/production-action.js reconcile",
     "test:date-field-browser": "node scripts/check-date-field-browser.js",
-    "test:date-fields-app": "node scripts/check-date-fields-app.js"
+    "test:date-fields-app": "node scripts/check-date-fields-app.js",
+    "test:date-viewport": "node scripts/check-date-viewport.js"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",
