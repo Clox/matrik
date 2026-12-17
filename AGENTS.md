@@ -1,5 +1,9 @@
 # Säker utveckling av Matrik
 
+## Recept och mängder
+
+Läs och följ [recept- och mängdstandarden](docs/recept-och-mangdstandard.md) före ändringar av recept, ingredienser, översättningar, mängdprofiler, instruktioner, lager, inköp eller priser. Kör relevanta regressioner och kvalitetskontrollen för berörd katalog. Vid nya principbeslut uppdateras standard, profiler, validering och tester tillsammans.
+
 ## Backupmigrering #74
 
 Den externa Matrik-lagringen och historisk migrering beskrivs i

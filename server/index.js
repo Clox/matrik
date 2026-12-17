@@ -2,6 +2,7 @@ import { publicCatalog, publicRecipe, householdRecipes } from "../shared/catalog
 import { validateInstructionSets, validateAnnotations } from "../shared/instruction-quantities.js";
 import { readQuantityConfig, saveQuantityConfig, listQuantityVersions } from "./quantity-config.js";
 import { setQuantityConfig } from "../shared/quantity-engine.js";
+import { checkRecipe } from "../shared/recipe-quality.js";
 import { validRecipePreferencesPatch } from "../shared/recipe-preferences.js";
 import { devGoogleAllowed } from "./dev-google-login.js";
 import "dotenv/config";
@@ -671,6 +672,9 @@ app.put(
       throw Object.assign(new Error("Rätt-ID kan inte ändras."), {
         status: 422,
       });
+    const { config } = await readQuantityConfig();
+    const errors = checkRecipe(req.body, { config }).filter(i => i.severity === "error");
+    if (errors.length) throw Object.assign(new Error(errors.map(i => i.message).join(" ")), { status: 422 });
     const result = await saveRecipe(authClient(), req.params.id, req.body);
     const publication = await publishCatalog({ imageRecipeIds:[req.params.id] });
     imageCatalogCache = null;

@@ -1,6 +1,7 @@
 import RecipeThumbnail from "./RecipeThumbnail.jsx";
 import QuantityAdmin from "./QuantityAdmin.jsx";
 import { setQuantityConfig } from "../shared/quantity-engine.js";
+import { checkRecipe } from "../shared/recipe-quality.js";
 import RecipeLibrary from "./RecipeLibrary.jsx";
 import { RecipePreferenceSettings } from "./RecipePreferences.jsx";
 import { defaultRecipePreferences } from "../shared/recipe-preferences.js";
@@ -3693,6 +3694,13 @@ function App() {
                   orderAvailable={catalog.schema.links.displayOrder >= 0}
                   canExcludeAvailable={catalog.schema.links.canExclude >= 0}
                 />
+                <section className="paper" aria-label="Kvalitetskontroll">
+                  <h3>Kvalitetskontroll</h3>
+                  {checkRecipe(draft, { config: catalog.quantity?.config }).map((issue, index) =>
+                    <p key={index}><strong>{issue.severity === "error" ? "Fel" : issue.severity === "exception" ? "Undantag" : "Varning"}</strong>
+                      {issue.ingredientId ? " · " + issue.ingredientId : ""} · {issue.message}
+                      {issue.reason ? " " + issue.reason : ""}</p>)}
+                </section>
                 <PreparationEditor
                   preparations={draft.preparations}
                   options={catalog.preparationOptions || {}}
