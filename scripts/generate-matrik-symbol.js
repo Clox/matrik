@@ -3,7 +3,7 @@ import sharp from "sharp";
 
 // Extract the plate directly from the original login logo. Its alpha channel,
 // pixels and proportions are preserved. The extra space only centers the crop.
-const original = "public/matrik-logo.png";
+const original = "assets/branding/matrik-logo-source.png";
 // Isolate the connected plate from the lettering and underline. Preserve the
 // source RGBA pixels, including the antialiased edge around the plate.
 const width = 700, height = 735;
@@ -67,22 +67,36 @@ for (let y = 0; y < 735; y++) for (let x = 0; x < 735; x++) {
 const symbol = await sharp(enhanced, { raw: { width: 735, height: 735, channels: 4 } }).png().toBuffer();
 await fs.writeFile("public/matrik-symbol.png", symbol);
 
-// The dark-background wordmark uses the exact original silhouette and spacing.
-// Recolour only green lettering to warm white. Preserve the plate and gold knife.
-const full = await sharp(original).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-for (let y = 0; y < full.info.height; y++) for (let x = 700; x < full.info.width; x++) {
-  const i = (y * full.info.width + x) * 4;
-  const [r, g, b, a] = full.data.subarray(i, i + 4);
-  if (!a) continue;
-  const green = g - Math.max(r, b);
-  const weight = Math.max(0, Math.min(1, (green - 3) / 18));
-  if (!weight) continue;
-  const shade = Math.min(1, Math.max(0, g / 255));
-  const warm = [247 + 8 * shade, 242 + 8 * shade, 226 + 10 * shade];
-  for (let c = 0; c < 3; c++) full.data[i + c] = Math.round(full.data[i + c] * (1 - weight) + warm[c] * weight);
+// Set the spacing once from the master, before rendering either wordmark.
+// The cut runs through the gap after the i and ends above the gold knife.
+const { data: logo, info: raw } = await sharp(original).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+const forkLeft = 1710, shift = 24;
+for (let y = 96; y < 600; y++) {
+  const start = (y * raw.width + forkLeft) * 4;
+  const end = (y + 1) * raw.width * 4;
+  logo.copyWithin(start - shift * 4, start, end);
+  logo.fill(0, end - shift * 4, end);
 }
-await sharp(full.data, { raw: { width: full.info.width, height: full.info.height, channels: 4 } })
-  .png().toFile("public/matrik-logo-dark.png");
+await sharp(logo, { raw }).png().toFile("public/matrik-logo.png");
+
+// The bottom of the a overlaps the plate crop and extends under the t's
+// crossbar. Follow the gaps between glyphs to preserve the plate and t.
+for (let y = 0; y < raw.height; y++) {
+  const bowl = y >= 435 && y < 600;
+  for (let x = bowl ? 690 : 700; x < raw.width; x++) {
+    const i = (y * raw.width + x) * 4;
+    const [r, g, b, a] = logo.subarray(i, i + 4);
+    const green = g - Math.max(r, b);
+    if (!a || green <= 0) continue;
+    // Alpha already carries the coverage of the a's antialiased edge.
+    const inA = y >= 210 && y < 600 && x < (bowl ? 1050 : 1010);
+    const weight = inA ? 1 : Math.max(0, Math.min(1, (green - 3) / 18));
+    const shade = g / 255;
+    const warm = [247 + 8 * shade, 242 + 8 * shade, 226 + 10 * shade];
+    for (let c = 0; c < 3; c++) logo[i + c] = Math.round(logo[i + c] * (1 - weight) + warm[c] * weight);
+  }
+}
+await sharp(logo, { raw }).png().toFile("public/matrik-logo-dark.png");
 for (const [file, size, rasterSize] of [["brand-mark.svg", 128, 256], ["favicon.svg", 64, 64]]) {
   const raster = await sharp(symbol).resize(rasterSize, rasterSize).png().toBuffer();
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="Matrik"><image width="${size}" height="${size}" href="data:image/png;base64,${raster.toString("base64")}"/></svg>\n`;
