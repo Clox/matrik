@@ -1,0 +1,1651 @@
+{
+  "market": "sv-SE",
+  "profilePolicies": {
+    "weight": "weightLoose",
+    "liquid": "liquid",
+    "oil": "fryingFat",
+    "spice": "spice",
+    "egg": "egg"
+  },
+  "policies": {
+    "weightLoose": [
+      {
+        "below": 25,
+        "steps": [
+          5,
+          1,
+          0.5
+        ],
+        "relative": 0.06,
+        "absolute": 2
+      },
+      {
+        "below": 100,
+        "steps": [
+          10,
+          5,
+          1
+        ],
+        "relative": 0.07,
+        "absolute": 6
+      },
+      {
+        "below": 500,
+        "steps": [
+          25,
+          10,
+          5,
+          1
+        ],
+        "relative": 0.06,
+        "absolute": 25
+      },
+      {
+        "below": 2000,
+        "steps": [
+          50,
+          25,
+          10,
+          5
+        ],
+        "relative": 0.05,
+        "absolute": 50
+      },
+      {
+        "steps": [
+          100,
+          50,
+          25,
+          10
+        ],
+        "relative": 0.05,
+        "absolute": 100
+      }
+    ],
+    "weightNormal": [
+      {
+        "below": 25,
+        "steps": [
+          1,
+          0.5,
+          0.1
+        ],
+        "relative": 0.04,
+        "absolute": 1
+      },
+      {
+        "below": 200,
+        "steps": [
+          5,
+          2.5,
+          1
+        ],
+        "relative": 0.035,
+        "absolute": 5
+      },
+      {
+        "below": 1000,
+        "steps": [
+          10,
+          5,
+          1
+        ],
+        "relative": 0.035,
+        "absolute": 15
+      },
+      {
+        "steps": [
+          25,
+          10,
+          5
+        ],
+        "relative": 0.03,
+        "absolute": 40
+      }
+    ],
+    "dry": [
+      {
+        "below": 15,
+        "steps": [
+          5,
+          2.5,
+          1.25,
+          0.5
+        ],
+        "relative": 0.12,
+        "absolute": 2.5
+      },
+      {
+        "below": 50,
+        "steps": [
+          25,
+          15,
+          7.5,
+          3.75,
+          5,
+          2.5,
+          1.25
+        ],
+        "relative": 0.15,
+        "absolute": 6
+      },
+      {
+        "below": 150,
+        "steps": [
+          100,
+          50,
+          25,
+          10,
+          5
+        ],
+        "relative": 0.12,
+        "absolute": 15
+      },
+      {
+        "below": 500,
+        "steps": [
+          100,
+          50,
+          25,
+          10
+        ],
+        "relative": 0.08,
+        "absolute": 30
+      },
+      {
+        "steps": [
+          100,
+          50,
+          25,
+          10
+        ],
+        "relative": 0.06,
+        "absolute": 50
+      }
+    ],
+    "dryPrecise": [
+      {
+        "below": 15,
+        "steps": [
+          1,
+          0.5,
+          0.25,
+          0.1
+        ],
+        "relative": 0.025,
+        "absolute": 0.3
+      },
+      {
+        "below": 150,
+        "steps": [
+          25,
+          12.5,
+          5,
+          2.5,
+          1.25,
+          0.5
+        ],
+        "relative": 0.025,
+        "absolute": 2.5
+      },
+      {
+        "steps": [
+          50,
+          25,
+          12.5,
+          5,
+          2.5,
+          1
+        ],
+        "relative": 0.025,
+        "absolute": 5
+      }
+    ],
+    "liquid": [
+      {
+        "below": 15,
+        "steps": [
+          5,
+          2.5,
+          1.25,
+          0.5
+        ],
+        "relative": 0.1,
+        "absolute": 2
+      },
+      {
+        "below": 100,
+        "steps": [
+          25,
+          15,
+          7.5,
+          3.75,
+          5,
+          2.5,
+          1.25
+        ],
+        "relative": 0.08,
+        "absolute": 5
+      },
+      {
+        "below": 500,
+        "steps": [
+          100,
+          50,
+          25,
+          15,
+          10,
+          5
+        ],
+        "relative": 0.1,
+        "absolute": 20
+      },
+      {
+        "steps": [
+          100,
+          50,
+          25,
+          10
+        ],
+        "relative": 0.04,
+        "absolute": 40
+      }
+    ],
+    "fryingFat": [
+      {
+        "below": 15,
+        "steps": [
+          15,
+          5,
+          2.5,
+          1.25,
+          0.5
+        ],
+        "relative": 0.25,
+        "absolute": 4
+      },
+      {
+        "below": 60,
+        "steps": [
+          30,
+          15,
+          7.5,
+          5,
+          2.5,
+          1.25
+        ],
+        "relative": 0.2,
+        "absolute": 8
+      },
+      {
+        "below": 150,
+        "steps": [
+          100,
+          50,
+          25,
+          15,
+          5
+        ],
+        "relative": 0.18,
+        "absolute": 20
+      },
+      {
+        "steps": [
+          100,
+          50,
+          25,
+          10
+        ],
+        "relative": 0.12,
+        "absolute": 50
+      }
+    ],
+    "fatPrecise": [
+      {
+        "below": 15,
+        "steps": [
+          1.25,
+          0.5,
+          0.25
+        ],
+        "relative": 0.025,
+        "absolute": 0.3
+      },
+      {
+        "below": 100,
+        "steps": [
+          15,
+          5,
+          2.5,
+          1.25,
+          0.5
+        ],
+        "relative": 0.025,
+        "absolute": 2
+      },
+      {
+        "steps": [
+          50,
+          25,
+          10,
+          5,
+          2.5
+        ],
+        "relative": 0.025,
+        "absolute": 8
+      }
+    ],
+    "spice": [
+      {
+        "below": 5,
+        "steps": [
+          1,
+          0.5,
+          0.25,
+          0.1
+        ],
+        "relative": 0.12,
+        "absolute": 0.5
+      },
+      {
+        "below": 15,
+        "steps": [
+          5,
+          2.5,
+          1.25,
+          0.5
+        ],
+        "relative": 0.12,
+        "absolute": 1.5
+      },
+      {
+        "below": 100,
+        "steps": [
+          25,
+          15,
+          7.5,
+          3.75,
+          5,
+          2.5,
+          1.25
+        ],
+        "relative": 0.1,
+        "absolute": 5
+      },
+      {
+        "steps": [
+          50,
+          25,
+          15,
+          5
+        ],
+        "relative": 0.08,
+        "absolute": 10
+      }
+    ],
+    "spicePrecise": [
+      {
+        "below": 5,
+        "steps": [
+          0.25,
+          0.1,
+          0.05
+        ],
+        "relative": 0.025,
+        "absolute": 0.1
+      },
+      {
+        "below": 15,
+        "steps": [
+          1.25,
+          0.5,
+          0.25,
+          0.1
+        ],
+        "relative": 0.025,
+        "absolute": 0.25
+      },
+      {
+        "steps": [
+          5,
+          2.5,
+          1.25,
+          0.5,
+          0.1
+        ],
+        "relative": 0.025,
+        "absolute": 1
+      }
+    ],
+    "egg": [
+      {
+        "below": 1,
+        "steps": [
+          1,
+          0.5,
+          0.25,
+          0.125
+        ],
+        "relative": 0.3,
+        "absolute": 0.25
+      },
+      {
+        "steps": [
+          1,
+          0.5,
+          0.25,
+          0.125
+        ],
+        "relative": 0.25,
+        "absolute": 0.5
+      }
+    ],
+    "eggPrecise": [
+      {
+        "steps": [
+          1,
+          0.5,
+          0.25,
+          0.125
+        ],
+        "relative": 0.025,
+        "absolute": 0.1
+      }
+    ],
+    "package": [
+      {
+        "steps": [
+          1,
+          0.5
+        ],
+        "relative": 0.12,
+        "absolute": 1
+      }
+    ],
+    "riceVolume": [
+      {
+        "below": 50,
+        "steps": [
+          25,
+          10,
+          5,
+          2.5
+        ],
+        "relative": 0.03,
+        "absolute": 1.5
+      },
+      {
+        "below": 200,
+        "steps": [
+          50,
+          25,
+          10,
+          5
+        ],
+        "relative": 0.03,
+        "absolute": 5
+      },
+      {
+        "steps": [
+          100,
+          50,
+          25,
+          10
+        ],
+        "relative": 0.03,
+        "absolute": 15
+      }
+    ],
+    "weightPrecise": [
+      {
+        "below": 100,
+        "steps": [
+          5,
+          2.5,
+          1,
+          0.5,
+          0.1
+        ],
+        "relative": 0.015,
+        "absolute": 1
+      },
+      {
+        "steps": [
+          25,
+          10,
+          5,
+          2.5,
+          1,
+          0.5
+        ],
+        "relative": 0.015,
+        "absolute": 5
+      }
+    ],
+    "leaf": [
+      {
+        "steps": [
+          1,
+          0.5,
+          0.25
+        ],
+        "relative": 0.12,
+        "absolute": 0.5
+      }
+    ]
+  },
+  "ingredients": {
+    "1": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "2": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "3": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "4": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "5": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "6": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "7": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "8": {
+      "policy": "spice",
+      "naturalUnit": "krm",
+      "level": "normal"
+    },
+    "9": {
+      "policy": "spice",
+      "naturalUnit": "tsk",
+      "level": "normal"
+    },
+    "10": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "11": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "12": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "13": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "14": {
+      "policy": "spice",
+      "naturalUnit": "msk",
+      "level": "normal",
+      "basis": "net"
+    },
+    "15": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "16": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "17": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal",
+      "basis": "net"
+    },
+    "18": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive",
+      "basis": "net"
+    },
+    "19": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "20": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "21": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "22": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "23": {
+      "policy": null,
+      "naturalUnit": "klyftor",
+      "level": "normal"
+    },
+    "24": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "25": {
+      "policy": "dry",
+      "naturalUnit": "dl",
+      "level": "normal",
+      "sensitiveInDessert": true
+    },
+    "26": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "27": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "28": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "29": {
+      "policy": "riceVolume",
+      "naturalUnit": "dl",
+      "level": "normal",
+      "reference": {
+        "unit": "dl",
+        "baseAmount": 70,
+        "baseUnit": "g",
+        "kind": "estimated",
+        "source": "https://www.livsmedelsverket.se/49deaa/globalassets/publikationsdatabas/handbocker-verktyg/portionsguide-nyckel.pdf#page=35",
+        "scope": "basmati",
+        "note": "Jasmin- och basmatiris, torrt"
+      }
+    },
+    "30": {
+      "policy": "weightNormal",
+      "naturalUnit": "g",
+      "level": "normal"
+    },
+    "31": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "32": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "33": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "34": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "35": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "36": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "37": {
+      "policy": "spice",
+      "naturalUnit": "tsk",
+      "level": "normal"
+    },
+    "38": {
+      "policy": "dry",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "39": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "40": {
+      "policy": "egg",
+      "naturalUnit": "st",
+      "level": "normal",
+      "sensitiveInDessert": true
+    },
+    "41": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "42": {
+      "policy": null,
+      "naturalUnit": "kit",
+      "level": "normal"
+    },
+    "43": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "44": {
+      "policy": "spice",
+      "naturalUnit": "tsk",
+      "level": "normal"
+    },
+    "45": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "46": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "47": {
+      "policy": "weightNormal",
+      "naturalUnit": "g",
+      "level": "normal",
+      "sensitiveInDessert": true
+    },
+    "48": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "49": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "50": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "51": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "52": {
+      "policy": "weightNormal",
+      "naturalUnit": "g",
+      "level": "normal"
+    },
+    "53": {
+      "policy": "weightNormal",
+      "naturalUnit": "g",
+      "level": "normal"
+    },
+    "54": {
+      "policy": "weightNormal",
+      "naturalUnit": "g",
+      "level": "normal",
+      "basis": "net"
+    },
+    "55": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "56": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "57": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "58": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "59": {
+      "policy": null,
+      "naturalUnit": "skivor",
+      "level": "normal"
+    },
+    "60": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "61": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "62": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "63": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "64": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "65": {
+      "policy": "spice",
+      "naturalUnit": "tsk",
+      "level": "normal"
+    },
+    "66": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "67": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "68": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "69": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "70": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "71": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "72": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "73": {
+      "policy": null,
+      "naturalUnit": "skivor",
+      "level": "normal"
+    },
+    "74": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "75": {
+      "policy": "spice",
+      "naturalUnit": "tsk",
+      "level": "normal"
+    },
+    "76": {
+      "policy": "liquid",
+      "naturalUnit": "tsk",
+      "level": "normal"
+    },
+    "77": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "78": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "79": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "80": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "81": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "82": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "83": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "84": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "85": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "86": {
+      "policy": "dry",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "87": {
+      "policy": "spice",
+      "naturalUnit": "tsk",
+      "level": "normal"
+    },
+    "88": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "89": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "90": {
+      "policy": "spice",
+      "naturalUnit": "tsk",
+      "level": "normal"
+    },
+    "91": {
+      "policy": "spice",
+      "naturalUnit": "tsk",
+      "level": "normal"
+    },
+    "92": {
+      "policy": "weightNormal",
+      "naturalUnit": "g",
+      "level": "normal",
+      "basis": "drained"
+    },
+    "93": {
+      "policy": "spice",
+      "naturalUnit": "tsk",
+      "level": "normal"
+    },
+    "94": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "95": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "96": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "97": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "98": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal",
+      "basis": "net"
+    },
+    "99": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "100": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "101": {
+      "policy": "spice",
+      "naturalUnit": "tsk",
+      "level": "normal"
+    },
+    "102": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "103": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "104": {
+      "policy": "leaf",
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "105": {
+      "policy": "weightNormal",
+      "naturalUnit": "g",
+      "level": "normal",
+      "basis": "drained"
+    },
+    "106": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "107": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "108": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "109": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "110": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "111": {
+      "policy": "package",
+      "naturalUnit": "paket",
+      "level": "normal",
+      "reference": {
+        "unit": "paket",
+        "baseAmount": 140,
+        "baseUnit": "g",
+        "kind": "estimated",
+        "market": "sv-SE",
+        "packageId": "bacon-se-reference-140",
+        "basis": "net"
+      }
+    },
+    "112": {
+      "policy": "dry",
+      "naturalUnit": "dl",
+      "level": "normal",
+      "sensitiveInDessert": true
+    },
+    "113": {
+      "policy": "dry",
+      "naturalUnit": "dl",
+      "level": "normal",
+      "sensitiveInDessert": true
+    },
+    "114": {
+      "policy": "spice",
+      "naturalUnit": "tsk",
+      "level": "normal"
+    },
+    "115": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "116": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "117": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "118": {
+      "policy": "spicePrecise",
+      "naturalUnit": "tsk",
+      "level": "high",
+      "sensitiveInDessert": true
+    },
+    "119": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "120": {
+      "policy": "fryingFat",
+      "naturalUnit": "l",
+      "level": "normal"
+    },
+    "121": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "122": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "123": {
+      "policy": "dry",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "124": {
+      "policy": "dry",
+      "naturalUnit": "dl",
+      "level": "normal",
+      "sensitiveInDessert": true
+    },
+    "125": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "126": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "127": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "128": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "129": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "130": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "131": {
+      "policy": "spice",
+      "naturalUnit": "tsk",
+      "level": "normal"
+    },
+    "132": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "133": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "134": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "135": {
+      "policy": "dry",
+      "naturalUnit": "dl",
+      "level": "normal",
+      "sensitiveInDessert": true
+    },
+    "136": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "137": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "138": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "139": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "140": {
+      "policy": "fryingFat",
+      "naturalUnit": "dl",
+      "level": "permissive",
+      "sensitiveInDessert": true
+    },
+    "141": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "142": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "143": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "144": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "145": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "146": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "147": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "148": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "149": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "150": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "151": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "152": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "153": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "154": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "155": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "156": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "157": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "158": {
+      "policy": "liquid",
+      "naturalUnit": "dl",
+      "level": "normal"
+    },
+    "159": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "160": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "161": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "162": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "163": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "164": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "165": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "166": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "167": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "168": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "169": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "170": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "171": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "172": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "173": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "174": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "175": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "176": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "177": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "178": {
+      "policy": "spice",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "179": {
+      "policy": "liquid",
+      "naturalUnit": "msk",
+      "level": "normal"
+    },
+    "180": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "normal"
+    },
+    "181": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "182": {
+      "policy": null,
+      "naturalUnit": "st",
+      "level": "high",
+      "sensitiveInDessert": true
+    },
+    "183": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "184": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "185": {
+      "policy": "dry",
+      "naturalUnit": "dl",
+      "level": "normal",
+      "sensitiveInDessert": true
+    },
+    "186": {
+      "policy": "spicePrecise",
+      "naturalUnit": "tsk",
+      "level": "high",
+      "sensitiveInDessert": true
+    },
+    "187": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "188": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "189": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    },
+    "190": {
+      "policy": "weightLoose",
+      "naturalUnit": "g",
+      "level": "permissive"
+    }
+  },
+  "usageOverrides": {},
+  "usagePolicies": {
+    "fryingFat": {
+      "normal": "liquid",
+      "frying": "fryingFat",
+      "baking": "fatPrecise",
+      "dessert": "fatPrecise"
+    },
+    "weightLoose": {
+      "baking": "weightNormal",
+      "dessert": "weightNormal"
+    },
+    "dry": {
+      "baking": "dryPrecise",
+      "dessert": "dryPrecise"
+    },
+    "egg": {
+      "baking": "eggPrecise",
+      "dessert": "egg"
+    },
+    "spice": {
+      "baking": "spicePrecise",
+      "dessert": "spicePrecise"
+    }
+  },
+  "packages": [
+    {
+      "id": "bacon-se-reference-140",
+      "ingredientId": "111",
+      "market": "sv-SE",
+      "productId": null,
+      "netG": 140,
+      "drainedG": null,
+      "kind": "reference",
+      "source": "https://primat.nu/butik/coop/255411/sortiment/deli_bacon"
+    },
+    {
+      "id": "bacon-scan-140",
+      "ingredientId": "111",
+      "market": "sv-SE",
+      "productId": "scan-skivat",
+      "netG": 140,
+      "drainedG": null,
+      "kind": "product",
+      "source": "https://primat.nu/butik/coop/255411/sortiment/deli_bacon"
+    },
+    {
+      "id": "bacon-tulip-125",
+      "ingredientId": "111",
+      "market": "sv-SE",
+      "productId": "tulip-skivad",
+      "netG": 125,
+      "drainedG": null,
+      "kind": "product",
+      "source": "https://primat.nu/butik/coop/255411/sortiment/deli_bacon"
+    },
+    {
+      "id": "bacon-scan-120",
+      "ingredientId": "111",
+      "market": "sv-SE",
+      "productId": "scan-ekologisk",
+      "netG": 120,
+      "drainedG": null,
+      "kind": "product",
+      "source": "https://primat.nu/butik/coop/255411/sortiment/deli_bacon"
+    }
+  ],
+  "legacyReferences": {
+    "M007:14": {
+      "fromUnit": "påse",
+      "fromAmount": 1,
+      "amount": 50,
+      "unit": "ml",
+      "basis": "net",
+      "estimated": true,
+      "source": "https://www.recepten.se/info/tacokrydda.html",
+      "reference": "28 g påse; 8,4 g per msk"
+    },
+    "M007:17": {
+      "fromUnit": "burk",
+      "fromAmount": 1,
+      "amount": 230,
+      "unit": "ml",
+      "basis": "net",
+      "estimated": true,
+      "source": "https://www.recepten.se/info/tacosas.html",
+      "reference": "230 g burk; 100 g per dl"
+    },
+    "M031:92": {
+      "fromUnit": "burkar",
+      "fromAmount": 2,
+      "amount": 460,
+      "unit": "g",
+      "basis": "drained",
+      "estimated": true,
+      "source": "Receptets befintliga uppgift: cirka 230 g avrunnet per burk",
+      "reference": "230 g avrunnet per burk"
+    },
+    "M045:105": {
+      "fromUnit": "burkar",
+      "fromAmount": 2,
+      "amount": 460,
+      "unit": "g",
+      "basis": "drained",
+      "estimated": true,
+      "source": "Receptets befintliga uppgift: cirka 230 g avrunnet per burk",
+      "reference": "230 g avrunnet per burk"
+    },
+    "M003:30": {
+      "fromUnit": "burk",
+      "fromAmount": 2,
+      "amount": 800,
+      "unit": "g",
+      "basis": "net",
+      "estimated": true,
+      "source": "Receptets befintliga uppgift: cirka 400 g per burk",
+      "reference": "400 g per burk"
+    }
+  },
+  "legacyPreparations": {
+    "M032:154": {
+      "from": "Använd cirka 500 g ätklar färdiglagad kyckling kall för fyra portioner. Om förpackningen kräver uppvärmning, värm enligt anvisningen och kyl snabbt före blandning med yoghurt och majonnäs.",
+      "to": "Använd färdiglagad kyckling kall. Om förpackningen kräver uppvärmning, värm enligt anvisningen och kyl snabbt före blandning med yoghurt och majonnäs."
+    }
+  }
+}

@@ -1,0 +1,360 @@
+{
+  "profiles": {
+    "exact": {
+      "family": "any",
+      "baseUnit": "",
+      "allowedUnits": [],
+      "preferred": [],
+      "step": 0,
+      "direction": "nearest",
+      "minimum": 0,
+      "tolerance": 0,
+      "purchaseStep": 0
+    },
+    "half": {
+      "family": "count",
+      "baseUnit": "st",
+      "allowedUnits": [
+        "st"
+      ],
+      "preferred": [
+        "st"
+      ],
+      "step": 0.5,
+      "direction": "nearest",
+      "minimum": 0.5,
+      "tolerance": 0.15,
+      "purchaseStep": 1
+    },
+    "quarter": {
+      "family": "count",
+      "baseUnit": "st",
+      "allowedUnits": [
+        "st"
+      ],
+      "preferred": [
+        "st"
+      ],
+      "step": 0.25,
+      "direction": "nearest",
+      "minimum": 0.25,
+      "tolerance": 0.12,
+      "purchaseStep": 1
+    },
+    "whole": {
+      "family": "count",
+      "baseUnit": "st",
+      "allowedUnits": [
+        "st"
+      ],
+      "preferred": [
+        "st"
+      ],
+      "step": 1,
+      "direction": "nearest",
+      "minimum": 1,
+      "tolerance": 0.3,
+      "purchaseStep": 1
+    },
+    "egg": {
+      "family": "count",
+      "baseUnit": "st",
+      "allowedUnits": [
+        "st"
+      ],
+      "preferred": [
+        "st"
+      ],
+      "step": 0.5,
+      "direction": "nearest",
+      "minimum": 0.5,
+      "tolerance": 0.05,
+      "purchaseStep": 1
+    },
+    "weight": {
+      "family": "mass",
+      "baseUnit": "g",
+      "allowedUnits": [
+        "g",
+        "kg"
+      ],
+      "preferred": [
+        "g",
+        "kg"
+      ],
+      "step": 5,
+      "direction": "nearest",
+      "minimum": 1,
+      "tolerance": 0.02,
+      "purchaseStep": 0
+    },
+    "liquid": {
+      "family": "volume",
+      "baseUnit": "ml",
+      "allowedUnits": [
+        "ml",
+        "cl",
+        "dl",
+        "l",
+        "tsk",
+        "msk",
+        "krm"
+      ],
+      "preferred": [
+        "ml",
+        "dl",
+        "l"
+      ],
+      "step": 5,
+      "direction": "nearest",
+      "minimum": 1,
+      "tolerance": 0.025,
+      "purchaseStep": 0
+    },
+    "oil": {
+      "family": "volume",
+      "baseUnit": "ml",
+      "allowedUnits": [
+        "ml",
+        "cl",
+        "dl",
+        "l",
+        "tsk",
+        "msk",
+        "krm"
+      ],
+      "preferred": [
+        "ml",
+        "dl",
+        "l"
+      ],
+      "step": 25,
+      "direction": "nearest",
+      "minimum": 1,
+      "tolerance": 0.02,
+      "purchaseStep": 0
+    },
+    "spice": {
+      "family": "volume",
+      "baseUnit": "ml",
+      "allowedUnits": [
+        "ml",
+        "cl",
+        "dl",
+        "l",
+        "tsk",
+        "msk",
+        "krm"
+      ],
+      "preferred": [
+        "krm",
+        "tsk",
+        "msk"
+      ],
+      "step": 1.25,
+      "direction": "nearest",
+      "minimum": 0,
+      "tolerance": 0.1,
+      "purchaseStep": 0
+    },
+    "precision": {
+      "family": "any",
+      "baseUnit": "",
+      "allowedUnits": [],
+      "preferred": [],
+      "step": 0,
+      "direction": "nearest",
+      "minimum": 0,
+      "tolerance": 0,
+      "purchaseStep": 0
+    },
+    "clove": {
+      "family": "clove",
+      "baseUnit": "klyftor",
+      "allowedUnits": [
+        "klyfta",
+        "klyftor"
+      ],
+      "preferred": [
+        "klyftor"
+      ],
+      "step": 0.5,
+      "direction": "nearest",
+      "minimum": 0.25,
+      "tolerance": 0.25,
+      "purchaseStep": 1
+    },
+    "slice_whole": {
+      "family": "slice",
+      "baseUnit": "skivor",
+      "allowedUnits": [
+        "skiva",
+        "skivor"
+      ],
+      "preferred": [
+        "skivor"
+      ],
+      "step": 1,
+      "direction": "nearest",
+      "minimum": 1,
+      "tolerance": 0.3,
+      "purchaseStep": 1
+    },
+    "slice": {
+      "family": "slice",
+      "baseUnit": "skivor",
+      "allowedUnits": [
+        "skiva",
+        "skivor"
+      ],
+      "preferred": [
+        "skivor"
+      ],
+      "step": 0.5,
+      "direction": "nearest",
+      "minimum": 0.5,
+      "tolerance": 0.25,
+      "purchaseStep": 1
+    }
+  },
+  "roundingBands": {
+    "whole": [
+      {
+        "step": 1,
+        "deviation": 0.35
+      }
+    ],
+    "half": [
+      {
+        "below": 0.75,
+        "step": 0.25,
+        "deviation": 0.2
+      },
+      {
+        "step": 0.5,
+        "deviation": 0.25
+      }
+    ],
+    "quarter": [
+      {
+        "below": 1,
+        "step": 0.25,
+        "deviation": 0.2
+      },
+      {
+        "step": 0.25,
+        "deviation": 0.15
+      }
+    ],
+    "egg": [
+      {
+        "below": 1.5,
+        "step": 0.5,
+        "deviation": 0.2
+      },
+      {
+        "step": 1,
+        "deviation": 0.25
+      }
+    ],
+    "weight": [
+      {
+        "below": 20,
+        "step": 1,
+        "deviation": 0.08
+      },
+      {
+        "below": 1000,
+        "step": 5,
+        "deviation": 0.04
+      },
+      {
+        "below": 2000,
+        "step": 50,
+        "deviation": 0.04
+      },
+      {
+        "step": 100,
+        "deviation": 0.04
+      }
+    ],
+    "liquid": [
+      {
+        "below": 5,
+        "step": 0.5,
+        "deviation": 0.08
+      },
+      {
+        "below": 30,
+        "step": 2.5,
+        "deviation": 0.08
+      },
+      {
+        "below": 100,
+        "step": 5,
+        "deviation": 0.06
+      },
+      {
+        "below": 500,
+        "step": 10,
+        "deviation": 0.04
+      },
+      {
+        "step": 50,
+        "deviation": 0.04
+      }
+    ],
+    "oil": [
+      {
+        "below": 5,
+        "step": 0.5,
+        "deviation": 0.08
+      },
+      {
+        "below": 15,
+        "step": 1.25,
+        "deviation": 0.1
+      },
+      {
+        "below": 100,
+        "step": 5,
+        "deviation": 0.08
+      },
+      {
+        "below": 250,
+        "step": 25,
+        "deviation": 0.08
+      },
+      {
+        "step": 50,
+        "deviation": 0.08
+      }
+    ],
+    "spice": [
+      {
+        "below": 1,
+        "step": 0.25,
+        "deviation": 0.1
+      },
+      {
+        "below": 5,
+        "step": 1,
+        "deviation": 0.12
+      },
+      {
+        "below": 15,
+        "step": 2.5,
+        "deviation": 0.15
+      },
+      {
+        "below": 60,
+        "step": 5,
+        "deviation": 0.12
+      },
+      {
+        "step": 15,
+        "deviation": 0.12
+      }
+    ]
+  }
+}

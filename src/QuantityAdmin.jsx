@@ -1,3 +1,4 @@
+import { CulinaryAdmin, policyNames, profileNames } from "./CulinaryAdmin.jsx";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   calculateQuantity,
@@ -25,6 +26,8 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
   const [query, setQuery] = useState("");
   const [recipeId, setRecipeId] = useState(catalog.recipes[0]?.id || "");
   const [lineId, setLineId] = useState("");
+  const [fromAmount, setFromAmount] = useState("1");
+  const [toAmount, setToAmount] = useState("");
   const [conversion, setConversion] = useState({
     ingredientId: "",
     from: "",
@@ -87,6 +90,7 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
   const changeProfile = (key, value) =>
     setDraft((d) => ({
       ...d,
+      culinary: { ...d.culinary, legacyProfiles: [...new Set([...(d.culinary.legacyProfiles || []), profile])] },
       profiles: {
         ...d.profiles,
         [profile]: { ...d.profiles[profile], [key]: value },
@@ -107,17 +111,40 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
       JSON.stringify(draft.profiles[id]) !==
       JSON.stringify(catalog.quantity?.config?.profiles[id]),
   );
+  const changedRuleIngredients = useMemo(() => {
+    const saved = catalog.quantity?.config || defaultQuantityConfig;
+    const ids = new Set();
+    for (const recipe of catalog.recipes) for (const line of recipe.ingredients) {
+      const before = profileFor(line, recipe, saved), after = profileFor(line, recipe, draft);
+      if (JSON.stringify(before) !== JSON.stringify(after)) ids.add(line.ingredientId);
+    }
+    return ids;
+  }, [catalog, draft]);
   const changedIngredients = catalog.ingredientOptions.filter(
     (i) =>
+      changedRuleIngredients.has(i.id) ||
       draft.ingredients[i.id] !== catalog.quantity?.config?.ingredients[i.id] ||
+      JSON.stringify(draft.culinary?.ingredients[i.id]) !== JSON.stringify(catalog.quantity?.config?.culinary?.ingredients[i.id]) ||
       changedProfiles.includes(draft.ingredients[i.id]),
   );
+  const impact = useMemo(() => {
+    if (!preview) return [];
+    const saved = catalog.quantity?.config || defaultQuantityConfig;
+    return catalog.recipes.filter(r => r.ingredients.some(l => [1,3,6,12].some(n => {
+      const a = calculateQuantity(l, n, r.servings, r, saved);
+      const b = calculateQuantity(l, n, r.servings, r, draft);
+      return a.practical !== b.practical || a.profile !== b.profile ||
+        formatKitchenQuantity(a.practical, l.unit, profileFor(l, r, saved)) !==
+        formatKitchenQuantity(b.practical, l.unit, profileFor(l, r, draft));
+    }))).map(r => r.name);
+  }, [preview, draft, catalog]);
   function addConversion() {
-    const next = { ...conversion, factor: Number(conversion.factor) };
+    const next = { ...conversion, factor: Number(toAmount) / Number(fromAmount) };
     const config = { ...draft, conversions: [...draft.conversions, next] };
     const problems = validateQuantityConfig(config);
     if (problems.length) return setMessage(problems.join(" "));
     setDraft(config);
+    setFromAmount("1"); setToAmount("");
     setConversion({
       ingredientId: "",
       from: "",
@@ -174,7 +201,7 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
           Profil
           <select value={profile} onChange={(e) => setProfile(e.target.value)}>
             {Object.keys(draft.profiles).map((id) => (
-              <option key={id}>{id}</option>
+              <option key={id} value={id}>{profileNames[id] || id}</option>
             ))}
           </select>
         </label>
@@ -197,6 +224,7 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
         >
           Kopiera till ny profil
         </button>
+        <details><summary>Tekniska profilinställningar</summary>
         {current && (
           <div className="quantity-fields">
             {["step", "minimum", "tolerance", "purchaseStep"].map((k) => (
@@ -281,6 +309,7 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
               </label>)}
           </div>)}
         </fieldset>}
+        </details>
         <label>
           Sök ingrediens
           <input value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -300,7 +329,7 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
               )
               .map((i) => (
                 <option key={i.id} value={i.id}>
-                  {i.id} · {i.name}
+                  {i.name}
                 </option>
               ))}
           </select>
@@ -321,12 +350,13 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
           >
             <option value="">Automatisk efter enhet</option>
             {Object.keys(draft.profiles).map((id) => (
-              <option key={id}>{id}</option>
+              <option key={id} value={id}>{profileNames[id] || id}</option>
             ))}
           </select>
         </label>
         <p>Berörda recept {affected.map((r) => r.id).join(", ") || "Inga"}</p>
       </section>
+      <CulinaryAdmin {...{ draft, setDraft, catalog, ingredient }} />
       <section className="paper">
         <h2>Simulering</h2>
         <label>
@@ -386,7 +416,10 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
         {result && (
           <dl>
             <dt>Ingrediens</dt><dd>{selectedLine.name}</dd>
-            <dt>Vald profil</dt><dd>{result.profile}</dd>
+            <dt>Vald profil</dt><dd>{profileNames[result.profile] || result.profile}</dd>
+            <dt>Precision</dt><dd>{{permissive:"Tillåtande",normal:"Normal",high:"Hög"}[result.precisionLevel] || "Exakt"}</dd>
+            <dt>Användning</dt><dd>{{normal:"Matlagning",frying:"Stekning",baking:"Bakning",dessert:"Dessert"}[result.usage] || "Fast"}</dd>
+            <dt>Avrundningsregel</dt><dd>{result.decision?.step ? formatQuantity(result.decision.step) : "Exakt"}</dd>
             <dt>Tillämpad regel</dt><dd>{{fixed:"Fast mängd", original:"Grundrecept", exact:"Exakt", rounded:"Avrundning"}[result.rule]}</dd>
             {[
               ["Ursprunglig mängd", result.base],
@@ -458,7 +491,7 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
             onChange={(e) => setOverrideProfile(e.target.value)}
           >
             {Object.keys(draft.profiles).map((id) => (
-              <option key={id}>{id}</option>
+              <option key={id} value={id}>{profileNames[id] || id}</option>
             ))}
           </select>
         </label>
@@ -496,27 +529,24 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
       </section>
       <section className="paper">
         <h2>Godkända omräkningar</h2>
+        <label>Ingrediens
+          <select value={conversion.ingredientId} onChange={e => setConversion(c => ({ ...c, ingredientId: e.target.value }))}>
+            <option value="">Välj ingrediens</option>
+            {catalog.ingredientOptions.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
+          </select>
+        </label>
         <div className="quantity-fields">
-          {["ingredientId", "from", "to", "factor", "source"].map((k) => (
-            <label key={k}>
-              {
-                {
-                  ingredientId: "Ingrediens-ID",
-                  from: "Från enhet",
-                  to: "Till enhet",
-                  factor: "Faktor",
-                  source: "Källa",
-                }[k]
-              }
-              <input
-                value={conversion[k]}
-                onChange={(e) =>
-                  setConversion((c) => ({ ...c, [k]: e.target.value }))
-                }
-              />
-            </label>
-          ))}
+          <label>Från mängd<input type="number" min="0" step="any" value={fromAmount} onChange={e => setFromAmount(e.target.value)} /></label>
+          <label>Från enhet<select value={conversion.from} onChange={e => setConversion(c => ({...c,from:e.target.value}))}>
+            <option value="">Välj enhet</option>{["g","kg","ml","cl","dl","l","msk","tsk","krm","st","klyftor"].map(u => <option key={u}>{u}</option>)}
+          </select></label>
+          <label>Motsvarar<input type="number" min="0" step="any" value={toAmount} onChange={e => setToAmount(e.target.value)} /></label>
+          <label>Till enhet<select value={conversion.to} onChange={e => setConversion(c => ({...c,to:e.target.value}))}>
+            <option value="">Välj enhet</option>{["g","kg","ml","cl","dl","l","msk","tsk","krm","st","klyftor"].map(u => <option key={u}>{u}</option>)}
+          </select></label>
         </div>
+        <label>Källa<input value={conversion.source} onChange={e => setConversion(c => ({...c,source:e.target.value}))} /></label>
+        <p>Förhandsvisning {fromAmount || "?"} {conversion.from} = {toAmount || "?"} {conversion.to}</p>
         <label>
           Typ
           <select
@@ -542,7 +572,7 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
         <button onClick={addConversion}>Lägg till omräkning</button>
         {draft.conversions.map((c, i) => (
           <p key={i}>
-            {c.ingredientId} · {c.from} → {c.to} · {c.factor} · {c.source}{" "}
+            {catalog.ingredientOptions.find(i => i.id === c.ingredientId)?.name || "Ingrediens"} · 1 {c.from} = {formatQuantity(c.factor, "sv", 4)} {c.to} · {c.source}{" "}
             <button
               className="secondary"
               onClick={() =>
@@ -577,19 +607,14 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
         {preview && (
           <>
             <p>
-              Ändrade profiler {changedProfiles.join(", ") || "inga"}. Berörda
-              ingredienser {changedIngredients.length}.
+              Ändrade profiler {changedProfiles.map(id => profileNames[id] || id).join(", ") || "inga"}.
+              Ändrade ingredienser {changedIngredients.length}.
             </p>
+            {!!changedIngredients.length && <details><summary>Visa ingredienser</summary>
+              <p>{changedIngredients.map(i => i.name).join(", ")}</p></details>}
             <p>
               Berörda recept{" "}
-              {catalog.recipes
-                .filter((r) =>
-                  r.ingredients.some((l) =>
-                    changedIngredients.some((i) => i.id === l.ingredientId),
-                  ),
-                )
-                .map((r) => r.id)
-                .join(", ") || "inga identifierade via ingrediensprofil"}
+              {impact.join(", ") || "inga ändrade mängder vid 1, 3, 6 eller 12 portioner"}
               .
             </p>
             <button disabled={busy} onClick={save}>

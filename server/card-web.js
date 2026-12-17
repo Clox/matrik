@@ -1,3 +1,4 @@
+import { publicRecipe } from "../shared/catalog-privacy.js";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -33,7 +34,7 @@ export async function generateWebCards({ publishedDir, outputDir, ids, profile =
     if (!original || String(original.status).toLowerCase() === "arkiverad") throw new Error(`Kort saknas eller är arkiverat: ${id}`);
     if (requireActive && String(original.status).trim().toLowerCase() !== "aktiv")
       throw new Error(`Kortet måste vara aktivt före publiceringsgranskning: ${id}`);
-    const recipe = recipeForProfile(original, profile);
+    const recipe = recipeForProfile(publicRecipe(original), profile);
     const variant = recipe.imageId === original.imageId ? "base" : recipe.selectedImageVariantId;
     const image = source.imageIndex[`${id}:${variant}`];
     if (!image || !/^[a-f0-9]{64}$/.test(image.filename)) throw new Error(`Matbild saknas: ${id}`);

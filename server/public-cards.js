@@ -1,3 +1,4 @@
+import { PUBLIC_CATALOG_VERSION } from "../shared/catalog-privacy.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -40,7 +41,7 @@ export function publicCardStore({
   const stamp = async () => {
     const stat = await fs.stat(catalogFile, { bigint: true });
     const ids = await selection();
-    return JSON.stringify([stat.mtimeNs.toString(), stat.size.toString(), ids]);
+    return JSON.stringify([stat.mtimeNs.toString(), stat.size.toString(), ids, PUBLIC_CATALOG_VERSION]);
   };
   const refresh = async () => {
     const ids = await selection();

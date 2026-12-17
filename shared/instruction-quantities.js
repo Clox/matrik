@@ -97,15 +97,31 @@ export function renderQuantitySteps(
       let value = named
         ? `${kitchenNumber(amount, language)} ${named[(language === "sv" ? amount < 2 : amount <= 1) ? 0 : 1]}`
         : format(amount, unit, ref, matches[0]);
-      if (ref.suffix?.[language]) value += ` ${language === "es" ? "de " : ""}${ref.suffix[language]}`;
+      if (ref.suffix?.[language]) value += ` ${language === "es" && !ref.bare ? "de " : ""}${ref.suffix[language]}`;
       values[token] = value;
     }
     const placeholders = [...text.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)];
     if (placeholders.some((m) => !(m[1] in values)))
       throw new Error("Mängdreferens saknas.");
-    rendered.push(
-      text.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (_, key) => values[key]),
-    );
+    let output = text.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (_, key) => values[key]);
+    const intro = step.yieldIntro;
+    if (intro?.source?.[language] && output.startsWith(intro.source[language]))
+      output = intro.template[language].replace("{n}", formatQuantity(servings * intro.perServing, language)) +
+        output.slice(intro.source[language].length);
+    // Older introductions describe the original batch and the ingredient
+    // table. The quantities below already follow the selected servings.
+    output = output.replace(/^Grundrecept för (?:4|fyra) portioner\. Vid 6 eller 8 portioner: [^\n.]+\.\s*/i, "")
+      .replace(/^(?:Receta básica para 4 porciones|La receta básica para cuatro porciones)\. Para 6 u 8 porciones: [^\n.]+\.\s*/i, "")
+      .replace(/^Grundrecept för (?:4|fyra) portioner\.\s*/i, "")
+      .replace(/^(?:Receta básica para 4 porciones|Receta básica para cuatro porciones)\.\s*/i, "");
+    output = output.replace(/(?:Vid|För) 6 eller 8 portioner/g, servings > 4 ? `Vid ${servings} portioner` : "Vid en större sats")
+      .replace(/Para 6 (?:u|o) 8 porciones/g, servings > 4 ? `Para ${servings} porciones` : "Para una cantidad mayor");
+    if (language === "es" && recipe.ingredients.some(l => l.ingredientId === "112") &&
+        !recipe.ingredients.some(l => l.ingredientId === "185"))
+      output = output.replaceAll("azúcar pulverizada", "azúcar granulado");
+    for (const [from, to] of step.replacements?.[language] || [])
+      output = output.replaceAll(from, to);
+    rendered.push(output);
   }
   return rendered;
 }
@@ -158,10 +174,11 @@ export function annotationSteps(recipe, version, annotation) {
     es: "Las cantidades que se indican en el texto corresponden a cuatro porciones. Para seis u ocho porciones, sigue la tabla de ingredientes."
   };
   if (texts.sv.startsWith(headings.sv) && texts.es.startsWith(headings.es)) {
-    texts.sv = `Mängderna gäller ${recipe.servings} grundportioner och anpassas till valt antal.` + texts.sv.slice(headings.sv.length);
-    texts.es = `Las cantidades se ajustan al número de porciones elegido.` + texts.es.slice(headings.es.length);
+    texts.sv = texts.sv.slice(headings.sv.length);
+    texts.es = texts.es.slice(headings.es.length);
   }
-  return [{ text: texts, refs, partial: annotation.complete !== true, source: sv }];
+  return [{ text: texts, refs, yieldIntro: annotation.yieldIntro, replacements: annotation.replacements,
+    partial: annotation.complete !== true, source: sv }];
 }
 
 export function structuredStepsFor(recipe, version, config) {

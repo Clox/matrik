@@ -1,3 +1,4 @@
+import { unitMeasure } from "./quantity-engine.js";
 import { quantityInBase, shoppingList } from "./shopping-list.js";
 import { currentRecipes } from "./recipe-status.js";
 
@@ -78,6 +79,7 @@ export function emptyMealPlan() {
     history: [],
     experiences: [],
     recipeNotes: {},
+    privateIngredients: {},
     people: [],
     ratings: [],
     ratingHistory: [],
@@ -456,6 +458,25 @@ export function applyMealPlanAction(
     plan = migrateLegacyCoverage(plan, recipes);
   const { type, id } = action;
   const entry = plan.entries.find((item) => item.id === id);
+  if (type === "privateIngredient") {
+    const recipe = recipes.find(r => r.id === action.recipeId);
+    requireValue(recipe, "Recept saknas.");
+    const privateIngredients = { ...(plan.privateIngredients || {}) };
+    const lines = [...(privateIngredients[recipe.id] || [])];
+    if (action.operation === "remove") {
+      requireValue(lines.some(line => line.id === action.id), "Ingrediensen saknas.");
+      privateIngredients[recipe.id] = lines.filter(line => line.id !== action.id);
+    } else {
+      const name = String(action.name || "").trim();
+      const quantity = Number(action.quantity);
+      requireValue(action.operation === "add" && name.length > 0 && name.length <= 100 &&
+        Number.isFinite(quantity) && quantity > 0 && quantity <= 10000 &&
+        unitMeasure(action.unit), "Ange namn, positiv mängd och giltig enhet.");
+      lines.push({ id: createId(), name, quantity, unit: action.unit });
+      privateIngredients[recipe.id] = lines;
+    }
+    return { ...plan, privateIngredients };
+  }
   if (type === "settings") {
     requireValue(
       Number.isInteger(action.servings) &&

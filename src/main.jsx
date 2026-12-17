@@ -3518,7 +3518,7 @@ function App() {
             onView={view => saveRecipePreferences({ [mobileLayout ? "mobileView" : "desktopView"]: view })}
             onOpen={id => selectRecipe(id)} />
         ) : section === "recipe" ? (
-          <CookingRecipe
+          <CookingRecipe key={`${activeHouseholdId || "none"}:${selected}`}
             prices={catalog.prices || {}}
             priceMeasures={catalog.priceMeasures}
             plannedMeal={

@@ -328,7 +328,7 @@ export const postgresMealPlanStore = {
         if (linked.rows[0] && linked.rows[0].account_id !== accountId)
           throw bad("Endast kontoinnehavaren får ändra den kopplade personens omdöme.", 403);
       }
-      const recipes = mealActionNeedsRecipes(action?.type) ? await loadRecipes(action?.type) : [];
+      const recipes = mealActionNeedsRecipes(action?.type) ? await loadRecipes(action?.type, current) : [];
       let nextId = 0;
       const next = applyMealPlanAction(current, action, recipes, () => generatedIds[nextId++] || crypto.randomUUID(), new Date().toISOString());
       await savePeopleAndRatings(client, householdId, current, next);

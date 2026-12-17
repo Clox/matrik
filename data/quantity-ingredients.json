@@ -131,20 +131,23 @@
     "note": "Viktbaserad råvara. Avrundning efter vikt och mängd."
   },
   "17": {
-    "primary": "burk",
+    "primary": "dl",
     "recipeUnits": [
+      "dl",
+      "msk",
       "burk"
     ],
-    "profile": "exact",
-    "note": "Behåll angiven enhet. Förpackningsstorlek antas inte."
+    "profile": "liquid",
+    "note": "Sås mäts i dl eller msk. Äldre burkmängder kräver dokumenterad referens."
   },
   "18": {
-    "primary": "påse",
+    "primary": "g",
     "recipeUnits": [
+      "g",
       "påse"
     ],
-    "profile": "exact",
-    "note": "Behåll angiven enhet. Förpackningsstorlek antas inte."
+    "profile": "weight",
+    "note": "Vikt är önskvärd. Äldre påsmängd behålls tills storleken är känd."
   },
   "19": {
     "primary": "st",
@@ -238,12 +241,14 @@
     "note": "Torrt ris kan anges i dl eller g. Ingen generell vikt per dl antas."
   },
   "30": {
-    "primary": "burk",
+    "primary": "g",
     "recipeUnits": [
-      "burk"
+      "g",
+      "burk",
+      "burkar"
     ],
-    "profile": "exact",
-    "note": "Behåll angiven enhet. Förpackningsstorlek antas inte."
+    "profile": "weight",
+    "note": "Sås anges i vikt när dokumenterad burkvikt finns."
   },
   "31": {
     "primary": "g",
@@ -747,12 +752,13 @@
     "note": "Små mängder krydda. Avrundning följer mängden."
   },
   "92": {
-    "primary": "burkar",
+    "primary": "g",
     "recipeUnits": [
+      "g",
       "burkar"
     ],
-    "profile": "exact",
-    "note": "Behåll angiven enhet. Förpackningsstorlek antas inte."
+    "profile": "weight",
+    "note": "Avrunnen vikt används för kokta bönor. Burkstorlek kräver källa."
   },
   "93": {
     "primary": "tsk",
@@ -851,12 +857,14 @@
     "note": "Lagerblad används normalt hela."
   },
   "105": {
-    "primary": "burkar",
+    "primary": "g",
     "recipeUnits": [
+      "g",
+      "burk",
       "burkar"
     ],
-    "profile": "exact",
-    "note": "Behåll angiven enhet. Förpackningsstorlek antas inte."
+    "profile": "weight",
+    "note": "Avrunnen vikt för konserverade kikärter."
   },
   "106": {
     "primary": "g",
@@ -905,7 +913,11 @@
       "skivor"
     ],
     "profile": "slice",
-    "note": "Vikt är primärt. Skivor kan halveras och saknar fast vikt."
+    "note": "Vikt är primärt. Skivor kan halveras och saknar fast vikt.",
+    "unitProfiles": {
+      "skivor": "slice_whole",
+      "skiva": "slice_whole"
+    }
   },
   "112": {
     "primary": "dl",

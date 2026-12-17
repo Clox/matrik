@@ -1,4 +1,5 @@
-import { formatKitchenQuantity, quantityConfig, calculateQuantity, formatQuantity, profileFor, kitchenMeasure } from "../shared/quantity-engine.js";
+import { householdRecipes } from "../shared/catalog-privacy.js";
+import { quantityUncertain, formatKitchenQuantity, quantityConfig, calculateQuantity, formatQuantity, profileFor, kitchenMeasure } from "../shared/quantity-engine.js";
 import { renderQuantitySteps, structuredStepsFor } from "../shared/instruction-quantities.js";
 import { t } from "./language.jsx";
 import IngredientIcon from "./IngredientIcon.jsx";
@@ -36,7 +37,7 @@ const swedishDate = localeDate({
 });
 
 export default function CookingRecipe({
-  recipe,
+  recipe: baseRecipe,
   json,
   csrf,
   onBack,
@@ -50,11 +51,15 @@ export default function CookingRecipe({
   priceMeasures,
   contentLanguage, recipePreferences, onContentLanguageChange,
 }) {
+  const [plan, setPlan] = useState(null);
+  const recipe = householdRecipes([baseRecipe], plan)[0];
+  const [privateName, setPrivateName] = useState("");
+  const [privateAmount, setPrivateAmount] = useState("1");
+  const [privateUnit, setPrivateUnit] = useState("dl");
   const recipeName = (item) => localizedRecipeName(item, false, contentLanguage);
   const [checkedIngredients, setCheckedIngredients] = useState({});
   useEffect(() => setCheckedIngredients({}), [recipe.id]);
   const hasHousehold = Boolean(householdContext().householdId);
-  const [plan, setPlan] = useState(null);
   const [note, setNote] = useState("");
   const [experience, setExperience] = useState("");
   const [ratingComments, setRatingComments] = useState({});
@@ -122,8 +127,8 @@ export default function CookingRecipe({
   let renderedSteps = null;
   try {
     renderedSteps = renderQuantitySteps(recipe, structured, Number(portions), contentLanguage || "sv",
-      (amount, unit, ref) => ref.bare ? formatQuantity(amount, contentLanguage || "sv") :
-        formatKitchenQuantity(amount, unit, null, contentLanguage || "sv"));
+      (amount, unit, ref, line) => ref.bare ? formatQuantity(amount, contentLanguage || "sv") :
+        formatKitchenQuantity(amount, unit, line ? profileFor(line, recipe) : null, contentLanguage || "sv"));
   } catch { /* Invalid or obsolete references retain the original text. */ }
   const { before, steps, after } = renderedSteps ? instructionParts(renderedSteps.join("\n")) : legacyParts;
   useEffect(() => {
@@ -455,8 +460,12 @@ export default function CookingRecipe({
                       const profile=profileFor(selected,recipe);
                       const shown=kitchenMeasure(result.practical, selected.unit, profile, contentLanguage || "sv");
                       const quantity=selected.quantityMode === "Ingen" || selected.quantity === "" ? "" :
-                        `${selected.quantityMode === "Ungefärlig" || result.approximate ? "ca " : ""}${shown.amount}`;
-                      return cookingIngredientLine({...selected, quantity, numericQuantity:result.practical, unit:shown.unit}, contentLanguage);
+                        `${quantityUncertain(selected) ? "ca " : ""}${shown.amount}`;
+                      return <>{cookingIngredientLine({...selected, quantity, numericQuantity:result.practical, unit:shown.unit}, contentLanguage)}
+                        {(shown.estimated || selected.quantityReference?.estimated) && <small className="quantity-guidance"
+                          title={selected.quantityReference?.source}>{contentLanguage === "es" ? "Medida de referencia" : "Referensmått"}</small>}
+                        {selected.ingredientId === "40" && result.practical % 1 !== 0 &&
+                          <small className="quantity-guidance">{contentLanguage === "es" ? "Bate el huevo y usa la parte indicada." : "Vispa upp ägget och använd angiven del."}</small>}</>;
                     })()}</span></label>
                   </li>
                 );
@@ -464,6 +473,28 @@ export default function CookingRecipe({
             )}
           </ul>
         </section>
+        {hasHousehold && plan && <details className="paper">
+          <summary>{t("Hushållets egna ingredienser")}</summary>
+          <p>{t("Dessa mängder gäller bara hushållet och ändras inte med portionsantalet.")}</p>
+          {(plan.privateIngredients?.[recipe.id] || []).map(line => <p key={line.id}>
+            {line.quantity} {line.unit} {line.name}{" "}
+            <button type="button" className="secondary" disabled={saving}
+              onClick={() => save({ type: "privateIngredient", operation: "remove", recipeId: recipe.id, id: line.id })}>{t("Ta bort")}</button>
+          </p>)}
+          <form onSubmit={async e => {
+            e.preventDefault();
+            await save({ type: "privateIngredient", operation: "add", recipeId: recipe.id,
+              name: privateName, quantity: Number(privateAmount.replace(",", ".")), unit: privateUnit });
+            setPrivateName("");
+          }}>
+            <label>{t("Ingrediens")}<input value={privateName} required maxLength={100} onChange={e => setPrivateName(e.target.value)} /></label>
+            <label>{t("Mängd")}<input value={privateAmount} required inputMode="decimal" onChange={e => setPrivateAmount(e.target.value)} /></label>
+            <label>{t("Enhet")}<select value={privateUnit} onChange={e => setPrivateUnit(e.target.value)}>
+              {["g", "kg", "dl", "ml", "msk", "tsk", "krm", "st", "burk", "påse", "paket"].map(u => <option key={u}>{u}</option>)}
+            </select></label>
+            <button disabled={saving || !privateName.trim()}>{t("Lägg till")}</button>
+          </form>
+        </details>}
         <div className="cooking-recipe-instructions">
           <section className="paper">
             <div className="cooking-instruction-heading">
@@ -494,11 +525,6 @@ export default function CookingRecipe({
                   </div>
                 )}
             </div>
-            {(!renderedSteps || structured?.[0]?.partial) && Number(portions) !== Number(recipe.servings || 4) && (
-              <p className="cooking-base-note">{structured?.[0]?.partial
-                ? t("Vissa fördelningar i tillagningstexten anges med ord.")
-                : t("Mängder i tillagningstexten utgår från") + " " + (recipe.servings || 4) + " " + t("portioner.")}</p>
-            )}
             {before.map((paragraph, index) => (
               <p key={`before-${index}`}>{paragraph}</p>
             ))}

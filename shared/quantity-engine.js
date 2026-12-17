@@ -1,3 +1,5 @@
+import culinaryDefaults from "../data/culinary-quantity.json" with { type: "json" };
+import { culinaryFor, culinaryRound, packageGrams } from "./culinary-quantity.js";
 import ingredientReviews from "../data/quantity-ingredients.json" with { type: "json" };
 import annotationDefaults from "../data/quantity-annotations.json" with { type: "json" };
 import instructionDefaults from "../data/quantity-instructions.json" with { type: "json" };
@@ -105,7 +107,8 @@ export function convertQuantity(amount, from, to, conversion = null) {
 }
 // Steps are expressed in the profile's base unit. Tolerance is relative.
 export const defaultQuantityConfig = {
-  version: 2,
+  version: 3,
+  culinary: culinaryDefaults,
   profiles: {
     exact: {
       family: "any",
@@ -256,45 +259,22 @@ export function profileFor(line, recipe = {}, config = activeConfig) {
   const override = config.overrides?.[`${recipe.id}:${id}`];
   let name = override || config.ingredientReviews?.[id]?.unitProfiles?.[String(line.unit).toLowerCase()] || config.ingredients?.[id];
   const unit = measure(line.unit);
-  if (
-    name &&
-    config.profiles[name] &&
-    (config.profiles[name].family === "any" ||
-      (config.profiles[name].family === unit.family &&
-        (!config.profiles[name].allowedUnits.length ||
-          config.profiles[name].allowedUnits.includes(
-            String(line.unit).toLowerCase(),
-          ))))
-  ) {
-    if (
-      ["egg", "weight", "liquid", "spice"].includes(name) &&
-      (recipe.type === "Dessert" ||
-        recipe.category === "Dessert" ||
-        String(recipe.id || "").startsWith("D"))
-    )
-      if (["40", "25", "112", "118", "135", "182", "185", "186", "187"].includes(id)) name = "precision";
-    return { id: name, ...config.profiles[name] };
-  }
-  if (
-    /hela/i.test(String(line.scaling || "")) &&
-    (!line.unit ||
-      ["count", "slice", "clove"].includes(unit.family) ||
-      (!line.ingredientId &&
-        ["can", "bag", "packet", "bottle", "carton", "kit"].includes(
-          unit.family,
-        )))
-  )
-    return { id: "whole", ...config.profiles.whole, family: unit.family };
-  if ((recipe.type === "Dessert" || String(recipe.id || "").startsWith("D")) &&
-      ["25", "40", "112", "118", "135", "182", "185", "186", "187"].includes(id))
-    return { id: "precision", ...config.profiles.precision };
-  name =
-    unit.family === "mass"
-      ? "weight"
-      : unit.family === "volume"
-        ? "liquid"
-        : "exact";
-  return { id: name, ...config.profiles[name] };
+  const finish = (key, extra = {}) => {
+    const profile = { id: key, ...config.profiles[key], ...extra };
+    const culinary = culinaryFor(line, recipe, profile, config, unit.family);
+    return culinary ? { ...profile, culinary } : profile;
+  };
+  if (name && config.profiles[name] &&
+      (config.profiles[name].family === "any" ||
+       (config.profiles[name].family === unit.family &&
+        (!config.profiles[name].allowedUnits.length || config.profiles[name].allowedUnits.includes(String(line.unit).toLowerCase())))))
+    return finish(name);
+  if (/hela/i.test(String(line.scaling || "")) &&
+      (!line.unit || ["count", "slice", "clove"].includes(unit.family) ||
+       (!line.ingredientId && ["can", "bag", "packet", "bottle", "carton", "kit"].includes(unit.family))))
+    return finish("whole", { family: unit.family });
+  name = unit.family === "mass" ? "weight" : unit.family === "volume" ? "liquid" : "exact";
+  return finish(name);
 }
 export function calculateQuantity(
   line,
@@ -327,25 +307,20 @@ export function calculateQuantity(
   const profile = profileFor(line, recipe, config),
     unit = measure(line.unit);
   let practical = exact;
-  // Preserve the original recipe at its original serving count.
-  if (
-    !fixed &&
-    Number(servings) !== Number(baseServings) &&
-    exact > 0 &&
-    profile.step > 0
-  ) {
+  let decision = null;
+  if (!fixed && exact > 0 && profile.culinary) {
+    decision = culinaryRound(exact * unit.factor, profile.culinary);
+    practical = decision.amount / unit.factor;
+  } else if (!fixed && Number(servings) !== Number(baseServings) && exact > 0 && profile.step > 0) {
     const normalized = exact * unit.factor;
     const bands = config.roundingBands?.[profile.id];
     const band = bands?.find(b => b.below == null || normalized < b.below);
     const step = band?.step || profile.step;
     const deviation = band?.deviation ?? profile.tolerance;
-    const candidate = (profile.direction === "up"
-      ? Math.ceil(normalized / step - 1e-10)
-      : profile.direction === "down"
-        ? Math.floor(normalized / step + 1e-10)
-        : Math.round(normalized / step)) * step;
+    const candidate = (profile.direction === "up" ? Math.ceil(normalized / step - 1e-10) :
+      profile.direction === "down" ? Math.floor(normalized / step + 1e-10) : Math.round(normalized / step)) * step;
     if (candidate > 0 && candidate >= profile.minimum &&
-      (profile.alwaysRound === true || Math.abs(candidate - normalized) / normalized <= deviation + 1e-10))
+        (profile.alwaysRound === true || Math.abs(candidate - normalized) / normalized <= deviation + 1e-10))
       practical = candidate / unit.factor;
   }
   practical = cleanQuantity(practical);
@@ -356,8 +331,12 @@ export function calculateQuantity(
     normalized: quantityInBase(practical, line.unit),
     approximate: Math.abs(practical - exact) > Math.max(1e-12, exact * 1e-10),
     profile: profile.id,
-    rule: fixed ? "fixed" : Number(servings) === Number(baseServings) ? "original" :
-      practical === cleanQuantity(exact) ? "exact" : "rounded",
+    precisionLevel: profile.culinary?.level || (profile.id === "precision" ? "high" : null),
+    usage: profile.culinary?.usage || null,
+    estimated: Boolean(profile.culinary?.reference),
+    decision,
+    rule: fixed ? "fixed" : practical !== cleanQuantity(exact) ? "rounded" :
+      Number(servings) === Number(baseServings) ? "original" : "exact",
   };
 }
 // Allocate a portion from the already rounded total. The remainder is always
@@ -377,9 +356,12 @@ export function practicalPart(total, fraction, unit, profile = null) {
   }
   return cleanQuantity(total * fraction);
 }
-export function purchaseQuantity(amount, unit, profile = null) {
+export function purchaseQuantity(amount, unit, profile = null, packageInfo = null) {
   if (!(amount > 0)) return 0;
   const m = measure(unit);
+  const grams = packageGrams(packageInfo, packageInfo?.basis || "net");
+  if (m.family === "mass" && grams > 0)
+    return cleanQuantity(Math.ceil(amount * m.factor / grams - 1e-10) * grams / m.factor);
   const step =
     profile?.purchaseStep ||
     ([
@@ -401,6 +383,11 @@ export function purchaseQuantity(amount, unit, profile = null) {
       )
     : cleanQuantity(amount);
 }
+// A rounded cooking decision is not itself an uncertainty in the source.
+export function quantityUncertain(line) {
+  return line.uncertainty === true || (line.quantityMode === "Ungefärlig" &&
+    /cirka|ungefär|efter smak|vid behov/i.test(String(line.note || "") + " " + String(line.purchaseNote || "")));
+}
 export function formatQuantity(value, language = "sv", digits = 6) {
   if (value !== 0 && Math.abs(value) < 10 ** -digits)
     return new Intl.NumberFormat(language, {
@@ -416,7 +403,7 @@ export function formatQuantity(value, language = "sv", digits = 6) {
 export function presentation(amount, unit, profile = null) {
   const m = measure(unit), base = quantityInBase(amount, unit);
   if (m.family === "mass")
-    return base >= 1000 ? { amount: cleanQuantity(base / 1000), unit: "kg" } : { amount: base, unit: "g" };
+    return base >= 1000 && Math.abs(base / 10 - Math.round(base / 10)) < 1e-8 ? { amount: cleanQuantity(base / 1000), unit: "kg" } : { amount: base, unit: "g" };
   if (m.family === "volume") {
     if (profile?.id === "spice" || profile?.id === "oil") {
       if (base >= 1000) return { amount: cleanQuantity(base / 1000), unit: "l" };
@@ -434,14 +421,64 @@ export function presentation(amount, unit, profile = null) {
   return { amount, unit };
 }
 export function kitchenNumber(value, language) {
-  const fractions = { 0.25: "¼", 0.5: "½", 0.75: "¾" };
+  if (value > 0 && value < 1 && Math.abs(value * 16 - Math.round(value * 16)) < 1e-9 &&
+      Math.round(value * 16) % 2 === 1) return `${Math.round(value * 16)}/16`;
+  const fractions = { 0.125: "⅛", 0.25: "¼", 0.375: "⅜", 0.5: "½", 0.625: "⅝", 0.75: "¾", 0.875: "⅞" };
   const whole = Math.floor(value), fraction = cleanQuantity(value - whole);
   return fractions[fraction]
     ? `${whole || ""}${fractions[fraction]}`
     : formatQuantity(value, language, 3);
 }
 export function kitchenMeasure(amount, unit, profile, language = "sv") {
-  const base = quantityInBase(amount, unit);
+  const raw = quantityInBase(amount, unit);
+  const nearest = Math.round(raw * 1000) / 1000;
+  const base = nearest > 0 && Math.abs(raw - nearest) <= Math.max(1e-12, raw * 1e-12) ? nearest : raw;
+  const culinary = profile?.culinary;
+  if (culinary?.reference && measure(unit).family === "mass") {
+    const ref = culinary.reference;
+    const value = base / ref.baseAmount;
+    if (ref.unit === "paket") return { amount: kitchenNumber(value, language), unit: "paket", estimated: true };
+    if (ref.unit === "dl") {
+      const shown = language === "es" ? { amount: kitchenNumber(value * 100, language), unit: "ml" } :
+        { amount: kitchenNumber(value, language), unit: "dl" };
+      return { ...shown, estimated: true };
+    }
+  }
+  if ((profile?.id === "precision" || culinary?.level === "high") && measure(unit).family === "volume" && base > 0) {
+    for (const candidate of (base >= 100 ? ["dl", "msk", "tsk", "krm"] : ["msk", "tsk", "krm"])) {
+      const n = base / measure(candidate).factor;
+      if (Math.abs(n * 8 - Math.round(n * 8)) < 1e-8)
+        return { amount: kitchenNumber(n, language), unit: candidate };
+    }
+    if (base < 5 && Math.abs(base / 5 * 16 - Math.round(base / 5 * 16)) < 1e-8)
+      return { amount: kitchenNumber(base / 5, language), unit: "tsk" };
+    return { amount: formatQuantity(base, language, 4), unit: "ml" };
+  }
+  if ((culinary || !profile) && measure(unit).family === "volume") {
+    if (language === "es" && base >= 100)
+      return { amount: kitchenNumber(base, language), unit: "ml" };
+    const choices = base >= 1000 ? ["l", "dl"] : base >= 50 ? ["dl", "msk", "tsk"] :
+      base >= 15 ? ["msk", "tsk", "krm"] : ["tsk", "krm"];
+    const natural = culinary?.naturalUnit;
+    const useful = { krm: [0, 5], tsk: [0, 15], msk: [15, 50], dl: [25, 1000], l: [1000, Infinity] };
+    if (useful[natural] && base >= useful[natural][0] && base < useful[natural][1])
+      choices.unshift(natural);
+    for (const candidate of choices) {
+      const n = base / measure(candidate).factor;
+      if (base >= 15 && (candidate === "krm" || (candidate === "tsk" && n > 3))) continue;
+      if (Math.abs(n * 4 - Math.round(n * 4)) < 1e-8)
+        return { amount: kitchenNumber(n, language), unit: candidate };
+    }
+    if (base >= 15 && base < 100) {
+      const spoons = Math.floor(base / 15), rest = cleanQuantity(base - spoons * 15);
+      if (rest > 0 && Math.abs(rest / 5 * 4 - Math.round(rest / 5 * 4)) < 1e-8) {
+        const first = language === "es" ? "cda." : "msk";
+        return { amount: `${spoons} ${first} + ${kitchenNumber(rest / 5, language)}`, unit: "tsk" };
+      }
+    }
+    const candidate = base >= 50 ? "dl" : base >= 15 ? "msk" : "tsk";
+    return { amount: formatQuantity(base / measure(candidate).factor, language, 4), unit: candidate };
+  }
   if (measure(unit).family === "volume" && base > 0 && base < 15 &&
       (["spice", "oil"].includes(profile?.id) || ["msk", "tsk", "krm"].includes(unit))) {
     const chosen = base >= 1.25 && Math.abs(base / 1.25 - Math.round(base / 1.25)) < 1e-8 ? "tsk" : "krm";
@@ -460,7 +497,7 @@ export function kitchenMeasure(amount, unit, profile, language = "sv") {
   const shown = presentation(amount, unit, profile);
   if (language === "es" && ["dl", "cl"].includes(shown.unit))
     return { amount: kitchenNumber(base, language), unit: "ml" };
-  return { amount: kitchenNumber(shown.amount, language), unit: shown.unit };
+  return { amount: ["g", "kg"].includes(shown.unit) ? formatQuantity(shown.amount, language) : kitchenNumber(shown.amount, language), unit: shown.unit };
 }
 export function formatKitchenQuantity(amount, unit, profile = null, language = "sv") {
   let shown = kitchenMeasure(amount, unit, profile, language);
@@ -468,7 +505,10 @@ export function formatKitchenQuantity(amount, unit, profile = null, language = "
     shown = { amount: formatQuantity(quantityInBase(amount, unit), language), unit: "ml" };
   }
   const labels = language === "es"
-    ? { msk: "cda.", tsk: "cdta.", krm: "ml", st: "ud.", klyftor: "dientes", klyfta: "diente", skivor: "rebanadas", skiva: "rebanada", burk: "lata", burkar: "latas", påse: "bolsa", påsar: "bolsas", kit: "kit" }
+    ? { msk: "cda.", tsk: "cdta.", krm: "ml", st: "ud.", klyftor: "dientes", klyfta: "diente", skivor: "rebanadas", skiva: "rebanada", burk: "lata", burkar: "latas", påse: "bolsa", påsar: "bolsas", kit: "kit", paket: "paquete" }
     : {};
-  return `${shown.amount} ${labels[shown.unit] || shown.unit}`.trim();
+  const label = language === "es" && shown.unit === "paket"
+    ? (quantityInBase(amount, unit) / (profile?.culinary?.reference?.baseAmount || 1) > 1 ? "paquetes" : "paquete")
+    : labels[shown.unit] || shown.unit;
+  return `${shown.amount} ${label}`.trim();
 }

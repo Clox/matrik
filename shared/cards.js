@@ -1,4 +1,4 @@
-import { calculateQuantity, formatQuantity } from "./quantity-engine.js";
+import { quantityUncertain, calculateQuantity, formatQuantity } from "./quantity-engine.js";
 import QRCode from "qrcode";
 import { DEFAULT_PRINT_PROFILE, resolvePrintProfile } from "./print-profile.js";
 import { cardUnit, cardIngredientName } from "./ingredient-label.js";
@@ -103,7 +103,7 @@ const fmt = (number) =>
 export function scaledQuantity(line, portions, baseServings, recipe = {}, language = "sv") {
   if (line.quantityMode === "Ingen" || line.quantity === "") return "";
   const result = calculateQuantity(line, portions, baseServings, recipe);
-  return `${line.quantityMode === "Ungefärlig" || (result.approximate && result.profile !== "whole") ? "ca " : ""}${formatQuantity(result.practical, language)}`;
+  return `${quantityUncertain(line) ? "ca " : ""}${formatQuantity(result.practical, language)}`;
 }
 function wrap(text, maxChars) {
   const out = [];

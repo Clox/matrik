@@ -1,3 +1,4 @@
+import { publicCatalog, publicRecipe, householdRecipes } from "../shared/catalog-privacy.js";
 import { validateInstructionSets, validateAnnotations } from "../shared/instruction-quantities.js";
 import { readQuantityConfig, saveQuantityConfig, listQuantityVersions } from "./quantity-config.js";
 import { setQuantityConfig } from "../shared/quantity-engine.js";
@@ -100,7 +101,7 @@ let imageCatalogCache = null;
 function imageCatalog(auth) {
   if (imageCatalogCache && Date.now() - imageCatalogCache.at < 30_000)
     return imageCatalogCache.promise;
-  const promise = readPublishedCatalog().then((item) => item.catalog).catch((error) => {
+  const promise = readPublishedCatalog().then((item) => publicCatalog(item.catalog)).catch((error) => {
     imageCatalogCache = null;
     throw error;
   });
@@ -550,7 +551,7 @@ app.get("/api/admin/quantity-config", sameOrigin, systemAdmin, asyncRoute(async 
 app.get("/api/admin/quantity-config/versions", sameOrigin, systemAdmin, asyncRoute(async (req,res) =>
   res.set("Cache-Control","no-store").json(await listQuantityVersions())));
 app.put("/api/admin/quantity-config", sameOrigin, systemAdmin, asyncRoute(async (req,res) => {
-  const catalog=(await readPublishedCatalog()).catalog;
+  const catalog=publicCatalog((await readPublishedCatalog()).catalog);
   try { validateAnnotations(catalog, req.body.config?.annotations); }
   catch (error) { throw Object.assign(error, { status: 422 }); }
   for (const [id,sets] of Object.entries(req.body.config?.instructions || {})) {
@@ -567,7 +568,8 @@ app.get(
   "/api/catalog",
   sameOrigin,
   asyncRoute(async (req, res) => {
-    const catalog = (await readPublishedCatalog()).catalog;
+    const catalog = publicCatalog({ ...(await readPublishedCatalog()).catalog,
+      prices: readPrices(), priceMeasures: readPriceMeasures() });
     const displayFocus = imageDisplay.read();
     const quantity = await readQuantityConfig();
     setQuantityConfig(quantity.config);
@@ -579,7 +581,7 @@ app.get(
       })),
       quantity,
       ingredientOptions: catalog.ingredientOptions,
-      prices: readPrices(), priceMeasures: readPriceMeasures(),
+      prices: catalog.prices, priceMeasures: catalog.priceMeasures,
       preparationOptions: catalog.preparationOptions,
       schema: catalog.schema,
     });
@@ -645,8 +647,8 @@ app.post(
         req.account.id, req.params.householdId,
         revision,
         action,
-        async (type) => {
-          const recipes=(await imageCatalog()).recipes;
+        async (type, current) => {
+          const recipes=householdRecipes((await imageCatalog()).recipes, current);
           setQuantityConfig((await readQuantityConfig()).config);
           return recipes;
         },
@@ -672,7 +674,7 @@ app.put(
     const result = await saveRecipe(authClient(), req.params.id, req.body);
     const publication = await publishCatalog({ imageRecipeIds:[req.params.id] });
     imageCatalogCache = null;
-    res.json({ ...result, webCardsWarning: publication.webCards?.warning });
+    res.json({ ...publicRecipe(result), webCardsWarning: publication.webCards?.warning });
   }),
 );
 app.get(
@@ -784,7 +786,7 @@ app.post(
     });
     const publication = await publishCatalog({ imageRecipeIds:[recipe.id] });
     imageCatalogCache = null;
-    res.json({ imageId, recipe: updated, webCardsWarning: publication.webCards?.warning });
+    res.json({ imageId, recipe: publicRecipe(updated), webCardsWarning: publication.webCards?.warning });
   }),
 );
 async function exportRecipe(req) {

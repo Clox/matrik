@@ -5277,3 +5277,5 @@ select:not([multiple]) {
 .cooking-portions span { padding-right: 8px; }
 
 .recipe-image-fallback { display: grid; place-items: center; width: 100%; height: 100%; color: #53654f; background: #e4e9dc; }
+
+.quantity-guidance { display: block; color: var(--muted, #52675a); font-size: .82em; margin-top: .2rem; }

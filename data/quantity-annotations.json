@@ -235,7 +235,7 @@
           "ref": {
             "ingredientId": "140",
             "mode": "part",
-            "amount": 1.0,
+            "amount": 1,
             "unit": "msk"
           }
         },
@@ -503,6 +503,21 @@
             "amount": 800,
             "unit": "g"
           }
+        },
+        {
+          "sv": [
+            661,
+            666
+          ],
+          "es": [
+            888,
+            893
+          ],
+          "ref": {
+            "mode": "fixed",
+            "amount": 400,
+            "unit": "g"
+          }
         }
       ],
       "complete": true
@@ -693,6 +708,20 @@
             },
             "amount": 0.5,
             "unit": "st"
+          }
+        },
+        {
+          "sv": [
+            631,
+            636
+          ],
+          "es": [
+            854,
+            859
+          ],
+          "ref": {
+            "ingredientId": "29",
+            "mode": "whole"
           }
         }
       ],
@@ -956,6 +985,26 @@
             "ingredientId": "41",
             "mode": "whole"
           }
+        },
+        {
+          "sv": [
+            431,
+            444
+          ],
+          "es": [
+            554,
+            567
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 24,
+            "unit": "st",
+            "bare": true,
+            "suffix": {
+              "sv": "köttbullar",
+              "es": "albóndigas"
+            }
+          }
         }
       ],
       "complete": true
@@ -1020,6 +1069,40 @@
           "ref": {
             "ingredientId": "44",
             "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            315,
+            320
+          ],
+          "es": [
+            421,
+            426
+          ],
+          "ref": {
+            "ingredientId": "11",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            181,
+            193
+          ],
+          "es": [
+            228,
+            256
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 2,
+            "unit": "st",
+            "bare": true,
+            "suffix": {
+              "sv": "pizzakit",
+              "es": "envases de masa de pizza"
+            }
           }
         }
       ],
@@ -1285,6 +1368,20 @@
             "ingredientId": "8",
             "mode": "whole"
           }
+        },
+        {
+          "sv": [
+            594,
+            598
+          ],
+          "es": [
+            787,
+            793
+          ],
+          "ref": {
+            "ingredientId": "48",
+            "mode": "whole"
+          }
         }
       ],
       "complete": true
@@ -1410,6 +1507,63 @@
           ],
           "ref": {
             "ingredientId": "47",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            431,
+            436
+          ],
+          "es": [
+            570,
+            590
+          ],
+          "ref": {
+            "ingredientId": "51",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            453,
+            458
+          ],
+          "es": [
+            610,
+            628
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 1,
+            "unit": "msk"
+          }
+        },
+        {
+          "sv": [
+            572,
+            577
+          ],
+          "es": [
+            774,
+            786
+          ],
+          "ref": {
+            "ingredientId": "7",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            951,
+            955
+          ],
+          "es": [
+            1243,
+            1249
+          ],
+          "ref": {
+            "ingredientId": "39",
             "mode": "whole"
           }
         }
@@ -1732,7 +1886,7 @@
           ],
           "ref": {
             "mode": "scaled",
-            "amount": 100.0,
+            "amount": 100,
             "unit": "ml"
           }
         },
@@ -1804,6 +1958,24 @@
           "ref": {
             "ingredientId": "16",
             "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            397,
+            441
+          ],
+          "es": [
+            510,
+            551
+          ],
+          "ref": {
+            "ingredientId": "54",
+            "mode": "whole",
+            "suffix": {
+              "sv": "krossade tomater",
+              "es": "tomate triturado"
+            }
           }
         }
       ],
@@ -2022,6 +2194,20 @@
               "sv": "bacon",
               "es": "bacon"
             }
+          }
+        },
+        {
+          "sv": [
+            260,
+            264
+          ],
+          "es": [
+            328,
+            332
+          ],
+          "ref": {
+            "ingredientId": "26",
+            "mode": "whole"
           }
         }
       ],
@@ -2614,7 +2800,7 @@
           ],
           "ref": {
             "mode": "scaled",
-            "amount": 50.0,
+            "amount": 50,
             "unit": "ml"
           }
         },
@@ -2794,6 +2980,20 @@
             "ingredientId": "48",
             "mode": "whole"
           }
+        },
+        {
+          "sv": [
+            659,
+            663
+          ],
+          "es": [
+            975,
+            981
+          ],
+          "ref": {
+            "ingredientId": "39",
+            "mode": "whole"
+          }
         }
       ],
       "complete": true
@@ -2861,6 +3061,21 @@
                 "cebollas amarillas"
               ]
             }
+          }
+        },
+        {
+          "sv": [
+            847,
+            851
+          ],
+          "es": [
+            1202,
+            1208
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 2,
+            "unit": "dl"
           }
         }
       ],
@@ -3580,7 +3795,7 @@
           ],
           "ref": {
             "mode": "scaled",
-            "amount": 1500.0,
+            "amount": 1500,
             "unit": "ml"
           }
         },
@@ -3686,7 +3901,7 @@
           "ref": {
             "ingredientId": "99",
             "mode": "part",
-            "amount": 1.0,
+            "amount": 1,
             "unit": "msk"
           }
         },
@@ -4451,17 +4666,75 @@
               "es": "mantequilla"
             }
           }
+        },
+        {
+          "sv": [
+            797,
+            804
+          ],
+          "es": [
+            960,
+            974
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 2.5,
+            "unit": "msk"
+          }
         }
       ],
-      "complete": true
+      "complete": true,
+      "yieldIntro": {
+        "source": {
+          "sv": "Grundrecept för 4 portioner, cirka 12 kåldolmar.",
+          "es": "Receta básica para 4 porciones, aproximadamente 12 rollitos de repollo."
+        },
+        "template": {
+          "sv": "Ger cirka {n} kåldolmar.",
+          "es": "Salen unas {n} rollitos de repollo."
+        },
+        "perServing": 3
+      },
+      "replacements": {
+        "es": [
+          [
+            "tres porciones por persona",
+            "tres rollitos por persona"
+          ]
+        ]
+      }
     },
     "short": {
       "hash": {
         "sv": "44a45a62",
         "es": "65056000"
       },
-      "spans": [],
-      "complete": false
+      "spans": [
+        {
+          "sv": [
+            237,
+            244
+          ],
+          "es": [
+            311,
+            325
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 2.5,
+            "unit": "msk"
+          }
+        }
+      ],
+      "complete": false,
+      "replacements": {
+        "es": [
+          [
+            "tres porciones por persona",
+            "tres rollitos por persona"
+          ]
+        ]
+      }
     }
   },
   "M055": {
@@ -4864,8 +5137,23 @@
           ],
           "ref": {
             "mode": "scaled",
-            "amount": 800.0,
+            "amount": 800,
             "unit": "ml"
+          }
+        },
+        {
+          "sv": [
+            851,
+            856
+          ],
+          "es": [
+            1029,
+            1040
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 1,
+            "unit": "msk"
           }
         }
       ],
@@ -4876,7 +5164,23 @@
         "sv": "a9d36214",
         "es": "3edc602f"
       },
-      "spans": [],
+      "spans": [
+        {
+          "sv": [
+            350,
+            355
+          ],
+          "es": [
+            496,
+            507
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 1,
+            "unit": "msk"
+          }
+        }
+      ],
       "complete": true
     }
   },
@@ -5236,6 +5540,20 @@
               "es": "naranja"
             }
           }
+        },
+        {
+          "sv": [
+            36,
+            56
+          ],
+          "es": [
+            36,
+            55
+          ],
+          "ref": {
+            "ingredientId": "164",
+            "mode": "whole"
+          }
         }
       ],
       "complete": true
@@ -5569,7 +5887,18 @@
           }
         }
       ],
-      "complete": true
+      "complete": true,
+      "yieldIntro": {
+        "source": {
+          "sv": "Grundrecept för fyra portioner ger cirka 16 små hallongrottor, fyra per person.",
+          "es": "La receta básica para cuatro porciones da para unas 16 galletas pequeñas de frambuesa, cuatro por persona."
+        },
+        "template": {
+          "sv": "Ger cirka {n} små hallongrottor.",
+          "es": "Salen unas {n} galletas pequeñas de frambuesa."
+        },
+        "perServing": 4
+      }
     },
     "short": {
       "hash": {
@@ -5706,16 +6035,16 @@
   "M007": {
     "full": {
       "hash": {
-        "sv": "ff701860",
-        "es": "5ed9c9eb"
+        "sv": "961a18f0",
+        "es": "9d188472"
       },
       "spans": [],
       "complete": true
     },
     "short": {
       "hash": {
-        "sv": "a1363e8a",
-        "es": "cf951f8"
+        "sv": "e7a64973",
+        "es": "14abeed"
       },
       "spans": [],
       "complete": true
@@ -5763,7 +6092,36 @@
         "sv": "c79b3dfb",
         "es": "1d367363"
       },
-      "spans": [],
+      "spans": [
+        {
+          "sv": [
+            639,
+            644
+          ],
+          "es": [
+            914,
+            919
+          ],
+          "ref": {
+            "ingredientId": "154",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            701,
+            706
+          ],
+          "es": [
+            982,
+            987
+          ],
+          "ref": {
+            "ingredientId": "28",
+            "mode": "whole"
+          }
+        }
+      ],
       "complete": true
     },
     "short": {
@@ -5817,7 +6175,37 @@
         "sv": "92dcbaed",
         "es": "f34a46ed"
       },
-      "spans": [],
+      "spans": [
+        {
+          "sv": [
+            352,
+            356
+          ],
+          "es": [
+            464,
+            470
+          ],
+          "ref": {
+            "ingredientId": "158",
+            "mode": "whole"
+          }
+        },
+        {
+          "sv": [
+            731,
+            735
+          ],
+          "es": [
+            986,
+            992
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 3,
+            "unit": "dl"
+          }
+        }
+      ],
       "complete": true
     },
     "short": {
@@ -5825,7 +6213,23 @@
         "sv": "3cf9f9a4",
         "es": "7832a49e"
       },
-      "spans": [],
+      "spans": [
+        {
+          "sv": [
+            390,
+            394
+          ],
+          "es": [
+            505,
+            511
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 3,
+            "unit": "dl"
+          }
+        }
+      ],
       "complete": true
     }
   },
@@ -5854,7 +6258,18 @@
         "es": "720d663"
       },
       "spans": [],
-      "complete": false
+      "complete": false,
+      "yieldIntro": {
+        "source": {
+          "sv": "Grundrecept för fyra portioner, cirka åtta mindre bitar.",
+          "es": "Receta básica para cuatro porciones, unas ocho porciones pequeñas."
+        },
+        "template": {
+          "sv": "Ger cirka {n} mindre bitar.",
+          "es": "Salen unas {n} porciones pequeñas."
+        },
+        "perServing": 2
+      }
     },
     "short": {
       "hash": {
@@ -5872,7 +6287,15 @@
         "es": "15854579"
       },
       "spans": [],
-      "complete": true
+      "complete": true,
+      "replacements": {
+        "es": [
+          [
+            "aproximadamente entre 0,5 y 100 ml",
+            "entre 50 y 100 ml aproximadamente"
+          ]
+        ]
+      }
     },
     "short": {
       "hash": {
@@ -5890,7 +6313,18 @@
         "es": "d19ab2e3"
       },
       "spans": [],
-      "complete": true
+      "complete": true,
+      "yieldIntro": {
+        "source": {
+          "sv": "Grundrecept för fyra portioner ger cirka 16 små chokladbollar, fyra per person.",
+          "es": "La receta básica para cuatro porciones da para unas 16 bolitas de chocolate pequeñas, cuatro por persona."
+        },
+        "template": {
+          "sv": "Ger cirka {n} små chokladbollar.",
+          "es": "Salen unas {n} bolitas de chocolate."
+        },
+        "perServing": 4
+      }
     },
     "short": {
       "hash": {
@@ -5943,8 +6377,40 @@
         "sv": "12f9d436",
         "es": "9b2f8ea4"
       },
-      "spans": [],
-      "complete": true
+      "spans": [
+        {
+          "sv": [
+            127,
+            151
+          ],
+          "es": [
+            167,
+            204
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 12,
+            "unit": "st",
+            "bare": true,
+            "suffix": {
+              "sv": "muffinsformar",
+              "es": "moldes para magdalenas resistentes"
+            }
+          }
+        }
+      ],
+      "complete": true,
+      "yieldIntro": {
+        "source": {
+          "sv": "Grundrecept för fyra portioner ger cirka 12 små kladdmuffins, tre per person.",
+          "es": "La receta básica para cuatro porciones da para unas 12 magdalenas pequeñas y jugosas, tres por persona."
+        },
+        "template": {
+          "sv": "Ger cirka {n} små kladdmuffins.",
+          "es": "Salen unas {n} magdalenas pequeñas."
+        },
+        "perServing": 3
+      }
     },
     "short": {
       "hash": {
@@ -5961,15 +6427,104 @@
         "sv": "816e486e",
         "es": "f373e283"
       },
-      "spans": [],
-      "complete": true
+      "spans": [
+        {
+          "sv": [
+            354,
+            360
+          ],
+          "es": [
+            463,
+            468
+          ],
+          "ref": {
+            "mode": "fixed",
+            "amount": 0.5,
+            "unit": "dl"
+          }
+        }
+      ],
+      "complete": true,
+      "yieldIntro": {
+        "source": {
+          "sv": "Grundrecept för fyra portioner ger cirka 12 små pannkakor, tre per person.",
+          "es": "La receta básica para cuatro porciones da para unas 12 tortitas pequeñas, tres por persona."
+        },
+        "template": {
+          "sv": "Ger cirka {n} små pannkakor.",
+          "es": "Salen unas {n} tortitas pequeñas."
+        },
+        "perServing": 3
+      }
     },
     "short": {
       "hash": {
         "sv": "795af8a",
         "es": "4e892661"
       },
-      "spans": [],
+      "spans": [
+        {
+          "sv": [
+            119,
+            123
+          ],
+          "es": [
+            188,
+            192
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "part",
+            "amount": 50,
+            "unit": "g"
+          }
+        },
+        {
+          "sv": [
+            149,
+            153
+          ],
+          "es": [
+            219,
+            223
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "part",
+            "amount": 10,
+            "unit": "g"
+          }
+        },
+        {
+          "sv": [
+            172,
+            176
+          ],
+          "es": [
+            237,
+            241
+          ],
+          "ref": {
+            "ingredientId": "47",
+            "mode": "remainder"
+          }
+        },
+        {
+          "sv": [
+            232,
+            238
+          ],
+          "es": [
+            329,
+            334
+          ],
+          "ref": {
+            "mode": "fixed",
+            "amount": 0.5,
+            "unit": "dl"
+          }
+        }
+      ],
       "complete": true
     }
   },
@@ -6069,7 +6624,23 @@
         "sv": "fd032aaf",
         "es": "e51c86c4"
       },
-      "spans": [],
+      "spans": [
+        {
+          "sv": [
+            229,
+            234
+          ],
+          "es": [
+            287,
+            298
+          ],
+          "ref": {
+            "mode": "scaled",
+            "amount": 1,
+            "unit": "msk"
+          }
+        }
+      ],
       "complete": false
     },
     "short": {

@@ -4,6 +4,7 @@ import {
   scaledAmount,
   selectedIngredient,
   shoppingIngredientId,
+  remainingPurchase,
 } from "./shopping-list.js";
 import seedMeasures from "../data/price-measures.json" with { type: "json" };
 
@@ -152,7 +153,7 @@ export function purchaseCost(entries, prices={}, measures=ingredientMeasures) {
   for (const {item,remaining} of entries) {
     if (remaining===0) continue;
     if (remaining==null || item.checkOnly) { gaps.push({name:item.name,status:"quantity-needed"}); continue; }
-    let amount=purchaseQuantity(remaining,item.unit,item.profile);
+    let amount=remainingPurchase(item,remaining);
     const pack=item.packages && /^(?:ca\s+)?(\d+(?:[,.]\d+)?)\s*([a-zåäö]+)$/i.exec(item.packages.size);
     if (pack) {
       const size=convertQuantity(Number(pack[1].replace(",",".")),pack[2],item.unit);

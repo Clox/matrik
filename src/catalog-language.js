@@ -21,7 +21,7 @@ export function ingredientName(item, language = displayLanguage()) {
 
 export function displayMeasure(amount, unit, language = displayLanguage()) {
   if (language !== "es") return { amount, unit };
-  const labels = { g: "g", kg: "kg", ml: "ml", l: "l", krm: "ml", tsk: "cdta.", msk: "cda.", st: "ud.", klyftor: "dientes", klyfta: "diente", skivor: "rebanadas", skiva: "rebanada", burk: "lata", burkar: "latas", nypa: "pizca" };
+  const labels = { g: "g", kg: "kg", ml: "ml", l: "l", krm: "ml", tsk: "cdta.", msk: "cda.", st: "ud.", klyftor: "dientes", klyfta: "diente", skivor: "rebanadas", skiva: "rebanada", burk: "lata", burkar: "latas", nypa: "pizca", paket: "paquete" };
   if (unit === "dl" || unit === "cl") {
     const text = String(amount);
     const match = /^(ca )?([0-9]+(?:[,.][0-9]+)?)$/.exec(text);

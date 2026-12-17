@@ -1,3 +1,4 @@
+import { householdRecipes } from "../shared/catalog-privacy.js";
 import { purchaseCost } from "../shared/pricing.js";
 import IngredientIcon from "./IngredientIcon.jsx";
 import { t, translate } from "./language.jsx";
@@ -148,6 +149,8 @@ const canUndoRegistration = (plan, registration) => {
 function actionDependency(plan, action) {
   const entry = plan.entries.find((item) => item.id === action.id) || null;
   const draft = plan.draft;
+  if (action.type === "privateIngredient")
+    return action.operation === "remove" ? { line: (plan.privateIngredients?.[action.recipeId] || []).find(l => l.id === action.id) || null } : {};
   if (action.type === "settings")
     return { servings: plan.settings?.servings ?? null };
   if (action.type === "recipeNote")
@@ -1168,7 +1171,7 @@ function CalendarOverview({
 }
 
 export default function MealCalendar({
-  recipes,
+  recipes: baseRecipes,
   prices = {},
   priceMeasures,
   csrf,
@@ -1202,6 +1205,7 @@ export default function MealCalendar({
   const [costPeriod, setCostPeriod] = useState("visible");
   const [costRange, setCostRange] = useState({ from: today, to: today });
   const [plan, setPlan] = useState(null);
+  const recipes = useMemo(() => householdRecipes(baseRecipes, plan), [baseRecipes, plan?.privateIngredients]);
   const [calendarMode, setCalendarMode] = useState(
     calendarNavigation.overviewSignal !== null &&
       calendarNavigation.overviewSignal !== overviewSignal

@@ -16,7 +16,7 @@ test("mängdberoende steg ger användbara mängder utan att utplåna små mängd
   assert.equal(scaled("3", 1.717, "st").practical, 1.5);
   assert.equal(scaled("40", 1.818, "st").practical, 2);
   assert.equal(scaled("8", 5.555, "ml").practical, 5);
-  assert.equal(scaled("140", 34.845, "ml").practical, 35);
+  assert.equal(scaled("140", 34.845, "ml").practical, 33.75);
   assert.equal(scaled("140", 409.04, "ml").practical, 400);
   const tiny = scaled("40", 0.1, "st");
   assert.ok(tiny.practical > 0 && tiny.practical <= tiny.exact * 1.3);
@@ -40,7 +40,7 @@ test("delmängd och rest behåller totalsumman även för små portioner", () =>
     assert.ok(Math.abs(part + (total - part) - total) < 1e-8);
   }
   const sensitive = scaled("25", 150, "g", 1, 4, { id: "D001" });
-  assert.equal(sensitive.profile, "precision");
+  assert.equal(sensitive.precisionLevel, "high");
   assert.equal(sensitive.practical, 37.5);
 });
 
@@ -49,7 +49,7 @@ test("uppgradering av sparade regler bevarar administratörens ändringar", () =
   saved.profiles.half.step = 0.25;
   saved.overrides["M001:3"] = "quarter";
   const updated = upgradeQuantityConfig(saved, defaultQuantityConfig);
-  assert.equal(updated.version, 2);
+  assert.equal(updated.version, 3);
   assert.equal(updated.profiles.half.step, 0.25);
   assert.equal(updated.overrides["M001:3"], "quarter");
   assert.ok(updated.annotations.M014);

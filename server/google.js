@@ -1,3 +1,4 @@
+import { preservePrivateRecipe } from "../shared/catalog-privacy.js";
 import { devGoogleConfigured } from "./dev-google-login.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -378,6 +379,7 @@ export async function saveRecipe(auth, id, input) {
       ),
       { status: 409 },
     );
+  input = preservePrivateRecipe(current, input);
   if (!input.name?.trim())
     throw Object.assign(new Error("Namn krävs."), { status: 422 });
   const dishRow = catalog.raw.dishes.rows.find((r) => r.id === id);

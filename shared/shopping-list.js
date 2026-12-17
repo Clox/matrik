@@ -1,3 +1,4 @@
+import { commercialPackage, packageGrams } from "./culinary-quantity.js";
 import { normalize } from "./schema.js";
 
 import { calculateQuantity, measure, quantityInBase, cleanQuantity, formatQuantity, purchaseQuantity, profileFor, quantityConfig, convertQuantity } from "./quantity-engine.js";
@@ -148,7 +149,7 @@ export function scaledAmount(line, servings, baseServings = 4, recipe = {}) {
 }
 
 export function remainingPurchase(item, amount = item.amount) {
-  return purchaseQuantity(amount, item.unit, item.profile);
+  return purchaseQuantity(amount, item.unit, item.profile, item.commercialPackage);
 }
 
 function display(total, family, sourceUnits, purchaseUnits) {
@@ -191,11 +192,21 @@ function packageCount(group, total = group.total) {
   };
 }
 
+function purchasePackage(group) {
+  const explicit = group.sources.filter(source => source.explicitPackageSize);
+  if (!explicit.length) return group.packageConflict ? null : group.commercialPackage || null;
+  const sizes = [...new Set(explicit.map(source => source.explicitPackageSize.trim().toLowerCase()))];
+  if (sizes.length !== 1 || explicit.length !== group.sources.length ||
+      explicit.some(source => source.basis !== "net")) return null;
+  const match = /^(\d+(?:[,.]\d+)?)\s*(g|kg)$/.exec(sizes[0]);
+  return match ? { netG: number(match[1]) * measure(match[2]).factor, basis: "net" } : null;
+}
+
 export function packagesToBuy(item, amount) {
   return packageCount(item, amount * measure(item.unit).factor);
 }
 
-export function shoppingList(recipes, plan) {
+export function shoppingList(recipes, plan, options = {}) {
   const byId = new Map(recipes.map((recipe) => [recipe.id, recipe]));
   const groups = new Map();
   const checks = new Map();
@@ -282,6 +293,18 @@ export function shoppingList(recipes, plan) {
           sources: [],
         });
       const group = groups.get(key);
+      const preference = options.packagePreferences?.[ingredientId] || {};
+      const selectedPackage = normalizedMetric.family === "mass"
+        ? commercialPackage(quantityConfig(), ingredientId, { market: options.market, ...preference }) : null;
+      const basis = selected.quantityBasis || quantityConfig().culinary?.ingredients?.[ingredientId]?.basis || "net";
+      const commercial = selectedPackage && packageGrams(selectedPackage, basis)
+        ? { ...selectedPackage, basis } : null;
+      if (!group.packageConflict && commercial) {
+        if (group.commercialPackage && group.commercialPackage.id !== commercial.id) {
+          group.commercialPackage = null;
+          group.packageConflict = true;
+        } else group.commercialPackage = commercial;
+      }
       group.total = cleanQuantity(group.total + quantityInBase(amount, normalizedUnit));
       group.sources.push({
         entryId: entry.id,
@@ -292,10 +315,12 @@ export function shoppingList(recipes, plan) {
         amount,
         unit: normalizedUnit,
         purchaseUnit: selected.purchaseUnit || "",
-        packageSize: selected.packageSize || "",
+        explicitPackageSize: selected.packageSize || "",
+        basis,
+        packageSize: selected.packageSize || (commercial ? `${packageGrams(commercial, basis)} g` : ""),
         purchaseNote: selected.purchaseNote || "",
         preparation: selected.preparation || "",
-        estimatedConversion: Boolean(conversion?.kind === "estimated"),
+        estimatedConversion: Boolean(conversion?.kind === "estimated" || selected.quantityReference?.estimated),
       });
     }
   }
@@ -314,6 +339,7 @@ export function shoppingList(recipes, plan) {
       ...group,
       ...shown,
       packages: packageCount(group),
+      commercialPackage: purchasePackage(group),
       purchaseUnits: [
         ...new Set(
           group.sources.map((source) => source.purchaseUnit).filter(Boolean),
