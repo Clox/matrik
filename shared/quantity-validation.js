@@ -101,6 +101,8 @@ export function validateQuantityConfig(c) {
           !["mass","volume","count"].every(f => finite(r.absolute[f])) ||
           ["overRelative","underRelative","tinyRelative"].some(k => r[k] != null && (!finite(r[k]) || r[k] > 1)) ||
           (r.tinyBelow != null && !finite(r.tinyBelow)) ||
+          (r.candidateStepAbove != null && (!object(r.candidateStepAbove) || Object.entries(r.candidateStepAbove).some(
+            ([family, step]) => !["mass","volume","count"].includes(family) || !finite(step)))) ||
           (r.candidateStep != null && (!object(r.candidateStep) || Object.entries(r.candidateStep).some(
             ([family, step]) => !["mass","volume","count"].includes(family) || !finite(step) || step <= 0))) ||
           ["overAbsolute","underAbsolute"].some(k => r[k] != null && (!object(r[k]) ||

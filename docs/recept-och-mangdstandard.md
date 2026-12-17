@@ -115,7 +115,7 @@ Bedöm grundreceptet före skalningen. En naturlig grundmängd behöver ingen ä
 
 Dokumentera receptspecifika roller när råvarans funktion kräver det. I M049 följer buljongtärningarna vattenmängden och kan delas. I M007 följer tacokryddans gram färsmängden. Dessa beslut finns i `data/quantity-v5.json` och har regressionstester. Förpackningsreferenser beskriver en vald produkt och ska inte antas gälla andra produkter.
 
-För salt kan 1,313 tsk visas som 1¼ tsk och 15,625 ml som 1 msk när receptets saltbalans medger det. Kandidaterna ryms inom både relativ och absolut gräns. För salt väljs volymkandidater i steg om 1,25 ml för att undvika svårmätta decimalmått. I känsliga recept kan en precisionsroll eller ett motiverat receptundantag behövas. Smaka av när det är möjligt.
+För salt kan 1,313 tsk visas som 1¼ tsk och 15,625 ml som 1 msk när receptets saltbalans medger det. Kandidaterna ryms inom både relativ och absolut gräns. När salt avrundas nedåt mer än 0,25 ml väljs volymkandidater i steg om 1,25 ml. Tidigare tillåtna mått bevaras. I känsliga recept kan en precisionsroll eller ett motiverat receptundantag behövas. Smaka av när det är möjligt.
 
 ### Produktunderlag och förvaltning av källor
 

@@ -14,6 +14,7 @@ export function upgradeQuantityConfig(saved, defaults) {
     salt.absolute.volume = defaults.practicalModel.roles.salt.absolute.volume;
     salt.overAbsolute = structuredClone(defaults.practicalModel.roles.salt.overAbsolute);
     salt.candidateStep = structuredClone(defaults.practicalModel.roles.salt.candidateStep);
+    salt.candidateStepAbove = structuredClone(defaults.practicalModel.roles.salt.candidateStepAbove);
   }
   for (const pkg of defaults.culinary?.packages || []) {
     if (pkg.kind === "product" && !upgraded.culinary?.packages?.some(p => p.id === pkg.id))
