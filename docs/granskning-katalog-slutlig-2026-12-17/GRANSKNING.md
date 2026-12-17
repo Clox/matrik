@@ -53,3 +53,25 @@ och typvillkor, den andra skapar en versionshistoriktabell. Befintliga
 recept och hushållsplaner skrivs inte om av dessa SQL-filer. Utökad risk
 ska hanteras med en ny komplett backup före ett eventuellt kodbyte.
 Driftsättning och automatisk återställning av produktionsdata har inte körts.
+
+## Verifieringsresultat och kvarstående produktionshinder
+
+Den autentiserade DEV-routen svarade 200 med 76 recept och 189
+ingrediensalternativ. Katalogkontrollen gav 0 varningar och 0 konfigurationsfel.
+En ny granskad import gav 0 ändringar och 0 varningar. För M007 kontrollerades
+1–100 portioner mot den faktiskt avrundade färsmängden. Största relativa
+förhållandeavvikelsen var 6,25 %. Salt vid nio portioner visas som 1¾ tsk.
+
+Full Linux/PostgreSQL-testning, backuptester, bygge och installation av
+runtime-beroenden godkändes i slutverifieringen för den rena HEAD.
+Produktionskontrollen visade friska backupmål hos Drive och Dropbox,
+lokal rollbackpunkt och tillräckligt diskutrymme. Den exakta privata
+kompatibilitetsbedömningen för migrationerna saknas fortfarande.
+
+En skrivskyddad jämförelse mot produktionskatalogen gav 35
+granskningsändringar vid simulering i minnet. Den korrigerade projektionen
+gav 0 varningar. Produktionskatalogen är privat och kodartefakten innehåller
+den inte. DEV-publiceringsvägen tillämpar granskningsplanen endast i DEV.
+Före ett godkänt produktionsbyte behövs därför en separat granskad och
+säker katalogpublicering med bevarade bilder, priser och privata uppgifter.
+Ingen sådan publicering eller produktionssättning har utförts.

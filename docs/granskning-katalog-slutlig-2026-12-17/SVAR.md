@@ -1,13 +1,18 @@
 # Katalog och produktionsberedskap
 
-Katalogens 22 varningar har behandlats med saltets godkända tolerans,
-viktbaserade ingredienser, strukturerade produktreferenser och uppdaterad
-spanska för M007. M007 använder 7 g tacokrydda till 125 g färs.
-M056 använder uppskattningsvis 8,4 g per matsked i grundreceptet.
+De 22 varningarna är åtgärdade i publicerad DEV. Katalogkontrollen gav
+0 varningar för 76 recept. Upprepad import gav 0 ändringar. M007 använder
+7 g tacokrydda till 125 g färs. M056 använder uppskattningsvis 8,4 g per
+matsked i grundreceptet. Salt vid nio portioner visas som 1¾ tsk.
 
-Detaljer och verifiering finns i [granskningen](GRANSKNING.md).
-PROD har inte ändrats. Produktionssättning kräver separat godkännande.
+Full testning, backuptester, bygge och runtime-installation godkändes för
+slutlig HEAD. Ändringarna är pushade till kanonisk DEV på GitHub.
 
-Produktionskontrollen visar att DEV innehåller aktuell produktionsrevision.
-Två nya databasmigreringar ingår. En eventuell driftsättning kräver
-utökad riskhantering och separat godkännande.
+**PROD är oförändrad och ännu inte driftsättningsklar.** Produktionskontrollen
+visade två nya migreringar som kräver en exakt privat kompatibilitetsbedömning.
+Backupmål, lokal rollbackpunkt och diskutrymme kontrollerades. En separat
+granskad katalogpublicering behövs också, eftersom kodbytet inte överför
+DEV:s privata katalog. En skrivskyddad jämförelse av produktionskatalogen
+gav 35 granskningsändringar i minnet och 0 varningar efter simuleringen.
+
+[Granskningsunderlag](GRANSKNING.md)
