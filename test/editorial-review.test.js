@@ -73,7 +73,7 @@ test("tacokryddans receptroll skyddar relationen till färsen", () => {
 test("instruktionernas styckemått böjs efter mängden på båda språken", async () => {
   const { formatKitchenQuantity } = await import("../shared/quantity-engine.js");
   assert.equal(formatKitchenQuantity(1, "klyftor"), "1 klyfta");
-  assert.equal(formatKitchenQuantity(1.5, "skivor"), "1½ skiva");
+  assert.equal(formatKitchenQuantity(1.5, "skivor"), "1½ skivor");
   assert.equal(formatKitchenQuantity(2, "burk"), "2 burkar");
   assert.equal(formatKitchenQuantity(1, "klyftor", null, "es"), "1 diente");
   assert.equal(formatKitchenQuantity(2, "klyfta", null, "es"), "2 dientes");

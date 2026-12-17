@@ -605,7 +605,7 @@ export function formatKitchenQuantity(amount, unit, profile = null, language = "
   if (language === "es" && ["dl", "cl"].includes(shown.unit)) {
     shown = { amount: formatQuantity(quantityInBase(amount, unit), language), unit: "ml" };
   }
-  const unitLabel = grammaticalUnit(shown.unit, amount);
+  const unitLabel = grammaticalUnit(shown.unit, amount > 1 ? 2 : 1);
   const spanishCount = {
     klyfta: ["diente", "dientes"], klyftor: ["diente", "dientes"],
     skiva: ["rebanada", "rebanadas"], skivor: ["rebanada", "rebanadas"],
