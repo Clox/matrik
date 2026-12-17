@@ -42,6 +42,12 @@ export function ingredientCost(
   let baseAmount = Number(amount) * usedUnit.factor;
   let estimatedConversion = false;
   if (usedUnit.family !== pricedUnit.family) {
+    // A package weight belongs to the priced product, never to the ingredient
+    // in general. The seed remains available when a published price file is used.
+    const pack = measures[ingredientId]?.pricePackage || seedMeasures[ingredientId]?.pricePackage;
+    if (pack && reference.url === pack.url && reference.unit === pack.unit &&
+        usedUnit.family === "mass" && Number(pack.grams) > 0)
+      return { status: "priced", amount: baseAmount / pack.grams * Number(reference.price) / Number(reference.amount) };
     const explicit = quantityConfig().conversions.find(c=>c.ingredientId===ingredientId && c.approved && c.source &&
       ((unitMeasure(c.from)?.family===usedUnit.family && unitMeasure(c.to)?.family===pricedUnit.family) ||
        (unitMeasure(c.to)?.family===usedUnit.family && unitMeasure(c.from)?.family===pricedUnit.family)));
@@ -49,6 +55,8 @@ export function ingredientCost(
       const converted=convertQuantity(amount,unit,reference.unit,explicit);
       if (converted!=null) return {status:"priced",amount:converted*pricedUnit.factor*perBase,estimated:explicit.kind==="estimated"};
     }
+    if (ingredientId === "14" && pricedUnit.family === "bag")
+      return { status: "conversion-needed" };
     const rates = measures[ingredientId]?.rates;
     const usedRate = Number(rates?.[usedUnit.family]);
     const pricedRate = Number(rates?.[pricedUnit.family]);
@@ -80,7 +88,7 @@ export function recipeCost(
     const ingredientId = shoppingIngredientId(recipe, line, selected);
     const amount = scaledAmount(selected, count, recipe.servings, recipe);
     const result =
-      selected.quantity === "" || selected.quantity == null
+      selected.packageSizeUnknown || selected.quantity === "" || selected.quantity == null
         ? { status: "quantity-needed" }
         : ingredientCost(
             prices[ingredientId],

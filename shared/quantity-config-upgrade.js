@@ -1,8 +1,40 @@
 import v2 from "../data/quantity-v2-profiles.json" with { type: "json" };
 import previousDefaults from "../data/quantity-v1-defaults.json" with { type: "json" };
+import previousCulinaryPolicies from "../data/quantity-v3-culinary-policies.json" with { type: "json" };
 
 // Keep saved administrator changes while adopting defaults for untouched fields.
 export function upgradeQuantityConfig(saved, defaults) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const upgradeCulinary = old => {
+    const result = structuredClone(old);
+    result.version = 4;
+    const rules = result.culinary;
+    if (!rules) return result;
+    // Adopt new defaults only for policies that the administrator left unchanged.
+    for (const [id, policy] of Object.entries(defaults.culinary.policies))
+      if (same(rules.policies?.[id], previousCulinaryPolicies[id]))
+        rules.policies[id] = structuredClone(policy);
+    for (const [id, policy] of Object.entries(defaults.culinary.profilePolicies))
+      if (!(id in rules.profilePolicies)) rules.profilePolicies[id] = policy;
+    if (rules.usagePolicies?.egg?.dessert === "egg")
+      rules.usagePolicies.egg.dessert = defaults.culinary.usagePolicies.egg.dessert;
+    if (rules.ingredients?.["14"]?.policy === "spice" &&
+        rules.ingredients["14"].naturalUnit === "msk")
+      rules.ingredients["14"] = { ...rules.ingredients["14"], policy: "weightPrecise", naturalUnit: "g" };
+    if (rules.ingredients?.["111"]?.naturalUnit === "paket")
+      rules.ingredients["111"].naturalUnit = "g";
+    if (!rules.unresolvedLegacy) rules.unresolvedLegacy = structuredClone(defaults.culinary.unresolvedLegacy);
+    for (const [id, ref] of Object.entries(defaults.culinary.legacyReferences || {})) {
+      const old = rules.legacyReferences?.[id];
+      if (!old || (id === "M007:14" && old.fromUnit === "påse" && old.amount === 50 && old.unit === "ml"))
+        rules.legacyReferences = { ...rules.legacyReferences, [id]: structuredClone(ref) };
+    }
+    for (const pkg of defaults.culinary.packages)
+      if (!rules.packages.some(p => p.id === pkg.id)) rules.packages.push(structuredClone(pkg));
+    if (rules.presentationVersion == null) rules.presentationVersion = 4;
+    return result;
+  };
+  if (saved?.version === 3) return upgradeCulinary(saved);
   if (!saved || ![1, 2].includes(saved.version)) return saved;
   const applyCulinary = result => {
     result.version = 3;
@@ -10,7 +42,7 @@ export function upgradeQuantityConfig(saved, defaults) {
     result.culinary.legacyProfiles = Object.keys(result.profiles || {}).filter(id =>
       v2.profiles[id] && (JSON.stringify(result.profiles[id]) !== JSON.stringify(v2.profiles[id]) ||
         JSON.stringify(result.roundingBands?.[id]) !== JSON.stringify(v2.roundingBands?.[id])));
-    return result;
+    return upgradeCulinary(result);
   };
   if (saved.version === 2) {
     const result = applyCulinary(structuredClone(saved));
@@ -23,7 +55,6 @@ export function upgradeQuantityConfig(saved, defaults) {
     return result;
   }
   const result = structuredClone(defaults);
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   for (const [id, profile] of Object.entries(saved.profiles || {})) {
     if (!previousDefaults.profiles[id]) result.profiles[id] = structuredClone(profile);
     else for (const [key, value] of Object.entries(profile))
@@ -46,5 +77,5 @@ export function upgradeQuantityConfig(saved, defaults) {
   const customConversions = saved.conversions || [];
   result.conversions = [...result.conversions.filter(c => !customConversions.some(x =>
     x.ingredientId === c.ingredientId && x.from === c.from)), ...structuredClone(customConversions)];
-  return applyCulinary(result);
+  return upgradeCulinary(applyCulinary(result));
 }

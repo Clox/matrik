@@ -1,0 +1,1379 @@
+[
+  {
+    "recipe": "M005",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M005",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M005",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M005",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "1¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M005",
+    "ingredient": "Ägg",
+    "portions": 6,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M005",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "1¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M005",
+    "ingredient": "Ägg",
+    "portions": 10,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 1,
+    "sv": "¼ påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 2,
+    "sv": "½ påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 3,
+    "sv": "¾ påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 4,
+    "sv": "1 påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 5,
+    "sv": "1¼ påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 6,
+    "sv": "1½ påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 7,
+    "sv": "1¾ påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 8,
+    "sv": "2 påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 9,
+    "sv": "2¼ påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 10,
+    "sv": "2½ påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 11,
+    "sv": "2¾ påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 12,
+    "sv": "3 påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 24,
+    "sv": "6 påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 50,
+    "sv": "12½ påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M007",
+    "ingredient": "Tacochips",
+    "portions": 100,
+    "sv": "25 påse",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M008",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M008",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M008",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M008",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "3½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M010",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M010",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M010",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M010",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "1¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M010",
+    "ingredient": "Ägg",
+    "portions": 6,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M010",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "1¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M010",
+    "ingredient": "Ägg",
+    "portions": 10,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M011",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M011",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M018",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M018",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M018",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M018",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "1¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M018",
+    "ingredient": "Ägg",
+    "portions": 6,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M018",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "1¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M018",
+    "ingredient": "Ägg",
+    "portions": 10,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M019",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M019",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M019",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M019",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "1¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M019",
+    "ingredient": "Ägg",
+    "portions": 6,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M019",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "1¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M019",
+    "ingredient": "Ägg",
+    "portions": 10,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M026",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M026",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M026",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M026",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "3½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 1,
+    "sv": "½ burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 2,
+    "sv": "1 burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 3,
+    "sv": "1½ burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 4,
+    "sv": "2 burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 5,
+    "sv": "2½ burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 6,
+    "sv": "3 burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 7,
+    "sv": "3½ burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 8,
+    "sv": "4 burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 9,
+    "sv": "4½ burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 10,
+    "sv": "5 burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 11,
+    "sv": "5½ burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 12,
+    "sv": "6 burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 24,
+    "sv": "12 burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 50,
+    "sv": "25 burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M034",
+    "ingredient": "Kokosmjölk",
+    "portions": 100,
+    "sv": "50 burkar",
+    "warnings": [
+      "okänd förpackning"
+    ]
+  },
+  {
+    "recipe": "M042",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M042",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M047",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M047",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "4½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M047",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "7½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M047",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "10½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M047",
+    "ingredient": "Ägg",
+    "portions": 9,
+    "sv": "13½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M047",
+    "ingredient": "Ägg",
+    "portions": 11,
+    "sv": "16½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D001",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D001",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D001",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "2¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D001",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "3¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D001",
+    "ingredient": "Ägg",
+    "portions": 6,
+    "sv": "4½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D001",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "5¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D001",
+    "ingredient": "Ägg",
+    "portions": 9,
+    "sv": "6¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D001",
+    "ingredient": "Ägg",
+    "portions": 10,
+    "sv": "7½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D001",
+    "ingredient": "Ägg",
+    "portions": 11,
+    "sv": "8¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D002",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D002",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D002",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D002",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "1¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D002",
+    "ingredient": "Ägg",
+    "portions": 6,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D002",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "1¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D002",
+    "ingredient": "Ägg",
+    "portions": 9,
+    "sv": "2¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D002",
+    "ingredient": "Ägg",
+    "portions": 10,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D002",
+    "ingredient": "Ägg",
+    "portions": 11,
+    "sv": "2¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D002",
+    "ingredient": "Ägg",
+    "portions": 50,
+    "sv": "12½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D006",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D006",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D006",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D006",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "3½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D006",
+    "ingredient": "Ägg",
+    "portions": 9,
+    "sv": "4½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D006",
+    "ingredient": "Ägg",
+    "portions": 11,
+    "sv": "5½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D009",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D009",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D009",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D009",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "3½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D009",
+    "ingredient": "Ägg",
+    "portions": 9,
+    "sv": "4½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D009",
+    "ingredient": "Ägg",
+    "portions": 11,
+    "sv": "5½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D012",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D012",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D012",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D012",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "1¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D012",
+    "ingredient": "Ägg",
+    "portions": 6,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D012",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "1¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D012",
+    "ingredient": "Ägg",
+    "portions": 9,
+    "sv": "2¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D012",
+    "ingredient": "Ägg",
+    "portions": 10,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D012",
+    "ingredient": "Ägg",
+    "portions": 11,
+    "sv": "2¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D012",
+    "ingredient": "Ägg",
+    "portions": 50,
+    "sv": "12½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M039",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M039",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M039",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M039",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "1¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M039",
+    "ingredient": "Ägg",
+    "portions": 6,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M039",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "1¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M039",
+    "ingredient": "Ägg",
+    "portions": 10,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M052",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M052",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M052",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M052",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "1¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M052",
+    "ingredient": "Ägg",
+    "portions": 6,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M052",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "1¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M052",
+    "ingredient": "Ägg",
+    "portions": 10,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M053",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M053",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M054",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M054",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M054",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M054",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "3½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M055",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M055",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M055",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M055",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "1¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M055",
+    "ingredient": "Ägg",
+    "portions": 6,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M055",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "1¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "M055",
+    "ingredient": "Ägg",
+    "portions": 10,
+    "sv": "2½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D015",
+    "ingredient": "Ägg",
+    "portions": 1,
+    "sv": "¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D015",
+    "ingredient": "Ägg",
+    "portions": 2,
+    "sv": "1½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D015",
+    "ingredient": "Ägg",
+    "portions": 3,
+    "sv": "2¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D015",
+    "ingredient": "Ägg",
+    "portions": 5,
+    "sv": "3¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D015",
+    "ingredient": "Ägg",
+    "portions": 6,
+    "sv": "4½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D015",
+    "ingredient": "Ägg",
+    "portions": 7,
+    "sv": "5¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D015",
+    "ingredient": "Ägg",
+    "portions": 9,
+    "sv": "6¾ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D015",
+    "ingredient": "Ägg",
+    "portions": 10,
+    "sv": "7½ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  },
+  {
+    "recipe": "D015",
+    "ingredient": "Ägg",
+    "portions": 11,
+    "sv": "8¼ st",
+    "warnings": [
+      "del av ägg"
+    ]
+  }
+]

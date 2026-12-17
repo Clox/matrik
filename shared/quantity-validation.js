@@ -9,7 +9,7 @@ export function validateQuantityConfig(c) {
   const errors = [];
   if (
     !object(c) ||
-    c.version !== 3 ||
+    c.version !== 4 ||
     !object(c.profiles) ||
     !object(c.ingredients) ||
     !object(c.overrides) ||

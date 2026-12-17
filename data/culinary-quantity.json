@@ -1,6 +1,12 @@
 {
   "market": "sv-SE",
   "profilePolicies": {
+    "half": "countHalf",
+    "quarter": "countProduce",
+    "whole": "countWhole",
+    "clove": "countHalf",
+    "slice": "countHalf",
+    "slice_whole": "countWhole",
     "weight": "weightLoose",
     "liquid": "liquid",
     "oil": "fryingFat",
@@ -112,22 +118,20 @@
           1.25,
           0.5
         ],
-        "relative": 0.12,
-        "absolute": 2.5
+        "relative": 0.1,
+        "absolute": 2
       },
       {
         "below": 50,
         "steps": [
-          25,
           15,
           7.5,
           3.75,
-          5,
           2.5,
           1.25
         ],
-        "relative": 0.15,
-        "absolute": 6
+        "relative": 0.09,
+        "absolute": 3
       },
       {
         "below": 150,
@@ -136,10 +140,11 @@
           50,
           25,
           10,
-          5
+          5,
+          2.5
         ],
-        "relative": 0.12,
-        "absolute": 15
+        "relative": 0.06,
+        "absolute": 5
       },
       {
         "below": 500,
@@ -149,8 +154,8 @@
           25,
           10
         ],
-        "relative": 0.08,
-        "absolute": 30
+        "relative": 0.06,
+        "absolute": 20
       },
       {
         "steps": [
@@ -159,46 +164,73 @@
           25,
           10
         ],
-        "relative": 0.06,
-        "absolute": 50
+        "relative": 0.05,
+        "absolute": 40
       }
     ],
     "dryPrecise": [
       {
         "below": 15,
         "steps": [
-          1,
+          5,
+          2.5,
+          1.25,
           0.5,
-          0.25,
-          0.1
+          0.25
         ],
         "relative": 0.025,
         "absolute": 0.3
       },
       {
-        "below": 150,
+        "below": 50,
         "steps": [
-          25,
-          12.5,
-          5,
+          15,
+          7.5,
+          3.75,
           2.5,
           1.25,
           0.5
         ],
         "relative": 0.025,
-        "absolute": 2.5
+        "absolute": 1
       },
       {
+        "below": 150,
         "steps": [
+          100,
           50,
           25,
-          12.5,
+          10,
+          3.75,
           5,
           2.5,
           1
         ],
         "relative": 0.025,
-        "absolute": 5
+        "absolute": 3
+      },
+      {
+        "below": 500,
+        "steps": [
+          100,
+          50,
+          25,
+          10,
+          5
+        ],
+        "relative": 0.025,
+        "absolute": 8
+      },
+      {
+        "steps": [
+          100,
+          50,
+          25,
+          10,
+          5
+        ],
+        "relative": 0.025,
+        "absolute": 15
       }
     ],
     "liquid": [
@@ -210,22 +242,32 @@
           1.25,
           0.5
         ],
-        "relative": 0.1,
-        "absolute": 2
+        "relative": 0.08,
+        "absolute": 1.5
       },
       {
-        "below": 100,
+        "below": 50,
         "steps": [
-          25,
           15,
           7.5,
-          3.75,
           5,
           2.5,
           1.25
         ],
-        "relative": 0.08,
-        "absolute": 5
+        "relative": 0.07,
+        "absolute": 3
+      },
+      {
+        "below": 150,
+        "steps": [
+          100,
+          50,
+          25,
+          10,
+          5
+        ],
+        "relative": 0.06,
+        "absolute": 6
       },
       {
         "below": 500,
@@ -233,21 +275,18 @@
           100,
           50,
           25,
-          15,
-          10,
-          5
+          10
         ],
-        "relative": 0.1,
+        "relative": 0.05,
         "absolute": 20
       },
       {
         "steps": [
           100,
           50,
-          25,
-          10
+          25
         ],
-        "relative": 0.04,
+        "relative": 0.05,
         "absolute": 40
       }
     ],
@@ -337,15 +376,25 @@
     ],
     "spice": [
       {
-        "below": 5,
+        "below": 1,
         "steps": [
           1,
           0.5,
           0.25,
           0.1
         ],
-        "relative": 0.12,
-        "absolute": 0.5
+        "relative": 0.34,
+        "absolute": 0.25
+      },
+      {
+        "below": 5,
+        "steps": [
+          1,
+          0.5,
+          0.25
+        ],
+        "relative": 0.1,
+        "absolute": 0.35
       },
       {
         "below": 15,
@@ -356,11 +405,12 @@
           0.5
         ],
         "relative": 0.12,
-        "absolute": 1.5
+        "absolute": 1
       },
       {
         "below": 100,
         "steps": [
+          50,
           25,
           15,
           7.5,
@@ -369,17 +419,18 @@
           2.5,
           1.25
         ],
-        "relative": 0.1,
-        "absolute": 5
+        "relative": 0.08,
+        "absolute": 4
       },
       {
         "steps": [
+          100,
           50,
           25,
           15,
           5
         ],
-        "relative": 0.08,
+        "relative": 0.06,
         "absolute": 10
       }
     ],
@@ -387,6 +438,8 @@
       {
         "below": 5,
         "steps": [
+          1,
+          0.5,
           0.25,
           0.1,
           0.05
@@ -397,37 +450,44 @@
       {
         "below": 15,
         "steps": [
-          1.25,
-          0.5,
-          0.25,
-          0.1
-        ],
-        "relative": 0.025,
-        "absolute": 0.25
-      },
-      {
-        "steps": [
           5,
           2.5,
           1.25,
           0.5,
+          0.25,
           0.1
         ],
         "relative": 0.025,
-        "absolute": 1
+        "absolute": 0.25
+      },
+      {
+        "steps": [
+          100,
+          50,
+          25,
+          15,
+          7.5,
+          3.75,
+          5,
+          2.5,
+          1.25,
+          0.5
+        ],
+        "relative": 0.025,
+        "absolute": 2
       }
     ],
     "egg": [
       {
-        "below": 1,
+        "below": 3,
         "steps": [
           1,
           0.5,
           0.25,
           0.125
         ],
-        "relative": 0.3,
-        "absolute": 0.25
+        "relative": 0.12,
+        "absolute": 0.35
       },
       {
         "steps": [
@@ -436,20 +496,33 @@
           0.25,
           0.125
         ],
-        "relative": 0.25,
+        "relative": 0.12,
         "absolute": 0.5
       }
     ],
     "eggPrecise": [
       {
+        "below": 25,
         "steps": [
           1,
           0.5,
           0.25,
-          0.125
+          0.125,
+          0.0625
         ],
-        "relative": 0.025,
+        "relative": 0.02,
         "absolute": 0.1
+      },
+      {
+        "steps": [
+          1,
+          0.5,
+          0.25,
+          0.125,
+          0.0625
+        ],
+        "relative": 0.02,
+        "absolute": 0.5
       }
     ],
     "package": [
@@ -532,6 +605,56 @@
         "relative": 0.12,
         "absolute": 0.5
       }
+    ],
+    "countProduce": [
+      {
+        "below": 1,
+        "steps": [
+          1,
+          0.5,
+          0.25
+        ],
+        "relative": 0.12,
+        "absolute": 0.12
+      },
+      {
+        "steps": [
+          1,
+          0.5,
+          0.25
+        ],
+        "relative": 0.15,
+        "absolute": 0.25
+      }
+    ],
+    "countWhole": [
+      {
+        "steps": [
+          1
+        ],
+        "relative": 0.35,
+        "absolute": 0.5
+      }
+    ],
+    "countHalf": [
+      {
+        "below": 1,
+        "steps": [
+          1,
+          0.5,
+          0.25
+        ],
+        "relative": 0.2,
+        "absolute": 0.2
+      },
+      {
+        "steps": [
+          1,
+          0.5
+        ],
+        "relative": 0.2,
+        "absolute": 0.25
+      }
     ]
   },
   "ingredients": {
@@ -601,8 +724,8 @@
       "level": "normal"
     },
     "14": {
-      "policy": "spice",
-      "naturalUnit": "msk",
+      "policy": "weightPrecise",
+      "naturalUnit": "g",
       "level": "normal",
       "basis": "net"
     },
@@ -1106,7 +1229,7 @@
     },
     "111": {
       "policy": "package",
-      "naturalUnit": "paket",
+      "naturalUnit": "g",
       "level": "normal",
       "reference": {
         "unit": "paket",
@@ -1541,7 +1664,7 @@
     },
     "egg": {
       "baking": "eggPrecise",
-      "dessert": "egg"
+      "dessert": "eggPrecise"
     },
     "spice": {
       "baking": "spicePrecise",
@@ -1557,7 +1680,7 @@
       "netG": 140,
       "drainedG": null,
       "kind": "reference",
-      "source": "https://primat.nu/butik/coop/255411/sortiment/deli_bacon"
+      "source": "https://www.mathem.se/se/products/7695-scan-bacon/"
     },
     {
       "id": "bacon-scan-140",
@@ -1567,7 +1690,7 @@
       "netG": 140,
       "drainedG": null,
       "kind": "product",
-      "source": "https://primat.nu/butik/coop/255411/sortiment/deli_bacon"
+      "source": "https://www.mathem.se/se/products/7695-scan-bacon/"
     },
     {
       "id": "bacon-tulip-125",
@@ -1577,7 +1700,7 @@
       "netG": 125,
       "drainedG": null,
       "kind": "product",
-      "source": "https://primat.nu/butik/coop/255411/sortiment/deli_bacon"
+      "source": "https://www.danishcrown.com/sv-se/vaara-varumaerken/tulip/produkter/bacon/bacon-skivat/"
     },
     {
       "id": "bacon-scan-120",
@@ -1587,19 +1710,39 @@
       "netG": 120,
       "drainedG": null,
       "kind": "product",
-      "source": "https://primat.nu/butik/coop/255411/sortiment/deli_bacon"
+      "source": "https://www.natmat.se/produkt/bacon-skivat-eko-120g-scan"
+    },
+    {
+      "id": "taco-santa-maria-mild-28",
+      "ingredientId": "14",
+      "market": "sv-SE",
+      "productId": "santa-maria-mild",
+      "netG": 28,
+      "drainedG": null,
+      "kind": "product",
+      "source": "https://www.mathem.se/se/products/7637-santa-maria-taco-kryddmix-mild/"
+    },
+    {
+      "id": "taco-santa-maria-original-532",
+      "ingredientId": "14",
+      "market": "sv-SE",
+      "productId": "santa-maria-original-stor",
+      "netG": 532,
+      "drainedG": null,
+      "kind": "product",
+      "source": "https://assets.ctfassets.net/mmj89upnmd9d/6Y6z0T1wRzRhn2cXjZaubt/d65b8ff8a293f04b0e00e723f25e097b/Santa_Maria_Sortimentskatalog_SE_2024.pdf#page=8"
     }
   ],
   "legacyReferences": {
     "M007:14": {
       "fromUnit": "påse",
       "fromAmount": 1,
-      "amount": 50,
-      "unit": "ml",
+      "amount": 28,
+      "unit": "g",
       "basis": "net",
       "estimated": true,
-      "source": "https://www.recepten.se/info/tacokrydda.html",
-      "reference": "28 g påse; 8,4 g per msk"
+      "source": "https://www.mathem.se/se/products/7637-santa-maria-taco-kryddmix-mild/",
+      "reference": "Santa Maria Taco Kryddmix Mild 28 g, dokumenterad produktreferens. Annan blandning kan ha annan styrka."
     },
     "M007:17": {
       "fromUnit": "burk",
@@ -1640,12 +1783,59 @@
       "estimated": true,
       "source": "Receptets befintliga uppgift: cirka 400 g per burk",
       "reference": "400 g per burk"
+    },
+    "M056:14": {
+      "fromUnit": "msk",
+      "fromAmount": 1,
+      "amount": 8.4,
+      "unit": "g",
+      "basis": "net",
+      "estimated": true,
+      "source": "https://www.recepten.se/info/tacokrydda.html",
+      "reference": "1 msk väger 8,4 g enligt källans köksschablon. Produktvariation förekommer."
+    },
+    "M006:111": {
+      "fromUnit": "skivor",
+      "fromAmount": 8,
+      "amount": 160,
+      "unit": "g",
+      "basis": "net",
+      "estimated": true,
+      "source": "https://www.livsmedelsverket.se/4a4f67/globalassets/publikationsdatabas/pm/2024/pm-2024-volymvikter-viktforandringsfaktorer-och-avfall.pdf#page=14",
+      "reference": "Rått skivat bacon, 20 g per skiva enligt Livsmedelsverkets tabell.",
+      "note": "",
+      "noteEs": ""
+    },
+    "M013:111": {
+      "fromUnit": "skivor",
+      "fromAmount": 8,
+      "amount": 160,
+      "unit": "g",
+      "basis": "net",
+      "estimated": true,
+      "source": "https://www.livsmedelsverket.se/4a4f67/globalassets/publikationsdatabas/pm/2024/pm-2024-volymvikter-viktforandringsfaktorer-och-avfall.pdf#page=14",
+      "reference": "Rått skivat bacon, 20 g per skiva enligt Livsmedelsverkets tabell.",
+      "note": "",
+      "noteEs": ""
     }
   },
   "legacyPreparations": {
     "M032:154": {
       "from": "Använd cirka 500 g ätklar färdiglagad kyckling kall för fyra portioner. Om förpackningen kräver uppvärmning, värm enligt anvisningen och kyl snabbt före blandning med yoghurt och majonnäs.",
       "to": "Använd färdiglagad kyckling kall. Om förpackningen kräver uppvärmning, värm enligt anvisningen och kyl snabbt före blandning med yoghurt och majonnäs."
+    }
+  },
+  "presentationVersion": 4,
+  "unresolvedLegacy": {
+    "M007:18": {
+      "quantity": 1,
+      "unit": "påse",
+      "reason": "Påsens storlek anges inte i källreceptet."
+    },
+    "M034:98": {
+      "quantity": 2,
+      "unit": "burkar",
+      "reason": "Burkarnas volym eller vikt anges inte i källreceptet."
     }
   }
 }

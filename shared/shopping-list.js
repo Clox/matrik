@@ -231,7 +231,7 @@ export function shoppingList(recipes, plan, options = {}) {
       const selected = selectedIngredient(line, choice);
       const name = selected.name;
       if (!name) continue;
-      const mode = effectivePurchaseMode(line);
+      const mode = selected.packageSizeUnknown ? "Kontrollera hemma" : effectivePurchaseMode(line);
       if (mode === "Utelämna") continue;
       const ingredientId = shoppingIngredientId(recipe, line, selected);
       // Without a stable ingredient ID, keep the relation separate. Names alone

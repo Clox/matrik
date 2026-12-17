@@ -41,12 +41,17 @@
   },
   "14": {
     "rates": {
-      "bag": 28,
       "mass": 1,
-      "volume": 0.6
+      "bag": 28
     },
-    "note": "Tacokrydda: påse cirka 28 g, pulver cirka 3 g/tsk",
-    "kind": "estimated"
+    "note": "Produktreferens Santa Maria Taco Kryddmix Mild, 28 g. Volym är ingen generell viktomräkning.",
+    "kind": "estimated",
+    "pricePackage": {
+      "unit": "påse",
+      "grams": 28,
+      "url": "https://www.mathem.se/se/products/7637-santa-maria-taco-kryddmix-mild/",
+      "source": "https://www.mathem.se/se/products/7637-santa-maria-taco-kryddmix-mild/"
+    }
   },
   "22": {
     "rates": {

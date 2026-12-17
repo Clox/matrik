@@ -75,7 +75,9 @@ export function cookingIngredientLine(line, language = displayLanguage()) {
     };
     name = countNames[line.ingredientId]?.[(line.numericQuantity ?? Number(amount)) > 1 ? 1 : 0] || name;
   }
-  const alternatives = (line.alternatives || []).filter((item) => item?.ingredientId).map(item => ingredientName(item, language));
+  const seen = new Set([name.toLocaleLowerCase("es")]);
+  const alternatives = (line.alternatives || []).filter((item) => item?.ingredientId).map(item => ingredientName(item, language))
+    .filter(value => { const key = value.toLocaleLowerCase("es"); if (seen.has(key)) return false; seen.add(key); return true; });
   if (alternatives.length) name += ` / ${alternatives.join(" / ")}`;
   if (line.required === false || line.required === "Nej") name += " (opcional)";
   const note = catalogText(line.note, language);
@@ -99,7 +101,7 @@ export function hasMissingRecipeTranslation(recipe, language) {
   if (language !== "es" || !recipe) return false;
   const texts = [recipe.description, recipe.recipe, recipe.cardRecipe,
     ...(recipe.preparations || []).filter(p => p.active !== false).map(p => p.instruction),
-    ...(recipe.ingredients || []).map(line => line.note)];
+    ...(recipe.ingredients || []).map(line => line.quantityReference?.noteEs ? "" : line.note)];
   return !recipeTitles[recipe.id]?.[0] ||
     (recipe.ingredients || []).some(line => !ingredientNames[line.ingredientId]) ||
     texts.some(text => text && !catalogCopy[text]);

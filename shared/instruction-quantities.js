@@ -20,7 +20,7 @@ export function renderQuantitySteps(
     formatKitchenQuantity(n, u, line ? profileFor(line, recipe) : null, language),
 ) {
   if (!Array.isArray(steps)) return null;
-  const used = new Map(),
+  const used = new Map(), shares = new Map(),
     rendered = [];
   for (const step of steps) {
     const texts = step.text || {},
@@ -69,13 +69,23 @@ export function renderQuantitySteps(
       else if (ref.mode === "share") {
         if (!(Number(ref.share) > 0 && Number(ref.share) <= 1))
           throw new Error("Ogiltig andel.");
-        amount = practicalPart(q, Number(ref.share), line.unit, profileFor(line, recipe));
+        const share = (shares.get(ref.ingredientId) || 0) + Number(ref.share);
+        if (share > 1 + 1e-8) throw new Error("Delmängderna överstiger ingrediensmängden.");
+        shares.set(ref.ingredientId, share);
+        const cumulative = share >= 1 - 1e-8 ? q :
+          practicalPart(q, share, line.unit, profileFor(line, recipe));
+        amount = cleanQuantity(Math.max(0, cumulative - previous));
         consumes = true;
       } else if (ref.mode === "part") {
         const base = convertQuantity(ref.amount, ref.unit, line.unit);
         if (base == null || !(base > 0) || !(Number(line.quantity) > 0))
           throw new Error("Ogiltig delmängd.");
-        amount = practicalPart(q, base / Number(line.quantity), line.unit, profileFor(line, recipe));
+        const share = (shares.get(ref.ingredientId) || 0) + base / Number(line.quantity);
+        if (share > 1 + 1e-8) throw new Error("Delmängderna överstiger ingrediensmängden.");
+        shares.set(ref.ingredientId, share);
+        const cumulative = share >= 1 - 1e-8 ? q :
+          practicalPart(q, share, line.unit, profileFor(line, recipe));
+        amount = cleanQuantity(Math.max(0, cumulative - previous));
         consumes = true;
       } else if (ref.mode === "remainder") {
         amount = cleanQuantity(Math.max(0, q - previous));
@@ -95,7 +105,7 @@ export function renderQuantitySteps(
       }
       const named = ref.named?.[language];
       let value = named
-        ? `${kitchenNumber(amount, language)} ${named[(language === "sv" ? amount < 2 : amount <= 1) ? 0 : 1]}`
+        ? `${kitchenNumber(amount, language)} ${named[amount <= 1 ? 0 : 1]}`
         : format(amount, unit, ref, matches[0]);
       if (ref.suffix?.[language]) value += ` ${language === "es" && !ref.bare ? "de " : ""}${ref.suffix[language]}`;
       values[token] = value;
@@ -165,7 +175,17 @@ export function annotationSteps(recipe, version, annotation) {
           stop <= start || stop > texts[lang].length) return null;
       text += texts[lang].slice(end, start) + `{${token}}`;
       end = stop;
-      refs[token] = span.ref;
+      // Some legacy spans include the noun along with the measure. Preserve
+      // it when replacing the span with a scaled quantity.
+      if (lang === "sv") {
+        const original = sv.slice(start, stop);
+        const translated = es.slice(...span.es);
+        const water = /pastavatten/i.test(original) ? { sv: "pastavatten", es: "agua de la pasta" } :
+          /kranvatten/i.test(original) ? { sv: "kranvatten", es: "agua del grifo" } :
+          /vatten/i.test(original) ? { sv: "vatten", es: "agua" } : null;
+        refs[token] = water && /agua/i.test(translated) && !span.ref.suffix
+          ? { ...span.ref, suffix: water } : span.ref;
+      }
     }
     texts[lang] = text + texts[lang].slice(end);
   }

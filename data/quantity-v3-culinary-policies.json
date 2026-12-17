@@ -1,0 +1,527 @@
+{
+  "weightLoose": [
+    {
+      "below": 25,
+      "steps": [
+        5,
+        1,
+        0.5
+      ],
+      "relative": 0.06,
+      "absolute": 2
+    },
+    {
+      "below": 100,
+      "steps": [
+        10,
+        5,
+        1
+      ],
+      "relative": 0.07,
+      "absolute": 6
+    },
+    {
+      "below": 500,
+      "steps": [
+        25,
+        10,
+        5,
+        1
+      ],
+      "relative": 0.06,
+      "absolute": 25
+    },
+    {
+      "below": 2000,
+      "steps": [
+        50,
+        25,
+        10,
+        5
+      ],
+      "relative": 0.05,
+      "absolute": 50
+    },
+    {
+      "steps": [
+        100,
+        50,
+        25,
+        10
+      ],
+      "relative": 0.05,
+      "absolute": 100
+    }
+  ],
+  "weightNormal": [
+    {
+      "below": 25,
+      "steps": [
+        1,
+        0.5,
+        0.1
+      ],
+      "relative": 0.04,
+      "absolute": 1
+    },
+    {
+      "below": 200,
+      "steps": [
+        5,
+        2.5,
+        1
+      ],
+      "relative": 0.035,
+      "absolute": 5
+    },
+    {
+      "below": 1000,
+      "steps": [
+        10,
+        5,
+        1
+      ],
+      "relative": 0.035,
+      "absolute": 15
+    },
+    {
+      "steps": [
+        25,
+        10,
+        5
+      ],
+      "relative": 0.03,
+      "absolute": 40
+    }
+  ],
+  "dry": [
+    {
+      "below": 15,
+      "steps": [
+        5,
+        2.5,
+        1.25,
+        0.5
+      ],
+      "relative": 0.12,
+      "absolute": 2.5
+    },
+    {
+      "below": 50,
+      "steps": [
+        25,
+        15,
+        7.5,
+        3.75,
+        5,
+        2.5,
+        1.25
+      ],
+      "relative": 0.15,
+      "absolute": 6
+    },
+    {
+      "below": 150,
+      "steps": [
+        100,
+        50,
+        25,
+        10,
+        5
+      ],
+      "relative": 0.12,
+      "absolute": 15
+    },
+    {
+      "below": 500,
+      "steps": [
+        100,
+        50,
+        25,
+        10
+      ],
+      "relative": 0.08,
+      "absolute": 30
+    },
+    {
+      "steps": [
+        100,
+        50,
+        25,
+        10
+      ],
+      "relative": 0.06,
+      "absolute": 50
+    }
+  ],
+  "dryPrecise": [
+    {
+      "below": 15,
+      "steps": [
+        1,
+        0.5,
+        0.25,
+        0.1
+      ],
+      "relative": 0.025,
+      "absolute": 0.3
+    },
+    {
+      "below": 150,
+      "steps": [
+        25,
+        12.5,
+        5,
+        2.5,
+        1.25,
+        0.5
+      ],
+      "relative": 0.025,
+      "absolute": 2.5
+    },
+    {
+      "steps": [
+        50,
+        25,
+        12.5,
+        5,
+        2.5,
+        1
+      ],
+      "relative": 0.025,
+      "absolute": 5
+    }
+  ],
+  "liquid": [
+    {
+      "below": 15,
+      "steps": [
+        5,
+        2.5,
+        1.25,
+        0.5
+      ],
+      "relative": 0.1,
+      "absolute": 2
+    },
+    {
+      "below": 100,
+      "steps": [
+        25,
+        15,
+        7.5,
+        3.75,
+        5,
+        2.5,
+        1.25
+      ],
+      "relative": 0.08,
+      "absolute": 5
+    },
+    {
+      "below": 500,
+      "steps": [
+        100,
+        50,
+        25,
+        15,
+        10,
+        5
+      ],
+      "relative": 0.1,
+      "absolute": 20
+    },
+    {
+      "steps": [
+        100,
+        50,
+        25,
+        10
+      ],
+      "relative": 0.04,
+      "absolute": 40
+    }
+  ],
+  "fryingFat": [
+    {
+      "below": 15,
+      "steps": [
+        15,
+        5,
+        2.5,
+        1.25,
+        0.5
+      ],
+      "relative": 0.25,
+      "absolute": 4
+    },
+    {
+      "below": 60,
+      "steps": [
+        30,
+        15,
+        7.5,
+        5,
+        2.5,
+        1.25
+      ],
+      "relative": 0.2,
+      "absolute": 8
+    },
+    {
+      "below": 150,
+      "steps": [
+        100,
+        50,
+        25,
+        15,
+        5
+      ],
+      "relative": 0.18,
+      "absolute": 20
+    },
+    {
+      "steps": [
+        100,
+        50,
+        25,
+        10
+      ],
+      "relative": 0.12,
+      "absolute": 50
+    }
+  ],
+  "fatPrecise": [
+    {
+      "below": 15,
+      "steps": [
+        1.25,
+        0.5,
+        0.25
+      ],
+      "relative": 0.025,
+      "absolute": 0.3
+    },
+    {
+      "below": 100,
+      "steps": [
+        15,
+        5,
+        2.5,
+        1.25,
+        0.5
+      ],
+      "relative": 0.025,
+      "absolute": 2
+    },
+    {
+      "steps": [
+        50,
+        25,
+        10,
+        5,
+        2.5
+      ],
+      "relative": 0.025,
+      "absolute": 8
+    }
+  ],
+  "spice": [
+    {
+      "below": 5,
+      "steps": [
+        1,
+        0.5,
+        0.25,
+        0.1
+      ],
+      "relative": 0.12,
+      "absolute": 0.5
+    },
+    {
+      "below": 15,
+      "steps": [
+        5,
+        2.5,
+        1.25,
+        0.5
+      ],
+      "relative": 0.12,
+      "absolute": 1.5
+    },
+    {
+      "below": 100,
+      "steps": [
+        25,
+        15,
+        7.5,
+        3.75,
+        5,
+        2.5,
+        1.25
+      ],
+      "relative": 0.1,
+      "absolute": 5
+    },
+    {
+      "steps": [
+        50,
+        25,
+        15,
+        5
+      ],
+      "relative": 0.08,
+      "absolute": 10
+    }
+  ],
+  "spicePrecise": [
+    {
+      "below": 5,
+      "steps": [
+        0.25,
+        0.1,
+        0.05
+      ],
+      "relative": 0.025,
+      "absolute": 0.1
+    },
+    {
+      "below": 15,
+      "steps": [
+        1.25,
+        0.5,
+        0.25,
+        0.1
+      ],
+      "relative": 0.025,
+      "absolute": 0.25
+    },
+    {
+      "steps": [
+        5,
+        2.5,
+        1.25,
+        0.5,
+        0.1
+      ],
+      "relative": 0.025,
+      "absolute": 1
+    }
+  ],
+  "egg": [
+    {
+      "below": 1,
+      "steps": [
+        1,
+        0.5,
+        0.25,
+        0.125
+      ],
+      "relative": 0.3,
+      "absolute": 0.25
+    },
+    {
+      "steps": [
+        1,
+        0.5,
+        0.25,
+        0.125
+      ],
+      "relative": 0.25,
+      "absolute": 0.5
+    }
+  ],
+  "eggPrecise": [
+    {
+      "steps": [
+        1,
+        0.5,
+        0.25,
+        0.125
+      ],
+      "relative": 0.025,
+      "absolute": 0.1
+    }
+  ],
+  "package": [
+    {
+      "steps": [
+        1,
+        0.5
+      ],
+      "relative": 0.12,
+      "absolute": 1
+    }
+  ],
+  "riceVolume": [
+    {
+      "below": 50,
+      "steps": [
+        25,
+        10,
+        5,
+        2.5
+      ],
+      "relative": 0.03,
+      "absolute": 1.5
+    },
+    {
+      "below": 200,
+      "steps": [
+        50,
+        25,
+        10,
+        5
+      ],
+      "relative": 0.03,
+      "absolute": 5
+    },
+    {
+      "steps": [
+        100,
+        50,
+        25,
+        10
+      ],
+      "relative": 0.03,
+      "absolute": 15
+    }
+  ],
+  "weightPrecise": [
+    {
+      "below": 100,
+      "steps": [
+        5,
+        2.5,
+        1,
+        0.5,
+        0.1
+      ],
+      "relative": 0.015,
+      "absolute": 1
+    },
+    {
+      "steps": [
+        25,
+        10,
+        5,
+        2.5,
+        1,
+        0.5
+      ],
+      "relative": 0.015,
+      "absolute": 5
+    }
+  ],
+  "leaf": [
+    {
+      "steps": [
+        1,
+        0.5,
+        0.25
+      ],
+      "relative": 0.12,
+      "absolute": 0.5
+    }
+  ]
+}

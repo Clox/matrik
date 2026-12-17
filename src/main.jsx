@@ -2400,8 +2400,8 @@ function App() {
                   ? "shopping"
                   : "plan",
       );
-      const currentId = id === "M051" ? "M039" : id;
-      if (id === "M051") {
+      const currentId = id === "M051" && !catalog.recipes.some(r => r.id === id) ? "M039" : id;
+      if (currentId !== id) {
         const url = new URL(window.location.href);
         url.searchParams.set(params.has("admin") ? "admin" : "recipe", "M039");
         window.history.replaceState({}, "", url);

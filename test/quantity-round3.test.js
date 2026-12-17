@@ -13,13 +13,13 @@ const line = (id, quantity, unit, extra={}) => ({ ingredientId: id, name: "Råva
 const q = (id,n,u,usage="normal") => calculateQuantity(line(id,n,u),4,4,{id:"M999",quantityUsage:usage});
 test("mänskliga mått väljs efter mängd och användning", () => {
   for (const [id,n,u,usage,expected] of [
-    ["25",1.125,"dl","normal",1],["25",2.3,"dl","normal",2.25],["25",4.87,"dl","normal",5],
-    ["140",2.5,"tsk","frying",3],["140",2.3,"msk","frying",2],["140",6.8,"msk","frying",100/15],
+    ["25",1.125,"dl","normal",1.1],["25",2.3,"dl","normal",2.3],["25",4.87,"dl","normal",5],
+    ["140",2.5,"tsk","frying",2.5],["140",2.3,"msk","frying",2],["140",6.8,"msk","frying",100/15],
     ["140",27,"msk","frying",400/15],["2",187.5,"g","normal",190],["1",876,"g","normal",900],
     ["40",2.25,"st","normal",2],["40",3.75,"st","normal",4],["3",1.5,"st","normal",1.5],
   ]) assert.ok(Math.abs(q(id,n,u,usage).practical-expected)<1e-8, `${id} ${n}`);
   const frying=q("140",12.5,"ml","frying"), baking=q("140",12.5,"ml","baking");
-  assert.equal(frying.practical,15); assert.equal(baking.practical,12.5);
+  assert.equal(frying.practical,12.5); assert.equal(baking.practical,12.5);
   assert.equal(baking.precisionLevel,"high");
   assert.equal(q("118",0.125,"tsk","baking").practical,0.125);
   assert.ok(q("8",0.01,"tsk").practical>0);
@@ -28,14 +28,14 @@ test("köksmått och språk följer samma praktiska mängd", () => {
   const p=profileFor(line("155",75,"ml"));
   assert.equal(formatKitchenQuantity(75,"ml",p),"¾ dl");
   assert.equal(formatKitchenQuantity(75,"ml",p,"es"),"75 ml");
-  assert.equal(formatKitchenQuantity(35,"ml",p),"2 msk + 1 tsk");
-  assert.equal(formatKitchenQuantity(35,"ml",p,"es"),"2 cda. + 1 cdta.");
+  assert.equal(formatKitchenQuantity(35,"ml",p),"35 ml");
+  assert.equal(formatKitchenQuantity(35,"ml",p,"es"),"35 ml");
   assert.equal(quantityUncertain({quantityMode:"Ungefärlig"}),false);
   assert.equal(quantityUncertain({quantityMode:"Ungefärlig",note:"Efter smak"}),true);
 });
 test("receptreferens och kommersiella förpackningar hålls isär", () => {
-  for (const [n,expected,shown] of [[70,70,"½ paket"],[125,140,"1 paket"],[140,140,"1 paket"],
-    [150,140,"1 paket"],[210,210,"1½ paket"],[280,280,"2 paket"]]) {
+  for (const [n,expected,shown] of [[70,70,"½ paket"],[125,125,"125 g"],[140,140,"1 paket"],
+    [150,150,"150 g"],[210,210,"1½ paket"],[280,280,"2 paket"]]) {
     const l=line("111",n,"g"), r={id:"M999",servings:4,ingredients:[l]};
     const x=calculateQuantity(l,4,4,r);
     assert.equal(x.practical,expected);
@@ -64,7 +64,7 @@ test("ris använder dokumenterat volymmått endast för angiven rissort", () => 
 test("äldre förpackningsmått kräver en uttrycklig receptreferens", () => {
   const raw={id:"M007",ingredients:[line("14",1,"påse"),line("17",1,"burk"),line("18",1,"påse")]};
   const projected=publicRecipe(raw);
-  assert.deepEqual(projected.ingredients.map(x=>[x.quantity,x.unit]),[[50,"ml"],[230,"ml"],[1,"påse"]]);
+  assert.deepEqual(projected.ingredients.map(x=>[x.quantity,x.unit]),[[28,"g"],[230,"ml"],[1,"påse"]]);
   assert.equal(raw.ingredients[0].unit,"påse");
   assert.ok(projected.ingredients[0].quantityReference.source);
   assert.equal(publicRecipe({...raw,id:"M999"}).ingredients[0].unit,"påse");
@@ -92,7 +92,7 @@ test("privata ingredienser och texter stannar i valt hushåll", () => {
 test("version två med egna regler uppgraderas utan att förlora dem", () => {
   const old=structuredClone(defaultQuantityConfig);old.version=2;delete old.culinary;old.profiles.weight.step=7;
   const updated=upgradeQuantityConfig(old,defaultQuantityConfig);
-  assert.equal(updated.version,3);assert.equal(updated.profiles.weight.step,7);
+  assert.equal(updated.version,4);assert.equal(updated.profiles.weight.step,7);
   assert.ok(updated.culinary.legacyProfiles.includes("weight"));
   assert.deepEqual(validateQuantityConfig(updated),[]);
   const invalid=structuredClone(updated);invalid.culinary.packages[0].drainedG=999;

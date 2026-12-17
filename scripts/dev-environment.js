@@ -298,9 +298,16 @@ async function stop() {
   if (current && (alive(current.api) || alive(current.web)) && current.root !== root)
     throw new Error(`Utvecklingsservern kör från ${current.root}; stoppa den från rätt arbetskopia för att skydda dess miljö.`);
   if (current?.supervisor && alive(current.supervisor)) {
-    const stopped = spawnSync("systemctl", ["--user", "stop", "matrik-dev.service"], { cwd: root, stdio: "inherit" });
-    if (stopped.error) throw stopped.error;
-    if (stopped.status !== 0) throw new Error("Kunde inte stoppa matrik-dev.service; använd systemctl --user stop matrik-dev.service.");
+    if (home === defaultHome) {
+      const directory = spawnSync("systemctl", ["--user", "show", "matrik-dev.service", "-p", "MainPID", "--value"], { encoding: "utf8" });
+      if (directory.status !== 0 || Number(directory.stdout.trim()) !== current.supervisor)
+        throw new Error("Standardtjänstens process stämmer inte med utvecklingsprofilen.");
+      const stopped = spawnSync("systemctl", ["--user", "stop", "matrik-dev.service"], { cwd: root, stdio: "inherit" });
+      if (stopped.error) throw stopped.error;
+      if (stopped.status !== 0) throw new Error("Kunde inte stoppa matrik-dev.service; använd systemctl --user stop matrik-dev.service.");
+    } else {
+      process.kill(current.supervisor, "SIGTERM");
+    }
     for (let attempt = 0; attempt < 60 && processes()?.supervisor === current.supervisor; attempt++) await delay(250);
     if (processes()?.supervisor === current.supervisor) throw new Error("DEV-tjänsten avslutades inte inom 15 sekunder.");
     console.log("DEV-tjänsten stoppad; data och Docker-volymer bevarade.");

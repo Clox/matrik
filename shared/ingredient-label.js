@@ -78,5 +78,8 @@ export function ingredientListLine(line) {
     ? ""
     : `${grammaticalUnit(line.unit, line.numericQuantity ?? line.quantity)} `;
   const name = label.charAt(0).toLocaleLowerCase("sv-SE") + label.slice(1);
-  return `${line.quantity} ${unit}${name}${line.note ? ` – ${line.note}` : ""}`;
+  // The alternatives are already in the name when they came from the note.
+  const note = String(line.note || "").split(/;\s*/)
+    .filter(part => !/^Alternativ:/i.test(part.trim())).join("; ").trim();
+  return `${line.quantity} ${unit}${name}${note ? ` – ${note}` : ""}`;
 }

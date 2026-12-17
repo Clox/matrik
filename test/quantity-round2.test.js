@@ -16,7 +16,7 @@ test("mängdberoende steg ger användbara mängder utan att utplåna små mängd
   assert.equal(scaled("3", 1.717, "st").practical, 1.5);
   assert.equal(scaled("40", 1.818, "st").practical, 2);
   assert.equal(scaled("8", 5.555, "ml").practical, 5);
-  assert.equal(scaled("140", 34.845, "ml").practical, 33.75);
+  assert.equal(scaled("140", 34.845, "ml").practical, 35);
   assert.equal(scaled("140", 409.04, "ml").practical, 400);
   const tiny = scaled("40", 0.1, "st");
   assert.ok(tiny.practical > 0 && tiny.practical <= tiny.exact * 1.3);
@@ -24,8 +24,8 @@ test("mängdberoende steg ger användbara mängder utan att utplåna små mängd
 
 test("köksmått och lokalisering bevarar mängden", () => {
   assert.equal(formatKitchenQuantity(1700, "g"), "1,7 kg");
-  assert.equal(formatKitchenQuantity(35, "ml", { id: "oil" }), "2 msk + 1 tsk");
-  assert.equal(formatKitchenQuantity(35, "ml", { id: "oil" }, "es"), "2 cda. + 1 cdta.");
+  assert.equal(formatKitchenQuantity(35, "ml", { id: "oil" }), "35 ml");
+  assert.equal(formatKitchenQuantity(35, "ml", { id: "oil" }, "es"), "35 ml");
   assert.equal(formatKitchenQuantity(22.5, "ml", { id: "oil" }), "1½ msk");
   assert.equal(formatKitchenQuantity(3.75, "ml", { id: "spice" }, "es"), "¾ cdta.");
   assert.equal(formatKitchenQuantity(2, "dl", null, "es"), "200 ml");
@@ -49,7 +49,7 @@ test("uppgradering av sparade regler bevarar administratörens ändringar", () =
   saved.profiles.half.step = 0.25;
   saved.overrides["M001:3"] = "quarter";
   const updated = upgradeQuantityConfig(saved, defaultQuantityConfig);
-  assert.equal(updated.version, 3);
+  assert.equal(updated.version, 4);
   assert.equal(updated.profiles.half.step, 0.25);
   assert.equal(updated.overrides["M001:3"], "quarter");
   assert.ok(updated.annotations.M014);

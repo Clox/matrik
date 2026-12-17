@@ -235,10 +235,10 @@ test("ändrade portioner bevarar kvitto och ger endast nytt behov", () => {
   assert.equal(plan.draft.items[0].amount, 1);
 });
 
-test("små mängder visas och kryddmått kan kombineras", () => {
+test("små mängder visas och ett enda mått används", () => {
   assert.notEqual(formatQuantity(0.00000001, "sv"), "0");
   assert.deepEqual(kitchenMeasure(35, "ml", { id: "spice" }, "sv"), {
-    amount: "2 msk + 1",
-    unit: "tsk",
+    amount: "35",
+    unit: "ml",
   });
 });

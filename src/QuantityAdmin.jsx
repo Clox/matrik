@@ -417,13 +417,22 @@ export default function QuantityAdmin({ catalog, csrf, json, onSaved }) {
           <dl>
             <dt>Ingrediens</dt><dd>{selectedLine.name}</dd>
             <dt>Vald profil</dt><dd>{profileNames[result.profile] || result.profile}</dd>
+            <dt>Köksregel</dt><dd>{profileFor(selectedLine, selectedRecipe, draft).culinary?.policy || "Profilens egen regel"}</dd>
             <dt>Precision</dt><dd>{{permissive:"Tillåtande",normal:"Normal",high:"Hög"}[result.precisionLevel] || "Exakt"}</dd>
             <dt>Användning</dt><dd>{{normal:"Matlagning",frying:"Stekning",baking:"Bakning",dessert:"Dessert"}[result.usage] || "Fast"}</dd>
             <dt>Avrundningsregel</dt><dd>{result.decision?.step ? formatQuantity(result.decision.step) : "Exakt"}</dd>
             <dt>Tillämpad regel</dt><dd>{{fixed:"Fast mängd", original:"Grundrecept", exact:"Exakt", rounded:"Avrundning"}[result.rule]}</dd>
+            <dt>Ursprunglig enhet</dt><dd>{selectedLine.unit}</dd>
+            <dt>Ursprunglig mängd</dt><dd>{formatQuantity(result.base, "sv", 12)} {selectedLine.unit}</dd>
+            <dt>Exakt skalad mängd</dt><dd>{formatQuantity(result.exact, "sv", 12)} {selectedLine.unit}</dd>
+            <dt>Referensförpackning eller mått</dt><dd>{(() => {
+              const reference = profileFor(selectedLine, selectedRecipe, draft).culinary?.reference;
+              const source = selectedLine.quantityReference?.source || reference?.source ||
+                draft.culinary?.packages.find(p => p.id === reference?.packageId)?.source;
+              return <>{reference ? `${reference.baseAmount} g per ${reference.unit}` : "Ingen"}{" "}
+                {source && /^https:\/\//.test(source) && <a href={source} target="_blank" rel="noreferrer">Källa</a>}</>;
+            })()}</dd>
             {[
-              ["Ursprunglig mängd", result.base],
-              ["Exakt skalad mängd", result.exact],
               ["Praktisk mängd", result.practical],
               ["Inventeringsbehov", result.practical],
               ["Registrerad tillgång", Math.max(0, Number(home) || 0)],

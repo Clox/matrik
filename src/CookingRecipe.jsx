@@ -1,4 +1,4 @@
-import { householdRecipes } from "../shared/catalog-privacy.js";
+import { householdRecipes, isPrivateIngredient } from "../shared/catalog-privacy.js";
 import { quantityUncertain, formatKitchenQuantity, quantityConfig, calculateQuantity, formatQuantity, profileFor, kitchenMeasure } from "../shared/quantity-engine.js";
 import { renderQuantitySteps, structuredStepsFor } from "../shared/instruction-quantities.js";
 import { t } from "./language.jsx";
@@ -386,6 +386,7 @@ export default function CookingRecipe({
         </button>
       </div>}
       <div className="cooking-recipe-content">
+        <div className="cooking-recipe-ingredients-column">
         <section className="paper">
           <h2>{t("Ingredienser")}</h2>
           <div className="cooking-portions" role="group" aria-label={t("Antal portioner")}>
@@ -433,7 +434,9 @@ export default function CookingRecipe({
               ) : (
                 <>
                   <strong>{t("Känt delbelopp: ca")} {roundedKronor(cost.known)} {t("kr")}</strong>
-                  <span>{t("Fullständig kostnad saknas för")}{cost.gaps.length}{" "}{t("ingredienser.")}</span>
+                  <span>{cost.gaps.length === 1
+                    ? (contentLanguage === "es" ? "Falta el costo de 1 ingrediente." : "Fullständig kostnad saknas för 1 ingrediens.")
+                    : `${contentLanguage === "es" ? "Falta el costo de" : "Fullständig kostnad saknas för"} ${cost.gaps.length} ${contentLanguage === "es" ? "ingredientes." : "ingredienser."}`}</span>
                 </>
               )}
             </div>
@@ -441,6 +444,7 @@ export default function CookingRecipe({
           <ul className="cooking-ingredients">
             {displayIngredientEntries(recipe.ingredients || []).map(
               ({ line, index }) => {
+                if (isPrivateIngredient(line)) return null;
                 const choice = plannedMeal?.choices?.[lineKey(line, index)];
                 const included =
                   !plannedMeal ||
@@ -461,9 +465,11 @@ export default function CookingRecipe({
                       const shown=kitchenMeasure(result.practical, selected.unit, profile, contentLanguage || "sv");
                       const quantity=selected.quantityMode === "Ingen" || selected.quantity === "" ? "" :
                         `${quantityUncertain(selected) ? "ca " : ""}${shown.amount}`;
-                      return <>{cookingIngredientLine({...selected, quantity, numericQuantity:result.practical, unit:shown.unit}, contentLanguage)}
-                        {(shown.estimated || selected.quantityReference?.estimated) && <small className="quantity-guidance"
-                          title={selected.quantityReference?.source}>{contentLanguage === "es" ? "Medida de referencia" : "Referensmått"}</small>}
+                      return <>{cookingIngredientLine({...selected, quantity, numericQuantity:result.practical, unit:shown.unit,
+                        note: contentLanguage === "es" && selected.quantityReference?.noteEs ? selected.quantityReference.noteEs : selected.note }, contentLanguage)}
+                        {selected.packageSizeUnknown && <small className="quantity-guidance">
+                          {contentLanguage === "es" ? "Tamaño del envase sin indicar." : "Förpackningsstorlek saknas."}
+                        </small>}
                         {selected.ingredientId === "40" && result.practical % 1 !== 0 &&
                           <small className="quantity-guidance">{contentLanguage === "es" ? "Bate el huevo y usa la parte indicada." : "Vispa upp ägget och använd angiven del."}</small>}</>;
                     })()}</span></label>
@@ -495,6 +501,7 @@ export default function CookingRecipe({
             <button disabled={saving || !privateName.trim()}>{t("Lägg till")}</button>
           </form>
         </details>}
+        </div>
         <div className="cooking-recipe-instructions">
           <section className="paper">
             <div className="cooking-instruction-heading">

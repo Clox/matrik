@@ -13,16 +13,21 @@ export const PUBLIC_CATALOG_VERSION = 2;
 function projectLegacyQuantities(recipe) {
   const references = culinaryRules.legacyReferences || {};
   return { ...recipe, ingredients: (recipe.ingredients || []).map(original => {
+    if (recipe.id === "M007" && original.ingredientId === "15" &&
+        original.note === "standard för familjen") original = { ...original, note: "" };
     const line = { ...original, alternatives: (original.alternatives || []).map(alt => {
       const replacement = culinaryRules.legacyPreparations?.[`${recipe.id}:${alt.ingredientId}`];
       return replacement && alt.preparation === replacement.from ? { ...alt, preparation: replacement.to } : alt;
     }) };
     const ref = references[`${recipe.id}:${line.ingredientId}`];
+    const unresolved = culinaryRules.unresolvedLegacy?.[`${recipe.id}:${line.ingredientId}`];
+    if (unresolved && line.unit === unresolved.unit && Number(line.quantity) === unresolved.quantity)
+      return { ...line, packageSizeUnknown: true };
     if (!ref || line.unit !== ref.fromUnit || Number(line.quantity) !== ref.fromAmount || isPrivateIngredient(line))
       return line;
     return { ...line, quantity: ref.amount, unit: ref.unit, scaling: "Proportionell",
-      quantityBasis: ref.basis || "net", quantityReference: { source: ref.source, estimated: ref.estimated },
-      purchaseNote: "", note: "" };
+      quantityBasis: ref.basis || "net", quantityReference: { source: ref.source, estimated: ref.estimated, noteEs: ref.noteEs },
+      purchaseNote: "", note: ref.note || "" };
   }) };
 }
 export function isPrivateIngredient(line) {

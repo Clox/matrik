@@ -1,0 +1,51 @@
+{
+  "states": 608,
+  "layouts": [
+    {
+      "label": "desktop",
+      "width": 1440,
+      "scrollWidth": 1425,
+      "sideBySide": true,
+      "contentWidth": 1073,
+      "ingredientsWidth": 474.75,
+      "instructionsWidth": 580.25
+    },
+    {
+      "label": "smal-dator",
+      "width": 1024,
+      "scrollWidth": 1009,
+      "sideBySide": false,
+      "contentWidth": 657,
+      "ingredientsWidth": 657,
+      "instructionsWidth": 657
+    },
+    {
+      "label": "surfplatta",
+      "width": 768,
+      "scrollWidth": 768,
+      "sideBySide": false,
+      "contentWidth": 724,
+      "ingredientsWidth": 724,
+      "instructionsWidth": 724
+    },
+    {
+      "label": "mobil",
+      "width": 390,
+      "scrollWidth": 390,
+      "sideBySide": false,
+      "contentWidth": 346,
+      "ingredientsWidth": 346,
+      "instructionsWidth": 346
+    },
+    {
+      "label": "liten-mobil",
+      "width": 320,
+      "scrollWidth": 320,
+      "sideBySide": false,
+      "contentWidth": 276,
+      "ingredientsWidth": 276,
+      "instructionsWidth": 276
+    }
+  ],
+  "errors": []
+}
