@@ -1,3 +1,4 @@
+import { publicCardEligible } from "../shared/public-card-choices.js";
 import RecipeThumbnail from "./RecipeThumbnail.jsx";
 import QuantityAdmin from "./QuantityAdmin.jsx";
 import { quantityRoles, roleLabels } from "../shared/practical-quantity.js";
@@ -1413,7 +1414,7 @@ function Settings({
     </div>
   );
 }
-function PublicCardSetting({ id, csrf, active }) {
+function PublicCardSetting({ id, csrf, eligible }) {
   const [selected, setSelected] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -1449,11 +1450,11 @@ function PublicCardSetting({ id, csrf, active }) {
   };
   return <div className="public-card-setting">
     <label className="checkbox-field">
-      <input type="checkbox" checked={selected === true} disabled={selected === null || busy || (!active && !selected)}
+      <input type="checkbox" checked={selected === true} disabled={selected === null || busy || (!eligible && !selected)}
         onChange={event => change(event.target.checked)} />
       {t("Visa på den publika webbplatsen")}
     </label>
-    <p>{t("Valet sparas direkt. Endast aktiva publicerade recept kan visas.")}</p>
+    <p>{t("Valet sparas direkt. Aktiva recept och de två godkända exemplen kan visas.")}</p>
     {error && <p role="alert">{error}</p>}
   </div>;
 }
@@ -3661,7 +3662,7 @@ function App() {
                     />
                   </div>
                   <PublicCardSetting key={draft.id} id={draft.id} csrf={status.csrf}
-                    active={String(catalog.recipes.find(r => r.id === draft.id)?.status || "").trim().toLowerCase() === "aktiv"} />
+                    eligible={publicCardEligible(catalog.recipes.find(r => r.id === draft.id))} />
                   <Field
                     label="Taggar, separerade med kommatecken"
                     value={draft.tags.join(", ")}

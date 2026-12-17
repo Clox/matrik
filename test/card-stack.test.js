@@ -17,17 +17,16 @@ async function showStack(ids, minimumCards) {
   });
   return { urls: elements.map(item => item.image.src), requests, visible };
 }
-test("önskad ordning är fast med M001 längst fram", async () => {
+test("M001 ligger framför M013 oavsett manifestets ordning", async () => {
   const first = await showStack(["M039", "M013", "M001", "M007"]);
   const second = await showStack(["M007", "M001", "M039", "M013"]);
   assert.equal(first.requests, 1);
   assert.equal(first.visible, true);
   assert.deepEqual(first.urls, second.urls);
-  assert.deepEqual(first.urls.map(url => Number(url.match(/0+(\d+)\.webp/)[1])), [39, 13, 1]);
+  assert.deepEqual(first.urls.map(url => Number(url.match(/0+(\d+)\.webp/)[1])), [13, 1]);
 });
-test("endast tillgängliga unika kort används och DEV kan visa två", async () => {
-  assert.equal((await showStack(["M007", "M039"])).visible, false);
-  const dev = await showStack(["M007", "M039", "M039"], 2);
-  assert.equal(dev.visible, true);
-  assert.equal(new Set(dev.urls).size, 2);
+test("ett tillgängligt kort visas i båda miljöerna", async () => {
+  assert.equal((await showStack([])).visible, false);
+  assert.equal((await showStack(["M001"])).visible, true);
+  assert.equal((await showStack(["M007", "M039", "M039"])).urls.length, 2);
 });

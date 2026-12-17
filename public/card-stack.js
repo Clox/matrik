@@ -1,5 +1,4 @@
-// The manifest contains only the currently selected, active published cards.
-// Requested positions take effect when those cards are eligible and selected.
+// The manifest contains only the cards approved for public display.
 (async () => {
   const stack = document.querySelector("[data-card-stack]");
   if (!stack) return;
@@ -8,18 +7,18 @@
     if (!response.ok) return;
     const manifest = await response.json();
     if (!Array.isArray(manifest.cards)) return;
-    const preferred = ["M001", "M013", "M039"];
-    const priority = id => preferred.includes(id) ? preferred.indexOf(id) : preferred.length;
+    const preferred = ["M001", "M013"];
     const seen = new Set();
     const cards = manifest.cards.filter(card => {
       if (!card || typeof card.id !== "string" || seen.has(card.id) ||
           !/^[a-f0-9]{64}\.webp$/.test(card.front)) return false;
       seen.add(card.id);
       return true;
-    }).sort((a, b) => priority(a.id) - priority(b.id) || a.id.localeCompare(b.id));
-    if (cards.length < (manifest.minimumCards === 2 ? 2 : 3)) return;
+    }).sort((a, b) => (preferred.includes(a.id) ? preferred.indexOf(a.id) : 2) -
+      (preferred.includes(b.id) ? preferred.indexOf(b.id) : 2) || a.id.localeCompare(b.id));
+    if (!cards.length) return;
     // The last element is painted in front.
-    const selected = cards.slice(0, 3).reverse();
+    const selected = cards.slice(0, 2).reverse();
     const cardsToShow = selected.map(card => {
       const image = document.createElement("img");
       image.src = "/card-previews/" + card.front;

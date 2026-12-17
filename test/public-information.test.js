@@ -45,3 +45,13 @@ test("public navigation never returns the app shell on failure or offline", asyn
   offline = false; missing = true;
   assert.equal((await navigate("/integritet/")).status, 404);
 });
+
+test("Om-sidan använder rätt tillbakaikon och separata inventeringsbilder", async () => {
+  for (const [dir, lang] of [["om", "sv"], ["es/om", "es"]]) {
+    const html = await fs.readFile(new URL(`../public/${dir}/index.html`, import.meta.url), "utf8");
+    assert.match(html, /class="public-return"[^>]*><svg/);
+    assert.doesNotMatch(html, /AI-genererade|generaron con IA/);
+    assert.ok(html.includes(`data-desktop-image="/demo/inventering-${lang}.webp"`));
+    assert.ok(html.includes(`data-mobile-image="/demo/inventering-mobil-${lang}.webp"`));
+  }
+});

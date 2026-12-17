@@ -45,3 +45,34 @@ test("publika kort följer redaktionellt urval och aktuell katalog", async t => 
   assert.equal(await store.asset(updated.front), null);
   assert.deepEqual(await store.setSelected("M777", false), []);
 });
+
+test("de två begärda exemplen kan visas som utkast och väljas bort", async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "matrik-about-cards-"));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const publishedDir = path.join(root, "published");
+  await fs.mkdir(path.join(publishedDir, "images"), { recursive: true });
+  const image = "a".repeat(64);
+  await sharp({ create: { width: 400, height: 600, channels: 3, background: "#aabb88" } })
+    .png().toFile(path.join(publishedDir, "images", image));
+  const recipe = { name: "Provgryta", shortName: "Provgryta", status: "Utkast", type: "Maträtt",
+    servings: 4, activeTime: 20, totalTime: 45, imageId: "image", cardRecipe: "Koka.",
+    ingredients: [{ name: "Potatis", quantity: 800, unit: "g", scaling: "Proportionell" }] };
+  const ids = ["M001", "M013", "M099"];
+  await fs.writeFile(path.join(publishedDir, "catalog.json"), JSON.stringify({
+    catalog: { recipes: ids.map(id => ({ ...recipe, id })) },
+    imageIndex: Object.fromEntries(ids.map(id => [id + ":base", { filename: image }]))
+  }));
+  const selectionFile = path.join(root, "selection.json");
+  const store = publicCardStore({ publishedDir, selectionFile, cacheDir: path.join(root, "cache") });
+  assert.deepEqual(await store.selection(), ["M001", "M013"]);
+  assert.equal(publicCardEligible({ id: "M099", status: "Utkast" }), false);
+  assert.equal(publicCardEligible({ id: "M001", status: "Arkiverad" }), false);
+  await fs.writeFile(selectionFile, JSON.stringify([]));
+  assert.deepEqual(await store.selection(), ["M001", "M013"]);
+  await store.rebuild();
+  assert.deepEqual((await store.currentManifest()).cards.map(c => c.id), ["M001", "M013"]);
+  await store.setSelected("M013", false);
+  assert.deepEqual(await store.selection(), ["M001"]);
+  assert.deepEqual((await store.currentManifest()).cards.map(c => c.id), ["M001"]);
+  await assert.rejects(store.setSelected("M099", true), { status: 422 });
+});

@@ -23,10 +23,10 @@ for (const language of ["sv", "es"]) {
   const inventoryDimensions = await sharp(inventory).metadata();
   if (inventoryDimensions.width !== 2880 || inventoryDimensions.height !== 1800)
     throw new Error("Inventeringsbildens mått stämmer inte med fångstprofilen.");
-  await sharp(inventory).extract({ left: 840, top: 420, width: 1880, height: 1000 })
+  await sharp(inventory).extract({ left: 840, top: 420, width: 1758, height: 1000 })
     .webp({ quality: 85 }).toFile(`public/demo/inventering-${language}.webp`);
   await sharp(path.join(input, "inventering-mobil.png"))
-    .extract({ left: 16, top: 510, width: 748, height: 1020 })
+    .extract({ left: 16, top: 540, width: 748, height: 990 })
     .webp({ quality: 85 }).toFile(`public/demo/inventering-mobil-${language}.webp`);
   await sharp(shopping).webp({ quality: 84 }).toFile(`public/demo/inkop-mobil-${language}.webp`);
 }

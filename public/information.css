@@ -294,7 +294,9 @@ p { margin: 0 0 1rem; }
   min-height: 36px; color: var(--muted); font-size: .94rem; font-weight: 600; text-decoration: none;
 }
 .public-return:hover { color: var(--green); text-decoration: underline; }
-.public-return span { font-size: 1.2rem; }
+.public-return svg { display: block; flex: none; }
+.public-return { gap: 7px; min-height: 44px; padding: 8px 4px; color: #355d40; font-size: 15px; font-weight: 700; border-radius: 6px; }
+.public-return:hover { background: #eaf1e7; text-decoration: none; }
 .policy-page { max-width: 760px; padding: 2rem 0 4rem; }
 .policy-page h2 { margin-top: 2.3rem; font-size: 1.4rem; }
 .policy-page .site-footer { margin-top: 2rem; }

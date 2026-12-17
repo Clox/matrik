@@ -1045,8 +1045,7 @@ app.get("/api/export/deck/:id/zip", sameOrigin, systemAdmin, (req, res) => {
 // Public assets are served only while referenced by the current published catalog and selection.
 app.get("/card-previews/manifest.json", asyncRoute(async (req, res) => {
   const { sourceStamp, ...manifest } = await publicCards.currentManifest();
-  res.set("Cache-Control", "no-cache").json({ ...manifest,
-    ...(process.env.MATRIK_ENVIRONMENT === "development" ? { minimumCards: 2 } : {}) });
+  res.set("Cache-Control", "no-cache").json(manifest);
 }));
 app.get("/card-previews/:filename", asyncRoute(async (req, res) => {
   const file = await publicCards.asset(req.params.filename);

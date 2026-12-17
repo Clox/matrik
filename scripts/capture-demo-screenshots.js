@@ -2,7 +2,6 @@ import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { demoFoodArt } from "./demo-food-art.js";
 
 // Capture the real UI using only the isolated development login. Never accepts PROD.
 const args = process.argv.slice(2);
@@ -59,17 +58,6 @@ try {
   const pending = new Map();
   socket.onmessage = event => {
     const message = JSON.parse(event.data), task = pending.get(message.id);
-    if (message.method === "Fetch.requestPaused") {
-      const { requestId, request } = message.params;
-      const id = /\/api\/recipes\/([MD]\d+)\/image/.exec(new URL(request.url).pathname)?.[1];
-      void (async () => {
-        const image = await demoFoodArt(id || "");
-        await send("Fetch.fulfillRequest", { requestId, responseCode: 200,
-          responseHeaders: [{ name: "Content-Type", value: "image/webp" }],
-          body: image.toString("base64") });
-      })().catch(() => send("Fetch.failRequest", { requestId, errorReason: "Failed" }).catch(() => {}));
-      return;
-    }
     if (!task) return;
     pending.delete(message.id);
     message.error ? task.reject(new Error(message.error.message)) : task.resolve(message.result);
@@ -106,7 +94,6 @@ try {
   await send("Network.enable");
   await send("Network.setBypassServiceWorker", { bypass: true });
   await send("Network.setCacheDisabled", { cacheDisabled: true });
-  await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/recipes/*/image*", requestStage: "Request" }] });
   await send("Page.addScriptToEvaluateOnNewDocument", { source: `localStorage.setItem("matrik.language.prelogin", ${JSON.stringify(language)})` });
   await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
   for (const cookie of cookies) {

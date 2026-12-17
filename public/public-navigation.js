@@ -1,6 +1,12 @@
 // Standalone information pages also work without the application or its API.
 // When hosted by the app, delegate navigation so its current view stays mounted.
 (() => {
+  for (const link of document.querySelectorAll("[data-desktop-image][data-mobile-image]")) {
+    const mobile = window.matchMedia("(max-width: 700px)");
+    const update = () => { link.href = mobile.matches ? link.dataset.mobileImage : link.dataset.desktopImage; };
+    update();
+    mobile.addEventListener("change", update);
+  }
   if (window.parent === window || !window.frameElement?.classList.contains("public-page-frame")) return;
   const pages = new Set(["/om/", "/integritet/", "/es/om/", "/es/integritet/", "/"]);
   const send = (path, language) => window.parent.postMessage({ type: "matrik:public-navigation", path, language }, location.origin);
