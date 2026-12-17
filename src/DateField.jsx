@@ -1,66 +1,133 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { validIsoDate } from "./date-utils.js";
+import React, { useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { CalendarDays } from "lucide-react";
+import CalendarGrid, { CalendarNavigation } from "./CalendarGrid.jsx";
+import { displayDate, monthStart, parseDate, todayKey } from "./date-calendar.js";
 
-const iso = (year, month, day) => `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+const copy = {
+  sv: { open: "Välj datum", today: "Idag", format: "ÅÅÅÅ-MM-DD", invalid: "Ange ett giltigt datum som ÅÅÅÅ-MM-DD.", range: "Datumet ligger utanför tillåtet intervall." },
+  es: { open: "Elegir fecha", today: "Hoy", format: "DD/MM/AAAA", invalid: "Introduce una fecha válida como DD/MM/AAAA.", range: "La fecha está fuera del intervalo permitido." },
+};
+const supportsPopover = () => typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype;
 
-export default function DateField({ value, onChange, language = document.documentElement.lang || "sv", required = false, disabled = false, readOnly = false, onBlur, ...props }) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(value || "");
-  const [month, setMonth] = useState(() => {
-    const now = new Date();
-    const seed = validIsoDate(value) ? value : iso(now.getFullYear(), now.getMonth() + 1, now.getDate());
-    return seed.slice(0, 7);
-  });
-  const root = useRef(null);
-  const toggle = useRef(null);
+export default function DateField({ value = "", onChange, language = document.documentElement.lang === "es" ? "es" : "sv",
+  required = false, disabled = false, readOnly = false, onBlur, min, max, ...props }) {
+  const root = useRef(null), input = useRef(null), toggle = useRef(null), popup = useRef(null);
   const calendarId = useId();
-  const canEdit = !disabled && !readOnly;
-  useEffect(() => setDraft(value || ""), [value]);
-  useEffect(() => { if (!canEdit) setOpen(false); }, [canEdit]);
-  useEffect(() => { if (open && validIsoDate(value)) setMonth(value.slice(0, 7)); }, [open, value]);
-  useEffect(() => {
-    if (!open) return;
-    const close = (event) => { if (!root.current?.contains(event.target)) setOpen(false); };
-    const escape = (event) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      setOpen(false);
-      toggle.current?.focus();
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("focusin", close);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("focusin", close);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
-  const locale = language === "es" ? "es" : "sv-SE";
-  const [year, number] = month.split("-").map(Number);
-  const first = new Date(Date.UTC(year, number - 1, 1));
-  const offset = (first.getUTCDay() + 6) % 7;
-  const days = new Date(Date.UTC(year, number, 0)).getUTCDate();
-  const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, index + 1))));
-  const monthLabel = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(first);
-  const shift = (delta) => { const next = new Date(Date.UTC(year, number - 1 + delta, 1)); setMonth(iso(next.getUTCFullYear(), next.getUTCMonth() + 1, 1).slice(0, 7)); };
-  const choose = (selected) => {
-    if (!canEdit) return;
-    onChange({ target: { value: selected } });
-    setDraft(selected);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(() => displayDate(value, language));
+  const [month, setMonth] = useState(() => monthStart(parseDate(value, "sv") || todayKey()));
+  const w = copy[language] || copy.sv, editable = !disabled && !readOnly;
+  const today = todayKey(), selected = parseDate(value, "sv");
+  const isDisabled = date => Boolean((min && date < min) || (max && date > max));
+  const valid = date => date && !isDisabled(date);
+  const close = (restore = false) => {
     setOpen(false);
-    toggle.current?.focus();
+    if (restore) toggle.current?.focus({ preventScroll: true });
   };
+  useLayoutEffect(() => {
+    setDraft(displayDate(value, language));
+    input.current?.setCustomValidity(value && !parseDate(value, "sv") ? w.invalid : value && !valid(value) ? w.range : "");
+  }, [value, language, min, max, w.invalid, w.range]);
+  useLayoutEffect(() => {
+    if (!editable && open) setOpen(false);
+  }, [editable, open]);
+  useLayoutEffect(() => {
+    if (!open || !editable || !popup.current) return;
+    const panel = popup.current;
+    const native = supportsPopover();
+    if (native) panel.showPopover();
+    const position = () => {
+      if (!root.current) return;
+      const rect = root.current.getBoundingClientRect();
+      const vv = window.visualViewport;
+      const left = vv?.offsetLeft || 0, top = vv?.offsetTop || 0;
+      const width = vv?.width || document.documentElement.clientWidth;
+      const height = vv?.height || document.documentElement.clientHeight;
+      const gap = 6, edge = 8;
+      panel.style.width = `min(22rem, ${Math.max(0, width - edge * 2)}px)`;
+      panel.style.maxHeight = `${Math.max(0, height - edge * 2)}px`;
+      const h = panel.getBoundingClientRect().height, pWidth = panel.getBoundingClientRect().width;
+      const below = top + height - rect.bottom - gap - edge;
+      const above = rect.top - top - gap - edge;
+      const y = below >= h || below >= above ? rect.bottom + gap : rect.top - gap - h;
+      panel.style.left = `${Math.max(left + edge, Math.min(rect.left, left + width - pWidth - edge))}px`;
+      panel.style.top = `${Math.max(top + edge, Math.min(y, top + height - h - edge))}px`;
+    };
+    position();
+    panel.querySelector('[data-date][tabindex="0"]')?.focus({ preventScroll: true });
+    const outside = event => {
+      if (!root.current?.contains(event.target) && !panel.contains(event.target)) setOpen(false);
+    };
+    const escape = event => {
+      if (event.key !== "Escape" || (!root.current?.contains(event.target) && !panel.contains(event.target))) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      toggle.current?.focus({ preventScroll: true });
+    };
+    const observer = new ResizeObserver(position);
+    observer.observe(panel);
+    if (root.current) observer.observe(root.current);
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    window.visualViewport?.addEventListener("resize", position);
+    window.visualViewport?.addEventListener("scroll", position);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", position);
+      window.removeEventListener("scroll", position, true);
+      window.visualViewport?.removeEventListener("resize", position);
+      window.visualViewport?.removeEventListener("scroll", position);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape, true);
+      if (native && panel.matches(":popover-open")) panel.hidePopover();
+    };
+  }, [open, editable]);
+  function choose(date) {
+    if (!editable || !valid(date)) return;
+    setDraft(displayDate(date, language));
+    input.current?.setCustomValidity("");
+    onChange({ target: { value: date } });
+    close(true);
+  }
+  function show() {
+    if (!editable) return;
+    if (open) { close(true); return; }
+    const initial = selected && valid(selected) ? selected : valid(today) ? today : min || max || today;
+    setMonth(monthStart(initial));
+    setOpen(true);
+  }
+  const target = open && editable && typeof document !== "undefined"
+    ? root.current?.closest("dialog[open]") || document.body : null;
   return <span className="date-field" ref={root}>
-    <input {...props} type="text" inputMode="numeric" placeholder="2026-12-09" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" required={required} disabled={disabled} readOnly={readOnly} value={draft} onChange={(event) => {
-      setDraft(event.target.value);
-      if (!event.target.value || validIsoDate(event.target.value)) onChange(event);
-    }} onBlur={(event) => { if (!validIsoDate(draft)) setDraft(value || ""); onBlur?.(event); }} />
-    <button ref={toggle} type="button" className="date-field-toggle" disabled={!canEdit} aria-label={language === "es" ? "Elegir fecha" : "Välj datum"} aria-expanded={open && canEdit} aria-controls={open && canEdit ? calendarId : undefined} onClick={() => setOpen(!open)}><CalendarDays size={18} aria-hidden="true" /></button>
-    {open && canEdit && <div id={calendarId} className="date-field-popover" role="group" aria-label={language === "es" ? "Calendario" : "Kalender"}>
-      <div className="date-field-month"><button type="button" onClick={() => shift(-1)} aria-label={language === "es" ? "Mes anterior" : "Föregående månad"}><ChevronLeft size={18} /></button><strong>{monthLabel}</strong><button type="button" onClick={() => shift(1)} aria-label={language === "es" ? "Mes siguiente" : "Nästa månad"}><ChevronRight size={18} /></button></div>
-      <div className="date-field-grid">{weekdays.map((day, index) => <span key={index} className="date-field-weekday">{day}</span>)}{Array.from({ length: offset }, (_, index) => <span key={`blank-${index}`} />)}{Array.from({ length: days }, (_, index) => { const date = iso(year, number, index + 1); return <button type="button" key={date} aria-label={date} aria-current={date === value ? "date" : undefined} onClick={() => choose(date)}>{index + 1}</button>; })}</div>
-    </div>}
+    <input {...props} ref={input} type="text" inputMode="text" placeholder={w.format} title={w.format}
+      autoComplete="off" required={required} disabled={disabled} readOnly={readOnly} value={draft}
+      aria-invalid={Boolean(draft && (!parseDate(draft, language) || !valid(parseDate(draft, language)))) || undefined}
+      onChange={event => {
+        const text = event.target.value, parsed = parseDate(text, language);
+        setDraft(text);
+        event.target.setCustomValidity(text && !parsed ? w.invalid : parsed && !valid(parsed) ? w.range : "");
+        if (!text || (parsed && valid(parsed))) onChange({ target: { value: parsed || "" } });
+      }}
+      onBlur={event => {
+        if (selected && ((!draft && required) || parseDate(draft, language) === selected)) setDraft(displayDate(selected, language));
+        onBlur?.(event);
+      }} />
+    <button ref={toggle} type="button" className="date-field-toggle" disabled={!editable} aria-label={w.open}
+      aria-expanded={open && editable} aria-controls={open && editable ? calendarId : undefined} onClick={show}>
+      <CalendarDays size={19} aria-hidden="true" />
+    </button>
+    {target && createPortal(<div ref={popup} id={calendarId} className="date-field-popover"
+      {...(supportsPopover() ? { popover: "manual" } : {})}>
+      <CalendarNavigation month={month} onMonthChange={setMonth} language={language} minDate={min} maxDate={max} />
+      <CalendarGrid month={month} onMonthChange={setMonth} language={language}
+        today={today} selected={selected} isDisabled={isDisabled} onSelect={choose} />
+      <div className="date-field-footer"><button type="button" disabled={!valid(today)} onClick={() => choose(today)}>{w.today}</button></div>
+    </div>, target)}
   </span>;
 }

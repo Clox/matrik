@@ -1,9 +1,11 @@
-# Datumväljaren förbättrad
+# Gemensam datumväljare
 
-Kalendern återför fokus till knappen när användaren väljer ett datum eller trycker Escape. Den stängs när fokus lämnar fältet. Inaktiverade och skrivskyddade datumfält kan inte ändras via kalenderknappen.
+Datumfältet har en sammanhållen kalenderknapp, manuell inmatning, ISO-veckor, snabbval för idag och direktval av månad och år. Dagsmarkeringar, tangentbordsfokus och hovring har egna visuella tillstånd. Datumfält och inköpskalender delar kalenderns rutnät och navigering.
 
-Ändringarna finns på den separata grenen `codex/date-field-accessibility`, baserad på `d386c0e`. Mängdmotorn och kvalitetslogiken är orörda. Kanonisk DEV och PROD ändrades inte av detta arbete.
+Inventeringen omfattar sex datumfält i planering och kostnadsintervall samt inköpskalendern. Svenska och spanska har verifierats i faktiska Matrik-flöden på dator, surfplatta och mobil.
 
-Chromium-provet passerade, inklusive datumval, Escape inuti dialog, fokus, skrivskydd och inaktivering. Testsviten gav 302 godkända och 18 överhoppade tester. Bygget lyckades med en varning om stora JavaScript-paket. Webbläsarprovet kördes i en isolerad testvy med Matrik-stilar.
+Den vanliga testsviten gav 306 godkända och 18 överhoppade. Samma 18 hoppades över före ändringen. 17 kräver isolerad PostgreSQL och ett kräver en angiven katalogfil. Fullständig databastestning gav 323 godkända och ett separat katalogprov passerade också. Bygget och Chromium-proven passerade. Safari och fysiska enheter har inte verifierats.
 
-[Granskningsunderlag](.) · [Dator](01-dator.png) · [Mobil](02-mobil.png)
+Mängdmotorn och dess kvalitetskontroller har lämnats orörda av datumändringarna. PROD har inte ändrats.
+
+[Verifiering](VERIFIERING.md) · [Dator](01-dator.png) · [Surfplatta](02-surfplatta.png) · [Mobil](03-mobil.png)

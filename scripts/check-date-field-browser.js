@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { createServer } from "vite";
@@ -33,26 +33,18 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/__date-field-test`);
   const toggle = page.getByRole("button", { name: "Välj datum" });
-  const calendar = page.getByRole("group", { name: "Kalender" });
+  const calendar = page.locator(".date-field-popover");
   await toggle.focus();
   await page.keyboard.press("Enter");
   await calendar.waitFor();
   assert.equal(await toggle.getAttribute("aria-expanded"), "true");
-  await page.getByRole("button", { name: "2026-12-18" }).focus();
-  if (process.env.MATRIK_DATE_FIELD_SCREENSHOTS) {
-    const output = process.env.MATRIK_DATE_FIELD_SCREENSHOTS;
-    await mkdir(output, { recursive: true });
-    await page.screenshot({ path: path.join(output, "01-dator.png") });
-    await page.setViewportSize({ width: 390, height: 800 });
-    await page.screenshot({ path: path.join(output, "02-mobil.png") });
-    await page.setViewportSize({ width: 1280, height: 800 });
-  }
+  await page.locator('[data-date="2026-12-18"]').focus();
   await page.keyboard.press("Escape");
   assert.equal(await calendar.count(), 0);
   assert.equal(await toggle.evaluate(el => el === document.activeElement), true);
   await page.keyboard.press("Space");
   await page.getByRole("button", { name: "Nästa månad" }).click();
-  await page.getByRole("button", { name: "2027-01-03" }).click();
+  await page.locator('[data-date="2027-01-03"]').click();
   assert.equal(await page.locator("#value").textContent(), "2027-01-03");
   assert.equal(await toggle.evaluate(el => el === document.activeElement), true);
   await page.locator("#disable").click();
@@ -72,10 +64,10 @@ try {
   await page.locator("#open-dialog").click();
   const dialog = page.locator("dialog[open]");
   await dialog.getByRole("button", { name: "Välj datum" }).click();
-  await dialog.getByRole("button", { name: "2026-12-18" }).focus();
+  await page.locator('[data-date="2026-12-18"]').focus();
   await page.keyboard.press("Escape");
   assert.equal(await dialog.count(), 1);
-  assert.equal(await dialog.getByRole("group", { name: "Kalender" }).count(), 0);
+  assert.equal(await page.locator(".date-field-popover").count(), 0);
   await dialog.getByRole("button", { name: "Stäng dialog" }).click();
   assert.deepEqual(errors, []);
   console.log("Datumväljaren verifierad i Chromium.");
