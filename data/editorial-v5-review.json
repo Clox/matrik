@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "baseline": "b8d04536ea1c1eda6f581624367a6487f1858271",
+  "defaultUnits": {
+    "7": "msk",
+    "8": "tsk",
+    "9": "tsk",
+    "140": "msk",
+    "141": "g",
+    "142": "g",
+    "143": "g",
+    "144": "g",
+    "145": "g",
+    "146": "g",
+    "147": "g",
+    "148": "g",
+    "149": "g",
+    "150": "g",
+    "151": "g",
+    "152": "g",
+    "153": "g",
+    "154": "g"
+  },
+  "recipes": [
+    {
+      "recipe": "M014",
+      "ingredient": "47",
+      "before": {
+        "quantity": 55,
+        "unit": "g"
+      },
+      "after": {
+        "quantity": 50,
+        "unit": "g",
+        "quantityRole": "fat"
+      },
+      "reason": "Smöret ingår i redningen. 50 g ger ett lättvägt rouxmått till 0,75 dl mjöl och 6 dl mjölk. Instruktionerna uppdateras samtidigt."
+    },
+    {
+      "recipe": "M034",
+      "ingredient": "98",
+      "before": {
+        "quantity": 2,
+        "unit": "burkar",
+        "packageSize": "400 ml per burk",
+        "scaling": "Hela enheter",
+        "purchaseUnit": "",
+        "purchaseNote": ""
+      },
+      "after": {
+        "quantity": 8,
+        "unit": "dl",
+        "packageSize": "400 ml",
+        "scaling": "Proportionell",
+        "purchaseUnit": "burk",
+        "purchaseNote": "Befintlig receptreferens är 400 ml per burk. Kontrollera aktuell förpackning vid köp."
+      },
+      "reason": "Två burkar à 400 ml anges i befintlig receptpost. 8 dl är receptmängden, 400 ml är endast receptets förpackningsreferens."
+    },
+    {
+      "recipe": "M058",
+      "ingredient": "36",
+      "before": {
+        "quantity": 0.5,
+        "unit": "st",
+        "scaling": "Hela enheter"
+      },
+      "after": {
+        "quantity": 0.5,
+        "unit": "st",
+        "scaling": "Proportionell"
+      },
+      "reason": "Receptet använder en delbar halv citron. Hela frukter hör till inköpet."
+    },
+    {
+      "recipe": "D013",
+      "ingredient": "36",
+      "before": {
+        "quantity": 0.5,
+        "unit": "st",
+        "scaling": "Hela enheter"
+      },
+      "after": {
+        "quantity": 0.5,
+        "unit": "st",
+        "scaling": "Proportionell"
+      },
+      "reason": "Receptet använder en delbar halv citron. Hela frukter hör till inköpet."
+    },
+    {
+      "recipe": "D014",
+      "ingredient": "36",
+      "before": {
+        "quantity": 0.5,
+        "unit": "st",
+        "scaling": "Hela enheter"
+      },
+      "after": {
+        "quantity": 0.5,
+        "unit": "st",
+        "scaling": "Proportionell"
+      },
+      "reason": "Receptet använder en delbar halv citron. Hela frukter hör till inköpet."
+    },
+    {
+      "recipe": "D015",
+      "ingredient": "36",
+      "before": {
+        "quantity": 0.5,
+        "unit": "st",
+        "scaling": "Hela enheter"
+      },
+      "after": {
+        "quantity": 0.5,
+        "unit": "st",
+        "scaling": "Proportionell"
+      },
+      "reason": "Receptet använder en delbar halv citron. Hela frukter hör till inköpet."
+    },
+    {
+      "recipe": "M013",
+      "ingredient": "19",
+      "before": {
+        "quantity": 0.5,
+        "unit": "st",
+        "packageSize": "1 st",
+        "purchaseUnit": ""
+      },
+      "after": {
+        "quantity": 0.5,
+        "unit": "st",
+        "packageSize": "",
+        "purchaseUnit": "st"
+      },
+      "reason": "En hel lök är inköpsenhet, inte en dokumenterad förpackningsstorlek."
+    },
+    {
+      "recipe": "M038",
+      "ingredient": "3",
+      "before": {
+        "quantity": 0.5,
+        "unit": "st",
+        "packageSize": "1 st",
+        "purchaseUnit": ""
+      },
+      "after": {
+        "quantity": 0.5,
+        "unit": "st",
+        "packageSize": "",
+        "purchaseUnit": "st"
+      },
+      "reason": "En hel lök är inköpsenhet, inte en dokumenterad förpackningsstorlek."
+    },
+    {
+      "recipe": "M006",
+      "ingredient": "42",
+      "before": {
+        "scaling": "Hela enheter"
+      },
+      "after": {
+        "scaling": "Proportionell"
+      },
+      "reason": "Innehållet kan delas i receptet. Hela förpackningar avrundas vid inköp; okänd storlek kräver separat underlag."
+    },
+    {
+      "recipe": "M007",
+      "ingredient": "18",
+      "before": {
+        "scaling": "Hela enheter"
+      },
+      "after": {
+        "scaling": "Proportionell"
+      },
+      "reason": "Innehållet kan delas i receptet. Hela förpackningar avrundas vid inköp; okänd storlek kräver separat underlag."
+    }
+  ],
+  "textChanges": [
+    {
+      "recipe": "M014",
+      "fields": [
+        "recipe",
+        "cardRecipe"
+      ],
+      "from": "55 g",
+      "to": "50 g"
+    }
+  ]
+}

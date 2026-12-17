@@ -99,3 +99,20 @@ Beslut och motiv kommer från [omgång 1](granskning-mangder-2026-12-17/ARKITEKT
 Kör `node scripts/compare-quantity-versions.js --catalog ABSOLUT_FIL --baseline FULL_SHA --output PRIVAT_KATALOG` från en ren revision. Verktyget läser katalogen utan att skriva till den och använder den offentliga projektionen. Underlaget anger båda revisionerna och katalogens hash. Det innehåller radresultat för 1–12, 24, 50 och 100 portioner, referensfall och katalogens kvalitetsvarningar. Förvara resultatet privat. Enkelhetsklassningen är en indikator och kulinarisk förbättring kräver redaktionell bedömning.
 
 Strukturellt ogiltiga roller är fel. Varningar om grundmått, portionsserier och proportioner kräver granskning. Ett godkänt kvalitetsundantag behöver skäl och ett aktuellt fingeravtryck. Känsliga proportioner och fria instruktioners innebörd behöver fortfarande bedömas av en människa. Kör oberoende referensfall och portionsserier när rangordning eller toleranser ändras.
+
+
+### Redaktionell korrigering av en importerad DEV-katalog
+
+V5:s redaktionella granskning finns i `data/editorial-v5-review.json`. Planen innehåller källvärden, ändringar och motiv. Den gäller den granskade katalogen och kan användas igen när en import återställer äldre värden. Ändrade källvärden stoppar tillämpningen för ny bedömning. En ny katalog ska alltid granskas innan planen används.
+
+Kör `node scripts/apply-editorial-review.js --input ABSOLUT_KATALOGFIL` för kontroll. Från ren, aktiv kanonisk DEV kan `node scripts/apply-editorial-review.js --apply-dev` tillämpa planen på den lokala publicerade DEV-kopian. En privat kopia av föregående katalog och manifest sparas utanför den publicerade katalogen. Kontrollera katalogen och de båda språken efteråt. Verktyget ändrar inga Google Sheets eller produktionsdata. Redaktionell källa måste uppdateras separat genom ordinarie behörigt arbetsflöde för att ändringarna ska överleva en ny extern publicering.
+
+Vid ny granskning ska varje varning klassas som grundrecept, ingrediensregister, generell motorlogik, motiverad precision eller behov av underlag. Kontrollera särskilt salt, jäsmedel och bindning i bakning. V5 kan behålla exakta men svårmätta saltvärden när både absoluta och relativa gränser inte medger en enklare mängd. Granska detta som en känd begränsning innan toleranser ändras. Testa källskydd, upprepad tillämpning, översättningar, instruktionsreferenser och inköpsutfall vid nya korrigeringar.
+
+### Redaktionell slutgranskning med version 5
+
+Bedöm grundreceptet före skalningen. En naturlig grundmängd behöver ingen ändring bara för att kontrollen föreslår ett annat mått. Exempelvis kan 2½ msk mjöl vara lämpligt i en redning. Vid 120 g ost kan vikt vara mer användbar än antal skivor. För skivor bacon är antal däremot användbart när vikten per skiva saknar underlag.
+
+Dokumentera receptspecifika roller när råvarans funktion kräver det. I M049 följer buljongtärningarna vattenmängden och kan delas. I M007 följer tacokryddans gram färsmängden. Dessa beslut finns i `data/quantity-v5.json` och har regressionstester. Förpackningsreferenser beskriver en vald produkt och ska inte antas gälla andra produkter.
+
+Vid svårmätta saltvärden som 1,313 tsk efter skalning ska redaktionen granska smak och proportioner. V5 kan behålla det exakta värdet när ingen kandidat ryms inom toleranserna. Ändra inte de generella gränserna för ett enskilt fall. Ett eventuellt systematiskt problem kräver separat beslut och regressionstester.

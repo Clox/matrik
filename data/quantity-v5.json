@@ -290,6 +290,26 @@
     }
   },
   "ingredientRoles": {},
-  "roleOverrides": {},
-  "ratioGroups": {}
+  "roleOverrides": {
+    "M049:163": {
+      "role": "precise",
+      "reason": "Buljongtärningarna styr sältan i förhållande till vattenmängden. Dela tärningen när portionerna kräver det."
+    },
+    "M007:14": {
+      "role": "precise",
+      "reason": "Tacokryddan följer färsmängden i detta recept. Bevara kryddstyrkan vid större satser."
+    }
+  },
+  "ratioGroups": {
+    "M049": [
+      {
+        "ids": [
+          "163",
+          "119"
+        ],
+        "tolerance": 0.04,
+        "label": "buljongtärningar och vatten"
+      }
+    ]
+  }
 }
