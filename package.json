@@ -48,7 +48,8 @@
     "format": "prettier --write server shared src test vite.config.js",
     "test:backup": "python3 -m unittest discover -s test -p \"test_backup*.py\" && python3 scripts/backup-local-runner.py --check-policy",
     "release:verify": "node scripts/verify-release.js",
-    "prod:reconcile": "node scripts/production-action.js reconcile"
+    "prod:reconcile": "node scripts/production-action.js reconcile",
+    "test:date-field-browser": "node scripts/check-date-field-browser.js"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",
