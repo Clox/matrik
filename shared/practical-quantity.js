@@ -55,6 +55,9 @@ export function rankQuantity(exact, family, role, model) {
   const values = new Map();
   function add(value, cost, step) {
     value = tidy(value);
+    const candidateStep = budget.candidateStep?.[f];
+    if (step !== null && candidateStep &&
+        Math.abs(value / candidateStep - Math.round(value / candidateStep)) > epsilon) return;
     const normalRelative = value > exact ? budget.overRelative ?? budget.relative : budget.underRelative ?? budget.relative;
     const relative = exact <= (budget.tinyBelow || 0) ? budget.tinyRelative ?? normalRelative : normalRelative;
     const absolute = (value > exact ? budget.overAbsolute : budget.underAbsolute)?.[f] ?? budget.absolute[f] ?? 0;

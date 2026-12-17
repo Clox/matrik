@@ -1,3 +1,7 @@
+import { checkChangedCatalog } from "../shared/recipe-quality.js";
+import { publicCatalog } from "../shared/catalog-privacy.js";
+import { reconcileEditorialImport } from "../shared/editorial-review.js";
+import editorialPlan from "../data/editorial-v5-review.json" with { type: "json" };
 import fs from "node:fs/promises";
 import fss from "node:fs";
 import path from "node:path";
@@ -67,7 +71,13 @@ if (remote) {
   incoming = { catalog: await fetchCatalog(), imageIndex: null, publishedAt: new Date().toISOString() };
 } else incoming = JSON.parse(await fs.readFile(path.join(sourcePublished, "catalog.json"), "utf8"));
 const sourceManifest = remote ? null : await readJson(path.join(sourcePublished,"manifest.json"));
-const catalog = incoming.catalog;
+const sourceCatalog = incoming.catalog;
+const { catalog, changedRecipes } = reconcileEditorialImport(sourceCatalog, editorialPlan);
+for (const recipe of catalog.recipes) {
+  if (!changedRecipes.includes(recipe.id)) continue;
+  const { revision, ...content } = recipe;
+  recipe.revision = sha(Buffer.from(JSON.stringify(content))).slice(0, 20);
+}
 if (!Array.isArray(catalog?.recipes) || !Array.isArray(catalog?.ingredientOptions) || catalog.recipes.length > 10000)
   throw new Error("Källan har inte ett giltigt publicerat katalogformat.");
 const ids = new Set();
@@ -82,9 +92,12 @@ const imageKeys = remote
     ])
   : Object.keys(incoming.imageIndex || {});
 if (new Set(imageKeys).size !== imageKeys.length || imageKeys.length > 20000) throw new Error("Ogiltigt bildindex.");
-const catalogDigest = sha(Buffer.from(JSON.stringify(catalog)));
+const catalogDigest = sha(Buffer.from(JSON.stringify(sourceCatalog)));
 if (sourceManifest?.catalogSha256 && sourceManifest.catalogSha256 !== catalogDigest)
   throw new Error("Källkatalogens kontrollsumma avviker.");
+const issues = checkChangedCatalog(publicCatalog(catalog), previous?.catalog);
+const errors = issues.filter(issue => issue.severity === "error");
+if (errors.length) throw new Error("Katalogen behöver rättas före import. " + errors.slice(0, 5).map(i => i.message).join(" "));
 // Completed downloads survive a failed update. Cache entries contain no credentials.
 await fs.mkdir(path.join(cacheDir, "objects"), { recursive:true, mode:0o700 });
 const cacheFile = path.join(cacheDir, "index.json");
@@ -170,6 +183,7 @@ try {
     throw new Error("Källkatalogen ändrades under hämtningen. Kör uppdateringen igen.");
   const output = { catalog, imageIndex: index, publishedAt: incoming.publishedAt || new Date().toISOString() };
   const manifest = { formatVersion: 1, source, importedAt: new Date().toISOString(), catalogSha256: sha(Buffer.from(JSON.stringify(catalog))),
+    qualityWarnings: issues.filter(i => i.severity === "warning").length,
     recipes: catalog.recipes.length, ingredients: catalog.ingredientOptions.length,
     imageReferences: imageKeys.length, imageFiles: Object.keys(checksums).length, images: checksums,
     missingEditorialData: editorialSource ? [] : ["råa Sheet-rader och formler", "tryckprofiler och kortbeskärningar", "Drive-original utanför publicerad katalog"] };

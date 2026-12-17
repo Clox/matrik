@@ -109,10 +109,15 @@ export function checkRecipe(recipe, options = {}) {
       // Independent checks of source quantities do not silently rewrite the base recipe.
       const base = Number(l.quantity) * unit.factor;
       const family = unit.family;
-      if ((family === "mass" && base >= 100 && base < 2000 && base % 5 === 0 && base % 25 !== 0 &&
-          ["main","produce","side"].includes(role.role)) ||
-          (family === "volume" && base >= 25 && base < 1000 && Math.abs(base / 2.5 - Math.round(base / 2.5)) < 1e-8 &&
-            Math.abs(base / 5 - Math.round(base / 5)) > 1e-8))
+      // Whole grams and natural spoon fractions are easy to measure. A
+      // multiple of five grams alone is not evidence of an awkward amount.
+      const fractionalMainWeight = family === "mass" && base >= 100 && base < 2000 &&
+        Math.abs(base - Math.round(base)) > 1e-8 && ["main","produce","side"].includes(role.role);
+      const awkwardVolume = family === "volume" && base >= 25 && base < 1000 &&
+        Math.abs(base / 2.5 - Math.round(base / 2.5)) < 1e-8 &&
+        Math.abs(base / 5 - Math.round(base / 5)) > 1e-8 &&
+        !["msk","tsk","krm"].includes(String(l.unit).toLowerCase());
+      if (fractionalMainWeight || awkwardVolume)
         add("base-measure", "warning", "Granska om grundmängden kan anges med ett enklare köksmått.", d);
       if (role.source === "conservative" && l.quantityRole)
         add("role-context", "warning", "Granska ingrediensens kulinariska roll.", d);

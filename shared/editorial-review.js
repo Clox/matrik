@@ -43,3 +43,16 @@ export function applyEditorialReview(input, plan) {
   }
   return { catalog, changes, changedRecipes: [...changedRecipes] };
 }
+
+// Reapply reviewed changes before a DEV import or publication. Missing records
+// may be absent from a partial catalogue. Changed source fields stop the import.
+export function reconcileEditorialImport(input, plan) {
+  const recipes = new Set((input.recipes || []).map(r => r.id));
+  const ingredients = new Set((input.ingredientOptions || []).map(i => String(i.id)));
+  return applyEditorialReview(input, {
+    ...plan,
+    defaultUnits: Object.fromEntries(Object.entries(plan.defaultUnits).filter(([id]) => ingredients.has(id))),
+    recipes: plan.recipes.filter(e => recipes.has(e.recipe)),
+    textChanges: plan.textChanges.filter(e => recipes.has(e.recipe)),
+  });
+}

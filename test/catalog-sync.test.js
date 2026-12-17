@@ -26,13 +26,14 @@ test("autentiserad kataloguppdatering återupptar bilder och bevarar tidigare ka
   const initialName = sha(initial);
   await fs.mkdir(path.join(fixture,"images"), { recursive:true });
   await fs.writeFile(path.join(fixture,"images",initialName),initial);
-  const oldCatalog = { recipes:[{id:"M001",imageId:"old"}], ingredientOptions:[] };
+  const validRecipe = id => ({id, name:"Test " + id, servings:4, ingredients:[{ingredientId:"1",name:"Salt",quantity:1,unit:"tsk"}], imageId:id});
+  const oldCatalog = { recipes:[{...validRecipe("M001"),imageId:"old"}], ingredientOptions:[] };
   await fs.writeFile(path.join(fixture,"catalog.json"),JSON.stringify({catalog:oldCatalog,imageIndex:{"M001:base":{filename:initialName,mimeType:"image/png",etag:initialName}}}));
   try {
     assert.equal((await command(home,fixture)).code,0);
     const before = await fs.readFile(path.join(home,"published/catalog.json"));
     const images = { M001:initial, M002:Buffer.from("new-image-2"), M003:Buffer.from("new-image-3") };
-    const catalog = { recipes:Object.keys(images).map(id => ({id,imageId:id})), ingredientOptions:[] };
+    const catalog = { recipes:Object.keys(images).map(validRecipe), ingredientOptions:[] };
     let fail = true;
     const transferred = { M001:0, M002:0, M003:0 };
     const checked = { M001:0, M002:0, M003:0 };

@@ -1,3 +1,5 @@
+import { reconcileEditorialImport } from "../shared/editorial-review.js";
+import editorialPlan from "../data/editorial-v5-review.json" with { type: "json" };
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -25,7 +27,9 @@ export async function readPublishedCatalog() {
 
 export async function publishCatalog({ imageRecipeIds = null } = {}) {
   const auth = authClient();
-  const source = withRevisions(await loadCatalog(auth));
+  const loaded = await loadCatalog(auth);
+  const source = withRevisions(process.env.MATRIK_ENVIRONMENT === "development"
+    ? reconcileEditorialImport(loaded, editorialPlan).catalog : loaded);
   const { config } = await readQuantityConfig();
   const prior = await readPublishedCatalog().catch(error => {
     if (error.status === 503) return null;

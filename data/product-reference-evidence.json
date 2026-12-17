@@ -1,0 +1,92 @@
+[
+  {
+    "packageId": "pizza-monte-castello-600",
+    "product": "Monte Castello Pizzakit",
+    "source": "https://www.mathem.se/se/products/7956-monte-castello-pizzakit/",
+    "observedAt": "2026-12-17",
+    "priceEstimateSEK": 26.5,
+    "priceBasis": "package",
+    "priceStatus": "Återförsäljarens visade pris vid sökning; kan vara cachat och varierar",
+    "note": "600 g totalt, 400 g deg och 200 g sås"
+  },
+  {
+    "packageId": "chips-santa-maria-185",
+    "product": "Santa Maria Nacho Chips",
+    "source": "https://www.mathem.se/se/products/12125-santa-maria-nacho-chips/",
+    "observedAt": "2026-12-17",
+    "priceEstimateSEK": 12.2,
+    "priceBasis": "package",
+    "priceStatus": "Återförsäljarens visade pris vid sökning; kan vara cachat och varierar",
+    "note": "185 g påse"
+  },
+  {
+    "packageId": "fries-felix-900",
+    "product": "Felix Pommes Frites Fryst",
+    "source": "https://www.mathem.se/se/products/7822-felix-pommes-frites-fryst/",
+    "observedAt": "2026-12-17",
+    "priceEstimateSEK": 32.65,
+    "priceBasis": "package",
+    "priceStatus": "Återförsäljarens visade pris vid sökning; kan vara cachat och varierar",
+    "note": "900 g fryst; slut hos leverantör på sidan"
+  },
+  {
+    "packageId": "kidney-garant-380",
+    "product": "Garant Kidneybönor",
+    "source": "https://www.mathem.se/se/products/3653-garant-kidneybonor/",
+    "observedAt": "2026-12-17",
+    "priceEstimateSEK": 11.5,
+    "priceBasis": "package",
+    "priceStatus": "Återförsäljarens visade pris vid sökning; kan vara cachat och varierar",
+    "note": "380 g totalt, 230 g avrunnet; kampanjpris"
+  },
+  {
+    "packageId": "chickpea-garant-380",
+    "product": "Garant Kikärtor",
+    "source": "https://www.mathem.se/se/products/4581-garant-kikartor/",
+    "observedAt": "2026-12-17",
+    "priceEstimateSEK": 10.88,
+    "priceBasis": "package",
+    "priceStatus": "Återförsäljarens visade pris vid sökning; kan vara cachat och varierar",
+    "note": "380 g totalt, 230 g avrunnet"
+  },
+  {
+    "packageId": "chickpea-eldorado-400",
+    "product": "Eldorado Kikärtor",
+    "source": "https://www.mathem.se/se/products/7506-eldorado-kikartor/",
+    "observedAt": "2026-12-17",
+    "priceEstimateSEK": 10.95,
+    "priceBasis": "package",
+    "priceStatus": "Återförsäljarens visade pris vid sökning; kan vara cachat och varierar",
+    "note": "400 g totalt, 240 g avrunnet"
+  },
+  {
+    "packageId": "pineapple-eldorado-567",
+    "product": "Eldorado Ananas Bitar",
+    "source": "https://www.mathem.se/se/products/5387-eldorado-ananas-bitar/",
+    "observedAt": "2026-12-17",
+    "priceEstimateSEK": 28.5,
+    "priceBasis": "package",
+    "priceStatus": "Återförsäljarens visade pris vid sökning; kan vara cachat och varierar",
+    "note": "567 g totalt, 340 g avrunnet"
+  },
+  {
+    "packageId": "curry-spicefield-480",
+    "product": "Spicefield Sås Mild Curry",
+    "source": "https://www.mathem.se/se/products/6890-spicefield-sas-mild-curry/",
+    "observedAt": "2026-12-17",
+    "priceEstimateSEK": 26.5,
+    "priceBasis": "package",
+    "priceStatus": "Återförsäljarens visade pris vid sökning; kan vara cachat och varierar",
+    "note": "480 g färdig sås"
+  },
+  {
+    "packageId": "tacosauce-garant-230",
+    "product": "Garant Tacosås Mild",
+    "source": "https://www.mathem.se/se/products/7582-garant-tacosas-mild/",
+    "observedAt": "2026-12-17",
+    "priceEstimateSEK": 11.9,
+    "priceBasis": "package",
+    "priceStatus": "Återförsäljarens visade pris vid sökning; kan vara cachat och varierar",
+    "note": "230 g, ingen densitet angiven"
+  }
+]

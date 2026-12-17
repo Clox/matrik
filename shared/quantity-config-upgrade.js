@@ -4,6 +4,25 @@ import previousCulinaryPolicies from "../data/quantity-v3-culinary-policies.json
 
 // Keep saved administrator changes while adopting defaults for untouched fields.
 export function upgradeQuantityConfig(saved, defaults) {
+  const result = upgradeLegacyQuantityConfig(saved, defaults);
+  if (!result || result.version !== 4 || result.qualityStandardRevision !== 1) return result;
+  const upgraded = structuredClone(result);
+  const salt = upgraded.practicalModel?.roles?.salt;
+  // Adopt the new directional allowance only for the untouched V5 default.
+  if (salt && salt.relative === 0.05 && salt.absolute?.volume === 0.25 &&
+      salt.overRelative === 0.03 && !salt.overAbsolute) {
+    salt.absolute.volume = defaults.practicalModel.roles.salt.absolute.volume;
+    salt.overAbsolute = structuredClone(defaults.practicalModel.roles.salt.overAbsolute);
+    salt.candidateStep = structuredClone(defaults.practicalModel.roles.salt.candidateStep);
+  }
+  for (const pkg of defaults.culinary?.packages || []) {
+    if (pkg.kind === "product" && !upgraded.culinary?.packages?.some(p => p.id === pkg.id))
+      upgraded.culinary?.packages?.push(structuredClone(pkg));
+  }
+  upgraded.qualityStandardRevision = defaults.qualityStandardRevision;
+  return upgraded;
+}
+function upgradeLegacyQuantityConfig(saved, defaults) {
   if (saved?.version === 4 && saved.qualityStandardRevision && !saved.practicalModel) {
     return { ...structuredClone(saved), practicalModel: structuredClone(defaults.practicalModel) };
   }

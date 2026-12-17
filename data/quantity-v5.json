@@ -201,10 +201,16 @@
       "relative": 0.05,
       "absolute": {
         "mass": 1,
-        "volume": 0.25,
+        "volume": 0.625,
         "count": 0
       },
-      "overRelative": 0.03
+      "candidateStep": { "volume": 1.25 },
+      "overRelative": 0.03,
+      "overAbsolute": {
+        "mass": 1,
+        "volume": 0.25,
+        "count": 0
+      }
     },
     "liquid": {
       "relative": 0.12,

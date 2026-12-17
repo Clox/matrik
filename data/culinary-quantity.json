@@ -1731,6 +1731,96 @@
       "drainedG": null,
       "kind": "product",
       "source": "https://assets.ctfassets.net/mmj89upnmd9d/6Y6z0T1wRzRhn2cXjZaubt/d65b8ff8a293f04b0e00e723f25e097b/Santa_Maria_Sortimentskatalog_SE_2024.pdf#page=8"
+    },
+    {
+      "id": "pizza-monte-castello-600",
+      "ingredientId": "42",
+      "market": "sv-SE",
+      "productId": "pizza-monte-castello-600",
+      "netG": 600,
+      "drainedG": null,
+      "kind": "product",
+      "source": "https://www.mathem.se/se/products/7956-monte-castello-pizzakit/"
+    },
+    {
+      "id": "chips-santa-maria-185",
+      "ingredientId": "18",
+      "market": "sv-SE",
+      "productId": "chips-santa-maria-185",
+      "netG": 185,
+      "drainedG": null,
+      "kind": "product",
+      "source": "https://www.mathem.se/se/products/12125-santa-maria-nacho-chips/"
+    },
+    {
+      "id": "fries-felix-900",
+      "ingredientId": "57",
+      "market": "sv-SE",
+      "productId": "fries-felix-900",
+      "netG": 900,
+      "drainedG": null,
+      "kind": "product",
+      "source": "https://www.mathem.se/se/products/7822-felix-pommes-frites-fryst/"
+    },
+    {
+      "id": "kidney-garant-380",
+      "ingredientId": "92",
+      "market": "sv-SE",
+      "productId": "kidney-garant-380",
+      "netG": 380,
+      "drainedG": 230,
+      "kind": "product",
+      "source": "https://www.mathem.se/se/products/3653-garant-kidneybonor/"
+    },
+    {
+      "id": "chickpea-garant-380",
+      "ingredientId": "105",
+      "market": "sv-SE",
+      "productId": "chickpea-garant-380",
+      "netG": 380,
+      "drainedG": 230,
+      "kind": "product",
+      "source": "https://www.mathem.se/se/products/4581-garant-kikartor/"
+    },
+    {
+      "id": "chickpea-eldorado-400",
+      "ingredientId": "105",
+      "market": "sv-SE",
+      "productId": "chickpea-eldorado-400",
+      "netG": 400,
+      "drainedG": 240,
+      "kind": "product",
+      "source": "https://www.mathem.se/se/products/7506-eldorado-kikartor/"
+    },
+    {
+      "id": "pineapple-eldorado-567",
+      "ingredientId": "100",
+      "market": "sv-SE",
+      "productId": "pineapple-eldorado-567",
+      "netG": 567,
+      "drainedG": 340,
+      "kind": "product",
+      "source": "https://www.mathem.se/se/products/5387-eldorado-ananas-bitar/"
+    },
+    {
+      "id": "curry-spicefield-480",
+      "ingredientId": "30",
+      "market": "sv-SE",
+      "productId": "curry-spicefield-480",
+      "netG": 480,
+      "drainedG": null,
+      "kind": "product",
+      "source": "https://www.mathem.se/se/products/6890-spicefield-sas-mild-curry/"
+    },
+    {
+      "id": "tacosauce-garant-230",
+      "ingredientId": "17",
+      "market": "sv-SE",
+      "productId": "tacosauce-garant-230",
+      "netG": 230,
+      "drainedG": null,
+      "kind": "product",
+      "source": "https://www.mathem.se/se/products/7582-garant-tacosas-mild/"
     }
   ],
   "legacyReferences": {

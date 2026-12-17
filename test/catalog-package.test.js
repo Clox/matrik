@@ -19,7 +19,7 @@ test("komplett redaktionellt paket exporteras, verifieras och importeras utan pr
     const image = Buffer.from("published-image");
     const name = sha(image);
     await fs.writeFile(path.join(published,"images",name),image);
-    await fs.writeFile(path.join(published,"catalog.json"),JSON.stringify({catalog:{recipes:[{id:"M001",imageId:"x"}],ingredientOptions:[]},imageIndex:{"M001:base":{filename:name,mimeType:"image/png",etag:name}}}));
+    await fs.writeFile(path.join(published,"catalog.json"),JSON.stringify({catalog:{recipes:[{id:"M001",name:"Testrätt",servings:4,ingredients:[{ingredientId:"1",name:"Salt",quantity:1,unit:"tsk"}],imageId:"x"}],ingredientOptions:[]},imageIndex:{"M001:base":{filename:name,mimeType:"image/png",etag:name}}}));
     const workbook = Buffer.from("PK synthetic workbook for integrity test");
     const original = Buffer.from("editorial-original");
     await fs.writeFile(path.join(editorial,"recipes.xlsx"),workbook);

@@ -38,7 +38,7 @@ test("äldre sparade profiler uppgraderas med bevarade ändringar", () => {
   const updated = upgradeQuantityConfig(old, defaultQuantityConfig);
   assert.equal(updated.profiles.weight.step, 7);
   assert.equal(updated.version, 4);
-  assert.equal(updated.qualityStandardRevision, 1);
+  assert.equal(updated.qualityStandardRevision, defaultQuantityConfig.qualityStandardRevision);
   assert.deepEqual(upgradeQuantityConfig(updated, defaultQuantityConfig), updated);
 });
 test("ris använder endast godkända ingrediensspecifika volymfaktorer", () => {
