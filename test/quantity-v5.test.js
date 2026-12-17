@@ -47,6 +47,9 @@ test("roll per användning, fasta mängder och bevarade grundrecept", () => {
   const p=profileFor({ingredientId:"8",quantity:5,unit:"krm"});
   assert.equal(formatKitchenQuantity(5,"krm",p),"1 tsk");
   assert.equal(formatKitchenQuantity(4,"krm",p),"4 krm");
+  assert.equal(formatKitchenQuantity(3.75,"krm",p),"¾ tsk");
+  assert.equal(formatKitchenQuantity(2.5,"krm",p),"½ tsk");
+  assert.equal(formatKitchenQuantity(1.25,"krm",p),"¼ tsk");
 });
 test("samband väger samman kandidater och håller sig inom budget", () => {
   const rows={a:{exact:100,candidates:[{value:110,score:0},{value:100,score:3}]},

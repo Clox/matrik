@@ -521,8 +521,14 @@ export function kitchenMeasure(amount, unit, profile, language = "sv") {
   }
   if (measure(unit).family === "volume" && base > 0 && base < 5 &&
       culinary?.modelVersion === 5 && culinary?.policy?.toLowerCase().includes("spice") &&
-      Math.abs(base * 4 - Math.round(base * 4)) < 1e-8)
+      Math.abs(base * 4 - Math.round(base * 4)) < 1e-8) {
+    // A quarter, half or three quarters of a teaspoon is easier to measure
+    // than the equivalent fractional kryddmått. Keep whole kryddmått as written.
+    if (Math.abs(base - Math.round(base)) > 1e-8 &&
+        Math.abs(base / 1.25 - Math.round(base / 1.25)) < 1e-8)
+      return { amount: kitchenNumber(base / 5, language), unit: "tsk" };
     return { amount: kitchenNumber(base, language), unit: "krm" };
+  }
   if ((profile?.id === "precision" || culinary?.level === "high") && measure(unit).family === "volume" && base > 0) {
     if (base >= 1000 && Math.abs(base / 1000 - Math.round(base / 1000)) < 1e-8)
       return { amount: kitchenNumber(base / 1000, language), unit: "l" };
