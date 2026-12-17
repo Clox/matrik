@@ -21,6 +21,7 @@ Kalendern placeras inom den synliga viewporten och justeras vid rullning och sto
 - `npm run test:full` kördes med en separat DEV-profil och unik testdatabas. Resultatet var 323 godkända och ett överhoppat katalogprov. Katalogprovet kördes därefter separat med den publicerade utvecklingskatalogen och passerade. Alla 324 prov har därmed körts.
 - `npm run test:date-field-browser` passerade för datumval, Escape i dialog, fokus, skrivskydd och inaktivering.
 - `npm run test:date-fields-app` passerade i faktisk planering, kostnadsintervall och inköpsurval. Chromium kördes med dator-, surfplatte- och mobilviewport på svenska och spanska. Proven omfattade månad och år, skottdag, manuell inmatning, ogiltigt datum, tangentbord, Idag och kalenderns gränser i viewporten.
+- Med demoprovet aktiverat passerade även flytt och kopiering i planeringen. Menyn för dessa åtgärder visas ovanför den fasta datumraden när den är öppen.
 - `npm run build` passerade med befintlig varning om stora JavaScript-paket.
 
 Webbläsarproven använde en separat lokal DEV-instans och syntetiskt testkonto. Fysiska mobiler och Safari har inte verifierats.

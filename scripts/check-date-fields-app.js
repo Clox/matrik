@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { addDays } from "../src/date-calendar.js";
 
 const origin = process.env.MATRIK_DATE_TEST_URL;
 if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin || "") || process.env.MATRIK_DATE_TEST_ISOLATED !== "1")
@@ -96,6 +97,30 @@ try {
     } catch (error) {
       console.error("Synlig vy", (await page.locator("body").innerText()).slice(0, 1300));
       throw error;
+    } finally { await context.close(); }
+  }
+  if (process.env.MATRIK_DATE_TEST_DEMO === "1") {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 950 } });
+    const page = await context.newPage();
+    try {
+      const login = await page.request.post(origin + "/auth/dev/login", { data: { account: "member" }, headers: { Origin: origin } });
+      assert.equal(login.status(), 200);
+      await page.goto(origin);
+      await page.locator('summary[aria-label^="Aktivt hushåll"]').click();
+      await page.getByRole("button", { name: "Familjen Andersson" }).click();
+      await page.locator(".meal-calendar-day:visible").first().click();
+      const menu = page.locator(".meal-quick-menu summary:visible").first();
+      for (const action of ["Flytta till annan dag", "Kopiera till annan dag"]) {
+        await menu.click();
+        await page.getByRole("button", { name: action, exact: true }).click();
+        const field = page.locator(".meal-quick-action .date-field:visible").first();
+        const original = await field.locator("input").inputValue();
+        await field.getByRole("button", { name: "Välj datum" }).click();
+        await page.keyboard.press("ArrowRight");
+        await page.keyboard.press("Enter");
+        assert.equal(await field.locator("input").inputValue(), addDays(original, 1));
+      }
+      console.log("Flytta och kopiera datum i demoplaneringen godkända.");
     } finally { await context.close(); }
   }
 } finally { await browser.close(); }

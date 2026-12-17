@@ -383,11 +383,11 @@ function PlannedMealCard({ entry, recipe, status, send, onOpenRecipe, onRemove, 
       {entry.comment && action !== "comment" && <p className="meal-day-comment">{entry.comment}</p>}
       {servingError && <small className="notice" role="alert">{servingError}</small>}
       {action === "move" && <form className="meal-quick-action" onSubmit={(event) => { event.preventDefault(); void send({ type: "edit", id: entry.id, change: { date: moveDate } }); closeMenu(); }}>
-        <label>{t("Flytta till")} <DateField required value={moveDate} onChange={(event) => setMoveDate(event.target.value)} /></label>
+        <div className="field"><span>{t("Flytta till")}</span><DateField aria-label={t("Flytta till")} required value={moveDate} onChange={(event) => setMoveDate(event.target.value)} /></div>
         <button className="secondary" disabled={moveDate === entry.date}>{t("Flytta")}</button>
       </form>}
       {action === "copy" && <form className="meal-quick-action" onSubmit={(event) => { event.preventDefault(); void send({ type: "copy", id: entry.id, date: copyDate }, t("Rätten kopierades utan inköpsstatus.")); closeMenu(); }}>
-        <label>{t("Kopiera till")} <DateField required value={copyDate} onChange={(event) => setCopyDate(event.target.value)} /></label>
+        <div className="field"><span>{t("Kopiera till")}</span><DateField aria-label={t("Kopiera till")} required value={copyDate} onChange={(event) => setCopyDate(event.target.value)} /></div>
         <button className="secondary" disabled={copyDate === entry.date}>{t("Kopiera")}</button>
       </form>}
       {action === "choices" && recipe && <div className="meal-quick-action"><MealChoices defaultOpen entry={entry} recipe={recipe} updateChoice={(index, patch) => void send({ type: "edit", id: entry.id, change: { choices: applyIngredientChoice(entry, recipe, index, patch).choices } })} /></div>}
@@ -483,10 +483,10 @@ function MealEntry({
             edit({ date, servings: Number(servings) });
           }}
         >
-          <label className="field">
+          <div className="field">
             <span>{t("Datum")}</span>
-            <DateField required value={date} onChange={(event) => setDate(event.target.value)} />
-          </label>
+            <DateField aria-label={t("Datum")} required value={date} onChange={(event) => setDate(event.target.value)} />
+          </div>
           <label className="field">
             <span>{t("Portioner")}</span>
             <input
@@ -2485,22 +2485,22 @@ export default function MealCalendar({
             </label>
             {costPeriod === "custom" && (
               <>
-                <label>{t("Från")}{" "}
-                  <DateField
+                <div className="field"><span>{t("Från")}</span>
+                  <DateField aria-label={t("Från")}
                     value={costRange.from}
                     onChange={(event) =>
                       setCostRange({ ...costRange, from: event.target.value })
                     }
                   />
-                </label>
-                <label>{t("Till")}{" "}
-                  <DateField
+                </div>
+                <div className="field"><span>{t("Till")}</span>
+                  <DateField aria-label={t("Till")}
                     value={costRange.to}
                     onChange={(event) =>
                       setCostRange({ ...costRange, to: event.target.value })
                     }
                   />
-                </label>
+                </div>
               </>
             )}
           </div>
@@ -2592,7 +2592,7 @@ export default function MealCalendar({
                   <div className="meal-day-content" ref={dayContent} onTouchStart={beginDaySwipe} onTouchEnd={endDaySwipe} onTouchCancel={() => { daySwipe.current = null; }}>
                     <div className={`meal-quick-date meal-day-sticky${dateStuck ? " is-stuck" : ""}`}>
                       <button type="button" className="secondary meal-quick-date-arrow" aria-label={t("Föregående dag")} title={t("Föregående dag")} onClick={retreatQuickDate}><ChevronLeft size={20} aria-hidden="true" /></button>
-                      <label className="field"><span>{fullWeekday.format(asDate(date))}</span><DateField required value={date} onChange={(event) => setQuickDate(event.target.value)} /></label>
+                      <div className="field"><span>{fullWeekday.format(asDate(date))}</span><DateField aria-label={t("Datum")} required value={date} onChange={(event) => setQuickDate(event.target.value)} /></div>
                       <button type="button" className="secondary meal-quick-date-arrow" aria-label={t("Nästa dag")} title={t("Nästa dag")} onClick={advanceQuickDate}><ChevronRight size={20} aria-hidden="true" /></button>
                     </div>
                     <section
